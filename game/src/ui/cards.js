@@ -1,5 +1,5 @@
 /** Full-screen fade, chapter / narration cards, cinematic letterbox, and the loading screen. */
-import { h, flag, texter } from './dom.js';
+import { h, flag, texter, onPress } from './dom.js';
 import { WISDOM } from './strings.ui.ar.js';
 
 export function createCards(G, root) {
@@ -37,11 +37,27 @@ export function createLoading(G, root) {
   const el = h('div', 'loading hidden', root);
   h('div', 'ttl', el, G.t('ui.title')); const wis = h('div', 'wis', el); const bar = h('div', 'bar', el), fill = h('i', '', bar);
   const setWis = texter(wis);
+  // a load problem (required models missing): a short message with «retry» / «go on» instead of a bar that claims to be full
+  const prob = h('div', 'prob hidden', el); prob.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:10px;max-width:30em';
+  const probTx = h('div', 'wis', prob); probTx.style.minHeight = '0';
+  const probBtns = h('div', 'btns', prob); probBtns.style.cssText = 'display:flex;flex-wrap:wrap;gap:12px;justify-content:center';
+  let probCb = null;
   let target = 0, cur = 0, k = 0;
   const loading = {
     show(b) {
       if (b) { k = Math.floor(G.vrng.next() * WISDOM.length); setWis(WISDOM[k % WISDOM.length]); target = cur = 0; fill.style.transform = 'scaleX(0)'; }
+      if (!b) loading.problem(null);
       el.classList.toggle('hidden', !b);
+    },
+    /** problem(text, {retry, skip}, cb) → cb(true) on retry, cb(false) on go-on; problem(null) clears it */
+    problem(text, labels, cb) {
+      probBtns.textContent = ''; probCb = null;
+      if (!text) { prob.classList.add('hidden'); bar.classList.remove('hidden'); wis.classList.remove('hidden'); return; }
+      probCb = cb; probTx.textContent = text;
+      const done = v => { const f = probCb; probCb = null; prob.classList.add('hidden'); bar.classList.remove('hidden'); wis.classList.remove('hidden'); if (f) f(v); };
+      onPress(h('button', 'opt primary', probBtns, labels.retry), () => done(true));
+      onPress(h('button', 'opt', probBtns, labels.skip), () => done(false));
+      bar.classList.add('hidden'); wis.classList.add('hidden'); prob.classList.remove('hidden');
     },
     set(p) { target = Math.max(target, Math.min(1, p)); },
     update(dt) {

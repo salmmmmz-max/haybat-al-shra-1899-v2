@@ -114,9 +114,24 @@ export function createTerrain(G) {
         tSand *= 1.0 - 0.14 * smoothstep(0.55, 0.82, tNoise(vWPos.xz * 0.0042 + uTime * 0.006)) * (1.0 - uNightK);
         diffuseColor.rgb *= tSand;`)
       .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
-        float tPh = dot(vWPos.xz, uWind) * 10.5 + 2.4 * tNoise(vWPos.xz * 0.33) + 0.9 * tNoise(vWPos.xz * 1.4);
-        float tRf = (1.0 - smoothstep(5.0, 36.0, length(vViewPosition))) * (1.0 - vMask.y) * (1.0 - 0.5 * vMask.x) * (1.0 - smoothstep(0.7, 1.6, fwidth(tPh)));
-        normal = normalize(normal - mat3(viewMatrix) * vec3(uWind.x, 0.0, uWind.y) * cos(tPh) * 0.2 * tRf);`)
+        float tFw = fwidth(vWPos.x) + fwidth(vWPos.z);
+        float tRk = (1.0 - smoothstep(5.0, 36.0, length(vViewPosition))) * (1.0 - vMask.y) * (1.0 - 0.5 * vMask.x) * (1.0 - smoothstep(0.045, 0.105, tFw));
+        if (tRk > 0.002) {
+          // two ripple families (along the wind in two wavelengths / ~58° off, a third wavelength) that trade places over ~30 m patches; calm and busy patches,
+          // soft or sharp crests, bending crests — and a lower amplitude than the old single sine, so the ground no longer reads as a printed pattern
+          vec2 tq = vWPos.xz;
+          float tFam = smoothstep(0.3, 0.7, tNoise(tq * 0.035 + 3.7));
+          float tPat = smoothstep(0.25, 0.75, tNoise(tq * 0.075 + 11.0));
+          float tSh = tNoise(tq * 0.05 + 29.0);
+          float tWr = 2.4 * tNoise(tq * 0.33) + 26.0 * tNoise(tq * 0.075 + 5.0) + 0.9 * tNoise(tq * 1.4);
+          vec2 tD2 = vec2(uWind.x * 0.53 - uWind.y * 0.85, uWind.x * 0.85 + uWind.y * 0.53);
+          float tDw = dot(tq, uWind), tSc = smoothstep(0.35, 0.65, tNoise(tq * 0.045 + 17.0));
+          float tW1 = mix(cos(tDw * 6.2 + tWr), cos(tDw * 10.5 + tWr * 1.3 + 0.9), tSc), tW2 = cos(dot(tq, tD2) * 15.5 + tWr * 1.4 + 1.7);
+          float tEx = mix(1.0, 2.4, tSh);
+          tW1 = sign(tW1) * pow(abs(tW1), tEx); tW2 = sign(tW2) * pow(abs(tW2), tEx);
+          vec2 tOff = uWind * tW1 * (1.0 - tFam) + tD2 * tW2 * tFam * 0.85;
+          normal = normalize(normal - mat3(viewMatrix) * vec3(tOff.x, 0.0, tOff.y) * (0.07 + 0.16 * tPat) * tRk);
+        }`)
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
         { vec3 tV = normalize(vViewPosition), tL = normalize(mat3(viewMatrix) * uSunDirW);
           float tGl = pow(max(dot(reflect(-tL, normal), tV), 0.0), 24.0);
@@ -129,9 +144,23 @@ export function createTerrain(G) {
   };
   mat.customProgramCacheKey = () => 'hs-terrain';
   const near = grid(N, CELL, HALF), far = grid(FN, FCELL, FHALF);
-  const meshN = new THREE.Mesh(near, mat), meshF = new THREE.Mesh(far, mat);
-  for (const m of [meshN, meshF]) { m.frustumCulled = false; m.renderOrder = 10; m.matrixAutoUpdate = false; G.scene.add(m); }
-  meshN.name = 'terrain'; meshF.name = 'terrain-far';
+  // the near field is drawn as CHUNKS² frustum-culled pieces that share its vertex buffers (same triangles, so heightAt is
+  // unchanged): what lies behind the camera costs nothing. The far skirt stays one always-drawn mesh.
+  const CHUNKS = 4, CC = (N - 1) / CHUNKS, chunks = [];
+  for (let cj = 0; cj < CHUNKS; cj++) for (let ci = 0; ci < CHUNKS; ci++) {
+    const idx = new Uint16Array(CC * CC * 6);
+    for (let j = cj * CC, q = 0; j < (cj + 1) * CC; j++) for (let i = ci * CC; i < (ci + 1) * CC; i++) {
+      const a = i + N * j, b = i + N * (j + 1), c = i + 1 + N * (j + 1), d = i + 1 + N * j;
+      idx[q++] = a; idx[q++] = b; idx[q++] = d; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+    }
+    const g = new THREE.BufferGeometry();
+    for (const name in near.attributes) g.setAttribute(name, near.attributes[name]);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const m = new THREE.Mesh(g, mat); m.name = 'terrain'; m.frustumCulled = true; m.renderOrder = 10; m.matrixAutoUpdate = false;
+    chunks.push(m); G.scene.add(m);
+  }
+  const meshF = new THREE.Mesh(far, mat); meshF.frustumCulled = false; meshF.renderOrder = 10; meshF.matrixAutoUpdate = false; meshF.name = 'terrain-far';
+  G.scene.add(meshF);
 
   function build(d) {
     def = { flats: [], soft: [], gravel: [], ridges: [], ...d };
@@ -152,6 +181,16 @@ export function createTerrain(G) {
     }
     far.attributes.position.needsUpdate = true; normals(far, FN, FCELL);
     near.computeBoundingSphere(); far.computeBoundingSphere();
+    // per-chunk bounds from the chunk's own lattice (three's compute* would scan the whole shared vertex buffer)
+    for (let c = 0; c < chunks.length; c++) {
+      const ci = c % CHUNKS, cj = (c / CHUNKS) | 0; let lo = Infinity, hi = -Infinity;
+      for (let j = cj * CC; j <= (cj + 1) * CC; j++) for (let i = ci * CC; i <= (ci + 1) * CC; i++) { const h = H[j * N + i]; if (h < lo) lo = h; if (h > hi) hi = h; }
+      const g = chunks[c].geometry, x0 = ci * CC * CELL - HALF, z0 = cj * CC * CELL - HALF, x1 = x0 + CC * CELL, z1 = z0 + CC * CELL;
+      if (!g.boundingBox) g.boundingBox = new THREE.Box3();
+      if (!g.boundingSphere) g.boundingSphere = new THREE.Sphere();
+      g.boundingBox.min.set(x0, lo - 1, z0); g.boundingBox.max.set(x1, hi + 1, z1);
+      g.boundingBox.getBoundingSphere(g.boundingSphere);
+    }
   }
   function heightAt(x, z) {
     if (x <= -HALF || x >= HALF || z <= -HALF || z >= HALF) return farFn(x, z);

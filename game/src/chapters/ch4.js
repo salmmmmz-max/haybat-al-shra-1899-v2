@@ -2,6 +2,8 @@
  * Chapter 4 «حقّ الملح» — L3 «أم الحيا», morning → dusk → night. Teaches the hard choice; the exam is finding the well alone.
  * Beats: c4_stranger · c4_collapse · c4_search · c4_search2 · c4_ridge.   Flags read: gaveWater (set here).
  * Text: only keys (STORY); helpers: ch4-fx.js (vultures, qata flight line, dialogue line hooks).
+ * Water (DESIGN §4, rule in systems/survival.js): the قربة is locked (toast «water.locked.c4») until the c4_stranger decision; the choice moves
+ * the single sip — «اسقِه» gives it to جابر (sips = 0, no benefit for Dhari), «امضِ» keeps it for Dhari (he may drink it in c4_search).
  */
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, music, pause } from './kit.js';
@@ -98,6 +100,7 @@ function stage(G, L, id, resumed, force = false) {
   hud(G, { eye: true, water: true, strip: true });
   G.sys.firasa.setAllowed(true);
   sv.rate('c4_cool', COOL[id]);
+  sv.lockDrink(id === 'c4_stranger', 'water.locked.c4');                // the single sip is the stranger decision's
   if (resumed && fl.gaveWater && sv.sips > 0) sv.set({ sips: 0 });
   if (L.fires.well) L.fires.well.setLit(i >= 3);
   music(G, id === 'c4_search2' || id === 'c4_ridge' ? (id === 'c4_ridge' ? 'music_night' : 'music_march') : 'music_march');
@@ -269,6 +272,7 @@ export default {
     bg(L.scope.task(dt => { v1.update(dt); v2.update(dt); return undefined; }));
     let lastBounds = -99;
     L.own(G.events.on('player:bounds', () => { if (G.time.now - lastBounds > 6) { lastBounds = G.time.now; toast(G, 'c4.bounds', 4); } }));
+    L.own(G.events.on('survival:denied', e => { if (e && e.key) toast(G, e.key, 4); }));        // the locked قربة explains itself
   },
   beats: [
     // ------------------------------------------------------------------------------------------ 1
@@ -313,6 +317,8 @@ export default {
           { key: 'c4_stranger.choice.refuse', value: false, confirm: true },
         ]);
         d.flag('gaveWater', !!give);
+        sv.lockDrink(false);
+        if (give) sv.set({ sips: 0 });                                  // the sip is spent here, once: it is جابر's now (the line hook only adds the sound)
         const pend = [];
         if (give) {
           hookLines(G, d, {
@@ -320,7 +326,7 @@ export default {
               pend.push(bg(pl.moveTo(...toXZ(spot(G, hand, c, -0.2, 1.3)), { speed: 2.4, stop: 0.5 }).then(() => { pl.setScripted(true); pl.actor.faceTo(hand.x, hand.z, 12); pl.actor.play('kneel'); })));
               cut(G, shotAt(3.0, 2.2, 1.5), eye(-0.3));
             },
-            'c4_stranger.give:2': () => { man.play('sit'); sv.set({ sips: 0 }); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.give:2': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
           });
           await d.talk('c4_stranger.give');
           release(G);

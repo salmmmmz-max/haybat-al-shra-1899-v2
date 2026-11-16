@@ -114,11 +114,13 @@ const SMOKE_FS = `uniform float uNight; varying float vA; void main(){ float r =
 
 const SIZES = { tent: [6.5, 2.6, 4.2], well: [3, 3, 3], campfire: [1.9, 0.5, 1.9], acacia: [5.2, 5.2, 5.2], waterskins: [1.7, 1.7, 1.7], camelsit: [1.2, 1.6, 2.6] };
 const COLLIDER = { acacia: 0.12, tent: 0.36, well: 0.4, campfire: 0.37, waterskins: 0.3, camelsit: 0.4 };   // × max horizontal size × scale
+const CAM_BLOCK = new Set(['tent', 'well', 'camelsit']);   // large solid props the camera must not end inside (oriented box + fading cloth)
+const _box = new THREE.Box3();
 
 export function createProps(G) {
   const root = new THREE.Group(); root.name = 'props'; G.scene.add(root);
   const lvl = new THREE.Group(); lvl.name = 'props-level'; root.add(lvl);
-  const colliders = [], fires = [];
+  const colliders = [], fires = [], camBlockers = [];
   const owned = [];                       // level-lifetime handles with .dispose()
   const lodHandles = [];
   const T = { value: 0 }, PX = { value: 800 }, WIND = { value: new THREE.Vector3(1, 0, 0.25) };
@@ -131,6 +133,30 @@ export function createProps(G) {
   const matLit = G.shade.patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const matStand = G.shade.patch(new THREE.MeshLambertMaterial({ color: 0x8a6a4a }));
   const standGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+
+  // ---------- camera blockers (F05) ----------
+  /**
+   * A large prop gets (1) an oriented box in `camBlockers` {x,z,c,s,hx,hz,y0,y1,want,fade} — c/s = cos/sin of its yaw, hx/hz = half sizes along its
+   * local x/z — which the camera arm tests, and (2) its own transparent material copies so the box can fade (`want` 0|1, set by the camera) when
+   * the cloth is still between lens and hero. Its collision circles follow the box (a chain along a long tent) and are flagged `nc`
+   * (the camera's circle samples skip them). The hero can no longer stand inside the ends of a tent.
+   */
+  function addBlocker(o, x, z, yaw, r) {
+    const ry = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); _box.setFromObject(o); o.rotation.y = ry; o.updateMatrixWorld(true);
+    const c = Math.cos(yaw), s = Math.sin(yaw), cu = (_box.min.x + _box.max.x) / 2 - o.position.x, cv = (_box.min.z + _box.max.z) / 2 - o.position.z;
+    const b = {
+      x: x + cu * c + cv * s, z: z - cu * s + cv * c, c, s, hx: (_box.max.x - _box.min.x) / 2, hz: (_box.max.z - _box.min.z) / 2,
+      y0: _box.min.y, y1: _box.max.y, want: 0, fade: 0, op: 1, mats: [],
+    };
+    const mk = m => { const k = m.clone(); k.userData.hsShade = false; G.shade.patch(k); k.transparent = true; b.mats.push(k); return k; };
+    o.traverse(n => { if (n.isMesh) n.material = Array.isArray(n.material) ? n.material.map(mk) : mk(n.material); });
+    camBlockers.push(b);
+    const long = b.hx > b.hz ? 'x' : 'z', hl = Math.max(b.hx, b.hz), hw = Math.min(b.hx, b.hz);
+    if (hl < hw * 1.6) { colliders.push({ x, z, r, nc: true }); return; }
+    const rc = hw + 0.4, ext = Math.max(0, hl - 0.9), n = Math.max(2, Math.ceil(2 * ext / 1.4) + 1);   // hero reach rc + 0.35 stays ≥ 0.6 m off the cloth
+    const ax = long === 'x' ? c : s, az = long === 'x' ? -s : c;
+    for (let i = 0; i < n; i++) { const t = (n === 1 ? 0 : -ext + 2 * ext * i / (n - 1)); colliders.push({ x: b.x + ax * t, z: b.z + az * t, r: rc, nc: true }); }
+  }
 
   // ---------- GLB props ----------
   function spawn(modelId, { x = 0, z = 0, yaw = 0, scale = 1, y, solid = true } = {}) {
@@ -151,12 +177,13 @@ export function createProps(G) {
     }
     o.position.set(x, y !== undefined ? y : h - 0.03, z); o.rotation.y = yaw; o.scale.setScalar(scale);
     lvl.add(o);
-    if (solid) colliders.push({ x, z, r });
+    if (solid && CAM_BLOCK.has(modelId)) addBlocker(o, x, z, yaw, r);
+    else if (solid) colliders.push({ x, z, r });
     const lod = G.assets.lodGeometry(modelId);
     if (lod) {
       const meshes = [];
       o.traverse(n => { if (n.isMesh && n.geometry.attributes.position === lod.attributes.position) meshes.push([n, n.geometry]); });
-      if (meshes.length) lodHandles.push(G.lod.add({ at: o, near: 30, set(l) { for (const [n, g] of meshes) n.geometry = l ? lod : g; } }));
+      if (meshes.length) lodHandles.push(G.lod.add({ at: o, near: 22, set(l) { for (const [n, g] of meshes) n.geometry = l ? lod : g; } }));
     }
     return o;
   }
@@ -561,6 +588,8 @@ export function createProps(G) {
       o.traverse(n => { if (n.isMesh && n.userData.ownGeo) n.geometry.dispose(); });
     }
     colliders.length = 0; scatterReq.length = 0;
+    for (const b of camBlockers) for (const m of b.mats) m.dispose();      // the fading material copies (textures stay with the asset store)
+    camBlockers.length = 0;
     for (const k in scatterMeshes) scatterMeshes[k].count = 0;
     // free pooled lights from level emitters (torch flames stay)
     for (const l of lights) if (l.em && !l.em.torch) { l.em = null; l.k = 0; l.L.intensity = 0; }
@@ -570,6 +599,12 @@ export function createProps(G) {
     const now = G.time.now; T.value = now;
     const w = G.world.weather && G.world.weather.wind; if (w) WIND.value.set(w.x, w.z, w.strength);
     G.renderer.getDrawingBufferSize(_bs); PX.value = _bs.y * 0.96;
+    for (let i = 0; i < camBlockers.length; i++) {          // cloth between lens and hero eases to 15 % (fast in, slower out)
+      const b = camBlockers[i]; if (b.fade === b.want) continue;
+      b.fade = b.want > b.fade ? Math.min(b.want, b.fade + dt / 0.1) : Math.max(b.want, b.fade - dt / 0.4);
+      const op = 1 - 0.85 * smoothstep(0, 1, b.fade);
+      if (Math.abs(op - b.op) > 0.002 || b.fade === 0) { b.op = op; for (const m of b.mats) { m.opacity = op; m.depthWrite = op > 0.98; } }
+    }
     const c = G.camera.position;
     for (let i = 0; i < emitters.length; i++) {
       const e = emitters[i];
@@ -593,7 +628,7 @@ export function createProps(G) {
   G.events.on('quality:changed', e => { if (e && e.tier && e.tier !== tier) setQuality(e.tier); });
 
   return {
-    root, colliders, fires, spawn, make, scatter, cairn, bones, rockOutcrop, deadCamel, signalPile, fire, flame, glow, flock,
+    root, colliders, camBlockers, fires, spawn, make, scatter, cairn, bones, rockOutcrop, deadCamel, signalPile, fire, flame, glow, flock,
     clear, onLevelUnload() { clear(); }, update, setQuality,
   };
 }

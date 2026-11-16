@@ -123,7 +123,10 @@ export function createInput(G) {
 
   // ---- device listeners -------------------------------------------------------------------------
   if (typeof window !== 'undefined') {
+    // keys typed into a form control (settings sliders …) belong to the control — except Escape (pause)
+    const inForm = e => e.code !== 'Escape' && e.target && e.target.closest && !!e.target.closest('input, select, textarea, [contenteditable]');
     window.addEventListener('keydown', e => {
+      if (inForm(e)) return;
       if (e.repeat) { if (KEYMAP[e.code] || e.code.startsWith('Arrow')) e.preventDefault(); return; }
       keys[e.code] = true; device = 'keyboard';
       const a = KEYMAP[e.code]; if (a) { setHeld(a, true, 'key'); }
@@ -138,15 +141,17 @@ export function createInput(G) {
     });
     const el = G.canvas;
     if (el) {
-      // mouse drag-look on desktop (touch look is fed by ui/touch.js)
-      el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; dragging = true; lastX = e.clientX; lastY = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
-      el.addEventListener('pointermove', e => {
+      // mouse drag-look on desktop (touch look is fed by ui/touch.js). Listens on window: the touch layer sits above the canvas and
+      // lets mouse pointers through; menus / buttons / dialogue call stopPropagation on pointerdown, so they never start a drag.
+      window.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.defaultPrevented) return; dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointermove', e => {
         if (!dragging || e.pointerType !== 'mouse') return;
+        if (!(e.buttons & 1)) { dragging = false; return; }
         addLook((e.clientX - lastX) * 0.0045, -(e.clientY - lastY) * 0.0035);
         lastX = e.clientX; lastY = e.clientY; device = 'keyboard';
       });
       const end = e => { if (e.pointerType === 'mouse') dragging = false; };
-      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
       el.addEventListener('contextmenu', e => e.preventDefault());
     }
   }

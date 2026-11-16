@@ -3,7 +3,7 @@
   "dhari": {
    "url": "models/dhari.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb\",\"kind\":\"humanoid\",\"height\":1.75,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_061108_711dddc9-a0cb-43fc-8ae0-59f6bce8a9cf.glb\",\"run\":\"hf_20261115_061110_0fe0659f-001c-4c2d-b3f7-9c0c2079c5ad.glb\",\"sit\":\"hf_20261115_062035_146ae3ab-cf36-41e3-8c0e-5b51917a6ee8.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\",\"drink\":\"hf_20261115_062036_5d0ae025-db3c-49c2-9aa1-aeb3f2dd756d.glb\",\"torch\":\"hf_20261115_062037_48beb452-492e-41a0-a6aa-4957251b86d8.glb\",\"swing\":\"hf_20261115_062038_80d7d5bd-74a1-44e6-94fc-838fffc14594.glb\",\"call\":\"hf_20261115_062038_5a0d8eb4-fe2c-414e-aa12-f9af5966cb96.glb\",\"steady\":\"hf_20261115_062039_3231fd6a-5383-45ca-a6a3-ff851eba8628.glb\",\"pull\":\"hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.75,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_061108_711dddc9-a0cb-43fc-8ae0-59f6bce8a9cf.glb\",\"run\":\"hf_20261115_061110_0fe0659f-001c-4c2d-b3f7-9c0c2079c5ad.glb\",\"sit\":\"hf_20261115_062035_146ae3ab-cf36-41e3-8c0e-5b51917a6ee8.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\",\"drink\":\"hf_20261115_062036_5d0ae025-db3c-49c2-9aa1-aeb3f2dd756d.glb\",\"torch\":\"hf_20261115_062037_48beb452-492e-41a0-a6aa-4957251b86d8.glb\",\"swing\":\"hf_20261115_062038_80d7d5bd-74a1-44e6-94fc-838fffc14594.glb\",\"call\":\"hf_20261115_062038_5a0d8eb4-fe2c-414e-aa12-f9af5966cb96.glb\",\"steady\":\"hf_20261115_062039_3231fd6a-5383-45ca-a6a3-ff851eba8628.glb\",\"pull\":\"hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb\"}}",
    "height": 1.75,
    "measured": [
     0.009,
@@ -49,13 +49,19 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 1062580,
+   "bytes": 1043028,
    "tris": 22657,
    "lod1": {
     "url": "models/dhari.lod1.bin",
-    "tris": 4521,
+    "tris": 14547,
     "u16": true,
-    "bytes": 27126
+    "bytes": 87282
+   },
+   "lod2": {
+    "url": "models/dhari.lod2.bin",
+    "tris": 3393,
+    "u16": true,
+    "bytes": 20358
    }
   },
   "camel": {
@@ -79,9 +85,9 @@
    "tris": 11422,
    "lod1": {
     "url": "models/camel.lod1.bin",
-    "tris": 2284,
+    "tris": 2792,
     "u16": true,
-    "bytes": 13704
+    "bytes": 16752
    }
   },
   "wolf": {
@@ -130,9 +136,9 @@
    "tris": 8848,
    "lod1": {
     "url": "models/camelsit.lod1.bin",
-    "tris": 1768,
+    "tris": 2506,
     "u16": true,
-    "bytes": 10608
+    "bytes": 15036
    }
   },
   "tent": {
@@ -155,9 +161,9 @@
    "tris": 8432,
    "lod1": {
     "url": "models/tent.lod1.bin",
-    "tris": 1684,
+    "tris": 2530,
     "u16": true,
-    "bytes": 10104
+    "bytes": 15180
    }
   },
   "well": {
@@ -180,9 +186,9 @@
    "tris": 6728,
    "lod1": {
     "url": "models/well.lod1.bin",
-    "tris": 2167,
+    "tris": 1317,
     "u16": true,
-    "bytes": 13002
+    "bytes": 7902
    }
   },
   "campfire": {
@@ -205,9 +211,9 @@
    "tris": 5742,
    "lod1": {
     "url": "models/campfire.lod1.bin",
-    "tris": 1144,
+    "tris": 1662,
     "u16": true,
-    "bytes": 6864
+    "bytes": 9972
    }
   },
   "acacia": {
@@ -230,9 +236,9 @@
    "tris": 6742,
    "lod1": {
     "url": "models/acacia.lod1.bin",
-    "tris": 1796,
+    "tris": 1346,
     "u16": true,
-    "bytes": 10776
+    "bytes": 8076
    }
   },
   "waterskins": {
@@ -255,15 +261,15 @@
    "tris": 3388,
    "lod1": {
     "url": "models/waterskins.lod1.bin",
-    "tris": 743,
+    "tris": 1043,
     "u16": true,
-    "bytes": 4458
+    "bytes": 6258
    }
   },
   "moudi": {
    "url": "models/moudi.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060812_e153edd4-10cc-4813-98e8-734e007abba4.glb\",\"kind\":\"humanoid\",\"height\":1.62,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_062114_ce73438f-c093-430e-9a73-4935d6b8ee5b.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060812_e153edd4-10cc-4813-98e8-734e007abba4.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.62,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_062114_ce73438f-c093-430e-9a73-4935d6b8ee5b.glb\"}}",
    "height": 1.62,
    "measured": [
     0.009,
@@ -300,19 +306,25 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 565480,
+   "bytes": 558660,
    "tris": 14259,
    "lod1": {
     "url": "models/moudi.lod1.bin",
-    "tris": 2846,
+    "tris": 10339,
     "u16": true,
-    "bytes": 17076
+    "bytes": 62034
+   },
+   "lod2": {
+    "url": "models/moudi.lod2.bin",
+    "tris": 2130,
+    "u16": true,
+    "bytes": 12780
    }
   },
   "fuhaid": {
    "url": "models/fuhaid.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060813_37915115-2e40-4d45-9e61-92574bec8660.glb\",\"kind\":\"humanoid\",\"height\":1.25,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_062115_48fff620-755d-40a5-9702-44e5e734203f.glb\",\"run\":\"hf_20261115_062115_81d73240-4d99-4010-9d7d-013de8d32e25.glb\",\"sit\":\"hf_20261115_062116_bcc806bf-05b9-4274-b5ef-f78b70034eb5.glb\",\"wave\":\"hf_20261115_062118_c3c6b064-b7d3-49a9-98c6-4e6e491b9792.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060813_37915115-2e40-4d45-9e61-92574bec8660.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.25,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_062115_48fff620-755d-40a5-9702-44e5e734203f.glb\",\"run\":\"hf_20261115_062115_81d73240-4d99-4010-9d7d-013de8d32e25.glb\",\"sit\":\"hf_20261115_062116_bcc806bf-05b9-4274-b5ef-f78b70034eb5.glb\",\"wave\":\"hf_20261115_062118_c3c6b064-b7d3-49a9-98c6-4e6e491b9792.glb\"}}",
    "height": 1.25,
    "measured": [
     0.007,
@@ -352,19 +364,25 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 590360,
+   "bytes": 584304,
    "tris": 12408,
    "lod1": {
     "url": "models/fuhaid.lod1.bin",
-    "tris": 2480,
+    "tris": 9388,
     "u16": true,
-    "bytes": 14880
+    "bytes": 56328
+   },
+   "lod2": {
+    "url": "models/fuhaid.lod2.bin",
+    "tris": 1858,
+    "u16": true,
+    "bytes": 11148
    }
   },
   "mani": {
    "url": "models/mani.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\"}}",
    "height": 1.78,
    "measured": [
     0.01,
@@ -405,19 +423,25 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 973396,
+   "bytes": 948428,
    "tris": 20274,
    "lod1": {
     "url": "models/mani.lod1.bin",
-    "tris": 4052,
+    "tris": 15064,
     "u16": true,
-    "bytes": 24312
+    "bytes": 90384
+   },
+   "lod2": {
+    "url": "models/mani.lod2.bin",
+    "tris": 3040,
+    "u16": true,
+    "bytes": 18240
    }
   },
   "misfer": {
    "url": "models/misfer.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060810_605cae2a-f4c7-45e2-84cc-461ad5604d59.glb\",\"kind\":\"humanoid\",\"height\":1.72,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_063527_1e802468-73d4-45cb-8482-95f779f620ab.glb\",\"talk\":\"hf_20261115_063527_9eecbb4c-3cf6-42a7-9377-ee9909975935.glb\",\"run\":\"hf_20261115_063528_6d004abb-0272-4195-acb3-5dd70d42c7af.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060810_605cae2a-f4c7-45e2-84cc-461ad5604d59.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.72,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_063527_1e802468-73d4-45cb-8482-95f779f620ab.glb\",\"talk\":\"hf_20261115_063527_9eecbb4c-3cf6-42a7-9377-ee9909975935.glb\",\"run\":\"hf_20261115_063528_6d004abb-0272-4195-acb3-5dd70d42c7af.glb\"}}",
    "height": 1.72,
    "measured": [
     0.01,
@@ -456,19 +480,25 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 743676,
+   "bytes": 734276,
    "tris": 16464,
    "lod1": {
     "url": "models/misfer.lod1.bin",
-    "tris": 3284,
+    "tris": 12896,
     "u16": true,
-    "bytes": 19704
+    "bytes": 77376
+   },
+   "lod2": {
+    "url": "models/misfer.lod2.bin",
+    "tris": 2432,
+    "u16": true,
+    "bytes": 14592
    }
   },
   "jaber": {
    "url": "models/jaber.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060811_75795bbd-5ccf-45fa-bed7-4ee0b5a53801.glb\",\"kind\":\"humanoid\",\"height\":1.8,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_063529_f65d0abb-5e98-463c-9f41-65885451c7f8.glb\",\"talk\":\"hf_20261115_063530_49a64852-b91d-4154-ba17-707b1a4faf00.glb\",\"aim\":\"hf_20261115_063531_ea767ba4-300a-49f9-bb69-f1e2d46a37a7.glb\",\"lie\":\"hf_20261115_063532_ddf2ec12-0932-4779-9ae8-05b8797c629d.glb\",\"sit\":\"hf_20261115_063532_e46397be-1844-4119-98b6-bc6397d66c24.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060811_75795bbd-5ccf-45fa-bed7-4ee0b5a53801.glb\",\"kind\":\"humanoid\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.8,\"baseClip\":\"walk\",\"texSize\":512,\"clips\":{\"idle\":\"hf_20261115_063529_f65d0abb-5e98-463c-9f41-65885451c7f8.glb\",\"talk\":\"hf_20261115_063530_49a64852-b91d-4154-ba17-707b1a4faf00.glb\",\"aim\":\"hf_20261115_063531_ea767ba4-300a-49f9-bb69-f1e2d46a37a7.glb\",\"lie\":\"hf_20261115_063532_ddf2ec12-0932-4779-9ae8-05b8797c629d.glb\",\"sit\":\"hf_20261115_063532_e46397be-1844-4119-98b6-bc6397d66c24.glb\"}}",
    "height": 1.8,
    "measured": [
     0.011,
@@ -509,13 +539,19 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 750476,
+   "bytes": 741868,
    "tris": 16489,
    "lod1": {
     "url": "models/jaber.lod1.bin",
-    "tris": 3296,
+    "tris": 11869,
     "u16": true,
-    "bytes": 19776
+    "bytes": 71214
+   },
+   "lod2": {
+    "url": "models/jaber.lod2.bin",
+    "tris": 2472,
+    "u16": true,
+    "bytes": 14832
    }
   }
  },

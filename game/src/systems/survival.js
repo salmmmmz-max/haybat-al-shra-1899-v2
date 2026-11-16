@@ -3,15 +3,23 @@
  *   survival.thirst · sips · draining · drinkProgress
  *   set({ thirst?, sips?, drain? }) · rate(tag, perSecond | null) · drink() → Promise<boolean>
  * Per-second drain: riding 0.16 (soft sand 0.24), walking 0.15, running 0.35, standing 0.05, plus `rate()` extras.
- * Events: survival:changed (≤ 4/s) · survival:level {step: 40|30|15} once each going down · survival:drink · survival:collapse (once).
- * Below 15 the hero may not run (player.limit('thirst', { run: false })).
+ * Events: survival:changed (≤ 4/s) · survival:level {step: 40|30|15} once each going down · survival:drink · survival:collapse (once)
+ *   · survival:denied {key} (the قربة was held while locked; at most once per 3 s).
+ * Below 15 the hero may not run: survival owns ONE player.limit('thirst', { run: false }) handle (set below 15, released at 20,
+ * re-attached if the player cleared its limits at a beat end) — limits never pile up.
+ *
+ * WATER RULE (DESIGN §4: "the only sips in the game are decisions"). Each sip is spent exactly once, by whoever the player chooses:
+ *   - the قربة is LOCKED (lockDrink(true, toastKey)) from the start of a chapter until its decision (ch2 ration, ch4 stranger):
+ *     holding the icon does nothing but raise survival:denied, whose toast explains why; drink() answers false;
+ *   - the choice moves the sip to its recipient: «اشرب» → the hero drinks it (+35), «أعطِ فهيدًا / جدّك / جابرًا» → sips = 0 at once;
+ *     a refusal (ch4) keeps the sip for the hero (c4_search). A later beat of the same chapter never gets a free sip back.
  * Pure helpers (unit tests): baseDrain, crossings, drinkStep.
  */
 export const RATES = { ride: 0.16, rideSoft: 0.24, walk: 0.15, run: 0.35, stand: 0.05 };
 export const LEVELS = [40, 30, 15];
 export const SIP_GAIN = 35;
 export const DRINK_SECONDS = 1.2;
-const RUN_SPEED = 3.2, MOVE_SPEED = 0.3, NO_RUN = 15;
+const RUN_SPEED = 3.2, MOVE_SPEED = 0.3, NO_RUN = 15, NO_RUN_OFF = 20;      // no running below 15, allowed again from 20 (hysteresis)
 const NO_RUN_LIMIT = Object.freeze({ run: false });
 
 /** Pure: base drain per second for a hero state. */
@@ -38,10 +46,11 @@ export function drinkStep(p, on, dt, seconds = DRINK_SECONDS) {
 
 export function createSurvival(G) {
   let thirst = 100, sips = 0, drain = false, collapsed = false;
-  let dp = 0, needRelease = false, changedT = 0, dirty = false, limitT = 0;
+  let dp = 0, needRelease = false, changedT = 0, dirty = false, limitH = null, noRun = false;
+  let locked = false, lockKey = null, deniedHold = false, deniedAt = -99;
   const armed = [true, true, true], out = [0, 0, 0], extras = new Map();
   let extra = 0;
-  const evChanged = { thirst: 100, sips: 0 }, evLevel = { step: 0 };
+  const evChanged = { thirst: 100, sips: 0 }, evLevel = { step: 0 }, evDenied = { key: null };
 
   const changed = (force) => { dirty = true; if (force) flush(); };
   function flush() { dirty = false; changedT = 0.25; evChanged.thirst = thirst; evChanged.sips = sips; G.events.emit('survival:changed', evChanged); }
@@ -54,11 +63,13 @@ export function createSurvival(G) {
     else if (thirst > 0 && collapsed && thirst > 5) collapsed = false;
   }
   function doDrink() {
+    if (!(sips > 0)) return false;                                    // a sip is spent once (hold path + scripted drink can finish in the same tick)
     if (sips !== Infinity) sips--;
     setThirst(thirst + SIP_GAIN);
     G.events.emit('survival:drink'); flush();
+    return true;
   }
-  const canDrink = () => sips > 0 && thirst < 95;
+  const canDrink = () => sips > 0 && thirst < 95 && !locked;
 
   const S = {
     get thirst() { return thirst; },
@@ -68,6 +79,9 @@ export function createSurvival(G) {
     get draining() { return drain; },
     get drinkProgress() { return dp; },
     setSips(n) { sips = n; changed(true); },
+    /** lock / unlock the قربة until the story decision; `key` = the toast text key that explains why */
+    lockDrink(on, key = null) { locked = !!on; lockKey = locked ? key : null; if (locked) { dp = 0; deniedHold = false; } },
+    get drinkLocked() { return locked; },
     setDrain(on) { drain = !!on; },
     set(o = {}) {
       if (o.thirst !== undefined) { collapsed = false; for (let i = 0; i < 3; i++) armed[i] = o.thirst > LEVELS[i]; thirst = o.thirst < 0 ? 0 : o.thirst > 100 ? 100 : o.thirst; }
@@ -95,12 +109,12 @@ export function createSurvival(G) {
       let p = 0;
       return G.scope.task(dt => {
         p += dt / secs; dp = p < 1 ? p : 1;
-        if (p >= 1) { dp = 0; needRelease = true; doDrink(); return true; }
+        if (p >= 1) { dp = 0; needRelease = true; return doDrink(); }
         return undefined;
       });
     },
     onBeatEnd() { dp = 0; },
-    onLevelUnload() { drain = false; extras.clear(); extra = 0; dp = 0; },
+    onLevelUnload() { drain = false; extras.clear(); extra = 0; dp = 0; locked = false; lockKey = null; limitH = null; noRun = false; },
     update(dt) {
       const play = G.state.mode === 'play';
       const pl = G.actors.player;
@@ -108,7 +122,8 @@ export function createSurvival(G) {
       if (!play) { if (dp > 0) dp = drinkStep(dp, false, dt); return; }
       // hold-to-drink
       const hold = G.input.held('drink');
-      if (!hold) needRelease = false;
+      if (!hold) { needRelease = false; deniedHold = false; }
+      else if (locked && !deniedHold) { deniedHold = true; if (G.time.now - deniedAt > 3) { deniedAt = G.time.now; evDenied.key = lockKey; G.events.emit('survival:denied', evDenied); } }
       const want = hold && !needRelease && canDrink();
       if (want || dp > 0) {
         dp = drinkStep(dp, want, dt, G.state.fastText ? 0.08 : DRINK_SECONDS);
@@ -119,9 +134,12 @@ export function createSurvival(G) {
         const r = S.drainRate;
         if (r > 0) { const before = thirst | 0; setThirst(thirst - r * dt); if ((thirst | 0) !== before) changed(false); }
       }
-      // no running when parched (limits are cleared on beat teardown, so re-apply)
-      limitT -= dt;
-      if (limitT <= 0) { limitT = 0.4; if (thirst < NO_RUN && thirst > 0 && pl.limit) pl.limit('thirst', NO_RUN_LIMIT); }
+      // no running when parched: ONE limit handle (the player clears its limits at every beat end, so re-attach when it is gone)
+      if (thirst < NO_RUN) noRun = true; else if (thirst >= NO_RUN_OFF) noRun = false;
+      if (pl.limit) {
+        if (noRun) { if (!limitH || (pl.limits && pl.limits.indexOf(limitH) < 0)) limitH = pl.limit('thirst', NO_RUN_LIMIT); }
+        else if (limitH) { limitH.remove(); limitH = null; }
+      }
     },
   };
   G.events.on('beat:reset', () => { collapsed = false; if (thirst < 25) setThirst(40); flush(); });   // QA4: only a near-collapse restart is topped up (ch4 starts at 36, not 40)

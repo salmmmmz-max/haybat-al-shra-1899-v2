@@ -13,12 +13,15 @@ import { damp, dampAngle, clamp, clamp01, lerp, pointOf, yawOf, angleDelta } fro
 
 const SPEC = {
   camel: { belly: 1.06, hip: 1.3, knee: 0.56, legZ: [0.37, -0.72], tailZ: -0.99, neck: [0.42, 1.5, 0.72, 0.85], saddle: [0, 2.13, -0.3], head: [0.08, 2.3, 1.1],
-    walk: 2.4, run: 5.5, A: [0.45, 0.62], flex: [0.55, 0.95], roll: 0.05, drop: 0.8, off: [[0.06, 0.56, 0, 0.5], [0.06, 0.56, 0, 0.5]], blob: 1.0, lod: 26 },
+    walk: 2.4, run: 5.5, A: [0.45, 0.62], flex: [0.55, 0.95], roll: 0.05, drop: 0.8, off: [[0.06, 0.56, 0, 0.5], [0.06, 0.56, 0, 0.5]], blob: 1.0, lod: 16,
+    // V02: a longer, higher-carried neck (stretched 0.2 m along its own axis, head lifted 4.5°), the pace's side-to-side sway
+    // over the supporting legs, front legs folding more in the swing than the hind ones
+    neckExt: [0, 0.82, 0.57, 0.2], headRest: -0.08, sway: 0.035, rollPace: 0.075, frontFlex: 1.3 },
   wolf: { belly: 0.43, hip: 0.56, knee: 0.22, legZ: [0.27, -0.37], tailZ: -0.47, neck: [0.24, 0.62, 0.3, 0.3], saddle: [0, 0.72, 0], head: [0, 0.8, 0.5],
-    walk: 3, run: 8, A: [0.5, 0.85], flex: [0.7, 1.2], roll: 0.02, drop: 0.2, off: [[0, 0.5, 0.5, 0], [0, 0.12, 0.5, 0.62]], blob: 0.5, lod: 18 },
+    walk: 3, run: 8, A: [0.5, 0.85], flex: [0.7, 1.2], roll: 0.02, drop: 0.2, off: [[0, 0.5, 0.5, 0], [0, 0.12, 0.5, 0.62]], blob: 0.5, lod: 14 },
 };
 const QUAD_PARS = /* glsl */`
-uniform mat4 uQN, uQNI; uniform vec4 uQ, uQLeg, uQOff, uQGait, uQNeck; uniform vec2 uQHead; uniform float uQPhase, uQStretch, uQSquash;
+uniform mat4 uQN, uQNI; uniform vec4 uQ, uQLeg, uQOff, uQGait, uQNeck, uQNeckX; uniform vec2 uQHead; uniform float uQPhase, uQStretch, uQSquash, uQFront;
 `;
 const QUAD_VERT = /* glsl */`
 { vec3 q = (uQN * vec4(transformed, 1.0)).xyz;
@@ -29,7 +32,7 @@ const QUAD_VERT = /* glsl */`
     float flex = 0.0, ang;
     if (ph < uQGait.z) ang = mix(uQGait.x, -uQGait.x, ph / uQGait.z);
     else { float s = (ph - uQGait.z) / (1.0 - uQGait.z); flex = sin(3.14159 * s) * uQGait.y; ang = mix(-uQGait.x, uQGait.x, 0.5 - 0.5 * cos(3.14159 * s)); }
-    ang = ang * uQGait.w + uQStretch * sgn; flex *= uQGait.w;
+    ang = ang * uQGait.w + uQStretch * sgn; flex *= uQGait.w * mix(2.0 - uQFront, uQFront, front);
     float pz = mix(uQLeg.y, uQLeg.x, front);
     float fk = flex * smoothstep(uQ.w + 0.1, uQ.w - 0.12, q.y);
     vec2 d = vec2(q.y - uQ.w, q.z - pz); float c1 = cos(fk), s1 = sin(fk);
@@ -40,6 +43,7 @@ const QUAD_VERT = /* glsl */`
   }
   float nk = smoothstep(uQNeck.y - 0.12, uQNeck.y + uQNeck.w, q.y) * step(uQNeck.x, q.z);
   if (nk > 0.0) {
+    q.yz += uQNeckX.yz * (uQNeckX.w * nk);                                   // neck stretch (the head moves rigidly)
     float a = uQHead.x * nk, c = cos(a), s = sin(a); vec2 d = vec2(q.y - uQNeck.y, q.z - uQNeck.z);
     d = vec2(d.x * c - d.y * s, d.x * s + d.y * c); q.y = uQNeck.y + d.x; q.z = uQNeck.z + d.y;
     float b = uQHead.y * nk, cb = cos(b), sb = sin(b); vec2 h = vec2(q.x, q.z - uQNeck.z);
@@ -61,6 +65,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     uQ: { value: new THREE.Vector4(S.belly, S.hip, S.tailZ, S.knee) }, uQLeg: { value: new THREE.Vector4(S.legZ[0], S.legZ[1], (S.legZ[0] + S.legZ[1]) / 2, 0) },
     uQOff: { value: new THREE.Vector4().fromArray(S.off[0]) }, uQGait: { value: new THREE.Vector4(S.A[0], S.flex[0], 0.6, 0) },
     uQNeck: { value: new THREE.Vector4().fromArray(S.neck) }, uQHead: { value: new THREE.Vector2() }, uQPhase: { value: 0 }, uQStretch: { value: 0 }, uQSquash: { value: 0 },
+    uQNeckX: { value: new THREE.Vector4().fromArray(S.neckExt || [0, 1, 0, 0]) }, uQFront: { value: S.frontFlex || 1 },
   };
   const inst = G.assets.instance(modelId);
   const meshes = []; let lodReg = null, blob = null, mat = null;
@@ -89,6 +94,7 @@ export function createQuadruped(G, modelId, opts = {}) {
   }
   const saddle = new THREE.Group(); saddle.position.fromArray(S.saddle); saddle.scale.setScalar(1 / scale); rig.add(saddle);
   const head = new THREE.Group(); head.position.fromArray(S.head); rig.add(head);
+  if (S.neckExt) { head.position.y += S.neckExt[1] * S.neckExt[3]; head.position.z += S.neckExt[2] * S.neckExt[3]; }
   G.scene.add(root);
   if (G.world.decals && G.world.decals.blob) blob = G.world.decals.blob(root, S.blob * scale);
 
@@ -146,14 +152,15 @@ export function createQuadruped(G, modelId, opts = {}) {
       for (let i = 0; i < 2; i++) { const ph = (phase + i * 0.5) % 1; if (ph < duty) { const a = lerp(A, -A, ph / duty); drop = Math.min(drop, 1 - Math.cos(a)); } }
       if (drop === 1) drop = 0;
       rig.position.y = -L * drop * amt - S.drop * squash + hop + Math.sin(t * 1.4) * 0.006;
-      rig.rotation.z = Math.sin(phase * Math.PI * 2) * S.roll * amt + shake;
+      rig.position.x = S.sway ? Math.cos((phase - 0.3) * Math.PI * 2) * S.sway * amt * (1 - 0.5 * runK) : 0;   // over the supporting pair
+      rig.rotation.z = Math.sin(phase * Math.PI * 2) * (S.rollPace || S.roll) * amt + shake;
       rig.rotation.x = tilt + Math.sin(phase * Math.PI * 4) * 0.012 * amt;
       // neck: counter-swing while walking, pose offsets, look-at
       headPitch = damp(headPitch, headPitchT, 4, dt);
       let hy = 0;
       if (lookTarget) { const q = pointOf(lookTarget); hy = clamp(angleDelta(yaw, yawOf(q.x - p.x, q.z - p.z)), -1.1, 1.1) * 0.85; }
       headYaw = damp(headYaw, hy, 4, dt);
-      U.uQHead.value.set(headPitch + Math.sin(phase * Math.PI * 4 + 0.7) * 0.07 * amt + Math.sin(t * 0.9) * 0.015, -headYaw);
+      U.uQHead.value.set(headPitch + (S.headRest || 0) + Math.sin(phase * Math.PI * 4 + 0.7) * 0.07 * amt + Math.sin(t * 0.9) * 0.015, -headYaw);
     },
     dispose() { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat) mat.dispose(); },
   };

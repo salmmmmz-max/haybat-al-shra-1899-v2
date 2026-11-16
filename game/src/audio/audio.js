@@ -359,7 +359,8 @@ export function createAudio(G) {
       const t = now();
       if ((G.time.frame & 127) === 0) decodeAll();
       // music: late start (buffer decoded after the request) + seam scheduling
-      if (wantedMusic && (!track || track.id !== wantedMusic)) startMusic(wantedMusic, wantedFade);
+      // reconcile with the request made while the context was suspended — including a request for silence (C01)
+      if ((track ? track.id : null) !== wantedMusic && (track || wantedMusic)) startMusic(wantedMusic, wantedFade);
       if (track && track.nextAt - t < 1.0) scheduleMusicVoice(track, Math.max(track.nextAt, t + 0.02), false, 0);
       for (let i = dying.length - 1; i >= 0; i--) if (t > dying[i].dead) { try { dying[i].gain.disconnect(); } catch { /* ignore */ } dying.splice(i, 1); }
       if (duckUntil !== Infinity && t >= duckUntil) { duckUntil = Infinity; duckDb = 0; duckNode.gain.setTargetAtTime(1, t, 0.3); }

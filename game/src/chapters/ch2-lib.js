@@ -103,6 +103,9 @@ const CFG = {
 export function stage(G, L, id, resumed) {
   const c = CFG[id], P = pts(L), W = G.world.weather, sky = G.world.sky, pl = G.actors.player;
   hud(G, { eye: true, water: c.water, strip: false });
+  const sv = G.sys.survival;
+  if (id === 'c2_march' || id === 'c2_ration') sv.lockDrink(true, 'water.locked.c2');   // the single sip is the ration decision's (c2_ration)
+  else { sv.lockDrink(false); if (resumed) sv.set({ sips: 0 }); }                       // a beat after it never starts with the sip back (c2_dusk hands the giver's own)
   G.sys.firasa.setAllowed(true); G.sys.firasa.setRange(c.range);
   music(G, c.music, 3);
   const fire = L.fires && L.fires.camp;
@@ -172,6 +175,7 @@ export function faceShots(actor, dur = 2.2) {
 /** the hold-to-drink gesture performed by the player (auto-performed in tests / after 30 s) */
 export async function sip(G, d, key) {
   const sv = G.sys.survival; let done = false;
+  if (sv.sips < 1) return;                                              // nothing left to drink (never wait for an impossible hold)
   d.onEnd(G.events.on('survival:drink', () => { done = true; }));
   prompt(G, key); S.sipping = true; d.onEnd(() => { S.sipping = false; });
   if (G.state.fastText) sv.drink();
@@ -234,7 +238,8 @@ export function lostWatch(G, d, target, st, { calfAt } = {}) {
 /** the ripple rings (his call) toward `target`; `st` = { gap, arrow, range } decides when and how they show */
 export function callRipple(G, d, target, st) {
   const hudm = G.ui.hud;
-  const fn = () => ((st.gap || st.arrow) && dist(G.actors.player.pos.x, G.actors.player.pos.z, target.x, target.z) <= st.range ? bearingTo(G, target) : null);
+  // his call is heard within `range`; the lost-guidance ARROW (st.arrow, set by lostWatch) is an assist for a player who has strayed: no range limit (F23)
+  const fn = () => (st.arrow || (st.gap && dist(G.actors.player.pos.x, G.actors.player.pos.z, target.x, target.z) <= st.range) ? bearingTo(G, target) : null);
   st.refresh = () => hudm.ripple(fn, { arrow: !!st.arrow });
   st.refresh();
   d.onEnd(() => hudm.ripple(null));

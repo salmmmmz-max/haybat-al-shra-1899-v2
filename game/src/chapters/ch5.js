@@ -360,12 +360,12 @@ export default {
         // free descent from the crest to the foot
         await d.until(() => pl.pos.z >= foot.z - 1.5);
         prompt(G, 'c5_walk.prompt.pace');
-        await d.until(() => Math.hypot(G.input.move.x, G.input.move.y) >= 0.2);
+        await d.until(() => pl.moving);                    // F03: the walk starts with the first step — the same "moving" the player uses
         d.onEnd(() => G.world.weather.setWind(240, 0.3));
         G.world.weather.setWind(240, 0.1);
         let w = null, lim = null;
         if (fails < 3) w = S.walk({ to: fire, radius: 4, speed: WALK_SPEED });
-        else lim = d.own(pl.limit ? pl.limit('walk', { speed: WALK_SPEED, run: false }) : null);   // the third failure: the walk is guided (no flinch)
+        else lim = d.own(pl.limit ? pl.limit('walk', { speed: WALK_SPEED, pace: WALK_SPEED, run: false }) : null);   // the third failure: the walk is guided (no flinch)
         const along = () => Math.hypot(pl.pos.x - foot.x, pl.pos.z - foot.z);
         const watcher = d.spawn(async d2 => {
           await d2.until(() => along() > 6); d2.bark('c5_walk.bark.1'); prompt(G, null);

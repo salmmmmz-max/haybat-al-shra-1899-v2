@@ -66,9 +66,9 @@ test('walk flinch: standing still, wrong heading, thumb lifted after the shot', 
   let s = newWalkFlinch(), f = false;
   for (let i = 0; i < 60; i++) f = stepWalkFlinch(s, 0.8, 0, 1 / 60) || f;
   assert.equal(f, false);
-  for (let i = 0; i < 20; i++) f = stepWalkFlinch(s, 0.1, 0, 1 / 60) || f;                 // 0.33 s still
+  for (let i = 0; i < 20; i++) f = stepWalkFlinch(s, 0.05, 0, 1 / 60) || f;                 // 0.33 s still
   assert.equal(f, false);
-  for (let i = 0; i < 20; i++) f = stepWalkFlinch(s, 0.1, 0, 1 / 60) || f;                 // > 0.5 s
+  for (let i = 0; i < 20; i++) f = stepWalkFlinch(s, 0.05, 0, 1 / 60) || f;                 // > 0.5 s
   assert.equal(f, true);
   s = newWalkFlinch(); f = false;
   for (let i = 0; i < 30; i++) f = stepWalkFlinch(s, 0.8, 40 * Math.PI / 180, 1 / 60) || f; // 0.5 s off-heading

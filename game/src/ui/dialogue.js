@@ -14,7 +14,9 @@ export function createDialogue(G, root, ctx) {
 
   const box = h('div', 'choices hidden', root);
   let opts = [], lockT = 0, holdIdx = -1, holdT = 0, chosen = false, boxOn = false;
-  function choose(i) { if (chosen) return; chosen = true; ctx.vib(18); G.events.emit('ui:choice', { index: i }); }
+  // a choice is made by the player's hand on the open screen: never while paused or while a menu covers it
+  const blocked = () => G.time.scale === 0 || ctx.menuOpen();
+  function choose(i) { if (chosen || blocked()) return; chosen = true; ctx.vib(18); G.events.emit('ui:choice', { index: i }); }
   function cancelHold() { if (holdIdx >= 0) { opts[holdIdx].el.style.setProperty('--p', 0); holdIdx = -1; } }
   const holdTime = () => (G.state.fastText ? 0.05 : 0.5);
 
@@ -56,6 +58,7 @@ export function createDialogue(G, root, ctx) {
       }
       if (hideT > 0) { hideT -= dt; if (hideT <= 0 && !vis) el.classList.add('hidden'); }
       if (lockT > 0) { lockT -= dt; if (lockT <= 0) for (const o of opts) o.el.classList.remove('lock'); }
+      if (holdIdx >= 0 && blocked()) cancelHold();               // pause / a menu interrupts a hold: it restarts from zero on the next press
       if (holdIdx >= 0) {
         holdT += dt; const p = Math.min(1, holdT / holdTime()); opts[holdIdx].el.style.setProperty('--p', p.toFixed(2));
         if (p >= 1) { const i = holdIdx; holdIdx = -1; choose(i); }

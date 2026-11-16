@@ -1207,7 +1207,7 @@ Stage directions are in English italics; every Arabic string below is the exact 
 > **مسفر:** ذيابة! قوموا… الذيابة حول المراح!  
 > **فهيد:** يبون الحوار يا ضاري… يبون الحوار!  
 > **الشيخ مانع:** لا تثوّر البندق بالظلما، تصيب ذلول والا رجّال… الذيب يهاب الضو. خذ لك شهاب!  
-> **الشيخ مانع:** وأنا أسمعهم لك… ليا قلت «يمينك»، اضرب يمينك.  
+> **الشيخ مانع:** وأنا أسمعهم لك… ليا قلت «يمينك»، لوّح بالشعلة يمينك.  
 
 - `c3_wolves.obj` · objective — «خذ شهابًا من النار» <sub>— Objective, step 1.</sub>
 - `c3_wolves.label.take` · label — «خذ الشهاب» <sub>— Context verb at the fire.</sub>
@@ -1215,10 +1215,10 @@ Stage directions are in English italics; every Arabic string below is the exact 
 - `c3_wolves.hint2` · hint — «اقترب من النار واضغط «خذ الشهاب».» <sub>— Hint 2 (90 s).</sub>
 - `c3_wolves.fight.obj` · objective — «ذُد الذئاب عن الحوار» <sub>— Objective, step 2 (the three waves).</sub>
 - `c3_wolves.label.swing` · label — «اضرب» <sub>— Context verb while the brand is in hand (tap).</sub>
-- `c3_wolves.prompt.swing` · prompt — «حين تلمع عينا الذئب ويتحفّز… اضغط «اضرب»» <sub>— Tutorial prompt with the first telegraph of wave 1.</sub>
+- `c3_wolves.prompt.swing` · prompt — «حين تلمع عينا الذئب ويتحفّز… اضغط «لوّح»» <sub>— Tutorial prompt with the first telegraph of wave 1.</sub>
 - `c3_wolves.prompt.eye` · prompt — «عين الفراسة تكشف الذئب الواثب قبل وثبته» <sub>— Tutorial prompt in the 6 s breath after wave 1 (mastery, optional).</sub>
 - `c3_wolves.fight.hint1` · hint — «الشيخ: عين الذيب تلمع قبل ينطّ… وذاك وقتك.» <sub>— Hint 1 (45 s) during the fight.</sub>
-- `c3_wolves.fight.hint2` · hint — «اضغط «اضرب» عند الوميض؛ الضربة تتّجه نحو الذئب من تلقاء نفسها.» <sub>— Hint 2 (90 s) during the fight.</sub>
+- `c3_wolves.fight.hint2` · hint — «اضغط «لوّح» عند الوميض؛ الشعلة تتّجه نحو الذئب من تلقاء نفسها.» <sub>— Hint 2 (90 s) during the fight.</sub>
 
 *The Sheikh's call-outs: one word with each telegraph (text twin of the growl; shown at the matching screen edge).*
 
@@ -1643,6 +1643,8 @@ Stage directions are in English italics; every Arabic string below is the exact 
 > **ضاري:** واحدٍ من رجاله… والاسم ما يهمّ.  
 > **الشيخ ثامر:** ما يهمّ؟ اللي يخشّ اسمه… يا خايف منه، يا مستحي به.  
 > **الشيخ ثامر:** وربع مانع ما عهدتهم لا ذا ولا ذاك.  
+> **الشيخ ثامر:** وتحسب الاسم ينخبّى؟ رجالي شافوا ذلولك فوق الطعس… وعليها وسم مانع.  
+> **الشيخ ثامر:** وهالعين عينه… أنت من دمّه، قلتها والا ما قلتها.  
 
 - `c5_words.r1.c.circle` · toast — «ضحكة قصيرة في الحلقة… ومال الشيخ إلى الأمام.» <sub>— Circle reaction toast after c5_words.r1.c (a short laugh).</sub>
 

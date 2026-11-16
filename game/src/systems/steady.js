@@ -4,7 +4,8 @@
  *          breakOn = 'never'|'empty'|'flinch', stages: [fn33, fn66] }) → Promise<boolean>
  *   tense(on)               open/close a TEST WINDOW (feint, shot, dagger). breakOn 'flinch' fails at once on a flinch.
  *   brace({ warn, impactAt }) → Promise<boolean>     gust: button down at impactAt and 1.0 s after. Only judges.
- *   walk({ to, radius = 3, speed = 1.5 }) → { done: Promise<boolean>, shot() }
+ *   walk({ to, radius = 3, speed = 1.5 }) → { done: Promise<boolean>, shot() }   speed is a locked pace: any stick that
+ *                           moves the hero (player.moving, |stick| > MOVE_STICK) walks him at exactly `speed`; "still" = not moving
  *   fails(tag) / fail(tag)  counters that persist across beat retries, reset when a new chapter starts.
  * State: progress · tension · activeRequest ({kind:'hold'|'brace'|'walk', target, labelKey, seconds}).
  * Events: steady:start · steady:progress {p} · steady:stage {n} · steady:end {ok}.
@@ -12,13 +13,14 @@
  */
 import { DEG, clamp, wrapPi, yawOf } from '../core/math.js';
 import { resolvePoint } from './interact.js';
+import { MOVE_STICK } from '../actors/player.js';
 
 export const FLINCH_RELEASE = 0.25;
 export const FLINCH_STICK = 0.5;
 export const FLINCH_AIM = 35 * DEG;
 export const BRACE_AFTER = 1.0;
 export const BRACE_GAP = 0.15;     // touch fairness: a thumb slip shorter than this does not count
-const WALK_STILL = 0.5, WALK_HEAD = 0.4, WALK_SHOT = 0.8, WALK_STICK = 0.2, WALK_AIM = 35 * DEG, WALK_GRACE = 1.2;
+const WALK_STILL = 0.5, WALK_HEAD = 0.4, WALK_SHOT = 0.8, WALK_AIM = 35 * DEG, WALK_GRACE = 1.2;
 const BRACE_LIMIT = Object.freeze({ speedMul: 0.2 });
 
 /** Pure: ring step. Fills at 1/seconds, drains at 2/seconds. */
@@ -38,11 +40,12 @@ export function stepFlinch(s, holding, stick, aimErr, dt) {
 
 /**
  * Pure walk flinch machine. s = { still, head, sinceShot, shot, moved, t }.
- * stick 0..1, headErr rad (heading vs direction to goal). Returns true on a flinch.
+ * `move`: player.moving (boolean), or a stick magnitude 0..1 judged with the player's own MOVE_STICK (F03: one
+ * definition of moving). headErr rad (heading vs direction to goal). Returns true on a flinch.
  */
-export function stepWalkFlinch(s, stick, headErr, dt) {
+export function stepWalkFlinch(s, move, headErr, dt) {
   s.t += dt;
-  const moving = stick >= WALK_STICK;
+  const moving = typeof move === 'boolean' ? move : move > MOVE_STICK;
   if (moving) s.moved = true;
   s.still = moving ? 0 : ((s.moved || s.t > WALK_GRACE) ? s.still + dt : 0);
   s.head = moving && Math.abs(headErr) > WALK_AIM ? s.head + dt : 0;
@@ -158,7 +161,7 @@ export function createSteady(G) {
       const r = { kind: 'walk', target: to, labelKey: 'steady.walk', seconds: 0, finish: null };
       open(r);
       const w = newWalkFlinch();
-      walkHandle = limit('walk', { speed, run: false });
+      walkHandle = limit('walk', { speed, pace: speed, run: false });
       r.finish = ok => close(r, ok);
       G.scope.onEnd(() => { if (req === r) close(r, false); });
       const pl = G.actors.player;
@@ -168,9 +171,8 @@ export function createSteady(G) {
         const dx = tgt.x - pl.pos.x, dz = tgt.z - pl.pos.z;
         if (dx * dx + dz * dz <= radius * radius) return close(r, true);
         if (G.state.fastText) return undefined;
-        const stick = Math.hypot(G.input.move.x, G.input.move.y);
         const head = wrapPi(pl.yaw - yawOf(dx, dz));
-        if (G.state.mode === 'play' && stepWalkFlinch(w, stick, head, dt)) return close(r, false);
+        if (G.state.mode === 'play' && stepWalkFlinch(w, !!pl.moving, head, dt)) return close(r, false);
         return undefined;
       });
       return { done, shot() { w.shot = true; w.sinceShot = 0; } };

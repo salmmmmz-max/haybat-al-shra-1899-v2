@@ -8,6 +8,26 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, DEG, lerp, pointOf, easeInOut, angleDelta, turnToward, yawOf } from '../core/math.js';
 
 const _t = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
+const NONE = [];
+let _tout = 0;
+/**
+ * Segment P(t) = (fx,fy,fz) + (vx,vy,vz)·t, t ∈ [0,tmax], against a prop's oriented box (props.camBlockers entry) grown by m.
+ * Returns the entry t (0 when the start is already inside) or -1 when it misses; the exit t is left in _tout.
+ */
+function segBox(b, m, fx, fy, fz, vx, vy, vz, tmax) {
+  const dx = fx - b.x, dz = fz - b.z;
+  const ou = dx * b.c - dz * b.s, ov = dx * b.s + dz * b.c, du = vx * b.c - vz * b.s, dv = vx * b.s + vz * b.c;
+  let t0 = 0, t1 = tmax;
+  for (let k = 0; k < 3; k++) {
+    const o = k === 0 ? ou : k === 1 ? fy : ov, d = k === 0 ? du : k === 1 ? vy : dv;
+    const lo = k === 0 ? -b.hx - m : k === 1 ? b.y0 - m : -b.hz - m, hi = k === 0 ? b.hx + m : k === 1 ? b.y1 + m : b.hz + m;
+    if (d > -1e-9 && d < 1e-9) { if (o < lo || o > hi) return -1; continue; }
+    let ta = (lo - o) / d, tb = (hi - o) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; }
+    if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
+    if (t0 > t1) return -1;
+  }
+  _tout = t1; return t0;
+}
 
 function vecOf(v, out) {
   if (typeof v === 'function') v = v();
@@ -57,10 +77,14 @@ export function createCam(G) {
     /** ease the view onto a target without taking control (any look input cancels) */
     frame(t, { duration = 1.2 } = {}) {
       if (mode !== 'follow' || !target) return Promise.resolve();
-      const p = pointOf(t), pl = target.pos || target.position;
+      const raw = typeof t === 'function' ? t() : t, p = pointOf(raw), pl = target.pos || target.position;
       const d = G.state.fastText ? 0.05 : duration;
       const ty = yawOf(p.x - pl.x, p.z - pl.z), h = Math.hypot(p.x - pl.x, p.z - pl.z);
-      const tp = clamp(Math.atan2(focus.y - p.y, Math.max(2, h * 0.4 + 3)) + 0.12, -10 * DEG, 40 * DEG);
+      // a point of interest {x,z} has no height: aim at the ground there (+1 m), never at world y = 0 (V05: 36° down at the camp well, 10° up at the last one)
+      const noY = raw && !raw.isObject3D && !Array.isArray(raw) && typeof raw.y !== 'number';
+      const py = noY ? G.world.terrain.heightAt(p.x, p.z) + 1.0 : p.y;
+      // such a POI frames within the normal follow band (a fire down a slope must not tip the view to 30°)
+      const tp = clamp(Math.atan2(focus.y - py, Math.max(2, h * 0.4 + 3)) + 0.12, noY ? 4 * DEG : -10 * DEG, noY ? 15 * DEG : 40 * DEG);
       fr = { y0: yaw, dy: angleDelta(yaw, ty), p0: pitch, dp: tp - pitch, t: 0, d };
       return G.scope.sleep(d);
     },
@@ -99,11 +123,13 @@ export function createCam(G) {
       if (last && mode === 'cine') hold = { pos: last.pos, look: last.look };
     },
     lateUpdate(dt) {
+      const BLK = G.world.props.camBlockers || NONE;
       if (mode === 'cine') {
+        for (let i = 0; i < BLK.length; i++) BLK[i].want = 0;
         if (hold) { vecOf(hold.pos, _p); vecOf(hold.look, _l); cam.position.copy(_p); cam.lookAt(_l); }
         applyShake(dt); return;
       }
-      if (!target) { applyShake(dt); return; }
+      if (!target) { for (let i = 0; i < BLK.length; i++) BLK[i].want = 0; applyShake(dt); return; }
       const pl = G.actors.player, mounted = !!pl.mounted;
       const lk = G.input.look, sens = sky ? 0.6 : 1, T = G.world.terrain;
       const looked = lk.x !== 0 || lk.y !== 0;
@@ -156,8 +182,18 @@ export function createCam(G) {
         for (let i = 1; i <= 8; i++) {
           const t = want * i / 8, k = i / 8, px = focus.x + dx * t + rx * sh * k, pz = focus.z + dz * t + rz * sh * k, py = focus.y + dy * t;
           const g = T.heightAt(px, pz) + 0.6; let bad = py < g;
-          if (!bad && py < g + 3) for (let j = 0; j < cols.length; j++) { const c = cols[j], ex = px - c.x, ez = pz - c.z, r = c.r + 0.35; if (ex * ex + ez * ez < r * r) { bad = true; break; } }
+          if (!bad && py < g + 3) for (let j = 0; j < cols.length; j++) { const c = cols[j]; if (c.nc) continue; const ex = px - c.x, ez = pz - c.z, r = c.r + 0.35; if (ex * ex + ez * ez < r * r) { bad = true; break; } }
           if (bad) { allowed = Math.max(0.9, want * (i - 1) / 8); break; }
+        }
+        // large props (tents, well, sitting camels) are oriented boxes: the arm stops 0.45 m before the cloth; when the hero stands
+        // against it (nothing fits in front) the arm keeps 0.9 m and the box fades (below)
+        for (let i = 0; i < BLK.length; i++) {
+          const b = BLK[i], sx0 = focus.x + rx * sh, sz0 = focus.z + rz * sh;
+          if ((sx0 - b.x) * (sx0 - b.x) + (sz0 - b.z) * (sz0 - b.z) > (want + b.hx + b.hz + 1) * (want + b.hx + b.hz + 1)) continue;
+          let lim = segBox(b, 0.45, sx0, focus.y, sz0, dx, dy, dz, want);
+          if (lim < 0) continue;
+          if (lim === 0) { lim = segBox(b, 0.05, sx0, focus.y, sz0, dx, dy, dz, want); lim = lim < 0 ? want : lim - 0.1; }
+          lim = Math.max(0.9, lim); if (lim < allowed) allowed = lim;
         }
         arm = allowed < arm ? damp(arm, allowed, 16, dt) : damp(arm, allowed, 2.5, dt);
         if (arm > want) arm = want;
@@ -165,6 +201,15 @@ export function createCam(G) {
         const g = T.heightAt(_p.x, _p.z) + 0.6; if (_p.y < g) _p.y = g;
       }
       cam.position.copy(_p);
+      for (let i = 0; i < BLK.length; i++) {
+        const b = BLK[i]; b.want = 0; if (sky) continue;
+        if ((_p.x - b.x) * (_p.x - b.x) + (_p.z - b.z) * (_p.z - b.z) > (b.hx + b.hz + 2) * (b.hx + b.hz + 2)) continue;
+        if (segBox(b, 0.45, _p.x, _p.y, _p.z, 0, 0, 0, 0) >= 0) { b.want = 1; continue; }             // the lens itself is inside / right at the cloth
+        for (let k = 0; k < 2; k++) {                                                                    // head and chest of the hero behind the cloth
+          const ty = focus.y - k * 0.6;
+          if (segBox(b, 0.05, _p.x, _p.y, _p.z, focus.x - _p.x, ty - _p.y, focus.z - _p.z, 1) >= 0) { b.want = 1; break; }
+        }
+      }
       if (sky) _t.set(_p.x + sy * Math.cos(-pitch), _p.y + Math.sin(-pitch), _p.z + cy * Math.cos(-pitch));
       else if (lockK > 0.01) { _t.set(focus.x + (-cy) * sh + sy * cp * 8 * lockK, focus.y - sp * 8 * lockK, focus.z + sy * sh + cy * cp * 8 * lockK); _t.lerpVectors(focus, _t, lockK); }
       else _t.copy(focus);

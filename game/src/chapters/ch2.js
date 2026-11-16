@@ -3,6 +3,8 @@
  * Teaches: leading, the sip, the storm; exam = bringing فهيد back.
  * Beats: c2_march · c2_ration · c2_wall · c2_storm · c2_return · c2_dusk   (DESIGN §5, SCRIPT §Ch2)
  * Staging, routines and places live in ch2-lib.js.
+ * Water (DESIGN §4, rule in systems/survival.js): the قربة is locked (toast «water.locked.c2») until the c2_ration decision; the choice moves
+ * the single sip to its recipient — «اشرب» drinks it now (+35), «فهيد» / «جدّك» take it (sips = 0). The only later sip is the giver's reward at c2_dusk.
  */
 import { LEVELS } from './levels.js';
 import { toast, prompt, hud, use, pause, yawTo } from './kit.js';
@@ -52,6 +54,7 @@ export default {
     const T = G.story.text; if (T['steady.brace'] === undefined) T['steady.brace'] = T['c2_wall.label.brace'];   // steady.js labels the brace button 'steady.brace' (not in the UI strings)
     L.own(G.events.on('state:mode', e => { if (e && e.mode === 'title') S.first = true; }));   // a new run from the title shows the card again
     L.own(G.events.on('chapter:end', () => { S.first = true; }));
+    L.own(G.events.on('survival:denied', e => { if (e && e.key) toast(G, e.key, 4); }));       // the locked قربة explains itself
     // the turn-back line ('c2.bounds') is shown by the director on player:bounds
     // thirst toasts at 40 / 30 / 15 come from the director (survival:level)
   },
@@ -155,7 +158,10 @@ export default {
           { key: 'c2_ration.choice.elder', value: 'elder', confirm: true },
         ]);
         d.flag('ration', v);
-        if (v === 'self') await sip(G, d, 'c2_ration.prompt.drink');
+        const sv = G.sys.survival;
+        sv.lockDrink(false);
+        if (v === 'self') await sip(G, d, 'c2_ration.prompt.drink');            // sip() returns at once when there is no sip left to drink
+        else sv.set({ sips: 0 });                                               // the sip now belongs to فهيد / the Sheikh: not Dhari's any more
         // the consequence shot sits on the narrator line of the block; the camera is released at the next voice
         const who = v === 'self' ? () => pl.actor : () => npc(G, v === 'child' ? 'fuhaid' : 'mani').actor;
         let shot = false, freed = false;

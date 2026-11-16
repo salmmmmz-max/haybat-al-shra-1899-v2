@@ -108,7 +108,7 @@ export function createNpcs(G) {
   // ---- baked crowd: skinned pose → static geometry, one plain Mesh per extra
   function crowd(modelId, items, opts = {}) {
     const group = new THREE.Group(); group.name = 'crowd:' + modelId;
-    const own = []; const tints = new Map();
+    const own = []; const tints = new Map(); const lods = [];
     const inst = G.assets.instance(modelId);
     const M = humanoidMeasure(G, modelId);
     if (inst) {
@@ -117,9 +117,12 @@ export function createNpcs(G) {
       const anims = inst.userData.animations || [];
       const byName = {}; for (const c of anims) byName[c.name] = c;
       const lodGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId) : null;
+      const farGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId, 2) : null;
       const meshes = []; inst.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
-      // LOD1 collapses across UV seams (shredded texture up close): full index for ≤ 6, LOD1 for big ones / low tier
+      // near: full index for ≤ 6 extras, the seam-safe LOD1 for big crowds / low tier; far (beyond FAR_NEAR m, scaled per tier
+      // by core/lod.js): the Permissive LOD2 — a crowd seen from a ridge costs a fraction, and nobody close sees its seams
       const useLod = opts.lod !== undefined ? opts.lod : (items.length > 6 || G.quality.tier === 'low');
+      const FAR_NEAR = 40;
       for (const it of items) {
         const clip = byName[it.clip] || byName.sit || byName.idle || anims[0];
         if (clip) { const a = mixer.clipAction(clip); a.play(); a.time = clamp(it.t || 0, 0, clip.duration); mixer.update(0); }
@@ -140,6 +143,13 @@ export function createNpcs(G) {
         if (idx) g.setIndex(idx);
         if (na) g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); else g.computeVertexNormals();
         g.computeBoundingSphere();
+        let gFar = null;
+        if (farGeo && farGeo.index && farGeo.index !== idx) {
+          gFar = new THREE.BufferGeometry();
+          for (const name in g.attributes) gFar.setAttribute(name, g.attributes[name]);
+          gFar.setIndex(farGeo.index); gFar.boundingSphere = g.boundingSphere;
+          own.push(gFar);
+        }
         let mat = mesh.material;
         if (it.tint !== undefined && it.tint !== null) {
           mat = tints.get(it.tint);
@@ -150,6 +160,7 @@ export function createNpcs(G) {
         const drop = M && M.ground[k] !== undefined ? M.ground[k] : 0;
         m.rotation.y = it.yaw || 0; m.position.set(it.x, G.world.terrain.heightAt(it.x, it.z) + drop, it.z);
         group.add(m); own.push(g);
+        if (gFar && G.lod) lods.push(G.lod.add({ at: m, near: FAR_NEAR, set(level) { m.geometry = level ? gFar : g; } }));
         mixer.stopAllAction(); mixer.uncacheClip(clip);
       }
       mixer.uncacheRoot(inst);
@@ -168,6 +179,7 @@ export function createNpcs(G) {
       remove() {
         if (!crowds.has(h)) return; crowds.delete(h);
         for (const b of blobs) b.remove();
+        for (const l of lods) l.remove();
         G.scene.remove(group); for (const g of own) g.dispose(); for (const m of tints.values()) m.dispose();
       },
     };

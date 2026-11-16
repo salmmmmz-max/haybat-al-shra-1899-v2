@@ -1,6 +1,9 @@
 /**
  * Wolves (chapter 3, night, by the fire).
- *   spawnPack({cx,cz,radius,arc:{centerYaw,width}}) · wave({target,lunges,gap,double}) → {repelled,missed} · next · threat
+ *   spawnPack({cx,cz,radius,arc:{centerYaw,width}}) · wave({target,lunges,gap,double,tele,calm}) → {repelled,missed} · next · threat
+ *   (tele = telegraph seconds, default 1.2; calm = extra seconds of quiet before each lunge — the retry help in ch3)
+ * Repel rule (F06/F22): a swing repels a lunging wolf when it was made between that wolf's telegraph (eyes blaze) and its
+ * bite, toward it (±60°), and within REACH m of its leap path. Every swing repels at most one wolf, the earliest first.
  *   alphaEnter() · alphaFeint() · alphaLunge() · flee() · alpha · clear()
  * The pack = 5-6 "proxy" wolves at the firelight rim: ONE instanced eye mesh + ONE instanced dark silhouette mesh.
  * Exactly one full skinned wolf (the "skin") is lent to whichever wolf is stepping into the light / lunging.
@@ -35,6 +38,14 @@ void main(){
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _h = new THREE.Vector3();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+export const REACH = 8;          // F22: m from the swing to the wolf's leap path — anywhere around the fire (measured 3.9–5.3 m from the brand spot); 10 m+ is out of the light
+const NSW = 4;                   // recent swings remembered (two lunges 0.6 s apart need two separate swings)
+/** Pure: distance from (px,pz) to the segment (ax,az)→(bx,bz) */
+export function segDist(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
+  const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / l2)) : 0;
+  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+}
 
 function boxWolfGeometry() {   // fallback silhouette: merged boxes, feet on y = 0, facing +Z
   const parts = [[0.34, 0.4, 0.95, 0, 0.62, 0], [0.2, 0.22, 0.3, 0, 0.78, 0.6], [0.1, 0.1, 0.34, 0, 0.55, -0.62], [0.08, 0.46, 0.08, -0.12, 0.23, 0.32], [0.08, 0.46, 0.08, 0.12, 0.23, 0.32], [0.08, 0.46, 0.08, -0.12, 0.23, -0.32], [0.08, 0.46, 0.08, 0.12, 0.23, -0.32]];
@@ -86,16 +97,17 @@ export function createWolves(G) {
   // ---- state ----------------------------------------------------------------------------------------------
   let cx = 0, cz = 0, radius = 14, centerYaw = 0, width = Math.PI;
   const pack = []; let skin = null, skinOwner = null, skinWaiters = 0, alphaW = null, alphaBody = null;
-  let lastSwing = { t: -99, x: 0, z: 0, yaw: 0, used: true };
+  const swings = []; for (let i = 0; i < NSW; i++) swings.push({ t: -99, x: 0, z: 0, yaw: 0, used: true });
+  let swHead = 0;
   const D = s => (G.state.fastText ? Math.min(s, 0.1) : s);
   const ev = (n, p) => G.events.emit(n, p);
   const swallow = p => { if (p && p.catch) p.catch(() => {}); };
   const pose = (b, n, o) => { if (b && b.pose) swallow(b.pose(n, o)); };
 
-  G.events.on('player:swing', e => { lastSwing.t = G.time.now; lastSwing.x = e.x; lastSwing.z = e.z; lastSwing.yaw = e.yaw; lastSwing.used = false; });
+  G.events.on('player:swing', e => { const s = swings[swHead]; swHead = (swHead + 1) % NSW; s.t = G.time.now; s.x = e.x; s.z = e.z; s.yaw = e.yaw; s.used = false; });
 
   function mk(i, ang, r) {
-    return { id: 'wolf' + i, ang, r, baseR: r, dir: G.rng.next() < 0.5 ? -1 : 1, vs: 0.035 + G.rng.next() * 0.03, tAng: ang, glide: false, busy: false, ctrl: false, hidden: false,
+    return { id: 'wolf' + i, ang, r, baseR: r, dir: G.rng.next() < 0.5 ? -1 : 1, vs: 0.035 + G.rng.next() * 0.03, tAng: ang, glide: false, busy: false, ctrl: false, hidden: false, teleT: -99,
       full: false, out: 0, flare: 0, crouch: 0, roll: 0, lift: 0, vel: 0, x: 0, z: 0, yaw: 0, px: 0, pz: 0, blink: 1 + G.vrng.next() * 4, blinkOn: 0, eyeK: 1, body: null, isAlpha: false, stare: false,
       pos: { x: 0, y: 0, z: 0 } };
   }
@@ -169,28 +181,36 @@ export function createWolves(G) {
   }
 
   // ---- attacks -----------------------------------------------------------------------------------------------
+  /** the earliest unused swing made since this wolf's telegraph, toward it and within reach of its leap → consumed */
   function swingHits(w, sx, sz) {
-    if (lastSwing.used || G.time.now - lastSwing.t > 1.1) return false;
-    const a = yawOf(w.x - lastSwing.x, w.z - lastSwing.z), b = sx !== undefined ? yawOf(sx - lastSwing.x, sz - lastSwing.z) : a;
-    const lim = 60 * DEG;
-    return Math.abs(wrapPi(a - lastSwing.yaw)) <= lim || Math.abs(wrapPi(b - lastSwing.yaw)) <= lim;
+    const lim = 60 * DEG; let best = null;
+    for (let i = 0; i < NSW; i++) {
+      const s = swings[i];
+      if (s.used || s.t < w.teleT - 1e-6 || s.t > G.time.now || (best && s.t >= best.t)) continue;
+      if (segDist(s.x, s.z, sx, sz, w.x, w.z) > REACH) continue;
+      const a = yawOf(w.x - s.x, w.z - s.z), b = yawOf(sx - s.x, sz - s.z);
+      if (Math.abs(wrapPi(a - s.yaw)) <= lim || Math.abs(wrapPi(b - s.yaw)) <= lim) best = s;
+    }
+    if (best) best.used = true;
+    return !!best;
   }
   function tgtXZ(target, out) { const p = pointOf(target); out.x = p.x; out.z = p.z; return out; }
   const TT = { x: 0, z: 0 };
 
-  async function strike(w, target, res) {
+  async function strike(w, target, res, tele = 1.2) {
     // telegraph
-    w.busy = true; w.flareT = 1; w.hidden = false;
+    w.busy = true; w.flareT = 1; w.hidden = false; w.teleT = G.time.now;
     toPolar(w); const r0 = w.r, a0 = w.ang;
-    ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: 1.2 });
+    ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: tele });
     claim(w);
-    await G.scope.tween(D(1.2), k => { w.r = lerp(r0, r0 - 3.5, k); w.crouch = k; w.yaw = yawOf(cx - w.x, cz - w.z); });
+    await G.scope.tween(D(tele), k => { w.r = lerp(r0, r0 - 3.5, k); w.crouch = k; w.yaw = yawOf(cx - w.x, cz - w.z); });
     // lunge
     if (!w.full) { skinWaiters++; await G.scope.until(() => !skinOwner); skinWaiters--; claim(w); }
     tgtXZ(target, TT);
     const sx = w.x, sz = w.z; let dx = TT.x - sx, dz = TT.z - sz; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
     const ex = TT.x - dx * 1.3, ez = TT.z - dz * 1.3, startX = w.x, startZ = w.z;
     ev('wolf:lunge', { wolf: w, x: sx, z: sz });
+    W.next = w;                                                    // the swing auto-aims at the wolf that is leaping now
     pose(skin, 'lunge', { duration: 0.6 });
     w.ctrl = true; w.crouch = 0;
     await G.scope.tween(D(0.6), (k, raw) => {
@@ -200,7 +220,7 @@ export function createWolves(G) {
     // impact
     const hit = swingHits(w, sx, sz);
     const ix = w.x, iz = w.z, bx = cx + Math.sin(a0) * (r0 + 3), bz = cz + Math.cos(a0) * (r0 + 3);
-    if (hit) { lastSwing.used = true; res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'cower', { duration: 0.4 }); }
+    if (hit) { res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'cower', { duration: 0.4 }); }
     else { res.missed++; ev('wolf:bite', { wolf: w, x: ix, z: iz }); pose(skin, 'snarl', { duration: 0.5 }); }
     if (W.next === w) W.next = null;
     w.flareT = 0;
@@ -234,7 +254,7 @@ export function createWolves(G) {
       alphaW.x = cx + Math.sin(centerYaw) * (radius + 8); alphaW.z = cz + Math.cos(centerYaw) * (radius + 8); alphaW.yaw = centerYaw + Math.PI;
       W.threat = true;
     },
-    async wave({ target, lunges = 3, gap = 6, double = false } = {}) {
+    async wave({ target, lunges = 3, gap = 6, double = false, tele = 1.2, calm = 0 } = {}) {
       const res = { repelled: 0, missed: 0 };
       if (!pack.length) return res;
       let prev = null;
@@ -248,7 +268,7 @@ export function createWolves(G) {
       };
       const pickWolf = slot => { let best = null, bd = 9; for (const w of pack) if (!w.busy && !w.hidden) { const d = Math.abs(wrapPi(w.ang - slot)); if (d < bd) { bd = d; best = w; } } return best; };
       for (let i = 0; i < lunges;) {
-        await G.scope.sleep(D(i === 0 ? 1.0 : Math.max(0.2, gap - 4.5)));
+        await G.scope.sleep(D((i === 0 ? 1.0 : Math.max(0.2, gap - 4.5)) + calm));
         const pair = double && i === lunges - 2;
         const s1 = pickSlot(); prev = s1; const w1 = pickWolf(s1); if (!w1) { i++; continue; }
         let w2 = null;
@@ -260,11 +280,11 @@ export function createWolves(G) {
         glideTo(w1, s1); W.next = w1;
         await G.scope.sleep(D(Math.min(2.5, Math.max(1.2, gap - 0.5))));      // shorter gaps really press harder
         if (pair && w2) {
-          const pa = strike(w1, target, res);
+          const pa = strike(w1, target, res, tele);
           await G.scope.sleep(D(0.6));
-          const pb = strike(w2, target, res);
+          const pb = strike(w2, target, res, tele);
           await Promise.all([pa, pb]); i += 2;
-        } else { await strike(w1, target, res); i++; }
+        } else { await strike(w1, target, res, tele); i++; }
       }
       return res;
     },
@@ -331,6 +351,7 @@ export function createWolves(G) {
       for (const w of pack) { w.hidden = true; }
       pack.length = 0; if (skin) skin.dispose(); if (alphaBody) alphaBody.dispose();
       skin = null; skinOwner = null; skinWaiters = 0; alphaBody = null; alphaW = null; W.next = null; W.threat = false;
+      for (let i = 0; i < NSW; i++) swings[i].used = true;
       eyes.count = 0; sils.count = 0;
     },
     onBeatEnd() { W.clear(); },

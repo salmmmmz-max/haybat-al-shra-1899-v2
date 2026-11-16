@@ -122,7 +122,14 @@ export function createHud(G, root, ctx) {
     },
     pulseHint() { objBox.classList.remove('pulse'); void objBox.offsetWidth; objBox.classList.add('pulse'); },
   };
-  G.events.on('hint:show', e => { evHint = { key: e.key, text: e.text, level: e.level || 1 }; evHintT = 9; });
+  G.events.on('hint:show', e => {
+    const lvl = e.level || 1;
+    if (evHintT > 0 && evHint && evHint.level > lvl) { evHintT = 9; return; }   // a poke refreshes the stronger hint instead of replacing it
+    evHint = { key: e.key, text: e.text, level: lvl }; evHintT = 9;
+  });
+  let evObjKey = null;   // a poke re-emits objective:set with the same key: keep the event hint then
+  G.events.on('objective:set', e => { const k = e && e.key; if (k !== evObjKey) evHintT = 0; evObjKey = k; });
+  G.events.on('objective:done', () => { evHintT = 0; evObjKey = null; });
   G.events.on('objective:set', e => { evHint = null; hud.pulseHint(); });
   G.events.on('firasa:ping', e => { if (e && e.bearing !== undefined) hud.glint(e.bearing); });
   G.events.on('wolf:telegraph', e => {
@@ -150,8 +157,10 @@ export function createHud(G, root, ctx) {
     const O = S.objectives, cur = O && O.current;
     const txt = cur ? (cur.text || t(cur.key)) : '';
     setObj(txt); objBox.classList.toggle('none', !txt);
-    let hint = O && O.hint !== undefined ? O.hint : null;
-    if (O && O.hint === undefined) { if (evHintT > 0) { evHintT -= dt; hint = evHint; } }
+    // the objective's own hint wins; a hint that arrived only as an event (e.g. the Suhail decoy) shows for 9 s otherwise
+    if (evHintT > 0) evHintT -= dt;
+    const own = O && O.hint, ev = evHintT > 0 ? evHint : null;
+    const hint = ev && (!own || (ev.level || 1) > (own.level || 1)) ? ev : own;
     if (hint && cur) { setHint(hint.text || t(hint.key)); hintOn(true); hintL2(hint.level >= 2); } else hintOn(false);
 
     // horizon strip

@@ -22,7 +22,7 @@ async function boot() {
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
   G.events.on('fatal', e => fatal(e.error));
   if (q.get('q')) G.quality.set(q.get('q'));
-  if (__DEV__ && DEV) { const { createOverlay } = await import('./dev/overlay.js'); G.dev = { overlay: createOverlay(G) }; G.loop.add(G.dev.overlay, 99); }
+  if (__DEV__ && DEV) { const { createOverlay } = await import('./dev/overlay.js'); G.dev = { overlay: createOverlay(G) }; G.loop.add(G.dev.overlay, 99); window.__G = G; }
 
   G.ui.loading.show(true); G.ui.loading.set(0.05);
   await G.assets.loadManifest();
@@ -36,6 +36,11 @@ async function boot() {
   // first gesture unlocks audio
   const unlock = () => { G.audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
+
+  // a write that did not reach the store: say so once per failure streak (non-blocking); the next checkpoint tries again
+  G.events.on('save:failed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.saveFailed'), 5); });
+  // the player went on with stand-in characters: remind once the story is on screen
+  G.events.on('assets:standins', () => { if (G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.loadStandIn'), 5); });
 
   G.events.on('ui:start', e => {
     const sd = G.save.data;

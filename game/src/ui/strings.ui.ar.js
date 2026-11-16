@@ -44,6 +44,24 @@ export const UI_STRINGS = {
   'prompt.look': 'اسحب على الجهة اليمنى لتنظر',
   'prompt.hold': 'اضغط مطوّلًا',
   'prompt.tap': 'اضغط',
+  // --- water ---
+  'water.locked.c2': 'هذه الشربة الوحيدة… ولها قسمة عند ظلّ الجال، فلا تُشرب قبلها.',
+  'water.locked.c4': 'هذه آخر شربة في القربة… وقرارها عند الرجل الذي أمامك.',
+  // --- replay ---
+  'ui.replay.title': 'تبدأ هذا الفصل من أوله؟',
+  'ui.replay.replace': 'رحلتك المحفوظة عند الفصل {n}: «{name}». بدء الفصل {m} من أوله يجعل الاستكمال منه.',
+  'ui.replay.go': 'ابدأ هذا الفصل',
+  // --- state ---
+  'ui.newJourney.title': 'ابدأ رحلة جديدة؟',
+  'ui.newJourney.replace': 'رحلتك الحالية عند الفصل {n}: «{name}». ستُستبدل بنقطة البداية.',
+  'ui.newJourney.unlocked': 'الفصول التي فتحتَها تبقى متاحة من قائمة الفصول.',
+  'ui.newJourney.go': 'ابدأ من جديد',
+  'ui.newJourney.keep': 'ارجع إلى رحلتي',
+  'ui.saveFailed': 'تعذّر حفظ تقدّمك على هذا الجهاز. سنحاول مجددًا عند المحطة التالية.',
+  'ui.loadFail': 'تعذّر تحميل بعض الشخصيات. تحقّق من الاتصال ثم أعد المحاولة.',
+  'ui.loadRetry': 'أعد المحاولة',
+  'ui.loadSkip': 'تابع بشخصيات بديلة',
+  'ui.loadStandIn': 'بعض الشخصيات بديلة حتى يعود الاتصال.',
 };
 
 /** one short line of Bedouin wisdom on the loading screen */

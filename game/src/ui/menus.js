@@ -4,6 +4,8 @@ import { h, icon, onPress } from './dom.js';
 import { ICONS } from './art.js';
 import { UI_STRINGS } from './strings.ui.ar.js';
 
+const _sp = { x: 0, y: 0 };
+
 export function createMenus(G, root, ctx) {
   const { t } = ctx;
   const screens = {};
@@ -20,7 +22,32 @@ export function createMenus(G, root, ctx) {
   function panel(m, title, wide) {
     const p = h('div', 'panel' + (wide ? ' wide' : ''), m); h('div', 'sadu t', p);
     if (title) h('h2', '', p, title);
-    const body = h('div', 'body', p); h('div', 'sadu b', p); return { p, body };
+    const body = h('div', 'body', p); h('div', 'sadu b', p); dragScroll(body); return { p, body };
+  }
+  /** Rotated stage (phone held upright): the browser does not pan a rotated scroller, so touch drag-scroll is done here (CSS turns native panning off there).
+   *  Capture phase: a drag may start on a button. A drag longer than 8 px swallows the click that would follow it. Sliders keep their own drag. */
+  function dragScroll(body) {
+    let id = null, py = 0, sy = 0, sx = 0, dragged = false, rng = null, rngVal = '';
+    body.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || !G.stage.rotated || id !== null) return;
+      rng = e.target.closest ? e.target.closest('input[type=range]') : null; rngVal = rng ? rng.value : '';
+      if (!rng && e.target.closest && e.target.closest('input')) return;
+      id = e.pointerId; dragged = false; G.stage.toLocal(e.clientX, e.clientY, _sp); py = sy = _sp.y; sx = _sp.x;
+    }, true);
+    body.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      G.stage.toLocal(e.clientX, e.clientY, _sp);
+      if (!dragged) {
+        const ay = Math.abs(_sp.y - sy), ax = Math.abs(_sp.x - sx);
+        if (rng) { if (ax > 6 && ax >= ay) { id = null; return; } if (ay < 10 || ay < ax * 2) return; }   // on a slider: sideways = adjust it, clearly vertical = scroll
+        else if (ay < 8) return;
+        if (rng && rng.value !== rngVal) { rng.value = rngVal; rng.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+      dragged = true; if (rng) { e.preventDefault(); e.stopPropagation(); } body.scrollTop -= _sp.y - py; py = _sp.y;
+    }, true);
+    const end = e => { if (e.pointerId === id) id = null; };
+    body.addEventListener('pointerup', end, true); body.addEventListener('pointercancel', end, true);
+    body.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function backBtn(p, fn) { const b = h('button', 'hdr-back', p); icon(ICONS.back, '', b); onPress(b, () => { ctx.vib(8); fn(); }); return b; }
 
@@ -28,6 +55,26 @@ export function createMenus(G, root, ctx) {
   const title = layer('title', 'title');
   const tt = h('div', 'tt', title); h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt); h('p', '', tt, t('ui.subtitle'));
   const tBtns = h('div', 'btns', title);
+  // ---------------------------------------------------------------- new journey (confirm before replacing progress)
+  const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
+  const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col', cfP.body);
+  cfRep.style.cssText = cfKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
+  btn(cfCol, t('ui.newJourney.keep'), () => { close('confirm'); open('title'); }, 'primary');   // the safe choice is the obvious one
+  btn(cfCol, t('ui.newJourney.go'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: false }); });
+  // ---------------------------------------------------------------- replay a chapter (confirm before it replaces the checkpoint)
+  const confC = layer('confirmCh', 'dim'); const ccP = panel(confC, t('ui.replay.title'));
+  const ccRep = h('p', 'cf', ccP.body), ccKeep = h('p', 'cf', ccP.body, t('ui.newJourney.unlocked')); const ccCol = h('div', 'col', ccP.body);
+  ccRep.style.cssText = ccKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
+  let ccPending = 0;
+  btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters'); }, 'primary');
+  const ccGo = btn(ccCol, t('ui.replay.go'), () => { const n = ccPending; ccPending = 0; menus.hideAll(); if (n) G.events.emit('ui:start', { chapter: n }); });
+  function startChapterPicked(i) {
+    const sd = G.save.data;
+    if (!G.save.hasProgress) { menus.hideAll(); G.events.emit('ui:start', { chapter: i }); return; }
+    ccPending = i;
+    ccRep.textContent = t('ui.replay.replace', { n: arDigits(sd.chapter), name: t('ui.ch.' + sd.chapter), m: arDigits(i) });
+    close('chapters'); open('confirmCh');
+  }
   // ---------------------------------------------------------------- chapters
   const chap = layer('chapters', 'dim'); const chP = panel(chap, t('ui.chapters'), true);
   backBtn(chP.p, () => { close('chapters'); open(chapFrom); });
@@ -45,17 +92,20 @@ export function createMenus(G, root, ctx) {
     G.events.emit('settings:changed', S());
   }
   function seg(label, key, choices) {
-    const row = h('div', 'row', sP.body); h('label', '', row, label); const sg = h('div', 'seg', row), bs = [];
+    const row = h('div', 'row', sP.body), lab = h('span', 'rlb', row, label); const sg = h('div', 'seg', row), bs = [];
+    lab.id = 'set-' + key + '-l'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-labelledby', lab.id);
     for (const [v, text] of choices) { const b = h('button', '', sg, text); onPress(b, () => { apply(key, v); ctx.vib(8); refresh(); }); bs.push([v, b]); }
-    const refresh = () => { for (const [v, b] of bs) b.classList.toggle('on', v === S()[key]); }; refreshers.push(refresh);
+    const refresh = () => { for (const [v, b] of bs) { b.classList.toggle('on', v === S()[key]); b.setAttribute('aria-pressed', String(v === S()[key])); } }; refreshers.push(refresh);
   }
   function range(label, key, min, max, step, fmt) {
-    const row = h('div', 'row', sP.body); h('label', '', row, label); const w = h('div', 'rng', row), val = h('b', '', w);
+    const row = h('div', 'row', sP.body), lab = h('label', '', row, label); const w = h('div', 'rng', row), val = h('b', '', w);
     const inp = h('input', '', w); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step;
-    inp.addEventListener('input', () => { apply(key, +inp.value, false); val.textContent = fmt(+inp.value); });
+    inp.id = 'set-' + key; lab.htmlFor = inp.id; val.setAttribute('aria-hidden', 'true');   // name = the visible label; spoken value = aria-valuetext
+    const show = v => { val.textContent = fmt(v); inp.setAttribute('aria-valuetext', val.textContent); };
+    inp.addEventListener('input', () => { apply(key, +inp.value, false); show(+inp.value); });
     inp.addEventListener('change', () => G.save.commit());
     inp.addEventListener('pointerdown', e => e.stopPropagation());
-    refreshers.push(() => { inp.value = S()[key]; val.textContent = fmt(S()[key]); });
+    refreshers.push(() => { inp.value = S()[key]; show(S()[key]); });
   }
   const pct = v => arDigits(Math.round(v * 100)) + '٪', mult = v => '×' + arDigits(v.toFixed(1)).replace('.', '٫');
   seg(t('ui.set.quality'), 'quality', [['auto', t('ui.set.auto')], ['low', t('ui.set.low')], ['medium', t('ui.set.medium')], ['high', t('ui.set.high')]]);
@@ -84,7 +134,7 @@ export function createMenus(G, root, ctx) {
       const lock = i > unlocked, b = h('button', 'ch' + (lock ? ' lock' : ''), chGrid); h('div', 'sadu', b);
       h('div', 'n', b, arDigits(i)); h('div', 't', b, t('ui.ch.' + i));
       if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, t('ui.chNum') + ' ' + arDigits(i));
-      if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); menus.hideAll(); G.events.emit('ui:start', { chapter: i }); });
+      if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); startChapterPicked(i); });
     }
     close(from === 'ending' ? 'ending' : from); open('chapters');
   }
@@ -95,9 +145,15 @@ export function createMenus(G, root, ctx) {
     get settingsOpen() { return screens.settings.classList.contains('on'); },
     showTitle() {
       menus.hideAll(); tBtns.textContent = '';
-      const cont = G.save.hasProgress && !(G.save.data && G.save.data.done);
+      const cont = G.save.hasProgress;      // a resumable journey (finishing the story once does not hide it after a chapter is re-entered)
       if (cont) btn(tBtns, t('ui.continue'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: true }); }, 'primary');
-      btn(tBtns, t('ui.start'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: false }); }, cont ? '' : 'primary');
+      btn(tBtns, t('ui.start'), () => {
+        if (G.save.hasProgress) {           // never replace a journey with one accidental tap: say what is replaced, then ask
+          cfRep.textContent = t('ui.newJourney.replace', { n: G.save.data.chapter, name: t('ui.ch.' + G.save.data.chapter) });
+          close('title'); open('confirm'); return;
+        }
+        menus.hideAll(); G.events.emit('ui:start', { continue: false });
+      }, cont ? '' : 'primary');
       btn(tBtns, t('ui.chapters'), () => openChapters('title'));
       btn(tBtns, t('ui.settings'), () => openSettings('title'));
       open('title');

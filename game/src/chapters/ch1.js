@@ -93,6 +93,15 @@ function putCamel(G, id, p, yaw, opts = {}) {
 /** fire-and-forget walk: the promise rejects with BeatAbort when the beat ends, which nobody awaits */
 const go = (who, x, z, o) => { const pr = who.goTo(x, z, o); if (pr && pr.catch) pr.catch(() => {}); return pr; };
 const wadhaOf = G => G.actors.camels.get('wadha');
+/** F02: the riding beats count only once Dhari really sits on her — a cancelled mount is redone, never a lesson on foot */
+async function seated(G, d, w) {
+  const pl = G.actors.player, ok = () => pl.mounted === w && pl.mode === 'mounted';
+  while (!ok()) {
+    if (!pl.mounted) { const m = pl.mount(w); if (m && m.catch) m.catch(() => {}); }      // no-op while a mount is already running
+    await d.until(ok, { timeout: 8 });
+  }
+  if (!w.ridden) w.ridden = true;
+}
 const player = G => G.actors.player;
 const pdist = (G, p) => { const q = player(G).pos; return Math.hypot(q.x - p.x, q.z - p.z); };
 /** walk an npc (or camel) somewhere with a timeout; teleport the rest of the way if it dawdles */
@@ -143,6 +152,7 @@ function stage(G, L, id, resumed) {
   const wadha = putCamel(G, 'wadha', wadhaP, i === 7 ? yawTo(p.rideStart, L.poi('rideTop')) : 0, { tint: 0xf2ead8 });
   putCamel(G, 'hwar', i <= 1 ? p.hwar0 : p.penHwar, 0, { scale: 0.55, tint: 0xd8bf98 });
   if (wadha.setVisible) wadha.setVisible(i >= 6);
+  if (i === 6 && wadha.kneeling && pl.mounted !== wadha) { const r = wadha.pose('rise', { duration: 0.01 }); if (r && r.catch) r.catch(() => {}); }   // a retry of c1_calm: she starts standing
 
   if (!resumed) return;
 
@@ -170,9 +180,9 @@ function stage(G, L, id, resumed) {
     pl.teleport(start.x, start.z, start.yaw); if (A.cam.snap) A.cam.snap();
   };
   const mounted = pl.mounted;
-  if (mounted && !(wantMount && mounted === wadha)) { pl.dismount().then(place); }      // a cold restart while riding
+  if (mounted && !(wantMount && mounted === wadha)) { pl.dismount().then(place, () => {}); }      // a cold restart while riding
   else { if (!mounted) place(); }
-  if (wantMount && !pl.mounted) { place(); pl.mount(wadha); }
+  if (wantMount && !pl.mounted) { place(); pl.mount(wadha).catch(() => {}); }        // (a restart mid-mount rejects it: nobody waits here)
 }
 
 // ------------------------------------------------------------------------------------------------ the beats
@@ -459,8 +469,7 @@ const BEATS = {
   // ---------------------------------------------------------------------------------------------- 8
   async c1_ride(G, L, d) {
     const p = places(L), pl = player(G), w = wadhaOf(G), top = L.poi('rideTop');
-    await d.until(() => pl.mounted, { timeout: 8 });
-    if (pl.mounted && !w.ridden) w.ridden = true;
+    await seated(G, d, w);
     aim(d, 'c1_ride.obj', { at: top });
     frame(G, top, 1.2);
     prompt(G, 'c1_ride.prompt.ride');
@@ -491,8 +500,7 @@ const BEATS = {
     const p = places(L), pl = player(G), w = wadhaOf(G);
     const mani = G.actors.npcs.get('mani'), misfer = G.actors.npcs.get('misfer'), moudi = G.actors.npcs.get('moudi'), fuhaid = G.actors.npcs.get('fuhaid');
     const calf = G.actors.camels.get('hwar');
-    await d.until(() => pl.mounted, { timeout: 8 });
-    if (pl.mounted && !w.ridden) w.ridden = true;
+    await seated(G, d, w);
     aim(d, 'c1_decision.obj', { at: mani.actor.root });
     frame(G, mani.actor.root, 1.2);
     mani.actor.faceTo(pl.pos.x, pl.pos.z, 2);

@@ -44,7 +44,7 @@ export function createBot(G, api) {
     async run(chapter, beatId = null, o = {}) {
       G.state.autoChoice = o.choices || G.state.autoChoice || {};
       if (o.realtime) { G.state.fastText = false; G.state.autoPlay = true; }
-      const log = []; let last = null, steps = 0, ended = false, waited = 0;
+      const log = []; let last = null, steps = 0, ended = false, waited = 0, peak = null;
       const offEnd = G.events.on('chapter:end', () => { ended = true; });
       await api.chapter(chapter, beatId);
       const max = o.maxSteps || 40000;
@@ -54,11 +54,29 @@ export function createBot(G, api) {
         if (G.state.mode === 'loading' || G.state.mode === 'boot') {            // assets load on wall-clock time: wait for real
           await new Promise(r => setTimeout(r, 25)); G.loop.render = false; G.loop.tick(1 / 60); waited += 25; if (waited > 120000) break; continue;
         }
-        tick(1 / 60); G.loop.render = false; G.loop.tick(1 / 60); for (let k = 0; k < 10; k++) await null; steps++;
+        const probe = o.peak && steps % 20 === 0;
+        tick(1 / 60); G.loop.render = !!probe; G.loop.tick(1 / 60); for (let k = 0; k < 10; k++) await null; steps++;
+        if (probe) {
+          const r = G.renderer.info.render;
+          if (!peak || r.triangles > peak.tris) {
+            peak = { tris: r.triangles, calls: r.calls, beat: G.state.beat, mode: G.state.mode, step: steps };
+            if (o.peak === 'detail') {   // what was in view: triangles per named object, frustum-tested like the renderer
+              const cam = G.camera, fr = new cam.constructor().constructor; void fr;
+              const b = {}; G.scene.traverseVisible(ob => {
+                if (!(ob.isMesh || ob.isPoints) || !ob.geometry) return;
+                const g = ob.geometry, tri = ((g.index ? Math.min(g.index.count, g.drawRange.count) : Math.min(g.attributes.position.count, g.drawRange.count)) / 3) * (ob.isInstancedMesh ? ob.count : 1);
+                let p = ob, tag = ''; while (p && !tag) { if (p.name && !/^(Scene|AuxScene|Armature|root)$/i.test(p.name)) tag = p.name; p = p.parent; }
+                tag = (ob.isSkinnedMesh ? 'S:' : ob.isInstancedMesh ? 'I:' : '') + (tag || ob.type); b[tag] = (b[tag] || 0) + tri;
+              });
+              peak.top = Object.entries(b).sort((x, y) => y[1] - x[1]).slice(0, 10).map(([k, v]) => k + '=' + Math.round(v / 100) / 10 + 'k').join(' ');
+              peak.cam = [cam.position.x, cam.position.y, cam.position.z].map(v => Math.round(v));
+            }
+          }
+        }
         if (steps % 300 === 299) await new Promise(r => setTimeout(r, 0));
       }
       offEnd(); G.loop.render = true; G.input.feed({ move: { x: 0, y: 0 }, hold: [] }); G.loop.tick(1 / 60);
-      return { steps, log, beat: G.state.beat, chapter: G.state.chapter, flags: { ...G.state.flags }, errors: api.errors.slice(-5), timedOut: steps >= max };
+      return { steps, log, beat: G.state.beat, chapter: G.state.chapter, flags: { ...G.state.flags }, errors: api.errors.slice(-5), timedOut: steps >= max, peak };
     },
   };
   /** the whole story in ONE session (natural chapter hand-over, no cold starts): await __hs.bot.runAll({ choices, maxSteps }) */

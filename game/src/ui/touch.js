@@ -75,7 +75,7 @@ export function createTouch(G, root, ctx) {
   const kh = (b, s) => h('span', 'kh', b, s);
 
   // context button
-  const ctxB = h('button', 'tb ctx none', el); ctxB.setAttribute('aria-label', 'action');
+  const ctxB = h('button', 'tb ctx none', el);
   const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true); kh(ctxB, 'E');
   const ctxRel = holdBtn(ctxB, () => G.input.setHeld('interact', true, 'ui'), () => G.input.setHeld('interact', false, 'ui'));
   // eye
@@ -88,9 +88,14 @@ export function createTouch(G, root, ctx) {
   const lvl = skB.querySelector('.lvl'), setLvl = numAttr(lvl, 'y', 4);
   const skRel = holdBtn(skB, () => G.input.setHeld('drink', true, 'ui'), () => G.input.setHeld('drink', false, 'ui'));
   G.events.on('survival:level', () => { pop(skB, [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 520); ctx.vib(20); });
-  // pause
-  const pauseB = h('button', 'tb pause', el); icon(ICONS.pause, '', pauseB); kh(pauseB, 'Esc'); pauseB.setAttribute('aria-label', 'pause');
-  pauseB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); G.input.tap('pause'); });
+  // pause: lives in the UI root (not in the touch layer) so it stays above the dialogue tap layer, cards and the cinematic fade
+  const pauseB = h('button', 'tb pause hidden', root); icon(ICONS.pause, '', pauseB); kh(pauseB, 'Esc'); pauseB.setAttribute('aria-label', t('ui.paused'));
+  let pauseDown = false;
+  pauseB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'mouse' && e.button !== 0) return; pauseDown = true; G.input.tap('pause'); });
+  pauseB.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (pauseDown) { pauseDown = false; return; } G.input.tap('pause'); });   // VoiceOver / TalkBack / switch access
+  pauseB.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) G.input.tap('pause'); } });
+  const pauseShow = flag(pauseB, 'hidden', true);
+  let ctxLabel = null;
 
   const touch = {
     el, active: false,
@@ -98,6 +103,8 @@ export function createTouch(G, root, ctx) {
       if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel();
     },
     update() {
+      const m = G.state.mode;
+      pauseShow(!((m === 'play' || m === 'dialogue' || m === 'cine') && !ctx.menuOpen()));
       const act = G.state.mode === 'play' && G.time.scale !== 0 && !ctx.menuOpen();
       if (act !== touch.active) { touch.active = act; el.classList.toggle('off', !act); if (!act) touch.reset(); }
       if (!act) return;
@@ -106,6 +113,7 @@ export function createTouch(G, root, ctx) {
       if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
+      if (label !== ctxLabel) { ctxLabel = label; if (label) ctxB.setAttribute('aria-label', label); else ctxB.removeAttribute('aria-label'); }
       eyeShow(!(vis.eye && (!S.firasa || S.firasa.allowed !== false))); eyeOn(S.firasa && S.firasa.active);
       skShow(!vis.water);
       if (vis.water && S.survival) {

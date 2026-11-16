@@ -100,6 +100,23 @@ function sanitizeClips(doc, rootBone = 'Hips') {
   }
 }
 
+/**
+ * V03: pre-filter the base textures before the WebP pass — `texFilter: { median: 3, kernel: 'mitchell' }` in the source
+ * entry. A small median at source resolution removes the generated speckle while keeping edges (eyes, brows, hems);
+ * Mitchell then downsizes without the ringing/oversharpening of the default Lanczos3.
+ */
+async function filterTextures(doc, f, size) {
+  for (const t of doc.getRoot().listTextures()) {
+    const img = t.getImage(); if (!img) continue;
+    let buf = Buffer.from(img);
+    if (f.median) buf = await sharp(buf).median(f.median).png().toBuffer();
+    const meta = await sharp(buf).metadata();
+    const w = Math.min(size, meta.width), h = Math.min(size, meta.height);
+    buf = await sharp(buf).resize(w, h, { kernel: f.kernel || 'mitchell', fit: 'fill' }).png().toBuffer();
+    t.setImage(new Uint8Array(buf)).setMimeType('image/png');
+  }
+}
+
 async function optimize(doc, { texSize = 1024, animated = false }) {
   await doc.transform(
     dedup(), prune(),
@@ -113,12 +130,17 @@ async function optimize(doc, { texSize = 1024, animated = false }) {
 /**
  * LOD1 = a 20 % index buffer over the SAME vertices, computed from the file as written (final vertex order) and stored
  * as a sidecar models/<id>.lod1.bin. Only for single-primitive models above 3k triangles.
+ * Humanoids (F04): generated characters have many UV islands; a position-only 'Permissive' collapse welds across
+ * them and shreds the texture. They are simplified with normal + UV weights, open borders locked, no Permissive and
+ * a small error bound (0.5 %): ≈ 60-70 % of the triangles — UV seams set the floor, which is the honest LOD.
  */
-async function writeLod(id, glbFile) {
+const HUMAN_LOD = { ratio: 0.2, error: 0.005, weights: [0.5, 0.5, 0.5, 1, 1], flags: ['LockBorder'] };
+async function writeLod(id, glbFile, kind) {
   const d = await io.read(glbFile);
   const prims = d.getRoot().listMeshes().flatMap(m => m.listPrimitives());
   const lodFile = path.join(OUT, 'models', `${id}.lod1.bin`);
   if (fs.existsSync(lodFile)) fs.unlinkSync(lodFile);
+  const lod2Old = path.join(OUT, 'models', `${id}.lod2.bin`); if (fs.existsSync(lod2Old)) fs.unlinkSync(lod2Old);
   if (prims.length !== 1 || !prims[0].getIndices()) return { tris: prims.reduce((n, p) => n + (p.getIndices() ? p.getIndices().getCount() : p.getAttribute('POSITION').getCount()) / 3, 0) | 0 };
   const prim = prims[0]; const pos = prim.getAttribute('POSITION'); const n = pos.getCount();
   const tris = prim.getIndices().getCount() / 3;
@@ -126,11 +148,48 @@ async function writeLod(id, glbFile) {
   const positions = new Float32Array(n * 3); const el = [0, 0, 0];
   for (let i = 0; i < n; i++) { pos.getElement(i, el); positions[i * 3] = el[0]; positions[i * 3 + 1] = el[1]; positions[i * 3 + 2] = el[2]; }
   const indices = new Uint32Array(prim.getIndices().getArray());
-  const target = Math.floor(indices.length * 0.2 / 3) * 3;
-  const [lod] = MeshoptSimplifier.simplify(indices, positions, 3, target, 0.03, ['Permissive']);
+  let lod;
+  if (kind === 'humanoid') {
+    const nor = prim.getAttribute('NORMAL'), uv = prim.getAttribute('TEXCOORD_0'), attrs = new Float32Array(n * 5);
+    for (let i = 0; i < n; i++) {
+      if (nor) { nor.getElement(i, el); attrs[i * 5] = el[0]; attrs[i * 5 + 1] = el[1]; attrs[i * 5 + 2] = el[2]; }
+      if (uv) { uv.getElement(i, el); attrs[i * 5 + 3] = el[0]; attrs[i * 5 + 4] = el[1]; }
+    }
+    const L = HUMAN_LOD, target = Math.floor(indices.length * L.ratio / 3) * 3;
+    [lod] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, attrs, 5, L.weights, null, target, L.error, L.flags);
+  } else {
+    // props / animals (Tripo): few UV islands, so the seam-safe attribute-aware simplifier reaches ≈ 20-31 % without welding
+    // across islands (camel 24 %, wolf 20 %, tent 30 %, campfire 29 %, camelsit 28 %, waterskins 31 %)
+    const target = Math.floor(indices.length * 0.2 / 3) * 3;
+    const nor = prim.getAttribute('NORMAL'), uv = prim.getAttribute('TEXCOORD_0');
+    // a LOD is only worth it when it is cheap: try seam-safe (0.02, borders locked), then seam-safe 0.04; if neither reaches
+    // ≤ 32 % of the triangles (well, acacia: dense UV islands) keep the Permissive 20 % used so far for those props —
+    // they switch beyond 22 m (× tier scale), where a welded island is a pixel or two.
+    if (nor && uv) {
+      const attrs = new Float32Array(n * 5);
+      for (let i = 0; i < n; i++) { nor.getElement(i, el); attrs[i * 5] = el[0]; attrs[i * 5 + 1] = el[1]; attrs[i * 5 + 2] = el[2]; uv.getElement(i, el); attrs[i * 5 + 3] = el[0]; attrs[i * 5 + 4] = el[1]; }
+      for (const [err, flags] of [[0.02, ['LockBorder']], [0.04, []]]) {
+        [lod] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, attrs, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, flags);
+        if (lod.length <= indices.length * 0.32) break;
+      }
+      if (lod.length > indices.length * 0.32) [lod] = MeshoptSimplifier.simplify(indices, positions, 3, target, 0.03, ['Permissive']);
+    } else [lod] = MeshoptSimplifier.simplify(indices, positions, 3, target, 0.03, ['Permissive']);
+  }
   const u16 = n < 65536; const out = u16 ? new Uint16Array(lod) : new Uint32Array(lod);
   fs.writeFileSync(lodFile, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
-  return { tris, lod1: { url: `models/${id}.lod1.bin`, tris: lod.length / 3, u16, bytes: out.byteLength } };
+  const res = { tris, lod1: { url: `models/${id}.lod1.bin`, tris: lod.length / 3, u16, bytes: out.byteLength } };
+  if (kind === 'humanoid') {
+    // LOD2 (far): the seam-safe LOD1 cannot go below ≈ 55-70 % (UV islands lock it), so crowds seen from afar get a
+    // position-only Permissive level (≈ 15 %). It welds across UV islands, which is invisible only when the figure is small:
+    // consumers switch to it beyond ~40 m (npc crowds). Never used up close.
+    const lod2File = path.join(OUT, 'models', `${id}.lod2.bin`);
+    const t2 = Math.floor(indices.length * 0.15 / 3) * 3;
+    const [l2] = MeshoptSimplifier.simplify(indices, positions, 3, t2, 0.03, ['Permissive']);
+    const o2 = u16 ? new Uint16Array(l2) : new Uint32Array(l2);
+    fs.writeFileSync(lod2File, Buffer.from(o2.buffer, o2.byteOffset, o2.byteLength));
+    res.lod2 = { url: `models/${id}.lod2.bin`, tris: l2.length / 3, u16, bytes: o2.byteLength };
+  }
+  return res;
 }
 
 for (const [id, m] of Object.entries(SRC.models || {})) {
@@ -158,6 +217,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     entry.measured = [r3(max[0] - min[0]), r3(max[1] - min[1]), r3(max[2] - min[2])];
     entry.clips = doc.getRoot().listAnimations().map(a => a.getName());
     entry.bones = doc.getRoot().listSkins()[0]?.listJoints().map(j => j.getName()) || [];
+    if (m.texFilter) await filterTextures(doc, m.texFilter, m.texSize || 1024);
     await optimize(doc, { texSize: m.texSize || 1024, animated: true });
   } else {
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setMetallicFactor(0).setRoughnessFactor(1);
@@ -176,7 +236,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
   }
   await io.write(outFile, doc);
   entry.bytes = fs.statSync(outFile).size;
-  Object.assign(entry, await writeLod(id, outFile));
+  Object.assign(entry, await writeLod(id, outFile, m.kind));
   manifest.models[id] = entry;
   console.log(`  → ${(entry.bytes / 1024).toFixed(0)} KB`, entry.kind === 'humanoid' ? `clips: ${entry.clips.join(', ')}` : `size ${entry.size.join('×')} m`);
 }
@@ -217,5 +277,5 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
 manifest.groups = SRC.groups || manifest.groups || {};
 manifest.generated = SRC.version || 1;
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 1));
-const total = [...Object.values(manifest.models), ...Object.values(manifest.textures), ...Object.values(manifest.audio)].reduce((s, e) => s + (e.bytes || 0) + ((e.lod1 && e.lod1.bytes) || 0), 0);
+const total = [...Object.values(manifest.models), ...Object.values(manifest.textures), ...Object.values(manifest.audio)].reduce((s, e) => s + (e.bytes || 0) + ((e.lod1 && e.lod1.bytes) || 0) + ((e.lod2 && e.lod2.bytes) || 0), 0);
 console.log(`manifest: ${Object.keys(manifest.models).length} models, ${Object.keys(manifest.textures).length} textures, ${Object.keys(manifest.audio).length} audio — ${(total / 1048576).toFixed(2)} MB`);

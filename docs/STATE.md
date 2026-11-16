@@ -258,3 +258,24 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - `website_status` → production.status = deployed, error null, after the confirmation deploy of commit f8cb410 (zip sha 6b626ff3c3d6fe0e). Live URL: https://haybat-alsahra-1899.higgsfield.app (visitors must be signed in to Higgsfield; not listed in the community feed — publishing is the user's choice).
 - Credits: 921 of 1,494 left (checked with `balance` after the cover image).
 - If work continues: ideas not done — journey ledger/room sync (scaffold tic-tac-toe logic.js still in app/src, unused), music under c5_words/stare/verdict, rotate-hint overlapping the title subtitle in upright mode, real-device test feedback from the user.
+
+## 2026-11-15 ~19:40 UTC — AUDIT ROUND 1 (user uploaded an audit register)
+- The user's audit register (Arabic, 39 entries) is stored PRIVATELY at `.audit/AUDIT.md` (not in docs/ — it is not shipped; it mentions the user's time zone). Items: F01–F29, V01–V05, D01, C01–C02, L01 (product limit: local save only), X01 (voice dialogue — deferred by the user, do not do).
+- Local git baseline commit `65c0fc0` = deployed f8cb410 (before fixes). Merge each fix workspace with `game/tools/fixmerge.sh <ws>` (3-way against 65c0fc0), then run every `harness/accept_*.js` / `tools/accept_*.cjs` check + regressions.
+- Fix workspaces (/home/user/lw/fx_*; brief docs/FIXES.md + group section): fx_state (F01 F15 F16 F17 F19 F24 C02, sonnet) · fx_input (F11 F12 F13 F14 F26 F27, sonnet) · fx_combat (F02 F03 F06 F20 F22 F29 D01, opus) · fx_water (F07 F08 F09 F10 F23, sonnet) · fx_chars (F04 F18 F21 V01 V03 V02 + regenerated assets in its REAL app/public/assets copy, opus) · fx_camera (F05 V05 V04, sonnet). Workflows: wf_8affba19-c93 (combat+state), wf_88da11eb-d95 (chars+input), wf_174fce2f-46c (water+camera).
+- Lead did C01 (audio reconcile incl. silence), F25 (one verb «لوّح»), F28 (Thamer recognises Dhari by the brand on his camel in branch r1.c) in main; check: `harness/accept_lead.js` (all pass; C01 proven: unfixed 0.114 → fixed 0.000).
+- Sandbox apply.sh attribution line updated.
+
+## 2026-11-15 ~23:00 UTC — audit round 1: all groups merged + independent review fixed
+- All six groups merged with tools/fixmerge.sh (4 trivial conflicts resolved by keeping both sides). Every group's check passes on the merged build (verify: `game/tools/verify_checks.sh`, needs a DEV build).
+- Independent review (wf_3e0e667b-a14, 3 lenses + adversarial verify): 7 findings, all fixed by the lead: stand-ins cleared per level + quiet rebuild with fade (F1), chapter-pick confirm (F2), no cached stand-in measurement (F3), knockdown keeps a rider seated (G1), stronger event hint survives a poke (I1), pause answers click/keyboard once per tap (I2), vertical swipe from a slider scrolls in the rotated stage (I3). Check: harness/accept_review.js.
+- Triangle budget on the phone tier restored: humanoid LOD2 (Permissive, ≈15 %) sidecars `models/<id>.lod2.bin` (tools/assets.mjs writes them; core/assets.js `lodGeometry(id, 2)`), used by npc crowds beyond 40 m (×0.7 on medium); terrain near field drawn as 16 frustum-culled chunks sharing one vertex buffer. Medium-tier cold-start peaks: c4_collapse 244k, c5_staff 198k, c5_scout 165k (were 257/234/197k).
+- Hint display bug found by the combat group fixed in ui/hud.js (event-only hints were never shown).
+
+## 2026-11-16 ~01:05 UTC — audit round 1 DEPLOYED (commit dfe4936)
+- Final LOD: props/animals seam-safe where it reaches ≤ 32 % (camel 24 %, wolf 20 %, tent 30 %, campfire 29 %, camelsit 28 %, waterskins 31 %); well and acacia keep Permissive 20 % (switch beyond 22 m × tier). Camel LOD near 16 m (was 26), wolf 14 m (was 18), props 22 m (was 30).
+- Final checks on the merged build: accept_camera 3/3, accept_review 8/8 (plus the full verify_checks set earlier: 45 checks green); fast runAll on medium with two different choice sets → mode 'end', errors [], peaks 193k / 188k; real-time ch4 peak 227k (c4_collapse); real-time ch5 peak 253k / 71 calls at one moment of c5_signal (nine skinned characters near the camera at full detail — 1 % over our own 250k target; not an audit criterion). Unit tests 16/16 (`npm test` script fixed: Node 22 needs the file glob).
+- Extra fix outside the register: the rotate hint («أدِر الجوال») sat under the title menu right on the subtitle; now above the menu (z 85) in the band over the title buttons (`bottom: sa-b + min(92px, 25 % of stage height)`), checked on 320×568 … 412×915 upright: no overlap.
+- Production bundle: 1094 KB, no `new Function`/`eval(`, no dev API; smoke (landscape + upright) no errors. Zip sha c872e097896b9edc → sandbox commit dfe4936 → pushed → deploy_website.
+- Not done by design: L01 (cloud save — product decision), X01 (voice dialogue — deferred by the user). Offer the user: community-feed publishing (their choice).
+

@@ -16,7 +16,7 @@ const V = new THREE.Vector3(), AV = new THREE.Vector3();
 
 // ------------------------------------------------------------------------------------------------ helpers
 /** per-run state shared between enter / run / bot (the chapter module is a singleton) */
-const S = { aimT0: 0, resumed: false, phase: '', aim: null, tele: null, marks: {} };
+const S = { aimT0: 0, resumed: false, phase: '', aim: null, tele: null, teles: [], marks: {} };
 
 /** objective + two derived hints; also exposes `at` on objectives.current (the test bot reads it there) */
 function goal(G, d, key, opts = {}) {
@@ -55,14 +55,15 @@ function setKneel(c, on) {
   else if (!on && c.kneeling) bg(c.pose('rise', { duration: 0.01 }));
 }
 
-/** darkness and a howl 30 m from the fire: a gentle push back (every beat) */
+/** darkness and a howl 30 m from the fire: a soft edge (every beat). F29: the player's fence resists the outward step and eases
+ *  the overshoot back in sim time (no per-tick impulses: no bounce, the same at any frame rate); walking back in is free. */
 function guard(G, L, d) {
   const F = L.poi('fire'), pl = G.actors.player; let cool = 0;
+  const edge = pl.fence(F.x, F.z, BOUNDS); d.onEnd(() => edge.remove());
   d.spawn(d2 => d2.task(dt => {
     cool -= dt;
     const dx = pl.pos.x - F.x, dz = pl.pos.z - F.z, r = Math.hypot(dx, dz);
     if (r > BOUNDS) {
-      pl.push(-dx / r * 3.5, -dz / r * 3.5);
       if (cool <= 0) { cool = 7; toast(G, 'c3.bounds', 4); G.audio.sfx('sfx_howl', { at: { x: F.x + dx * 1.3, z: F.z + dz * 1.3 }, volume: 0.8 }); }
     }
     return undefined;
@@ -133,7 +134,7 @@ const ORDER = ['c3_fire', 'c3_polaris', 'c3_wolves', 'c3_alpha', 'c3_suhail'];
 /** complete, idempotent, absolute staging of a beat start */
 function stage(G, L, id, resumed) {
   const g = geo(L), W = G.world, A = G.actors, F = g.F, idx = ORDER.indexOf(id);
-  S.resumed = resumed; S.phase = ''; S.tele = null;
+  S.resumed = resumed; S.phase = ''; S.tele = null; S.teles.length = 0;
   // night: moonless, still
   W.sky.setPreset('night', { duration: 0 });
   W.sky.stars.setLST(NIGHT_LST, { duration: 0 });
@@ -309,12 +310,12 @@ export default {
       enter(G, L, ctx) { stage(G, L, 'c3_wolves', ctx.resumed); },
       bot(G) {
         if (S.phase !== 'fight') return false;
-        const pl = G.actors.player, t = S.tele;
+        const pl = G.actors.player, t = S.teles[0];                         // one swing per telegraph, in order (pairs 0.6 s apart)
         let mv = { x: 0, y: 0 };
-        if (t && !t.done && G.time.now - t.t >= (G.state.fastText ? 0.17 : 1.3)) {
-          t.done = true;
+        if (t && G.time.now - t.t >= (G.state.fastText ? 0.17 : 1.3)) {
+          S.teles.shift();
           if (G.state.ch3BotMiss > 0) G.state.ch3BotMiss--;                   // test hook: skip N swings (exercise the retry path)
-          else { pl.teleport(pl.pos.x, pl.pos.z, yawOf(t.x - pl.pos.x, t.z - pl.pos.z)); bg(pl.swing()); }
+          else { pl.teleport(pl.pos.x, pl.pos.z, yawOf(t.x - pl.pos.x, t.z - pl.pos.z)); G.actors.cam.yaw = pl.yaw; bg(pl.swing()); }
         }
         G.input.feed({ move: mv, hold: [] });
         return true;
@@ -342,7 +343,7 @@ export default {
         goal(G, d, 'c3_wolves.fight.obj', { at: g.calf });
         const hwar = A.camels.get('hwar'), home = { x: g.calf.x, z: g.calf.z };
         const away = { x: home.x - F.x, z: home.z - F.z }; { const l = Math.hypot(away.x, away.z) || 1; away.x /= l; away.z /= l; }
-        let dragged = 0, missesInWave = 0, barked2 = false, firstTele = true;
+        let dragged = 0, missesInWave = 0, barked2 = false, firstTele = true, tries = 0;
         const dragTo = m => {
           dragged = m;
           if (!hwar) return;
@@ -351,10 +352,14 @@ export default {
         };
         const off = [
           G.events.on('wolf:telegraph', e => {
-            S.tele = { t: G.time.now, x: e.x, z: e.z, done: false };
-            if (firstTele) { firstTele = false; prompt(G, 'c3_wolves.prompt.swing'); }
+            S.tele = { t: G.time.now, x: e.x, z: e.z, done: false }; S.teles.push(S.tele);
+            if (firstTele || tries > 0) { firstTele = false; prompt(G, 'c3_wolves.prompt.swing'); }     // D01: after a failed wave the cue comes back every time
             const rel = wrapPi(yawOf(e.x - pl.pos.x, e.z - pl.pos.z) - A.cam.yaw);     // < 0 = right, > 0 = left
             toast(G, Math.abs(rel) < 20 * DEG ? 'c3_wolves.toast.front' : rel < 0 ? 'c3_wolves.toast.right' : 'c3_wolves.toast.left', 1.8);
+            if (tries > 0 && e.wolf) {                                   // D01: a clearer edge cue — the glint stays lit through the longer telegraph
+              const w = e.wolf, glint = () => G.ui.hud.glint(bearingDeg(Math.atan2(w.x - pl.pos.x, w.z - pl.pos.z)));
+              d.spawn(async d2 => { for (let k = 1; k <= 2; k++) { await d2.wait((e.in || 1.2) / 3); glint(); } });
+            }
           }),
           G.events.on('wolf:repelled', () => prompt(G, null)),
           G.events.on('wolf:bite', () => {
@@ -366,13 +371,21 @@ export default {
 
         const waves = [{ n: 3, gap: 3 }, { n: 4, gap: 2.5 }, { n: 5, gap: 2, double: true }];
         for (let wi = 0; wi < waves.length; wi++) {
-          for (;;) {
+          for (tries = 0; ; tries++) {
             missesInWave = 0; barked2 = false;
             if (wi === 0) d.bark('c3_wolves.bark.1');
-            const res = await W.wave({ target: hwar ? hwar.root : g.calf, lunges: waves[wi].n, gap: waves[wi].gap, double: !!waves[wi].double });
-            prompt(G, null);
+            // D01: graded help — retry 1: telegraph 1.6 s, +0.8 s quiet before each lunge, hint 1 · retry 2+: telegraph 2.0 s, +1.6 s,
+            // one lunge fewer (never below 3: the wave stays a wave), no pair, hint 2. The cue and the edge glint repeat on every telegraph.
+            const wv = waves[wi], k = Math.min(tries, 2);
+            const res = await W.wave({ target: hwar ? hwar.root : g.calf, lunges: Math.max(3, wv.n - (tries >= 2 ? 1 : 0)), gap: wv.gap, double: !!wv.double && tries < 2, tele: 1.2 + 0.4 * k, calm: 0.8 * k });
+            prompt(G, null); S.teles.length = 0;
             dragTo(0);
-            if (res.missed >= 3) { toast(G, 'c3_wolves.fail.wave', 4); await pause(G, d, 3); continue; }     // the third miss: that wave again
+            if (res.missed >= 3) {                                      // the third miss: that wave again — slower, fewer, longer warning
+              toast(G, 'c3_wolves.fail.wave', 4); await pause(G, d, 3);
+              goal(G, d, 'c3_wolves.fight.obj', { at: g.calf, hints: tries ? ['c3_wolves.fight.hint1', 'c3_wolves.fight.hint2'] : ['c3_wolves.fight.hint1'], hintAfter: [0.1, 0.1] });
+              continue;
+            }
+            if (tries) goal(G, d, 'c3_wolves.fight.obj', { at: g.calf });   // held: the normal hint pacing again
             break;
           }
           if (wi === 0) {                                              // the breath after wave 1: mastery, optional

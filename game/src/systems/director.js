@@ -32,9 +32,16 @@ export function createDirector(G) {
   let cur = null;
   let loadedKey = null;
   let L = null;
+  let failScope = null;          // the fail→retry transition in flight (owns its card/fade writes; at most one)
+  let standInStale = false;      // a failed model arrived after the level was built with a stand-in
+  let rebuildQuiet = false;      // that rebuild happens mid-chapter: no load-failure prompt (the player already chose stand-ins)
   let fadeAlpha = 0;
   let choicePicked = -1;
   G.events.on('ui:choice', e => { choicePicked = e.index; });
+  // any unload (the title backdrop, a chapter switch) invalidates the cached level: the next startChapter rebuilds it fully
+  G.events.on('level:unload', () => { loadedKey = null; L = null; });
+  // a model that failed (and is on screen as a stand-in) arrived: the level is rebuilt with it at the next beat start
+  G.events.on('assets:recovered', e => { if (e.kind === 'model') standInStale = true; });
   // shared story reactions every chapter gets for free: the turn-back line at the level boundary, the thirst lines
   G.events.on('player:bounds', () => { const k = `c${G.state.chapter}.bounds`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
   G.events.on('survival:level', e => { const k = `thirst.toast.${e && e.step}`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
@@ -207,13 +214,21 @@ export function createDirector(G) {
     G.save.data.cp = { beat: beatId, thirst: sv.thirst, sips: sv.sips === Infinity ? -1 : sv.sips, flags: { ...G.state.flags } };
   }
 
+  /** abort a fail transition that is still running: it must not touch the UI of whatever starts next */
+  function cancelFail() {
+    if (!failScope) return;
+    failScope.abort(); failScope = null;
+    G.ui.cards.hide(); G.input.unlock('fail');
+  }
+
   async function runBeat(ch, n, i, cold, my) {
     const beat = ch.beats[i];
+    if (G.assets.failed.length) G.assets.retryFailed();            // models/sounds that failed earlier: try again (backoff-gated)
     const sc = createScope('beat:' + beat.id);
     G.scope = sc;
     cur = { ch, n, i, beat, scope: sc };
     G.state.chapter = n; G.state.beat = beat.id;
-    const sd = G.save.data; sd.chapter = n; sd.beat = beat.id;
+    const sd = G.save.data; sd.chapter = n; sd.beat = beat.id; sd.done = false;   // a journey with a checkpoint exists again
     try {
       if (cold) {
         teardown(); G.setPaused(false); setFade(1);
@@ -248,6 +263,7 @@ export function createDirector(G) {
   /** Start (or jump to) a chapter. beatId = start cold at that beat. */
   async function startChapter(n, beatId = null) {
     const my = ++token;
+    cancelFail();
     if (cur) { cur.scope.abort(); cur = null; }
     G.scope = G.rootScope;
     const ch = CHAPTERS[n - 1];
@@ -255,12 +271,29 @@ export function createDirector(G) {
     G.state.chapter = n;
     try {
       const key = ch.id;
+      if (standInStale) loadedKey = null;               // rebuild even the cached level: the real model is here now
       if (loadedKey !== key) {
         G.setMode('loading'); setFade(1);
         G.ui.loading.show(true); G.ui.loading.set(0.02);
-        await G.assets.loadGroup('common', p => G.ui.loading.set(p * 0.25));
-        await G.assets.loadGroup(ch.assets || ch.id, p => G.ui.loading.set(0.25 + p * 0.6));
-        if (my !== token) return;
+        const groups = ['common', ch.assets || ch.id];
+        for (;;) {
+          // a load the player is waiting for retries failed items at once (the backoff is for the automatic background retries)
+          await G.assets.loadGroup(groups[0], p => G.ui.loading.set(p * 0.25), { force: true });
+          await G.assets.loadGroup(groups[1], p => G.ui.loading.set(0.25 + p * 0.6), { force: true });
+          if (my !== token) return;
+          const lost = groups.flatMap(g => G.assets.groupFailures(g)).filter(f => f.kind === 'model');
+          if (!lost.length || fast() || rebuildQuiet) break;   // tests/fast runs and quiet rebuilds carry on with stand-ins
+          // required models are missing: do not pretend the bar is full — say so and let the player retry or go on with stand-ins
+          const again = await new Promise(res => {
+            const online = () => { G.ui.loading.problem(null); res(true); };           // the connection is back: retry by itself
+            if (typeof window !== 'undefined') window.addEventListener('online', online, { once: true });
+            G.ui.loading.problem(G.t('ui.loadFail'), { retry: G.t('ui.loadRetry'), skip: G.t('ui.loadSkip') }, v => { if (typeof window !== 'undefined') window.removeEventListener('online', online); res(v); });
+          });
+          if (my !== token) return;
+          if (!again) { G.events.emit('assets:standins', { ids: lost.map(f => f.id) }); break; }
+          G.ui.loading.set(0.02);
+        }
+        standInStale = false; rebuildQuiet = false;
         G.world.level.unload();
         L = await G.world.level.load(ch.level);
         if (my !== token) return;
@@ -289,6 +322,12 @@ export function createDirector(G) {
         if (outcome === 'aborted') return;
         if (outcome === 'error') { if (++crashes > 1) { crashes = 0; i++; } cold = true; continue; }   // retry once cold, then skip the beat
         crashes = 0; cold = false; i++;
+        if (standInStale && i < ch.beats.length) {       // a failed model arrived meanwhile: restart cold on the next beat with a rebuilt level
+          snapshot(ch.beats[i].id); loadedKey = null; rebuildQuiet = true;
+          await G.rootScope.tween(fast() ? 0.01 : 0.45, k => setFade(Math.max(fadeAlpha, k)));   // fade out before the rebuild cut
+          if (my !== token) return;
+          return startChapter(n, ch.beats[i].id);
+        }
       }
       if (my !== token) return;
       cur = null;
@@ -305,7 +344,7 @@ export function createDirector(G) {
   }
 
   function finish() {
-    const sd = G.save.data; sd.done = true; sd.beat = null; sd.cp = null; sd.chapter = CHAPTERS.length; sd.flags = { ...G.state.flags }; G.save.commit(); G.net.complete();
+    const sd = G.save.data; sd.done = true; sd.finished = true; sd.beat = null; sd.cp = null; sd.chapter = CHAPTERS.length; sd.flags = { ...G.state.flags }; G.save.commit(); G.net.complete();
     cur = null; G.scope = G.rootScope;
     G.setMode('end');
     G.events.emit('game:end', { flags: G.state.flags, stats: sd.stats });
@@ -317,17 +356,23 @@ export function createDirector(G) {
     if (!cur) { const r = Promise.reject(new BeatAbort()); r.catch(() => {}); return r; }
     const n = cur.n, id = cur.beat.id; const my = ++token;
     cur.scope.abort(); cur = null; G.scope = G.rootScope;
+    cancelFail();
     G.save.data.stats.retries = (G.save.data.stats.retries || 0) + 1;
     G.input.lock('fail');
     G.events.emit('beat:fail', { beat: id, textKey });
+    // the transition runs in its own scope and owns every card/fade write it makes: when anything else starts (continue after
+    // quitting to the title, another chapter jump, a second failure) cancelFail() aborts it and it never touches the UI again
+    const fs = G.rootScope.child('fail'); failScope = fs;
     (async () => {
-      const root = G.rootScope; const from = fadeAlpha;
+      const from = fadeAlpha;
       try {
-        await root.tween(fast() ? 0.05 : 0.7, k => setFade(from + (1 - from) * k));
+        await fs.tween(fast() ? 0.05 : 0.7, k => setFade(from + (1 - from) * k));
         if (textKey) G.ui.cards.show({ num: '', title: '', sub: G.t(textKey) });
-        await root.sleep(fast() ? 0.05 : 2.6);
-      } finally { G.ui.cards.hide(); G.input.unlock('fail'); }
-      if (my === token) startChapter(n, id);
+        await fs.sleep(fast() ? 0.05 : 2.6);
+      } catch (e) { if (!(e instanceof BeatAbort)) console.error('[director] fail transition', e); }
+      if (failScope !== fs || my !== token) return;                // superseded: cancelFail() already cleaned up
+      failScope = null; G.ui.cards.hide(); G.input.unlock('fail');
+      startChapter(n, id);
     })();
     const r = Promise.reject(new BeatAbort('beat failed: ' + (textKey || ''))); r.catch(() => {});
     return r;
@@ -336,9 +381,10 @@ export function createDirector(G) {
   /** Quit to title: cancel everything, keep the save. */
   function stop() {
     token++;
+    cancelFail();
     if (cur) { cur.scope.abort(); cur = null; }
     G.scope = G.rootScope;
-    teardown();
+    teardown(); setFade(0);                                        // the title backdrop must not sit under a half-finished fade
   }
 
   G.events.on('survival:collapse', e => {
