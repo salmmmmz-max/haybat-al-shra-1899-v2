@@ -279,3 +279,10 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Production bundle: 1094 KB, no `new Function`/`eval(`, no dev API; smoke (landscape + upright) no errors. Zip sha c872e097896b9edc → sandbox commit dfe4936 → pushed → deploy_website.
 - Not done by design: L01 (cloud save — product decision), X01 (voice dialogue — deferred by the user). Offer the user: community-feed publishing (their choice).
 
+
+## 2026-11-16 ~22:40 UTC — PHASE 1 (playtest round) started
+- Inputs: docs/PLAYTEST-NOTES.ar.md (143 notes: user reports أ, independent review ب, animation gallery ج, playtest P1/C2/C3/C4/C5/UX, external review و); English evidence JSON in the session scratchpad notes/{ch1..ch5,ux}.json.
+- Brief: docs/FIXES-P1.md. Workspaces (tools/mkws.sh): /home/user/lw/p1_anim (REAL assets copy), p1_camera, p1_flow, p1_ui. Merge later with `tools/fixmerge.sh <ws> 5dd6ff6`.
+- Workflow phase1-fixes (script under the session workflows dir); relaunch it after a container restart — agents resume from <ws>/NOTES.md.
+- Main-tree change already made by the lead: src/dev/bot.js peak:'detail' is frustum-tested now (ب٣). Re-measure the c5_signal peak at final verification.
+- No Higgsfield credits in phase 1 (sitting: procedural cross-legged first; torch swing procedural). Art direction (painterly vs realistic) is an open user decision for phase 3.

@@ -6,6 +6,7 @@
  * hold the eye 1.2 s → release 0.2 s. A beat may export `bot(G, bot)` for special moves (called every tick, return true to
  * skip the default behaviour). With G.state.fastText dialogue, cards, holds and cinematics resolve by themselves.
  */
+import { Frustum, Matrix4 } from 'three';
 import { pointOf, yawOf } from '../core/math.js';
 
 export function createBot(G, api) {
@@ -61,9 +62,11 @@ export function createBot(G, api) {
           if (!peak || r.triangles > peak.tris) {
             peak = { tris: r.triangles, calls: r.calls, beat: G.state.beat, mode: G.state.mode, step: steps };
             if (o.peak === 'detail') {   // what was in view: triangles per named object, frustum-tested like the renderer
-              const cam = G.camera, fr = new cam.constructor().constructor; void fr;
+              const cam = G.camera; cam.updateMatrixWorld();
+              const fr = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
               const b = {}; G.scene.traverseVisible(ob => {
-                if (!(ob.isMesh || ob.isPoints) || !ob.geometry) return;
+                // same culling as WebGLRenderer.projectObject; Points are counted by the renderer as points, not triangles
+                if (!ob.isMesh || !ob.geometry || (ob.frustumCulled && !fr.intersectsObject(ob))) return;
                 const g = ob.geometry, tri = ((g.index ? Math.min(g.index.count, g.drawRange.count) : Math.min(g.attributes.position.count, g.drawRange.count)) / 3) * (ob.isInstancedMesh ? ob.count : 1);
                 let p = ob, tag = ''; while (p && !tag) { if (p.name && !/^(Scene|AuxScene|Armature|root)$/i.test(p.name)) tag = p.name; p = p.parent; }
                 tag = (ob.isSkinnedMesh ? 'S:' : ob.isInstancedMesh ? 'I:' : '') + (tag || ob.type); b[tag] = (b[tag] || 0) + tri;

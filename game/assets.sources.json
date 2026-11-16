@@ -6,6 +6,7 @@
   "dhari": {
    "src": "hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.75,
    "baseClip": "walk",
@@ -68,6 +69,7 @@
   "well": {
    "src": "hf_20261115_060118_7df796df-57e1-411c-b464-7c9f6514fda9.glb",
    "kind": "prop",
+   "pipe": "p1",
    "fit": {
     "axis": "x",
     "meters": 3
@@ -89,6 +91,7 @@
   "acacia": {
    "src": "hf_20261115_060121_5b304f8d-405e-4b89-bc4c-960240047b93.glb",
    "kind": "prop",
+   "pipe": "p1",
    "fit": {
     "axis": "y",
     "meters": 5.2
@@ -110,6 +113,7 @@
   "moudi": {
    "src": "hf_20261115_060812_e153edd4-10cc-4813-98e8-734e007abba4.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.62,
    "baseClip": "walk",
@@ -121,6 +125,7 @@
   "fuhaid": {
    "src": "hf_20261115_060813_37915115-2e40-4d45-9e61-92574bec8660.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.25,
    "baseClip": "walk",
@@ -135,6 +140,7 @@
   "mani": {
    "src": "hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.78,
    "baseClip": "walk",
@@ -150,6 +156,7 @@
   "misfer": {
    "src": "hf_20261115_060810_605cae2a-f4c7-45e2-84cc-461ad5604d59.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.72,
    "baseClip": "walk",
@@ -163,6 +170,7 @@
   "jaber": {
    "src": "hf_20261115_060811_75795bbd-5ccf-45fa-bed7-4ee0b5a53801.glb",
    "kind": "humanoid",
+   "pipe": "p1",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.8,
    "baseClip": "walk",

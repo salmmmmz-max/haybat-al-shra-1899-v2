@@ -18,6 +18,8 @@
  *   - "humanoid": rigged GLB (+ extra single-clip GLBs merged in by node name). Never re-scaled:
  *     the manifest carries height + clip names.
  * Textures are resized + converted to WebP (EXT_texture_webp); geometry is meshopt-compressed.
+ * A source entry's JSON is its stamp: `"pipe"` is a marker bumped when this script's processing of the entry changes, so a
+ * plain run rebuilds exactly those files ("p1": retargeted / made clips, seam-clean prop LOD).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, resample, textureCompress, meshopt, getBounds, weld, quantize } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import * as THREE from 'three';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -61,10 +64,30 @@ const manifestPath = path.join(OUT, 'manifest.json');
 const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : {};
 manifest.models ??= {}; manifest.textures ??= {}; manifest.audio ??= {}; manifest.images ??= {};
 
-/** Copy every animation of `from` into `into`, matching channels to nodes by NAME. */
+// quaternions [x, y, z, w]
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qconj = a => [-a[0], -a[1], -a[2], a[3]];
+const qrot = (q, v) => qmul(qmul(q, [v[0], v[1], v[2], 0]), qconj(q)).slice(0, 3);
+/** rest (bind) rotation of a node in scene space: the files keep their nodes in the bind pose (checked against the skins' inverse bind matrices) */
+const restRot = n => { let q = [0, 0, 0, 1]; for (let p = n; p; p = p.getParentNode()) q = qmul(p.getRotation(), q); return q; };
+
+/**
+ * Copy every animation of `from` into `into`, matching channels to nodes by NAME — retargeted (أ١/أ٢).
+ * Each clip came from its own auto-rigging run: same bone names, but different rest orientations (فهيد's Head ≈ 120° off
+ * in idle/sit/wave, مانع's ≈ 50°), so a local rotation copied verbatim bends the base mesh. A track is re-expressed so
+ * the bone keeps the SAME world rotation relative to its rest as on the source rig: with C = R_rest_src⁻¹ · R_rest_base
+ * (rest rotations in scene space), q_base = C_parent⁻¹ · q_src · C (exact for LINEAR keys: a constant left/right product
+ * commutes with slerp). The root translation keeps its motion relative to the rest, scaled by the ratio of hip heights.
+ */
 function mergeClip(into, from, clipName) {
   const nodesByName = new Map(into.getRoot().listNodes().map(n => [n.getName(), n]));
+  const srcByName = new Map(from.getRoot().listNodes().map(n => [n.getName(), n]));
   const buffer = into.getRoot().listBuffers()[0];
+  const joints = new Set(into.getRoot().listSkins().flatMap(sk => sk.listJoints()));
+  const corr = name => {                          // C for a node name (identity when the source has no such node)
+    const t = nodesByName.get(name), s = srcByName.get(name);
+    return t && s ? qmul(qconj(restRot(s)), restRot(t)) : [0, 0, 0, 1];
+  };
   for (const anim of from.getRoot().listAnimations()) {
     const out = into.createAnimation(clipName);
     for (const ch of anim.listChannels()) {
@@ -72,13 +95,261 @@ function mergeClip(into, from, clipName) {
       if (!target || !s) continue;
       const node = nodesByName.get(target.getName());
       if (!node) continue;
+      const arr = s.getOutput().getArray().slice();
+      const path = ch.getTargetPath(), parent = node.getParentNode();
+      if (path === 'rotation') {
+        const C = corr(node.getName()), Pi = qconj(parent ? corr(parent.getName()) : [0, 0, 0, 1]);
+        for (let i = 0; i < arr.length; i += 4) {
+          const q = qmul(qmul(Pi, [arr[i], arr[i + 1], arr[i + 2], arr[i + 3]]), C), l = Math.hypot(...q) || 1;
+          for (let k = 0; k < 4; k++) arr[i + k] = q[k] / l;
+        }
+      } else if (path === 'translation' && parent && !joints.has(parent)) {   // the root bone (other bones' translations are dropped in sanitizeClips)
+        const Ts = target.getTranslation(), Tt = node.getTranslation(), Pi = qconj(corr(parent.getName()));
+        const ys = target.getWorldMatrix()[13], yt = node.getWorldMatrix()[13], k = ys > 1e-6 && yt > 1e-6 ? yt / ys : 1;
+        for (let i = 0; i < arr.length; i += 3) {
+          const d = qrot(Pi, [arr[i] - Ts[0], arr[i + 1] - Ts[1], arr[i + 2] - Ts[2]]);
+          for (let j = 0; j < 3; j++) arr[i + j] = Tt[j] + k * d[j];
+        }
+      }
       const input = into.createAccessor().setType('SCALAR').setArray(s.getInput().getArray().slice()).setBuffer(buffer);
-      const output = into.createAccessor().setType(s.getOutput().getType()).setArray(s.getOutput().getArray().slice()).setBuffer(buffer);
+      const output = into.createAccessor().setType(s.getOutput().getType()).setArray(arr).setBuffer(buffer);
       const sampler = into.createAnimationSampler().setInput(input).setOutput(output).setInterpolation(s.getInterpolation());
       out.addSampler(sampler);
       out.addChannel(into.createAnimationChannel().setTargetNode(node).setTargetPath(ch.getTargetPath()).setSampler(sampler));
     }
   }
+}
+
+// ---- skeleton helpers (rest = the nodes' own TRS; scene space in metres) ----------------------------------------------
+function skelOf(doc) {
+  const nodes = doc.getRoot().listNodes(), idx = new Map(nodes.map((n, i) => [n, i]));
+  const S = nodes.map(n => ({ node: n, name: n.getName(), p: n.getParentNode() ? idx.get(n.getParentNode()) : -1,
+    t: new THREE.Vector3().fromArray(n.getTranslation()), r: new THREE.Quaternion().fromArray(n.getRotation()), s: new THREE.Vector3().fromArray(n.getScale()) }));
+  return { S, by: Object.fromEntries(S.map((s, i) => [s.name, i])) };
+}
+const restLocals = K => K.S.map(s => ({ t: s.t.clone(), r: s.r.clone(), s: s.s.clone() }));
+function fkWorld(K, L) {
+  const W = new Array(K.S.length);
+  const get = i => { if (W[i]) return W[i]; const m = new THREE.Matrix4().compose(L[i].t, L[i].r, L[i].s), p = K.S[i].p; return (W[i] = p >= 0 ? get(p).clone().multiply(m) : m); };
+  for (let i = 0; i < K.S.length; i++) get(i);
+  return W;
+}
+const wpos = (W, i) => new THREE.Vector3().setFromMatrixPosition(W[i]);
+const wrot = (W, i) => { const q = new THREE.Quaternion(); W[i].decompose(new THREE.Vector3(), q, new THREE.Vector3()); return q; };
+const frameQ = (u, n) => {               // rotation whose basis is [u, n ⟂ u, u × n]
+  const a = u.clone().normalize(), b = n.clone().addScaledVector(a, -n.dot(a)).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a, b, a.clone().cross(b)));
+};
+/** world rotation that turns the rest frame (u0, n0) of a bone into (u1, n1), applied to its rest world rotation */
+const aimQ = (rest, u0, n0, u1, n1) => frameQ(u1, n1).multiply(frameQ(u0, n0).invert()).multiply(rest);
+/** set node i's local rotation so that its world rotation becomes q (parents' world matrices from the pose L) */
+const setWorldRot = (K, L, i, q) => { const W = fkWorld(K, L), p = K.S[i].p; L[i].r.copy(p >= 0 ? wrot(W, p).invert().multiply(q) : q); };
+const dirY = (x, z, y) => { const h = Math.sqrt(Math.max(0, 1 - y * y)), l = Math.hypot(x, z) || 1; return new THREE.Vector3(x / l * h, y, z / l * h); };
+function sampleRot(ch, t, out) {
+  const inp = ch.inp, o = ch.out, n = inp.length; let i = 0; while (i < n - 2 && inp[i + 1] <= t) i++;
+  const j = Math.min(n - 1, i + 1), u = j === i ? 0 : Math.min(1, Math.max(0, (t - inp[i]) / (inp[j] - inp[i])));
+  return out.set(o[i * 4], o[i * 4 + 1], o[i * 4 + 2], o[i * 4 + 3]).slerp(_sq.set(o[j * 4], o[j * 4 + 1], o[j * 4 + 2], o[j * 4 + 3]), u);
+}
+const _sq = new THREE.Quaternion();
+const SIDES = [['Left', 1], ['Right', -1]];   // actor space: faces +Z, its left = +X
+
+/**
+ * أ٣/ج٤ · P1-10: seated clips synthesized for EVERY humanoid from its own skeleton (code, no generated asset):
+ *   'sit'  — the Bedouin cross-legged sit (تربّع) on the ground: thighs out and forward, shins crossed in front (left in
+ *            front, a little higher), feet tucked, hips ≈ 0.16 m above the sand, upright back, hands resting on the knees.
+ *   'ride' — astride a saddle (the V01 leg directions, back 6° behind vertical), both hands on the saddle front.
+ * Spine / neck / head breathe and look around with the character's own idle (keyed at its times; the arms are solved
+ * per key so the hands stay put while the chest moves). They replace the generated Chair_Sit_Idle clip, whose chair legs
+ * sank 23–55 cm into the sand, whose torso bowed ≈ 50° for 7 of its 10.7 s, and whose hands were up at the face on a
+ * camel — and give مسفر and موضي (no sit clip at all: they stood 0.6 m deep in the sand / in the saddle) a real seat.
+ */
+const SEAT = {
+  sit: { up: 0.095, lean: 0, legs: { Left: { out: 0.6, fwd: 0.82, knee: 0.14, back: 0.36, ankle: 0.1 }, Right: { out: 0.6, fwd: 0.66, knee: 0.12, back: 0.4, ankle: 0.07 } } },
+  ride: { seat: 0.1, lean: 0.1, thigh: [0.78, -0.45, 0.43], shin: [0.28, -0.96, 0.02] },
+};
+function synthSeated(doc, idleName = 'idle') {
+  const anims = doc.getRoot().listAnimations(), idle = anims.find(a => a.getName() === idleName) || anims[0];
+  if (!idle) return false;
+  const K = skelOf(doc), B = K.by, need = ['Hips', 'Spine02', 'neck', ...SIDES.flatMap(([s]) => [s + 'UpLeg', s + 'Leg', s + 'Foot', s + 'Arm', s + 'ForeArm', s + 'Hand'])];
+  if (need.some(n => B[n] === undefined)) return false;
+  const L0 = restLocals(K), W0 = fkWorld(K, L0), Z = new THREE.Vector3(0, 0, 1);
+  const legLen = s => wpos(W0, B[s + 'Leg']).distanceTo(wpos(W0, B[s + 'UpLeg'])) + wpos(W0, B[s + 'Foot']).distanceTo(wpos(W0, B[s + 'Leg']));
+  const sc = (legLen('Left') + legLen('Right')) / 2 / 0.86;            // 1 = adult legs (فهيد ≈ 0.7)
+  // rest frames: leg bones (u along the bone, n = the front: kneecap / shin), arms (n = palm, found on the mesh)
+  const restDir = (a, b) => wpos(W0, B[b]).sub(wpos(W0, B[a])).normalize();
+  const palm = palmNormals(doc, K, W0);
+  // idle tracks (rotation) of the upper body, keyed at the idle's own times
+  const idleCh = new Map(); let times = null;
+  for (const ch of idle.listChannels()) {
+    if (ch.getTargetPath() !== 'rotation' || !ch.getTargetNode()) continue;
+    const i = B[ch.getTargetNode().getName()]; if (i === undefined) continue;
+    idleCh.set(i, { inp: ch.getSampler().getInput().getArray(), out: ch.getSampler().getOutput().getArray() });
+    if (!times) times = ch.getSampler().getInput().getArray();
+  }
+  if (!times) return false;
+  const UPPER =['Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'LeftShoulder', 'RightShoulder'].map(n => B[n]).filter(i => i !== undefined);
+  const ARMS = SIDES.flatMap(([s]) => [B[s + 'Arm'], B[s + 'ForeArm'], B[s + 'Hand']]);
+  const buffer = doc.getRoot().listBuffers()[0];
+  const acc = (arr, type) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
+
+  for (const a of anims) if (a.getName() === 'sit' || a.getName() === 'ride') { a.listChannels().forEach(c => c.dispose()); a.listSamplers().forEach(x => x.dispose()); a.dispose(); }   // samplers too, or prune() keeps their data
+  for (const kind of ['sit', 'ride']) {
+    const P = SEAT[kind], L = restLocals(K), hips = B.Hips;
+    // hips: rest rotation (upright); 'sit' lowers the hip joints to P.up·sc above the sand; 'ride' puts the Hips joint
+    // P.seat above the clip origin (= the saddle point), so mounting arcs carry the seat height with the clip blend
+    // instead of a smoothed offset (humanoid.js only centres the hips on the saddle)
+    const dy = kind === 'sit' ? P.up * sc - (wpos(W0, B.LeftUpLeg).y + wpos(W0, B.RightUpLeg).y) / 2 : P.seat - wpos(W0, hips).y;
+    const Wp = K.S[hips].p >= 0 ? W0[K.S[hips].p] : new THREE.Matrix4();
+    L[hips].t.copy(wpos(W0, hips).add(new THREE.Vector3(0, dy, 0)).applyMatrix4(Wp.clone().invert()));
+    const W1 = fkWorld(K, L), knee = {}, hipJ = {};
+    for (const [s, side] of SIDES) {
+      const H = wpos(W1, B[s + 'UpLeg']), l1 = wpos(W0, B[s + 'Leg']).distanceTo(wpos(W0, B[s + 'UpLeg'])), l2 = wpos(W0, B[s + 'Foot']).distanceTo(wpos(W0, B[s + 'Leg']));
+      let dT, dS;
+      if (kind === 'sit') {
+        const g = P.legs[s];
+        dT = dirY(g.out * side, g.fwd, Math.max(-0.6, Math.min(0.6, (g.knee * sc - H.y) / l1)));
+        const Kp = H.clone().addScaledVector(dT, l1);
+        dS = dirY(-side, -g.back, Math.max(-0.6, Math.min(0.6, (g.ankle * sc - Kp.y) / l2)));
+      } else { dT = new THREE.Vector3(P.thigh[0] * side, P.thigh[1], P.thigh[2]).normalize(); dS = new THREE.Vector3(P.shin[0] * side, P.shin[1], P.shin[2]).normalize(); }
+      const h = dT.clone().cross(dS).normalize();
+      setWorldRot(K, L, B[s + 'UpLeg'], aimQ(wrot(W0, B[s + 'UpLeg']), restDir(s + 'UpLeg', s + 'Leg'), Z, dT, dT.clone().cross(h)));
+      setWorldRot(K, L, B[s + 'Leg'], aimQ(wrot(W0, B[s + 'Leg']), restDir(s + 'Leg', s + 'Foot'), Z, dS, dS.clone().cross(h)));
+      hipJ[s] = H; knee[s] = H.clone().addScaledVector(dT, l1);
+    }
+    // per idle key: upper body from the idle, the back set upright (ride: reclined), hands placed by two-bone IK
+    const keys = new Map([...UPPER, ...ARMS].map(i => [i, new Float32Array(times.length * 4)]));
+    const q = new THREE.Quaternion(), hipsW = wpos(W1, hips);
+    for (let k = 0; k < times.length; k++) {
+      for (const i of UPPER) { const ch = idleCh.get(i); if (ch) sampleRot(ch, times[k], L[i].r); }
+      let W = fkWorld(K, L);
+      const back = wpos(W, B.neck).sub(wpos(W, hips)).normalize(), want = new THREE.Vector3(0, Math.cos(P.lean), -Math.sin(P.lean));
+      setWorldRot(K, L, B.Spine02, q.setFromUnitVectors(back, want).multiply(wrot(W, B.Spine02)));
+      W = fkWorld(K, L);
+      for (const [s, side] of SIDES) {
+        const T = kind === 'sit'
+          ? knee[s].clone().lerp(hipJ[s], 0.22).add(new THREE.Vector3(-0.02 * side, 0.075 * sc, 0))          // on the thigh, just behind the knee
+          : hipsW.clone().add(new THREE.Vector3(0.12 * side * sc, 0.1 * sc, 0.3 * sc));                    // saddle front, below the chest
+        armIK(K, L, B, s, side, T, new THREE.Vector3(side, -0.3, -0.7), palm[s], W0, kind === 'sit' ? new THREE.Vector3(0.25 * side, -1, 0.1) : new THREE.Vector3(0.3 * side, -1, 0.2));
+      }
+      for (const [i, arr] of keys) L[i].r.toArray(arr, k * 4);
+    }
+    const anim = doc.createAnimation(kind), t2 = new Float32Array([0, times[times.length - 1]]);
+    const add = (node, path, input, arr, type) => { const smp = doc.createAnimationSampler().setInput(input).setOutput(acc(arr, type)).setInterpolation('LINEAR'); anim.addSampler(smp); anim.addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(smp)); };
+    const in2 = acc(t2, 'SCALAR'), inN = acc(new Float32Array(times), 'SCALAR');
+    const two = v => { const a = new Float32Array(v.length * 2); a.set(v, 0); a.set(v, v.length); return a; };
+    add(K.S[hips].node, 'translation', in2, two(L[hips].t.toArray()), 'VEC3');
+    for (const n of ['Hips', ...SIDES.flatMap(([s]) => [s + 'UpLeg', s + 'Leg', s + 'Foot', s + 'ToeBase'])]) if (B[n] !== undefined) add(K.S[B[n]].node, 'rotation', in2, two(L[B[n]].r.toArray()), 'VEC4');
+    for (const [i, arr] of keys) add(K.S[i].node, 'rotation', inN, arr, 'VEC4');
+  }
+  return true;
+}
+/** palm normal of each hand in the rest pose: the hand's vertices (skin weight > 0.5) are flattest across the palm; the
+ *  sign is chosen to face down / toward the body (the A-pose palms face the thighs) */
+function palmNormals(doc, K, W0) {
+  const out = { Left: new THREE.Vector3(-1, -1, 0).normalize(), Right: new THREE.Vector3(1, -1, 0).normalize() };
+  const prim = doc.getRoot().listMeshes()[0]?.listPrimitives()[0], skin = doc.getRoot().listSkins()[0];
+  if (!prim || !skin) return out;
+  const P = prim.getAttribute('POSITION'), J = prim.getAttribute('JOINTS_0'), Wt = prim.getAttribute('WEIGHTS_0'); if (!P || !J || !Wt) return out;
+  const joints = skin.listJoints().map(j => j.getName()), v = [0, 0, 0], jj = [0, 0, 0, 0], ww = [0, 0, 0, 0];
+  for (const [s, side] of SIDES) {
+    const ji = joints.indexOf(s + 'Hand'); if (ji < 0) continue;
+    const pts = [];
+    for (let i = 0; i < P.getCount(); i++) { J.getElement(i, jj); Wt.getElement(i, ww); const k = jj.indexOf(ji); if (k >= 0 && ww[k] > 0.5) { P.getElement(i, v); pts.push(new THREE.Vector3(...v)); } }
+    if (pts.length < 20) continue;
+    const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    const m = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (const p of pts) { const d = p.clone().sub(c), a = d.toArray(); for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) m[r * 3 + q] += a[r] * a[q]; }
+    // smallest eigenvector by inverse power iteration on (M + εI)
+    const M = new THREE.Matrix3().set(...m), e = (m[0] + m[4] + m[8]) * 1e-4; M.elements[0] += e; M.elements[4] += e; M.elements[8] += e; M.invert();
+    let n = new THREE.Vector3(0.3, -0.8, 0.5); for (let it = 0; it < 60; it++) n.applyMatrix3(M).normalize();
+    if (n.dot(new THREE.Vector3(-0.7 * side, -0.7, 0)) < 0) n.negate();
+    out[s] = n;
+  }
+  return out;
+}
+/** two-bone IK (Arm → ForeArm → Hand) to the wrist target T, elbow toward `pole`; the forearm and hand turn the palm
+ *  toward `palmTo` (no candy-wrapper twist between them); the upper arm's front follows the elbow hinge */
+function armIK(K, L, B, s, side, T, pole, palm0, W0, palmTo) {
+  const A = B[s + 'Arm'], F = B[s + 'ForeArm'], Hd = B[s + 'Hand'];
+  let W = fkWorld(K, L);
+  const S = wpos(W, A), a = wpos(W0, F).distanceTo(wpos(W0, A)), b = wpos(W0, Hd).distanceTo(wpos(W0, F));
+  const d0 = T.clone().sub(S), d = Math.min(d0.length(), (a + b) * 0.995), dir = d0.normalize();
+  const cosA = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), perp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+  const E = S.clone().addScaledVector(dir, a * cosA).addScaledVector(perp, a * Math.sqrt(1 - cosA * cosA)), Wr = S.clone().addScaledVector(dir, d);
+  const uA = E.clone().sub(S).normalize(), uF = Wr.clone().sub(E).normalize(), h = uA.clone().cross(uF).normalize();
+  const rA = wpos(W0, F).sub(wpos(W0, A)).normalize(), rF = wpos(W0, Hd).sub(wpos(W0, F)).normalize();
+  setWorldRot(K, L, A, aimQ(wrot(W0, A), rA, new THREE.Vector3(0, 0, 1), uA, h.lengthSq() > 1e-6 ? h.clone().cross(uA) : new THREE.Vector3(0, 0, 1)));
+  const pt = palmTo.clone().normalize();
+  setWorldRot(K, L, F, aimQ(wrot(W0, F), rF, palm0, uF, pt));
+  const uH = uF.clone().addScaledVector(pt, 0.35).normalize();          // the wrist bends the hand a little toward the palm side
+  setWorldRot(K, L, Hd, aimQ(wrot(W0, Hd), rF, palm0, uH, pt));
+}
+
+/** sample a channel {i, path, inp, out} at time t into the pose L (LINEAR keys) */
+function sampleInto(c, t, L) {
+  if (c.path === 'rotation') return sampleRot(c, t, L[c.i].r);
+  if (c.path !== 'translation') return;
+  const inp = c.inp, o = c.out, n = inp.length; let i = 0; while (i < n - 2 && inp[i + 1] <= t) i++;
+  const j = Math.min(n - 1, i + 1), u = j === i ? 0 : Math.min(1, Math.max(0, (t - inp[i]) / (inp[j] - inp[i])));
+  L[c.i].t.set(o[i * 3] + (o[j * 3] - o[i * 3]) * u, o[i * 3 + 1] + (o[j * 3 + 1] - o[i * 3 + 1]) * u, o[i * 3 + 2] + (o[j * 3 + 2] - o[i * 3 + 2]) * u);
+}
+const channelsOf = (anim, K) => anim.listChannels().filter(c => c.getTargetNode() && K.by[c.getTargetNode().getName()] !== undefined)
+  .map(c => ({ i: K.by[c.getTargetNode().getName()], path: c.getTargetPath(), smp: c.getSampler(), inp: c.getSampler().getInput().getArray(), out: c.getSampler().getOutput().getArray() }));
+
+/**
+ * ج٣: Dhari's kneel ('Kneel_on_One_Knee_and_Stand') starts kneeling (0–0.45 s), then stands up (to ≈ 1.35 s): a held kneel
+ * ended standing while the game thought he knelt (track inspection, the wolf-bite knockdown). The clip is rebuilt as that
+ * rise played backwards — a kneel-down, sped up 1.4× (≈ 0.65 s) — followed by the kneeling plateau; humanoid.js holds the
+ * last frame until the game asks for another clip.
+ */
+function kneelDownAndHold(doc, name = 'kneel', speed = 1.4) {
+  const anim = doc.getRoot().listAnimations().find(a => a.getName() === name); if (!anim) return false;
+  const K = skelOf(doc), hips = K.by.Hips, chans = channelsOf(anim, K), tr = chans.find(c => c.i === hips && c.path === 'translation');
+  if (!tr) return false;
+  const L = restLocals(K), ys = [];
+  for (let k = 0; k < tr.inp.length; k++) { sampleInto(tr, tr.inp[k], L); ys.push(wpos(fkWorld(K, L), hips).y); }
+  const lo = Math.min(...ys), hi = Math.max(...ys);
+  let b = ys.indexOf(lo); while (b < ys.length - 1 && ys[b + 1] <= lo + 0.02) b++;          // end of the kneeling plateau
+  let u = b; while (u < ys.length - 1 && ys[u] < hi - 0.02) u++;                           // standing reached
+  if (hi - lo < 0.15 || u <= b) return false;                                               // not a kneel-and-stand clip
+  const tb = tr.inp[b], tu = tr.inp[u], map = t => (t >= tb ? (tu - t) / speed : (tu - tb) / speed + (tb - t));
+  for (const c of chans) {
+    const w = c.path === 'rotation' ? 4 : 3, ti = [], to = [];
+    for (let k = c.inp.length - 1; k >= 0; k--) {
+      if (c.inp[k] > tu + 1e-4) continue;
+      ti.push(map(c.inp[k])); for (let j = 0; j < w; j++) to.push(c.out[k * w + j]);
+    }
+    if (ti[0] > 1e-4) { const tmp = restLocals(K); sampleInto(c, tu, tmp); ti.unshift(0); to.unshift(...(w === 4 ? tmp[c.i].r.toArray() : tmp[c.i].t.toArray())); }
+    c.smp.setInput(doc.createAccessor().setType('SCALAR').setArray(new Float32Array(ti)).setBuffer(c.smp.getInput().getBuffer()));
+    c.smp.setOutput(doc.createAccessor().setType(c.smp.getOutput().getType()).setArray(new Float32Array(to)).setBuffer(c.smp.getOutput().getBuffer()));
+  }
+  return true;
+}
+
+/**
+ * أ١/أ٢ (neighbour): the generated 'talk' nods the head up to 49° from upright — on its own rig too — so every dialogue line
+ * read as a bow. Per key, the part of the head's tilt (mesh up vs vertical) above `max` is taken back about the tilt's
+ * horizontal axis, 40 % at the neck and 60 % at the head; keys within the limit are untouched.
+ */
+function limitHeadTilt(doc, name, max = 30) {
+  const anim = doc.getRoot().listAnimations().find(a => a.getName() === name); if (!anim) return 0;
+  const K = skelOf(doc), B = K.by; if (B.neck === undefined || B.Head === undefined) return 0;
+  const chans = channelsOf(anim, K), cN = chans.find(c => c.i === B.neck && c.path === 'rotation'), cH = chans.find(c => c.i === B.Head && c.path === 'rotation');
+  if (!cN || !cH || cN.inp.length !== cH.inp.length) return 0;
+  const R0 = wrot(fkWorld(K, restLocals(K)), B.Head).invert(), Y = new THREE.Vector3(0, 1, 0), lim = max * Math.PI / 180;
+  const outN = cN.out.slice(), outH = cH.out.slice(), q = new THREE.Quaternion(); let n = 0;
+  for (let k = 0; k < cH.inp.length; k++) {
+    const L = restLocals(K); for (const c of chans) sampleInto(c, cH.inp[k], L);
+    let W = fkWorld(K, L); const up = Y.clone().applyQuaternion(wrot(W, B.Head).multiply(R0)), tilt = up.angleTo(Y);
+    if (tilt <= lim) continue;
+    const axis = up.clone().cross(Y).normalize(), ex = tilt - lim;
+    setWorldRot(K, L, B.neck, q.setFromAxisAngle(axis, ex * 0.4).multiply(wrot(W, B.neck)));
+    W = fkWorld(K, L);
+    setWorldRot(K, L, B.Head, q.setFromAxisAngle(axis, ex * 0.6).multiply(wrot(W, B.Head)));
+    L[B.neck].r.toArray(outN, k * 4); L[B.Head].r.toArray(outH, k * 4); n++;
+  }
+  cN.smp.getOutput().setArray(outN); cH.smp.getOutput().setArray(outH);
+  return n;
 }
 
 /** Remove scale tracks and horizontal root motion so every clip plays in place at the rig's own scale. */
@@ -163,8 +434,10 @@ async function writeLod(id, glbFile, kind) {
     const target = Math.floor(indices.length * 0.2 / 3) * 3;
     const nor = prim.getAttribute('NORMAL'), uv = prim.getAttribute('TEXCOORD_0');
     // a LOD is only worth it when it is cheap: try seam-safe (0.02, borders locked), then seam-safe 0.04; if neither reaches
-    // ≤ 32 % of the triangles (well, acacia: dense UV islands) keep the Permissive 20 % used so far for those props —
-    // they switch beyond 22 m (× tier scale), where a welded island is a pixel or two.
+    // ≤ 32 % of the triangles (well, acacia: dense UV islands) fall back to the position simplifier WITHOUT Permissive
+    // (ب٢): it still only collapses along attribute seams, so no triangle joins two UV islands (Permissive welded ≈ 53 %
+    // of the well's / acacia's LOD triangles across islands: a smeared texture from mid range) — well 32 %, acacia 27 %.
+    const seamClean = () => MeshoptSimplifier.simplify(indices, positions, 3, target, 0.05, [])[0];
     if (nor && uv) {
       const attrs = new Float32Array(n * 5);
       for (let i = 0; i < n; i++) { nor.getElement(i, el); attrs[i * 5] = el[0]; attrs[i * 5 + 1] = el[1]; attrs[i * 5 + 2] = el[2]; uv.getElement(i, el); attrs[i * 5 + 3] = el[0]; attrs[i * 5 + 4] = el[1]; }
@@ -172,8 +445,8 @@ async function writeLod(id, glbFile, kind) {
         [lod] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, attrs, 5, [0.5, 0.5, 0.5, 1, 1], null, target, err, flags);
         if (lod.length <= indices.length * 0.32) break;
       }
-      if (lod.length > indices.length * 0.32) [lod] = MeshoptSimplifier.simplify(indices, positions, 3, target, 0.03, ['Permissive']);
-    } else [lod] = MeshoptSimplifier.simplify(indices, positions, 3, target, 0.03, ['Permissive']);
+      if (lod.length > indices.length * 0.32) lod = seamClean();
+    } else lod = seamClean();
   }
   const u16 = n < 65536; const out = u16 ? new Uint16Array(lod) : new Uint32Array(lod);
   fs.writeFileSync(lodFile, Buffer.from(out.buffer, out.byteOffset, out.byteLength));
@@ -211,6 +484,12 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
       mergeClip(doc, extra, clip);
     }
     sanitizeClips(doc);
+    // clips made in code from each character's own skeleton (functions above): the cross-legged ground sit and the astride
+    // ride for all six (أ٣/ج٤, P1-10), Dhari's kneel held kneeling (ج٣), the talk nod limited to 30° (أ١/أ٢)
+    entry.synth = [];
+    if (synthSeated(doc)) entry.synth.push('sit', 'ride');
+    if (kneelDownAndHold(doc)) entry.synth.push('kneel');
+    if (limitHeadTilt(doc, 'talk')) entry.synth.push('talk');
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setDoubleSided(true).setMetallicFactor(0).setRoughnessFactor(1);
     const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
     entry.height = m.height || r3(max[1] - min[1]);

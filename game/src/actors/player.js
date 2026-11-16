@@ -277,7 +277,7 @@ export function createPlayer(G) {
       itemObj = obj; itemName = item;
       if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }
       else {
-        actor.socket('handR').add(obj); obj.rotation.set(0.25, 0, 0);
+        actor.socket(item === 'torch' ? 'gripR' : 'handR').add(obj); obj.rotation.set(item === 'torch' ? 0 : 0.25, 0, 0);   // أ٥: the torch upright in the fist
         if (item === 'torch') {
           const tip = new THREE.Group(); tip.position.y = 0.6; obj.add(tip);
           flameH = G.world.props.flame(tip, { size: 0.35 }); if (flameH && flameH.setLit) flameH.setLit(lit !== false);

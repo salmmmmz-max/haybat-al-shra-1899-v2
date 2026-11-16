@@ -9,6 +9,9 @@
  *
  * Layers: every clip is split into a lower part (hips + legs) and an upper part (spine and up, arms). Base weights sum
  * to 1; the overlay replaces the upper part only, so weights always stay normalised.
+ * Seats (p1_anim): 'sit' is the cross-legged ground sit made by tools/assets.mjs (fitted to sloped sand here); seated on a
+ * parent (or in the air while mounting) it plays the astride 'ride' clip. 'kneel' is held on its last frame. The torch
+ * ('torch' overlay, 'swing' one-shot) is a procedural right-arm layer; the torch goes in socket('gripR').
  */
 import * as THREE from 'three';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
@@ -16,7 +19,10 @@ import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math
 export const CLIPS = ['idle', 'walk', 'run', 'sit', 'kneel', 'drink', 'torch', 'swing', 'call', 'steady', 'talk', 'lie', 'aim', 'wave'];
 const FALLBACK = { run: 'walk', steady: 'idle', talk: 'idle', call: 'idle', torch: 'idle', aim: 'idle', wave: 'idle', drink: 'idle', kneel: 'sit', sit: 'idle', lie: 'sit', swing: 'idle', pull: 'idle', idle: 'walk', walk: 'idle' };
 const BONES = { handR: 'RightHand', handL: 'LeftHand', head: 'Head', hips: 'Hips', back: 'Spine01' };
-const POSES = { sit: 1, kneel: 1, lie: 1 };
+const POSES = { sit: 1, kneel: 1, lie: 1, ride: 1 };
+const HOLD = { kneel: 1 };                     // ج٣: plays once and stays on its last frame (kneeling) until another clip
+const PROC = { torch: 1, swing: 1 };           // أ٥: overlays done by the procedural right arm (armLayer)
+const UPRIGHT = { idle: 1, walk: 1, run: 1, sit: 1, call: 1, steady: 1, talk: 1 }, HEAD_MAX = 0.52;   // ج٤: head ≤ 30° from vertical there
 const LOWER = /^(Hips|.*UpLeg|.*Leg|.*Foot|.*ToeBase)$/;
 const WALK_SPEED = 1.35, RUN_SPEED = 4.2;   // fallback strides (m/s at timeScale 1)
 
@@ -26,10 +32,31 @@ const _ax = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _h = new THREE.Vector3(), _k = new THREE.Vector3(), _f = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qf = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _nrm = { x: 0, y: 1, z: 0 };
 const LEGS = [['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']];
-// V01 riding: thigh / shin directions in actor space (x = the leg's own side, y up, z forward) — astride the hump, legs down
-// the camel's flanks (half-width ≈ 0.49 m at the belly), knees ≈ 130°; the back leans 6° behind vertical
-const RIDE = { thigh: [0.78, -0.45, 0.43], shin: [0.28, -0.96, 0.02], lean: 0.1 };
-const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _e3 = new THREE.Vector3();
+const SEAT_CLEAR = [0, 0.05, 0.04, 0.02];     // أ٣: knee / ankle / toe joint at least this far above the sand under it
+const _m1 = new THREE.Matrix4(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+// أ٥/ج١/ج٢ torch arm, actor space (x = actor's left, so the right side is −x), metres for an adult arm (scaled by arm
+// length): wrist offset from the right shoulder joint · torch shaft (the grip's +Y) · chest yaw. HOLD: forearm forward and a
+// little out, the brand leaning out to the right, its flame beside and above the head (≈ 0.7 m from the face). SWING:
+// wind-up out to the right → apex with the arm out toward the target at 0.27 s → thrust held (the one-shot adds its hold);
+// readable inside the 0.45 s lunge window.
+const TORCH_HOLD = [-0.20, -0.24, 0.24, -0.30, 0.92, 0.24, 0];
+const SWING = [[0, ...TORCH_HOLD], [0.12, -0.30, 0.06, 0.02, -0.45, 0.70, -0.55, -0.30], [0.27, -0.02, -0.06, 0.48, 0.05, 0.40, 0.92, 0.15], [0.45, 0, -0.10, 0.44, 0.06, 0.55, 0.83, 0.10]];
+const SWING_T = 0.45, ARM_POLE = [-0.5, -0.8, -0.3];
+const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _a4 = new THREE.Vector3(), _a5 = new THREE.Vector3(), _a6 = new THREE.Vector3();
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _qr = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _Z = new THREE.Vector3(0, 0, 1);
+const _pa = new Float32Array(7), _pb = new Float32Array(7);
+/** rotation whose basis is [u, n ⟂ u, u × n] */
+function frameQuat(u, n, out) {
+  _fa.copy(u).normalize(); _fb.copy(n).addScaledVector(_fa, -n.dot(_fa)).normalize(); _fc.crossVectors(_fa, _fb);
+  return out.setFromRotationMatrix(_m1.makeBasis(_fa, _fb, _fc));
+}
+/** torch arm pose at swing time s (clamped to the keys) → out[7] */
+function swingPose(s, out) {
+  let i = 0; while (i < SWING.length - 2 && s >= SWING[i + 1][0]) i++;
+  const A = SWING[i], B = SWING[i + 1], u = smoothstep(A[0], B[0], s);
+  for (let k = 0; k < 7; k++) out[k] = A[k + 1] + (B[k + 1] - A[k + 1]) * u;
+  return out;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // per-model measurements (once per model id): stride of walk/run, stance phase, root offsets of sit/kneel/lie
@@ -47,6 +74,10 @@ export function humanoidMeasure(G, id) {
     inst.traverse(o => { if (o.isBone) { bones.push(o); if (o.name === 'Hips') hips = o; if (o.name === 'LeftFoot') lf = o; if (o.name === 'RightFoot') rf = o; } });
     const sample = (clip, t) => { const a = mixer.clipAction(clip); a.play(); a.time = t; mixer.update(0); holder.updateMatrixWorld(true); return a; };
     const lowest = () => { let y = 1e9; for (const b of bones) { if (/end|front/.test(b.name)) continue; b.getWorldPosition(_v); if (_v.y < y) y = _v.y; } return y; };
+    // lying / kneeling bodies rest on the back, side or knee (their joints sit inside the body): ground them by the skinned
+    // mesh — 1 % of its vertices may touch the sand (the joint rule left مانع lying 54 % under the sand)
+    let skin = null; inst.traverse(o => { if (o.isSkinnedMesh && !skin) skin = o; });
+    const meshLow = () => { if (!skin) return lowest(); const P = skin.geometry.attributes.position, hs = []; for (let i = 0; i < P.count; i += 4) { _v.fromBufferAttribute(P, i); skin.applyBoneTransform(i, _v); _v.applyMatrix4(skin.matrixWorld); hs.push(_v.y); } hs.sort((a, b) => a - b); return hs[Math.floor(hs.length * 0.01)]; };
     const stride = (clip, fallback) => {
       if (!clip || !lf) return { stride: fallback, ph: 0 };
       const N = 32, T = clip.duration, z = [], y = []; let best = 0;
@@ -63,14 +94,15 @@ export function humanoidMeasure(G, id) {
     // pose offsets: lowest joint of the pose vs the standing pose (ground); hips height/forward (saddle)
     const idle = clips.idle || clips.walk;
     const base = idle ? (sample(idle, 0), lowest()) : 0;
+    const synth = (G.assets.meta(id) || {}).synth || [];
+    M.synthSit = synth.includes('sit');
     for (const k in POSES) {
       const c = clips[k]; if (!c) continue;
-      sample(c, c.duration * 0.98);
-      M.ground[k] = base - lowest();
-      if (hips) { hips.getWorldPosition(_v); M.seat[k] = { y: 0.1 - _v.y, z: -_v.z }; if (k === 'sit') M.ground.sit = M.seat.sit.y + 0.2; }   // chair-style pose: sink into the sand
+      mixer.stopAllAction(); sample(c, c.duration * 0.98);        // each pose alone (it used to blend with the poses sampled before it)
+      M.ground[k] = (k === 'sit' || k === 'ride') && synth.includes(k) ? 0 : k === 'lie' || k === 'kneel' ? -meshLow() : base - lowest();   // أ٣: the made seats are authored on the sand (y = 0)
+      if (hips) { hips.getWorldPosition(_v); M.seat[k] = { y: 0.1 - _v.y, z: -_v.z }; if (k === 'sit' && !M.synthSit) M.ground.sit = M.seat.sit.y + 0.2; }   // chair-style pose: sink into the sand
     }
-    // V01: saddle seat from each pose clip ALONE (the samples above still blend with the clips left playing — kept as they
-    // are for the ground offsets); x centres the hips over the saddle (the clips carry a sideways hip offset)
+    // V01: saddle seat from each pose clip ALONE; x centres the hips over the saddle (the clips carry a sideways hip offset)
     if (hips) for (const k in POSES) { const c = clips[k]; if (!c) continue; mixer.stopAllAction(); sample(c, c.duration * 0.98); hips.getWorldPosition(_v); M.seat[k] = { y: 0.1 - _v.y, z: -_v.z, x: -_v.x }; }
     M.has = true;
   } catch (e) { console.warn('[humanoid] measure failed', id, e); }
@@ -142,16 +174,39 @@ export function createHumanoid(G, modelId, opts = {}) {
     sockets[name] = s; return s;
   };
   if (inst) for (const n in BONES) mkSocket(n);
+  // أ٥: the right arm's bind data (actor space) for the procedural torch layer, and the grip socket: palm centre, +Y = the
+  // fist's thumb side (⟂ the hand) so a held shaft leaves the fist upright when the forearm points forward (the old handR
+  // socket ran the torch along the hand, i.e. through the forearm, whenever the hand was turned up)
+  const arm = bones.RightArm && bones.RightForeArm && bones.RightHand ? (() => {
+    root.updateMatrixWorld(true); root.getWorldQuaternion(_qr).invert();
+    const A = bones.RightArm, F = bones.RightForeArm, H = bones.RightHand, pa = new THREE.Vector3(), pf = new THREE.Vector3(), ph = new THREE.Vector3();
+    A.getWorldPosition(pa); F.getWorldPosition(pf); H.getWorldPosition(ph);
+    const q = o => o.getWorldQuaternion(new THREE.Quaternion()).premultiply(_qr);
+    const rA = pf.clone().sub(pa).applyQuaternion(_qr).normalize(), rF = ph.clone().sub(pf).applyQuaternion(_qr).normalize();
+    const rS = new THREE.Vector3(0, 0, 1).addScaledVector(rF, -rF.z).normalize(), a = pa.distanceTo(pf), b = pf.distanceTo(ph), k = (a + b) / 0.54;
+    const g = new THREE.Object3D(); g.name = 'socket:gripR';
+    const x = new THREE.Vector3().crossVectors(rS, rF), Qs = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, rS, rF));
+    g.quaternion.copy(q(H).invert().multiply(Qs));
+    H.getWorldScale(_v); root.getWorldScale(_wp); g.scale.set(_wp.x / _v.x, _wp.y / _v.y, _wp.z / _v.z);
+    root.getWorldQuaternion(_qp);
+    g.position.copy(H.worldToLocal(ph.clone().add(rF.clone().multiplyScalar(0.085 * k).add(x.clone().multiplyScalar(0.02 * k)).applyQuaternion(_qp))));
+    H.add(g); sockets.gripR = g;
+    return { A, F, H, a, b, k, qA: q(A), qF: q(F), qH: q(H), rA, rF, rS, w: 0, hold: false, swing: -1, swingW: 0 };
+  })() : null;
+  // clean clip pose of every bone: restored before each mixer update, so the layers applied after it (feet, seat, arm,
+  // head look) never accumulate on tracks the mixer does not rewrite (it skips unchanged values: held / constant poses)
+  const boneList = Object.values(bones), clean = boneList.map(b => b.quaternion.clone());
+  const bindHead = bones.Head ? (root.updateMatrixWorld(true), bones.Head.getWorldQuaternion(new THREE.Quaternion()).premultiply(root.getWorldQuaternion(new THREE.Quaternion()).invert())) : null;
 
   // ---- state
-  let curName = null, baseLoop = 'idle', yawTarget = 0, yawRate = 0, skip = false, acc = 0;
+  let curName = null, baseLoop = 'idle', yawTarget = 0, yawRate = 0, skip = false, acc = 0, lastX = 1e9, lastZ = 1e9;
   let drop = 0, dropT = 0, dropZ = 0, dropZT = 0, dropX = 0, dropXT = 0, seated = false, baseRate = 12;
   let loco = false, locoSpeed = 0, phase = 0, locoW = { idle: 1, walk: 0, run: 0 };
   const bw = {}, bt = {};          // base weights / targets (by raw clip name)
   const ow = {}, ot = {};          // overlay weights / targets
   // F21 foot placement: per-leg bones, damped ground offsets under each ankle, pelvis drop, blend weight
   const legs = LEGS.every(l => l.every(n => bones[n])) ? LEGS.map(l => l.map(n => bones[n])) : null;
-  const footOff = [0, 0], planted = [0, 0]; let pelvis = 0, ikW = 0, rideW = 0;
+  const footOff = [0, 0], planted = [0, 0]; let pelvis = 0, ikW = 0, fitW = 0, fitLift = 0;
   let ovRate = 8, ovName = null, onceTimer = 0, onceOn = null, onceBack = null, gesW = 0, gesT = 0, lookW = 0, lookWT = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, gtime = G.vrng.next() * 10;
   for (const n in raw) { bw[n] = bt[n] = 0; }
   const idleName = raw.idle ? 'idle' : raw.walk ? 'walk' : Object.keys(raw)[0];
@@ -163,58 +218,40 @@ export function createHumanoid(G, modelId, opts = {}) {
     while (n && !raw[n] && guard++ < 4) n = FALLBACK[n];
     return raw[n] ? n : idleName;
   };
+  /** P1-10: a sit on a saddle (or in the air while mounting) is the astride 'ride' clip */
+  const airborne = () => root.parent === G.scene && root.position.y > G.world.terrain.heightAt(root.position.x, root.position.z) + 0.05;
+  const seatClip = name => (name === 'sit' && raw.ride && actor.astride && (seated || airborne()) ? 'ride' : name);
   const setDrop = name => {
-    const k = POSES[name] ? name : (name === 'lie' ? 'sit' : null);
-    const pose = POSES[name] ? name : null;
+    const pose = POSES[name] ? seatClip(name) : null;
     dropXT = 0;
     if (!pose || !M) { dropT = 0; dropZT = 0; return; }
     const real = raw[pose] ? pose : (pose === 'lie' || pose === 'kneel') && raw.sit ? 'sit' : pose;
-    const extra = pose === 'lie' && !raw.lie ? -0.35 : 0;
-    if (seated && M.seat[real]) { dropT = M.seat[real].y + extra; dropZT = M.seat[real].z; dropXT = M.seat[real].x || 0; }   // V01: x = centred on the saddle
+    const extra = pose === 'lie' && !raw.lie && !M.synthSit ? -0.35 : 0;
+    if ((seated || real === 'ride') && M.seat[real]) { dropT = M.seat[real].y + extra; dropZT = M.seat[real].z; dropXT = M.seat[real].x || 0; }   // V01: x = centred on the saddle
     else { dropT = (M.ground[real] || (raw[pose] ? 0 : (pose === 'kneel' ? -0.4 : -0.6))) + extra; dropZT = 0; }
-    void k;
   };
   const tScale = s => (G.state.fastText ? Math.min(s, 0.08) : s);
 
   /**
-   * V01: astride the saddle. The 'sit' clip is a chair pose (thighs level, shins vertical) that reads as a squat on a camel.
-   * While seated on a parent and sitting, each leg is re-aimed: the hip turns the whole leg so the thigh runs down the
-   * flank and the knee hinge stays in its own plane (frame match, no twist), then the knee opens about that hinge; the
-   * lower spine straightens to a relaxed, slightly reclined back. Blended in/out with the sit fade.
+   * أ٣: ground sitters on sloped sand. The made sit is authored on flat sand (hip joints ≈ 0.1 m up, knees and feet just
+   * clear); here the pelvis and legs turn with the ground (Hips toward the terrain normal, ≤ 22°), the lower spine turns
+   * back so the back stays upright, then the body rises just enough that no knee / ankle / toe joint is in the sand under
+   * it (rises at once, settles slowly).
    */
-  function ridePose(dt) {
-    const want = actor.astride && seated && curName === 'sit' && root.parent && root.parent !== G.scene ? 1 : 0;
-    rideW += (want - rideW) * (1 - Math.exp(-6 * dt));
-    if (rideW < 0.002) { rideW = 0; return; }
+  function seatFit(dt) {
+    fitW = M && M.synthSit && root.parent === G.scene && !seated && raw.sit ? bw.sit : 0;   // follows the sit clip's own blend
+    if (fitW < 0.002) { fitW = 0; fitLift = 0; return; }
+    const T = G.world.terrain, p = root.position, hips = bones.Hips, sp = bones.Spine02;
+    T.normalAt(p.x, p.z, _nrm); _u.set(_nrm.x, _nrm.y, _nrm.z);
+    const ang = _u.angleTo(_up); if (ang > 0.38) _u.lerpVectors(_up, _u, 0.38 / ang).normalize();
+    _qs.setFromUnitVectors(_up, _u); _qf.identity().slerp(_qs, fitW);
     root.updateMatrixWorld(true);
-    root.getWorldQuaternion(_qs);
-    const k = rideW, hips = bones.Hips;
-    for (let i = 0; i < 2; i++) {
-      const up = legs[i][0], kn = legs[i][1], ft = legs[i][2];
-      up.getWorldPosition(_h); kn.getWorldPosition(_k); ft.getWorldPosition(_f);
-      root.worldToLocal(_t.copy(_h)); if (hips) { hips.getWorldPosition(_f); root.worldToLocal(_f); } else _f.set(0, 0, 0);
-      const side = _t.x >= _f.x ? 1 : -1; ft.getWorldPosition(_f);
-      // current frame (thigh, hinge, third) and the riding frame, both in world space
-      _u.subVectors(_k, _h).normalize(); _w.subVectors(_f, _k).normalize(); _ax.crossVectors(_u, _w).normalize();
-      _e1.set(RIDE.thigh[0] * side, RIDE.thigh[1], RIDE.thigh[2]).normalize().applyQuaternion(_qs);
-      _e2.set(RIDE.shin[0] * side, RIDE.shin[1], RIDE.shin[2]).normalize().applyQuaternion(_qs);
-      _e3.crossVectors(_e1, _e2).normalize();                                // riding hinge
-      if (_ax.dot(_e3) < 0) _e3.negate();
-      _m1.makeBasis(_u, _ax, _t.crossVectors(_u, _ax)); _m2.makeBasis(_e1, _e3, _f.crossVectors(_e1, _e3));
-      _qi.setFromRotationMatrix(_m2.multiply(_m1.transpose())); _qf.identity().slerp(_qi, k);
-      worldRotate(up, _qf); up.updateMatrixWorld(true);
-      // open/close the knee about the (rotated) hinge until the shin points along the riding shin
-      kn.getWorldPosition(_k); ft.getWorldPosition(_f); _w.subVectors(_f, _k).normalize();
-      const cur = Math.atan2(_t.crossVectors(_e1, _w).dot(_e3), _e1.dot(_w)), tgt = Math.atan2(_t.crossVectors(_e1, _e2).dot(_e3), _e1.dot(_e2));
-      _qi.setFromAxisAngle(_e3, (tgt - cur) * k); worldRotate(kn, _qi); kn.updateMatrixWorld(true);
-    }
-    // relaxed back: lower spine aims hips→neck at the actor's up, reclined by RIDE.lean
-    const sp = bones.Spine02 || bones.Spine, nk = bones.neck || bones.Head;
-    if (sp && nk) {
-      sp.getWorldPosition(_h); nk.getWorldPosition(_k); _u.subVectors(_k, _h).normalize();
-      _w.set(0, Math.cos(RIDE.lean), -Math.sin(RIDE.lean)).applyQuaternion(_qs);
-      _qi.setFromUnitVectors(_u, _w); _qf.identity().slerp(_qi, k); worldRotate(sp, _qf); sp.updateMatrixWorld(true);
-    }
+    if (hips) { worldRotate(hips, _qf); hips.updateMatrixWorld(true); }
+    if (sp) { _qi.copy(_qf).invert(); worldRotate(sp, _qi); sp.updateMatrixWorld(true); }
+    let need = 0;
+    for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z))); }
+    fitLift = need > fitLift ? need : fitLift + (need - fitLift) * (1 - Math.exp(-2 * dt));
+    inst.position.y = drop + fitLift; inst.updateMatrixWorld(true);
   }
 
   /**
@@ -266,7 +303,56 @@ export function createHumanoid(G, modelId, opts = {}) {
       const pw = planted[i] * ikW;
       _w.set(_nrm.x, _nrm.y, _nrm.z); _qs.setFromUnitVectors(_up, _w); _qi.identity().slerp(_qs, pw);
       _qf.premultiply(_qi); kn.getWorldQuaternion(_qs); ft.quaternion.copy(_qs.invert().multiply(_qf)); ft.updateMatrixWorld(true);
+      // a planted toe never ends under the sand (side-on to a steep slope the rolled sole swung the uphill toe ≈ 2 cm deep)
+      if (pw > 0.01) {
+        legs[i][3].getWorldPosition(_k); const gk = T.heightAt(_k.x, _k.z);
+        if (_k.y < gk) { ft.getWorldPosition(_h); _u.subVectors(_k, _h); _w.copy(_u); _w.y += (gk - _k.y) * pw; _qi.setFromUnitVectors(_u.normalize(), _w.normalize()); worldRotate(ft, _qi); ft.updateMatrixWorld(true); }
+      }
     }
+  }
+
+  /**
+   * أ٥/ج١/ج٢: the torch arm. Only the right arm (+ a little chest turn into the swing) is driven; legs, left arm and head
+   * keep the base clip (the 'torch' / 'swing' clips drove the whole upper body: the free left arm stuck out palm-up, the
+   * torso twisted, the generic two-handed Attack lunged with both arms over the head). Two-bone IK from the shoulder to a
+   * wrist target in the actor's frame, elbow down-out-back; the forearm and hand roll so the grip's +Y is the shaft, the
+   * hand ⟂ the shaft (a fist). Blended in/out; the swing returns to the hold over 0.25 s.
+   */
+  function armLayer(dt) {
+    const A = arm;
+    if (A.swing >= 0) A.swing += dt; else if (A.swingW > 0) A.swingW = Math.max(0, A.swingW - dt / 0.25);
+    A.w += ((A.hold || A.swing >= 0 || A.swingW > 0 ? 1 : 0) - A.w) * (1 - Math.exp(-12 * dt));
+    if (A.w < 0.002) { A.w = 0; return; }
+    swingPose(A.swing >= 0 ? A.swing : SWING_T, _pa);
+    const sw = A.swingW, w = A.w;
+    for (let i = 0; i < 7; i++) _pb[i] = TORCH_HOLD[i] + (_pa[i] - TORCH_HOLD[i]) * sw;
+    _pb[0] += Math.sin(gtime * 1.3) * 0.012 * (1 - sw); _pb[1] += Math.sin(gtime * 1.7) * 0.01 * (1 - sw);   // the hold breathes
+    root.updateMatrixWorld(true); root.getWorldQuaternion(_qr);
+    const ch = bones.Spine01, tw = _pb[6] * w;
+    if (ch && Math.abs(tw) > 1e-3) { _qt.setFromAxisAngle(_a1.copy(_up).applyQuaternion(_qr), tw); worldRotate(ch, _qt); ch.updateMatrixWorld(true); }
+    A.A.getWorldPosition(_a1);                                                                       // shoulder S
+    _a2.set(_pb[0], _pb[1], _pb[2]).applyAxisAngle(_up, _pb[6] * 0.6).multiplyScalar(A.k).applyQuaternion(_qr).add(_a1);   // wrist target
+    _a3.subVectors(_a2, _a1); let d = _a3.length(); _a3.multiplyScalar(1 / Math.max(d, 1e-6));
+    const a = A.a, b = A.b; d = clamp(d, Math.abs(a - b) + 1e-3, (a + b) * 0.999);
+    const cosA = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    _a4.set(ARM_POLE[0], ARM_POLE[1], ARM_POLE[2]).applyQuaternion(_qr); _a4.addScaledVector(_a3, -_a4.dot(_a3)).normalize();
+    _a5.copy(_a1).addScaledVector(_a3, a * cosA).addScaledVector(_a4, a * sinA);                    // elbow
+    _a6.copy(_a1).addScaledVector(_a3, d);                                                           // wrist
+    _u.subVectors(_a5, _a1).normalize(); _w.subVectors(_a6, _a5).normalize();                       // upper arm, forearm
+    _f.set(_pb[3], _pb[4], _pb[5]).applyAxisAngle(_up, _pb[6] * 0.6).applyQuaternion(_qr).normalize();   // shaft
+    _t.copy(_w).addScaledVector(_u, -_w.dot(_u)); if (_t.lengthSq() < 1e-8) _t.copy(_a4);
+    setArmBone(A.A, A.qA, A.rA, _Z, _u, _t, w);                                                      // front of the upper arm = the elbow's fold
+    setArmBone(A.F, A.qF, A.rF, A.rS, _w, _f, w);                                                    // thumb side toward the shaft
+    _h.copy(_w).addScaledVector(_f, -_w.dot(_f)).normalize();
+    setArmBone(A.H, A.qH, A.rF, A.rS, _h, _f, w);
+  }
+  /** bone world rotation = frame(u1, n1) · frame(u0, n0)⁻¹ · bind (u0 / n0 / bind in actor space, turned by the root) */
+  function setArmBone(bone, qBind, u0, n0, u1, n1, w) {
+    _e1.copy(u0).applyQuaternion(_qr); _e2.copy(n0).applyQuaternion(_qr);
+    frameQuat(_e1, _e2, _qa); frameQuat(u1, n1, _qd);
+    _qd.multiply(_qa.invert()).multiply(_qt.copy(_qr).multiply(qBind));
+    bone.parent.getWorldQuaternion(_qs); _qs.invert().multiply(_qd);
+    bone.quaternion.slerp(_qs, w); bone.updateMatrixWorld(true);
   }
 
   const actor = {
@@ -292,17 +378,17 @@ export function createHumanoid(G, modelId, opts = {}) {
     /** Loop a logical clip (ends locomotion mode). */
     play(name, { fade = 0.25, loop = true, speed = 1 } = {}) {
       loco = false;
-      const n = resolve(name);
+      const n = resolve(seatClip(name));
       if (loop) baseLoop = name;
       curName = name; baseRate = 3 / Math.max(0.03, fade);
       setDrop(name);
       if (!mixer || !n) return;
       const r = raw[n];
-      const fresh = bw[n] < 0.05 || !loop || bt[n] < 0.5;
+      const fresh = bw[n] < 0.05 || !loop || bt[n] < 0.5, rep = loop && !HOLD[n];   // a held clip repeats play() without restarting
       for (const k in bt) bt[k] = k === n ? 1 : 0;
       for (const a of [r.L, r.U]) {
         if (fresh) { a.reset(); a.time = 0; }
-        a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1); a.clampWhenFinished = true; a.paused = false;
+        a.setLoop(rep ? THREE.LoopRepeat : THREE.LoopOnce, rep ? Infinity : 1); a.clampWhenFinished = true; a.paused = false;
         a.timeScale = n === 'idle' || !FALLBACK[name] || raw[name] ? speed : speed * (name === 'run' ? 1.6 : 1);
       }
     },
@@ -310,7 +396,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     playOnce(name, { fade = 0.2, speed = 1, hold = false } = {}) {
       const back = baseLoop;
       actor.play(name, { fade, loop: false, speed });
-      const n = resolve(name);
+      const n = resolve(seatClip(name));
       const dur = tScale(mixer && raw[n] ? raw[n].dur / Math.max(0.01, speed) : 1.0);
       let t = 0;
       return G.scope.task(dt => { t += dt; if (t < dur) return undefined; if (!hold) actor.play(back, { fade: 0.25 }); return true; });
@@ -325,8 +411,9 @@ export function createHumanoid(G, modelId, opts = {}) {
     overlay(name, { fade = 0.25 } = {}) {
       ovRate = 3 / Math.max(0.03, fade);
       for (const k in ot) ot[k] = 0;
-      const n = name && raw[name] ? name : null;
-      ovName = n; onceTimer++; onceOn = null;          // any overlay call supersedes a running one-shot
+      if (arm) { arm.hold = name === 'torch'; arm.swing = -1; }   // أ٥: the torch is held by the procedural right arm
+      const n = name && raw[name] && !(arm && PROC[name]) ? name : null;
+      ovName = arm && PROC[name] ? name : n; onceTimer++; onceOn = null;          // any overlay call supersedes a running one-shot
       if (!n || !mixer) return;
       const r = raw[n];
       if (!r.O) { r.O = mixer.clipAction(new THREE.AnimationClip(n + ':O', r.clip.duration, r.U.getClip().tracks)); r.O.play(); r.O.enabled = false; ow[n] = 0; }
@@ -337,6 +424,16 @@ export function createHumanoid(G, modelId, opts = {}) {
     /** Upper-body one-shot; resolves when finished (+hold seconds), then returns to the previous overlay. */
     overlayOnce(name, { fade = 0.12, hold = 0, speed = 1 } = {}) {
       const back = onceOn && onceOn === name ? onceBack : ovName, n = name && raw[name] ? name : null;   // a re-trigger keeps the overlay it returns to
+      if (arm && PROC[name]) {                        // أ٥: the one-handed sweep toward where the actor faces, then its hold
+        for (const k in ot) ot[k] = 0;
+        const tok = ++onceTimer; onceOn = name; onceBack = back; arm.swing = 0; arm.swingW = 1;
+        let t = 0; const dur = tScale(SWING_T / Math.max(0.01, speed) + hold);
+        return G.scope.task(dt => {
+          if (onceTimer !== tok) return true;         // superseded by another overlay call (or a re-trigger)
+          t += dt; if (t < dur) return undefined;
+          actor.overlay(back, { fade: 0.25 }); return true;
+        });
+      }
       if (!n || !mixer) return G.scope.sleep(tScale(0.35 + hold));
       actor.overlay(n, { fade }); onceOn = n; onceBack = back;
       const r = raw[n]; r.O.reset(); r.O.time = 0; r.O.setLoop(THREE.LoopOnce, 1); r.O.clampWhenFinished = true; r.O.timeScale = speed;   // restarts from frame 0
@@ -384,15 +481,16 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (drop !== dropT) drop += (dropT - drop) * Math.min(1, dt * 6);
       if (dropZ !== dropZT) dropZ += (dropZT - dropZ) * Math.min(1, dt * 6);
       if (dropX !== dropXT) dropX += (dropXT - dropX) * Math.min(1, dt * 6);
-      if (inst) { inst.position.y = drop; inst.position.z = dropZ; inst.position.x = dropX; }
+      if (inst) { inst.position.y = drop + fitLift; inst.position.z = dropZ; inst.position.x = dropX; }   // the seat lift holds on half-rate skipped ticks
       if (!mixer) {
         if (placeholder) placeholder.position.y = Math.abs(Math.sin(G.time.now * 8)) * (curName === 'walk' || curName === 'run' ? 0.05 : 0);
         return;
       }
-      // half-rate animation for distant characters
+      // half-rate animation for distant characters (not on the tick after a teleport: the new spot's seat / feet at once)
       let step = dt;
-      const c = G.camera.position;
-      if (dist2(c.x, c.z, lodAt.x, lodAt.z) > 1600) { acc += dt; skip = !skip; if (skip) return; step = acc; acc = 0; } else acc = 0;
+      const c = G.camera.position, jumped = dist2(lodAt.x, lodAt.z, lastX, lastZ) > 0.25;
+      if (dist2(c.x, c.z, lodAt.x, lodAt.z) > 1600 && !jumped) { acc += dt; skip = !skip; if (skip) return; step = acc; acc = 0; } else acc = 0;
+      lastX = lodAt.x; lastZ = lodAt.z;
 
       // base weights
       const kb = 1 - Math.exp(-baseRate * step), ko = 1 - Math.exp(-ovRate * step);
@@ -411,6 +509,8 @@ export function createHumanoid(G, modelId, opts = {}) {
         if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = phase * a.dur; }
         if (hasRun) { const a = raw.run, ph = (phase + (M.run.ph - M.walk.ph) + 1) % 1; a.L.time = a.U.time = ph * a.dur; }
       }
+      // P1-10: an astride pose never shows on the ground (an NPC's instant unride, a fast dismount, land while it blends out)
+      if (raw.ride && bw.ride > 0 && !bt.ride && !seated && !airborne()) { let k = idleName, m = -1; for (const n in bt) if (bt[n] > m) { m = bt[n]; k = n; } bw[k] = Math.min(1, bw[k] + bw.ride); bw.ride = 0; }
       let sumO = 0;
       for (const n in ow) { ow[n] += ((ot[n] || 0) - ow[n]) * ko; if (ow[n] < 0.002 && !ot[n]) ow[n] = 0; sumO += ow[n]; }
       const oK = sumO > 1 ? 1 / sumO : 1, oSum = Math.min(1, sumO);
@@ -421,8 +521,12 @@ export function createHumanoid(G, modelId, opts = {}) {
         r.L.enabled = r.U.enabled = bw[n] > 0;
         if (r.O) { r.O.setEffectiveWeight(ow[n] * oK); r.O.enabled = ow[n] > 0; }
       }
+      if (curName === 'sit' && !loco && raw.ride && bt[resolve(seatClip('sit'))] !== 1) actor.play('sit', { fade: 0.15 });   // P1-10: mounting arc → ride
+      for (let i = 0; i < boneList.length; i++) boneList[i].quaternion.copy(clean[i]);
       mixer.update(step);
-      if (legs) { footIK(step, c); ridePose(step); }
+      for (let i = 0; i < boneList.length; i++) clean[i].copy(boneList[i].quaternion);
+      if (legs) { footIK(step, c); seatFit(step); }
+      if (arm) armLayer(step);
 
       // additive head look / talking gesture (only right after a mixer update, so it never accumulates)
       gtime += step;
@@ -443,10 +547,17 @@ export function createHumanoid(G, modelId, opts = {}) {
         }
         lookYaw += (ty - lookYaw) * (1 - Math.exp(-6 * step)); lookPitch += (tp - lookPitch) * (1 - Math.exp(-6 * step));
         const gy = Math.sin(gtime * 2.3) * 0.12 * gesW, gp = (Math.sin(gtime * 4.1) * 0.07 - 0.03) * gesW;
-        if (raw.talk) { /* clip provides the gesture */ } else if (bones.RightForeArm) bones.RightForeArm.rotation.x += Math.sin(gtime * 3.3) * 0.25 * gesW;
+        if (raw.talk) { /* clip provides the gesture */ } else if (bones.RightForeArm && !(arm && arm.w > 0.5)) bones.RightForeArm.rotation.x += Math.sin(gtime * 3.3) * 0.25 * gesW;
         const yaw = lookYaw * lookW + gy * (raw.talk ? 0 : 1), pitch = lookPitch * lookW + gp * (raw.talk ? 0 : 1);
         if (bones.neck) rotateWorld(bones.neck, yaw * 0.4, pitch * 0.4, myaw);
         rotateWorld(head, yaw * 0.6, pitch * 0.6, myaw);
+        // ج٤: looking at someone never tips an upright head past 30° (clip tilt + look pitch: a sitter looking at a kneeling man)
+        if (UPRIGHT[curName] && bindHead) {
+          (bones.neck || head).updateMatrixWorld(true); root.getWorldQuaternion(_qr); head.getWorldQuaternion(_qt);
+          _qt.multiply(_qs.copy(_qr).multiply(bindHead).invert()); _u.copy(_up).applyQuaternion(_qt);
+          const tilt = _u.angleTo(_up);
+          if (tilt > HEAD_MAX) { _w.crossVectors(_u, _up).normalize(); _qi.setFromAxisAngle(_w, tilt - HEAD_MAX); worldRotate(head, _qi); }
+        }
       }
     },
     dispose() {
