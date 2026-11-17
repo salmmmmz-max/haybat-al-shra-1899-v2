@@ -23,6 +23,7 @@ const MEN = [
 ];
 const STARE_FROM = { x: 2.8, z: 241 }, STARE_NEAR = { x: 1.5, z: 239.4 }, STARE_CLOSE = { x: 0.8, z: 238.9 };
 const HERO_AT_FIRE = { x: 0, z: 237.6, yaw: 0 };
+const RETRY_ALONG = 11;          // p1_flow C5-06: a walk retry starts here (m past the foot), just before the first shot — not at the foot
 const WELL_FRONT = { x: 6.8, z: 251.6 };
 
 // module state that outlives a beat (reset when the level loads)
@@ -68,6 +69,13 @@ const free = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const ar = a => (Array.isArray(a) ? a : [a]);
 const player = G => G.actors.player;
 const hdist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** a point `ahead` m in front of the hero and `right` m to his right (C5-05: impacts placed relative to him when they land) */
+const nearHero = (pl, ahead, right) => ({ x: pl.pos.x + Math.sin(pl.yaw) * ahead - Math.cos(pl.yaw) * right, z: pl.pos.z + Math.cos(pl.yaw) * ahead + Math.sin(pl.yaw) * right });
+/** C5-03: the hero stands at HERO_AT_FIRE, facing the fire, and the stick does not move him (the beat end releases it) */
+function lockAtFire(G) {
+  const pl = player(G); pl.setScripted(true);
+  if (hdist(pl.pos, HERO_AT_FIRE) > 0.05) pl.teleport(HERO_AT_FIRE.x, HERO_AT_FIRE.z, HERO_AT_FIRE.yaw);
+}
 const fireP = L => at(L, 'fire');
 
 /** a scene-level point that follows an npc's head (the ring of الثبات is drawn around it; camera aim uses world positions) */
@@ -219,7 +227,7 @@ function stage(G, L, id, resumed) {
   if (pl.equip) pl.equip(carry);
   if (resumed) {
     const spots = {
-      c5_scout: { ...at(L, 'crest', 0, 3.4), yaw: 0 }, c5_walk: { ...at(L, 'foot'), yaw: 0 },
+      c5_scout: { ...at(L, 'crest', 0, 3.4), yaw: 0 }, c5_walk: { ...at(L, 'foot', 0, G.sys.steady.fails('c5_walk') > 0 ? RETRY_ALONG : 0), yaw: 0 },
       c5_words: HERO_AT_FIRE, c5_stare: HERO_AT_FIRE, c5_verdict: HERO_AT_FIRE, c5_signal: { x: 0, z: 238.4, yaw: 0 },
       c5_staff: { ...WELL_FRONT, yaw: 0 }, c5_end: { ...WELL_FRONT, yaw: 0 },
     };
@@ -238,20 +246,24 @@ async function muzzleFlash(G, d, p, color = 0xffd070, size = 1.8, s = 0.14) {
   d.own(g); await d.wait(s); g.set(0); g.remove();
 }
 
-/** one sentry shot at (hx, hz); `lead` seconds of readable telegraph (the shooter raises the rifle, the screen edge glints) */
+/** one sentry shot; `impact` = {x,z} or () => {x,z}; `lead` seconds of readable telegraph (the shooter raises the rifle, the edge glints) */
 async function fireShot(G, d, L, man, impact, lead, w) {
   const pl = player(G), n = G.actors.npcs.get(man.id);
   const mx = man.x, mz = man.z, my = hAt(G, mx, mz) + 1.45;
-  if (n) { n.actor.faceTo(impact.x, impact.z, 10); n.actor.play('aim'); }
+  const where = () => (typeof impact === 'function' ? impact() : impact);
+  { const a = where(); if (n) { n.actor.faceTo(a.x, a.z, 10); n.actor.play('aim'); } }
   G.ui.hud.glint(bearingDeg(yawOf(mx - pl.pos.x, mz - pl.pos.z)));
   const g = G.world.props.glow({ x: mx, y: my, z: mz }, { color: 0xffe1a0, size: 0.5, pulse: true }); g.set(0.8); d.own(g);
   await d.wait(lead);
   g.remove();
+  // p1_flow C5-05: the round lands where he is NOW — he walked on 0.9–2.6 m during the telegraph, so «الثانية ما تخطيك» struck behind him
+  const hit = where();
+  G.events.emit('shot:impact', { x: hit.x, z: hit.z, shooter: man.id });
   G.audio.sfx('sfx_shot', { at: { x: mx, z: mz } });
   G.actors.cam.shake(man.shoots === 2 ? 0.5 : 0.22, man.shoots === 2 ? 0.5 : 0.3);
   if (w) w.shot();
   d.spawn(async d2 => { await muzzleFlash(G, d2, { x: mx, y: my, z: mz }, 0xffd070, 2.2, 0.14); });
-  d.spawn(async d2 => { await muzzleFlash(G, d2, { x: impact.x, y: hAt(G, impact.x, impact.z) + 0.2, z: impact.z }, 0xc9a877, 1.1, 0.5); });
+  d.spawn(async d2 => { await muzzleFlash(G, d2, { x: hit.x, y: hAt(G, hit.x, hit.z) + 0.2, z: hit.z }, 0xc9a877, 1.1, 0.5); });
   await d.wait(0.35);
   if (n) n.actor.play('idle');
 }
@@ -264,7 +276,7 @@ export default {
     BOT.at = null; staffGiven = false; camHoldFor = null; seen = new Set(); titleShown = false; scoutPhase = ''; daggerObj = null; hungRifle = groundRifle = staffProp = null;
     const pile = at(L, 'pile');
     pileH = G.world.props.signalPile(pile.x, pile.z); pileH.setLit(false);
-    L.own({ remove: G.events.on('player:bounds', () => toast(G, 'c5.bounds', 3.6)) });
+    // (the level-edge line c5.bounds / c5_staff.bounds is the director's: C5-17 — it showed twice)
     L.own({ remove() { for (const r of [hungRifle, groundRifle, staffProp]) if (r && r.parent) r.parent.remove(r); } });
   },
 
@@ -289,13 +301,21 @@ export default {
         seen = new Set(); scoutPhase = 'count';
         G.sys.firasa.setAllowed(true); G.sys.firasa.setRange(75);
         d.onEnd(() => { G.sys.firasa.setRange(45); scoutPhase = ''; });
-        g5(d, 'c5_scout.obj', fire);
+        // p1_flow C5-01: he counts from the crest — no walking target on the fire (it led players down among the rifles and skipped
+        // the walk under fire), only the camp's bearing on the strip; a soft edge with a sentry's whistle keeps him up here until the
+        // six are counted
+        BOT.at = null;
+        goal(d, 'c5_scout.obj', { bearingFn: () => bearingDeg(yawOf(fire.x - pl.pos.x, fire.z - pl.pos.z)) });
+        const look = { x: crest.x, z: crest.z - 2 }, ridge = pl.fence(look.x, look.z, 10);
+        d.onEnd(() => ridge.remove());
+        const whistle = d.spawn(async d2 => { let cool = 0; await d2.task(dt => { cool -= dt; if (cool <= 0 && pl.moving && hdist(pl.pos, look) > 9.4) { cool = 7; toast(G, 'c5_scout.toast.stay', 4); } return undefined; }); });
         prompt(G, 'c5_scout.prompt.count');
         MEN.forEach(m => {
           const n = G.actors.npcs.get(m.id);
           G.sys.firasa.addClue({ id: m.id, at: n.actor.root, type: 'creature', radius: 75, height: 1.3, onSeen: () => { seen.add(m.id); G.ui.hud.count(seen.size); } });
         });
         await d.until(() => seen.size >= MEN.length);
+        ridge.remove(); whistle.cancel();
         scoutPhase = ''; BOT.at = null;
         prompt(G, null); d.objectiveDone();
         d.bark('c5_scout.bark.1');
@@ -365,19 +385,23 @@ export default {
         G.world.weather.setWind(240, 0.1);
         let w = null, lim = null;
         if (fails < 3) w = S.walk({ to: fire, radius: 4, speed: WALK_SPEED });
-        else lim = d.own(pl.limit ? pl.limit('walk', { speed: WALK_SPEED, pace: WALK_SPEED, run: false }) : null);   // the third failure: the walk is guided (no flinch)
+        else {                                             // the third failure: the walk is guided (no flinch) — and he is told so (C5-06)
+          lim = d.own(pl.limit ? pl.limit('walk', { speed: WALK_SPEED, pace: WALK_SPEED, run: false, toward: fire }) : null);
+          toast(G, 'c5_walk.toast.assist', 4.5);
+        }
         const along = () => Math.hypot(pl.pos.x - foot.x, pl.pos.z - foot.z);
         const watcher = d.spawn(async d2 => {
-          await d2.until(() => along() > 6); d2.bark('c5_walk.bark.1'); prompt(G, null);
+          if (along() <= 6) { await d2.until(() => along() > 6); d2.bark('c5_walk.bark.1'); }   // (a retry starts past it: RETRY_ALONG)
+          prompt(G, null);
           await d2.until(() => along() > 12); d2.bark('c5_walk.bark.2');
           // shot 1 — 20 m, 3 m ahead-left of the hero
           await d2.until(() => along() > 20 - 1.5 * leadOf(MEN[0]));
-          await fireShot(G, d2, L, MEN[0], { x: pl.pos.x + 2.1, z: pl.pos.z + 2.4 }, leadOf(MEN[0]), w);
+          await fireShot(G, d2, L, MEN[0], () => nearHero(pl, 2.4, -2.1), leadOf(MEN[0]), w);          // 3 m ahead-left of him
           await d2.until(() => along() > 24); toast(G, 'c5_walk.toast.shot1', 3.6);
           await d2.until(() => along() > 30); d2.bark('c5_walk.bark.3');
           // shot 2 — 38 m, 0.6 m from his feet, with a shake
           await d2.until(() => along() > 38 - 1.5 * leadOf(MEN[1]));
-          await fireShot(G, d2, L, MEN[1], { x: pl.pos.x - 0.45, z: pl.pos.z + 0.45 }, leadOf(MEN[1]), w);
+          await fireShot(G, d2, L, MEN[1], () => nearHero(pl, 0.45, 0.4), leadOf(MEN[1]), w);           // 0.6 m from his feet
           await d2.until(() => along() > 39.8); toast(G, 'c5_walk.toast.shot2', 3.6);
           // the last 6 m: the men rise and nothing happens
           await d2.until(() => along() > 41.5);
@@ -387,7 +411,9 @@ export default {
         let ok = true;
         if (w) ok = await w.done; else await d.near(fire, 4);
         watcher.cancel(); prompt(G, null);
-        if (!ok) { if (S.fail) S.fail('c5_walk'); await d.failAndRestart('c5_walk.fail'); }
+        // C5-06: the fail card says what he did (stopped / turned / froze at the shot)
+        if (!ok) { if (S.fail) S.fail('c5_walk'); await d.failAndRestart(w && w.why ? 'c5_walk.fail.' + w.why : 'c5_walk.fail'); }
+        pl.setScripted(true);                              // C5-03: he stops at the edge of the firelight (no walking into the fire)
         d.objectiveDone();
         for (const m of MEN) { const n = G.actors.npcs.get(m.id); if (n) { n.play('idle'); n.actor.faceTo(pl.pos.x, pl.pos.z, 3); } }
         void lim;
@@ -405,6 +431,9 @@ export default {
         const th = at(L, 'thamer');
         const A = () => shotCut(G, d, P3(G, -2.5, 240.6, 1.45), P3(G, 0.2, th.z, 0.95));       // past the flames onto Thamer (5 m: a seated man reads above the dialogue box)
         const B = () => shotCut(G, d, P3(G, 3.4, 242.9, 1.5), P3(G, 0.2, 238.3, 1.45));      // from the fire's side: Dhari's face
+        // p1_flow C5-03: from the walk's end to the signal Dhari stands where every shot expects him (north of the fire) — the stick
+        // no longer walks him into the flames or behind the Sheikh between the dialogue blocks (the cut hides the last half metre)
+        lockAtFire(G);
         thamer.actor.faceTo(pl.pos.x, pl.pos.z, 3);
         A();
         await d.talk(fl.leftRifle ? 'c5_words.open.unarmed' : 'c5_words.open.armed');
@@ -415,7 +444,7 @@ export default {
           await d.tween(0.7, t => thamer.place(sx, sz - step * t * (1), yawOf(0, -1)));
           thamer.actor.faceTo(pl.pos.x, pl.pos.z, 4);
         };
-        g5(d, 'c5_words.obj', thamer.actor.root);
+        BOT.at = null; goal(d, 'c5_words.obj');               // (no walking target across the fire)
         let effect = 0;
         // ---- exchange 1
         A(); await d.talk('c5_words.r1.q');
@@ -461,7 +490,8 @@ export default {
         const look = () => thamer.actor.faceTo(pl.pos.x, pl.pos.z, 8);
         const reset = () => { thamer.place(STARE_FROM.x, STARE_FROM.z, yawTo(STARE_FROM, pl.pos)); daggerTo(G, thamer, 'sheath'); };
         const move = (d2, p, speed) => walkTo(d2, thamer, p, speed, pl.pos);
-        g5(d, 'c5_stare.obj', thamer.actor.root);
+        lockAtFire(G);                                       // C5-03
+        BOT.at = null; goal(d, 'c5_stare.obj');              // (the ring on his head is the target; no walking target across the fire)
         prompt(G, 'c5_stare.prompt.steady');
         const eye = headOf(G, d, thamer);
         const mv = [];
@@ -496,6 +526,7 @@ export default {
       async run(G, L, d) {
         const fl = d.flags, pl = player(G), thamer = G.actors.npcs.get('thamer'), cam = G.actors.cam;
         const SIDE = () => shotCut(G, d, P3(G, 4.6, 240.4, 1.7), P3(G, -0.6, 234.6, 1.4));
+        lockAtFire(G);                                       // C5-03
         SIDE();
         thamer.actor.faceTo(pl.pos.x, pl.pos.z, 4);
         const hb = fl.haybah;
@@ -619,6 +650,7 @@ export default {
         g5(d, 'c5_staff.obj', well);
         await use(G, d, { id: 'pull', at: well, radius: 3.6, label: 'c5_staff.label.pull', hold: 1.5, once: true, height: 1.2 });
         d.objectiveDone();
+        pl.setScripted(true);                                // C5-03: he stays at the rope through the pause and the talks
         if (pl.actor) pl.actor.play('pull');
         G.audio.sfx('sfx_pulley'); await pause(G, d, 1.2); G.audio.sfx('sfx_water', { at: well });
         await d.talk('c5_staff.water');

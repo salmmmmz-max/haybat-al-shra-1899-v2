@@ -51,7 +51,8 @@ export const LEVELS = {
       lastSeen: { x: 12, z: -14 }, gap1: { x: 34, z: -16 }, gap2: { x: 62, z: -22 }, bush: { x: 88, z: -20 },   // فهيد's way east in the storm
       north: { x: 0, z: -40 },                           // the dark side the wolves come from
     },
-    props: [{ model: 'acacia', at: 'rock', dx: -20, dz: -6, scale: 0.9 }, { model: 'waterskins', at: 'camp', dx: 7, dz: 6, yaw: 1 }],
+    props: [{ model: 'acacia', at: 'rock', dx: -20, dz: -6, scale: 0.9 }, { model: 'waterskins', at: 'camp', dx: 7, dz: 6, yaw: 1 },
+      { model: 'campfire', at: 'fire' }],                 // p1_flow C3-06: every fire has its logs, stones and collider (as L1)
     fires: [{ id: 'camp', at: 'fire', lit: false, size: 1 }],
     scatter: [
       { kind: 'shrub', count: 80, x: 20, z: -140, r: 300, avoid: ['camp'] }, { kind: 'grass', count: 90, x: 20, z: -140, r: 300, avoid: ['camp'] },
@@ -77,6 +78,7 @@ export const LEVELS = {
     props: [
       { model: 'acacia', at: 'acacia', dx: 3, dz: 2 }, { model: 'well', at: 'well' }, { model: 'acacia', at: 'well', dx: 12, dz: 6 }, { model: 'acacia', at: 'well', dx: -16, dz: 4, scale: 0.85 },
       { model: 'tent', at: 'well', dx: -24, dz: 14, yaw: 0.7 }, { model: 'camelsit', at: 'well', dx: 16, dz: -8, yaw: 2.2 }, { model: 'camelsit', at: 'well', dx: 20, dz: -3, yaw: 2.6 },
+      { model: 'campfire', at: 'fire' },                   // p1_flow C3-06 / C5-03: the Sheikh's fire is a real campfire (no standing in it)
     ],
     fires: [{ id: 'well', at: 'fire', lit: true, size: 1.1 }],
     scatter: [

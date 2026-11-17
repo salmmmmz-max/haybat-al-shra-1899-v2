@@ -335,7 +335,10 @@ export default {
         // the camp: the fire is lit (stage), موضي waits at the east edge, the Sheikh calls
         mo.place(P.moudi.x, P.moudi.z, EAST); mo.play('idle');
         sheikh.stop(); sheikh.play('idle');
-        const D0 = dist(bush.x, bush.z, home.x, home.z), toHome = () => dist(pl.pos.x, pl.pos.z, home.x, home.z);
+        // p1_flow C2-06: progress is measured from where control returns (the reunion leaves him ~12 m short of the bush, so the
+        // bush-based count made gust 1 due at once), and the first gust waits for ≥ 4 s of play
+        const toHome = () => dist(pl.pos.x, pl.pos.z, home.x, home.z), D0 = toHome();
+        let playT = 0; d.spawn(d2 => d2.task(dt => { if (G.state.mode === 'play') playT += dt; return undefined; }));
         goal(d, 'c2_return.obj', { at: home });
 
         const call = { gap: true, arrow: false, range: 999 };
@@ -364,7 +367,7 @@ export default {
         d.spawn(async d2 => {
           let last = -99;
           for (let k = 0; k < 5; k++) {
-            await d2.until(() => D0 - toHome() >= 8 + 13 * k && G.time.now - last >= 9);
+            await d2.until(() => D0 - toHome() >= 8 + 13 * k && G.time.now - last >= 9 && playT >= 4);
             if (toHome() < 8) return;
             const ok = await gustBrace(G, d2, { warn: 2.5, missKey: 'c2_return.fail.knock', shield: fu });
             last = G.time.now;

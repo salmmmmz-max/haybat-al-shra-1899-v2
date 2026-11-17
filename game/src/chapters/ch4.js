@@ -19,7 +19,7 @@ const SUHAIL_BEARING = 154, JADY_BEARING = 0;
 const CAIRN_H = 3.4;
 
 /** per-session progress inside a beat: a retry after a thirst fall wakes the hero at the last cairn reached */
-const S = { beat: null, reached: 0, alone: false, title: false, mount: null, bg: [], sun: null, bones: false };
+const S = { beat: null, reached: 0, alone: false, title: false, mount: null, bg: [], sun: null, bones: false, early: false };
 let W = null;                                                         // places (derived from the level's pois)
 
 // ------------------------------------------------------------------------------------------------ places
@@ -50,6 +50,9 @@ function places(G, L) {
   return W;
 }
 const topOf = (G, p) => ({ x: p.x, y: gy(G, p.x, p.z) + CAIRN_H + 0.2, z: p.z });
+/** p1_flow C4-01/C4-02: the reveal fires on a LINE across the dune that hides the basin (and inside the basin itself, whatever way
+ *  he came) — the 5 m point trigger was missed by anyone riding at the glow, who then stood in an empty camp */
+const atCrest = (w, p) => (p.z >= w.crest.z - 4 && Math.abs(p.x - w.crest.x) <= 40) || Math.hypot(p.x - w.fire.x, p.z - w.fire.z) < 62;
 /** camera / actor spots around the man: `along` away from the dead camel, `across` to its side, `h` above the ground */
 function spot(G, p, c, along, across, h = 0) {
   const x = p.x + c.x * along - c.z * across, z = p.z + c.z * along + c.x * across;
@@ -95,7 +98,7 @@ function stage(G, L, id, resumed, force = false) {
   const i = BEATS.indexOf(id);
   if (!(resumed && S.beat === id)) { S.beat = id; S.reached = 0; S.alone = false; }   // a retry (cold start of the same beat) keeps S.reached
   S.mount = null; S.bones = false;
-  sky.setPreset(id === 'c4_search2' && resumed && S.reached >= 3 ? 'night' : SKY[id], { duration: resumed ? 0 : (SKY_FADE[id] || 0) });   // a retry after night had fallen wakes in the night
+  sky.setPreset(id === 'c4_search2' && resumed && S.reached >= 3 ? 'night' : SKY[id], { duration: resumed ? 0 : S.early && id === 'c4_ridge' ? 4 : (SKY_FADE[id] || 0) });   // a retry after night had fallen wakes in the night (an early reveal darkens under the cine)
   if (sky.stars && sky.stars.setLST) sky.stars.setLST(19, { duration: 0 });
   hud(G, { eye: true, water: true, strip: true });
   G.sys.firasa.setAllowed(true);
@@ -114,7 +117,8 @@ function stage(G, L, id, resumed, force = false) {
   const rider = (p, yaw, force) => {
     let wad = cams.get('wadha');
     if (force || !pl.mounted || !wad) {
-      pl.spawn(p.x, p.z, yaw);                                        // resets any stale mount first
+      pl.spawn(p.x + Math.cos(yaw) * 1.45, p.z - Math.sin(yaw) * 1.45, yaw);   // resets any stale mount first; p1_flow C4-09: at her
+                                                                      // left side (not inside her) — the mount starts at once, no walk-up
       wad = camel(G, 'wadha', p, yaw);
       wad.pose('kneel', { duration: 0.01 });
       S.mount = bg(pl.mount(wad));
@@ -262,7 +266,7 @@ export default {
   survival: { thirst: 36, sips: 1, drain: true },
   setup(G, L) {
     const w = places(G, L);
-    S.beat = null; S.reached = 0; S.alone = false; S.title = false; S.mount = null; S.sun = null;
+    S.beat = null; S.reached = 0; S.alone = false; S.title = false; S.mount = null; S.sun = null; S.early = false;
     G.world.props.deadCamel(w.man.x, w.man.z, 0.6);
     for (let i = 1; i <= 4; i++) G.world.props.cairn(w.cairn[i].x, w.cairn[i].z, { h: CAIRN_H });
     G.world.props.bones(w.bones.x, w.bones.z);
@@ -270,8 +274,7 @@ export default {
     const v2 = circler(G, { x: w.bones.x, z: w.bones.z, r: 11, h: 17, n: 4, speed: 3.8, scale: 2.8 });
     L.own(v1); L.own(v2);
     bg(L.scope.task(dt => { v1.update(dt); v2.update(dt); return undefined; }));
-    let lastBounds = -99;
-    L.own(G.events.on('player:bounds', () => { if (G.time.now - lastBounds > 6) { lastBounds = G.time.now; toast(G, 'c4.bounds', 4); } }));
+    // (the level-edge line c4.bounds is the director's: C4-06 — it showed twice)
     L.own(G.events.on('survival:denied', e => { if (e && e.key) toast(G, e.key, 4); }));        // the locked قربة explains itself
   },
   beats: [
@@ -381,9 +384,11 @@ export default {
         thirstGuard(G, d, 'fail.thirst.self');
         const wad = cams.get('wadha'), gave = !!d.flags.gaveWater;
         const mani = N.get('mani'), spots = restSpots();
-        let settling = null;
-        const settle = () => { settling = bg(d.spawn(async d2 => {
-          C.members.forEach(c => c.pose('kneel', { duration: 1.4 })); wad.pose('kneel', { duration: 1.4 });
+        let settleBranch = null, getOff = null;
+        const settle = () => { settleBranch = d.spawn(async d2 => {
+          C.members.forEach(c => c.pose('kneel', { duration: 1.4 }));
+          // p1_flow أ٤ / C4-09: Dhari gets down WITH her kneel — never left in the saddle of a kneeling camel when the talk ends
+          if (pl.mounted === wad) { if (!getOff) getOff = bg(pl.dismount()); } else wad.pose('kneel', { duration: 1.4 });
           await d2.wait(G.state.fastText ? 0.1 : 1.9);
           const goes = [];
           for (const id of Object.keys(spots)) {
@@ -392,12 +397,23 @@ export default {
             goes.push(walkPose(G, n, s.x, s.z, { speed: id === 'mani' ? 1.0 : 1.9, stop: 0.5 }, () => { n.place(n.pos.x, n.pos.z, s.yaw); n.play(s.clip); }));
           }
           await Promise.all(goes);
-        }).done); };
+        }); };
+        /** under a camera cut: whoever has not reached his rest spot yet is there (the player never waits for the slow walk) */
+        const settleNow = () => {
+          if (settleBranch) settleBranch.cancel();
+          for (const id of Object.keys(spots)) {
+            const n = N.get(id), s = spots[id]; if (!n) continue;
+            let x = s.x, z = s.z; const ex = x - pl.pos.x, ez = z - pl.pos.z, e = Math.hypot(ex, ez);
+            if (e < 0.8) { const k = 0.8 / Math.max(e, 1e-3); x = pl.pos.x + (e > 1e-3 ? ex : 1) * k; z = pl.pos.z + (e > 1e-3 ? ez : 0) * k; }   // never inside Dhari
+            if (n.riding) n.unride(); n.stop(); n.place(x, z, s.yaw); n.play(s.clip);
+          }
+          C.members.forEach(c => { if (!c.kneeling) bg(c.pose('kneel', { duration: 0.01 })); });
+        };
         const A = w.acacia, ms = spots.mani, gid = `c4_collapse.${gave ? 'gave' : 'refused'}`;
         hookLines(G, d, {
           [`${gid}:0`]: () => { cut(G, [A.x - 5, gy(G, A.x - 5, A.z + 1) + 2.8, A.z + 1], [mani.pos.x, mani.pos.y + 2.4, mani.pos.z]); bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; })); },
           [`${gid}:1`]: () => { mani.actor.root.rotation.z = 0; settle(); G.actors.cam.shake(0.06, 0.4); cut(G, [A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8]); },
-          'c4_collapse.send:0': () => cut(G, [ms.x + 2.4, gy(G, ms.x + 2.4, ms.z - 1.6) + 1.2, ms.z - 1.6], [ms.x, gy(G, ms.x, ms.z) - 0.2, ms.z]),
+          'c4_collapse.send:0': () => { settleNow(); cut(G, [ms.x + 2.4, gy(G, ms.x + 2.4, ms.z - 1.6) + 1.2, ms.z - 1.6], [ms.x, gy(G, ms.x, ms.z) - 0.2, ms.z]); },
           'c4_collapse.send:5': () => release(G),
           'c4_collapse.go:0': () => cut(G, [A.x + 6, gy(G, A.x + 6, A.z + 13) + 1.9, A.z + 13], [A.x - 2, gy(G, A.x - 2, A.z + 5) + 0.6, A.z + 5]),
         });
@@ -405,14 +421,20 @@ export default {
         await d.fade(false, 0.9);
         await d.talk(gave ? 'c4_collapse.gave' : 'c4_collapse.refused');
         release(G);
-        if (settling) await d.wrap(settling);
-        pl.setScripted(false);
-        await pl.dismount();
+        // C4-09: no dead gap and no unasked walk — the objective shows at once; the stick comes back the moment he is down,
+        // and he walks to his grandfather himself
         const near = { x: w.acacia.x + 1.4, z: w.acacia.z + 6.6 };
-        await pl.moveTo(near.x, near.z, { speed: 2.4, stop: 0.8 });
+        goal(d, 'c4_collapse.near.obj', { at: near });
+        if (!getOff && pl.mounted) getOff = bg(pl.dismount());
+        if (getOff) await d.wrap(getOff);
+        pl.setScripted(false);
+        await d.near(near, 1.7);
+        d.objectiveDone();
+        pl.setScripted(true);
         pl.actor.faceTo(mani.pos.x, mani.pos.z, 12);
         await d.talk('c4_collapse.send');
         await d.talk('c4_collapse.go');
+        pl.setScripted(false);
         release(G);
 
         // ---- go alone
@@ -454,15 +476,19 @@ export default {
         if (fl.gaveWater) d.spawn(async d2 => { let held = 0; await d2.task(dt => { if (G.input.held('drink') && sv.sips <= 0) { held += dt; if (held > 0.6) { toastDry(); held = -20; } } else if (held > 0) held = 0; return undefined; }); });
 
         flightLoop(G, L, d, true, 6);
-        if (S.reached < 1) {
-          await visitCairn(G, L, d, 1, O);
-          d.bark('c4_search.bark.2');
-          if (!fl.gaveWater && sv.sips > 0) {
-            prompt(G, 'c4_search.prompt.drink');
-            d.spawn(async d2 => { await d2.first({ drank: d2.until(() => sv.sips <= 0), t: d2.wait(G.state.fastText ? 0.2 : 9) }); prompt(G, null); });
+        // C4-02: the qata fly to the real water — a rider who follows them over the dune gets the crest reveal there and then
+        const cairns = d.spawn(async d2 => {
+          if (S.reached < 1) {
+            await visitCairn(G, L, d2, 1, O);
+            d.bark('c4_search.bark.2');
+            if (!fl.gaveWater && sv.sips > 0) {
+              prompt(G, 'c4_search.prompt.drink');
+              d.spawn(async d3 => { await d3.first({ drank: d3.until(() => sv.sips <= 0), t: d3.wait(G.state.fastText ? 0.2 : 9) }); prompt(G, null); });
+            }
           }
-        }
-        await visitCairn(G, L, d, 2, O);
+          await visitCairn(G, L, d2, 2, O);
+        });
+        if (await d.first({ cairns: cairns.done, early: d.until(() => atCrest(w, pl.pos)) }) === 'early') { S.early = true; cairns.cancel(); }
         S.beat = null;
       },
     },
@@ -481,6 +507,7 @@ export default {
       async run(G, L, d) {
         const w = places(G, L), pl = G.actors.player, sv = G.sys.survival, O = G.sys.objectives, T = G.world.terrain;
         await ready(d);
+        if (S.early) { S.beat = null; return; }                         // C4-02: he is already over the crest — the reveal is next
         thirstGuard(G, d, 'fail.thirst.alone');
         const c2 = w.cairn[2], c3 = w.cairn[3], c4 = w.cairn[4];
         const d23 = Math.hypot(c3.x - c2.x, c3.z - c2.z), d34 = Math.hypot(c4.x - c3.x, c4.z - c3.z), total = d23 + d34;
@@ -534,13 +561,16 @@ export default {
         d.spawn(async d2 => { await d2.task(() => { const dd = Math.hypot(pl.pos.x - w.fire.x, pl.pos.z - w.fire.z); hz.set(0.85 * smoothstep(200, 105, dd) * (G.world.sky.uniforms.uNight ? Math.max(0.35, G.world.sky.uniforms.uNight.value) : 1)); return undefined; }); });
 
         flightLoop(G, L, d, false, 14);
-        if (S.reached < 3) {
-          const p3 = visitCairn(G, L, d, 3, opts);
-          // the bones show the true cairn
-          d.spawn(async d2 => { await d2.until(() => bonesSeen); G.actors.cam.frame(c3); });
-          await p3;
-        }
-        await visitCairn(G, L, d, 4, opts);
+        const cairns = d.spawn(async d2 => {
+          if (S.reached < 3) {
+            const p3 = visitCairn(G, L, d2, 3, opts);
+            // the bones show the true cairn
+            d.spawn(async d3 => { await d3.until(() => bonesSeen); G.actors.cam.frame(c3); });
+            await p3;
+          }
+          await visitCairn(G, L, d2, 4, opts);
+        });
+        if (await d.first({ cairns: cairns.done, early: d.until(() => atCrest(w, pl.pos)) }) === 'early') { S.early = true; cairns.cancel(); }   // C4-02
         S.beat = null;
       },
     },
@@ -554,13 +584,7 @@ export default {
         thirstGuard(G, d, 'fail.thirst.alone');
         const hz = G.world.props.glow({ x: w.fire.x, y: T.heightAt(w.fire.x, w.fire.z) + 16, z: w.fire.z + 6 }, { color: 0xff9a40, size: 70 });
         d.own(hz); hz.set(0.85);
-        toast(G, 'c4_ridge.toast.glow', 4.2);
-        goal(d, 'c4_ridge.obj', { at: w.crest });
-        G.actors.cam.frame(w.crest);
-        await d.near(w.crest, 5);                                        // the reveal needs the crest itself: from 18 m back the dune hides the basin
-        d.objectiveDone();
-
-        // ---- the crest: the basin, the trees, the well — and the men
+        // the men around the fire exist from the start (C4-01: whatever way he comes, the camp is never found empty)
         const men = [];
         const f = w.fire;
         for (let k = 0; k < 9; k++) { const a = k * 0.7 + 0.3, r = 6 + (k % 3) * 2.2; men.push({ x: f.x + Math.sin(a) * r, z: f.z + Math.cos(a) * r, yaw: a + 3.14, tint: 0x8a7a70, clip: k % 3 === 2 ? 'sit' : 'idle', t: k * 0.37 }); }
@@ -570,6 +594,13 @@ export default {
           men.slice(0, 6).forEach((m, k) => npcs.spawn('guard' + k, 'jaber', { x: m.x, z: m.z, yaw: m.yaw, tint: m.tint, clip: m.clip }));
           d.onEnd(() => { for (let k = 0; k < 6; k++) npcs.remove('guard' + k); });
         }
+        toast(G, 'c4_ridge.toast.glow', 4.2);
+        goal(d, 'c4_ridge.obj', { at: w.crest });
+        G.actors.cam.frame(w.crest);
+        await d.until(() => atCrest(w, pl.pos));                         // the reveal needs the crest line: from 18 m back the dune hides the basin
+        d.objectiveDone();
+
+        // ---- the crest: the basin, the trees, the well — and the men
         const p = pl.pos, y = pl.yaw, fx = Math.sin(y), fz = Math.cos(y);
         const look = [f.x, T.heightAt(f.x, f.z) + 1.5, f.z];
         await d.cine([

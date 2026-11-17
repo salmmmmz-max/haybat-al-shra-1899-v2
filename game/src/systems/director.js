@@ -43,7 +43,8 @@ export function createDirector(G) {
   // a model that failed (and is on screen as a stand-in) arrived: the level is rebuilt with it at the next beat start
   G.events.on('assets:recovered', e => { if (e.kind === 'model') standInStale = true; });
   // shared story reactions every chapter gets for free: the turn-back line at the level boundary, the thirst lines
-  G.events.on('player:bounds', () => { const k = `c${G.state.chapter}.bounds`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
+  // (p1_flow C4-06/P1-15/C5-17: the ONLY bounds listener — chapters add none; a beat may word it its own way with `<beat>.bounds`)
+  G.events.on('player:bounds', () => { const b = `${G.state.beat}.bounds`, k = G.story.text && G.story.text[b] ? b : `c${G.state.chapter}.bounds`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
   G.events.on('survival:level', e => { const k = `thirst.toast.${e && e.step}`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
   G.state.flags = Object.assign({}, FLAG_DEFAULTS, G.save.data.flags || {});
 

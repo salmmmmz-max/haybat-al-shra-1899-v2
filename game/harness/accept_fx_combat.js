@@ -92,6 +92,7 @@ export async function run(G, params) {
 
   // ------------------------------------------------------------------------------------------------ F03
   async function walkRun(script) {
+    G.events.emit('beat:start', { chapter: -1, beat: '__walkRun' });   // p1_flow C5-06: each run is a first try (a retry now starts near the first shot)
     await go(5, 'c5_walk'); await step(5);
     G.state.fastText = false;
     const L = G.sys.director.level, fire = L.poi('fire'), foot = L.poi('foot'), P = pl();

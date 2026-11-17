@@ -93,6 +93,20 @@ function putCamel(G, id, p, yaw, opts = {}) {
 /** fire-and-forget walk: the promise rejects with BeatAbort when the beat ends, which nobody awaits */
 const go = (who, x, z, o) => { const pr = who.goTo(x, z, o); if (pr && pr.catch) pr.catch(() => {}); return pr; };
 const wadhaOf = G => G.actors.camels.get('wadha');
+/** p1_flow P1-02: the council at the pen — the family in a loose arc on the Sheikh's far side (Dhari rides in from the south-east and
+ *  الوضحا stands at his right: nobody at his elbow or behind her) — one table for the cold start and the play-through */
+const COUNCIL = { misfer: { x: 1.6, z: 18.2 }, moudi: { x: -1.0, z: 22.2 }, fuhaid: { x: 0.5, z: 21.6 } };
+/** the family comes out to the Sheikh when الوضحا is seen coming home (a straight play-through left مسفر at the well and موضي sitting
+ *  at her tent, 19–34 m away, through the whole council); whoever already stands there turns to the Sheikh */
+function gather(G, L) {
+  const N = G.actors.npcs, sp = places(L).sheikhPen;
+  for (const id of Object.keys(COUNCIL)) {
+    const n = N.get(id), c = COUNCIL[id]; if (!n || n.riding) continue;
+    if (Math.hypot(n.pos.x - c.x, n.pos.z - c.z) < 0.8) { if (!n.busy) n.actor.faceTo(sp.x, sp.z, 4); continue; }
+    n.lookAtPlayer(false); n.play('idle');                        // موضي stands up from her tent
+    go(n, c.x, c.z, { speed: id === 'moudi' ? 2.2 : 2.4, stop: 0.4 });
+  }
+}
 /** F02: the riding beats count only once Dhari really sits on her — a cancelled mount is redone, never a lesson on foot */
 async function seated(G, d, w) {
   const pl = G.actors.player, ok = () => pl.mounted === w && pl.mode === 'mounted';
@@ -159,9 +173,9 @@ function stage(G, L, id, resumed) {
   // ---- cold start: place everybody and the hero
   const sheikhP = i <= 2 ? p.sheikhWell : p.sheikhPen;
   put(G, 'mani', 'mani', sheikhP, i <= 2 ? EAST : yawTo(sheikhP, p.gate));
-  put(G, 'misfer', 'misfer', i === 8 ? { x: 4.5, z: 22.5 } : p.misfer, EAST);
-  put(G, 'moudi', 'moudi', i === 8 ? { x: -4.5, z: 15 } : p.moudi, EAST, i === 8 ? 'idle' : 'sit');
-  put(G, 'fuhaid', 'fuhaid', i <= 1 ? p.fuhaid0 : i === 8 ? { x: 3.5, z: 24 } : p.penFuhaid, 0);
+  put(G, 'misfer', 'misfer', i === 8 ? COUNCIL.misfer : p.misfer, EAST);
+  put(G, 'moudi', 'moudi', i === 8 ? COUNCIL.moudi : p.moudi, EAST, i === 8 ? 'idle' : 'sit');
+  put(G, 'fuhaid', 'fuhaid', i <= 1 ? p.fuhaid0 : i === 8 ? COUNCIL.fuhaid : p.penFuhaid, 0);
   putCamel(G, 'hwar', i <= 1 ? p.hwar0 : p.penHwar, 0, { scale: 0.55 });
 
   const start = {
@@ -483,6 +497,7 @@ const BEATS = {
     await d.near(top, 9);
     prompt(G, null);
     d.bark('c1_ride.bark.1');                                      // the crest reveals the camp in morning light
+    gather(G, L);                                                  // P1-02: they have seen her too — the family comes out to the pen
     frame(G, L.poi('camp'), 1.6);
     aim(d, 'c1_ride.obj', { at: p.arrive });
     await d.near(p.arrive, 6);
@@ -511,6 +526,7 @@ const BEATS = {
     calf.stop();
     await pl.dismount();
     w.ridden = false;
+    gather(G, L);                                                  // P1-02: (a fast rider: whoever is still on the way keeps coming)
     misfer.lookAtPlayer(true); moudi.lookAtPlayer(true);
     mani.actor.faceTo(w.pos.x, w.pos.z, 4);                        // he reaches for her muzzle
     frame(G, mani.actor.root, 0.8);                                // the camel kneels between the camera and the Sheikh: swing the view onto him
@@ -530,10 +546,7 @@ export default {
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {
-    // the Sheikh's call at the edge of the playable area
-    let last = -99;
-    const off = G.events.on('player:bounds', () => { if (G.time.now - last > 6) { last = G.time.now; toast(G, 'c1.bounds', 4); } });
-    L.own({ remove: off });
+    // (the Sheikh's call at the edge of the playable area, c1.bounds, is the director's: P1-15 — it showed twice)
     // a bitten ghada bush where the twig is
     const tw = L.poi('twig');
     G.world.props.scatter('shrub', { count: 3, x: tw.x, z: tw.z, r: 1.4, seed: 17 });

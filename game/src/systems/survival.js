@@ -2,7 +2,8 @@
  * Thirst & sips (DESIGN §4). thirst 100 = comfortable … 0 = collapse.
  *   survival.thirst · sips · draining · drinkProgress
  *   set({ thirst?, sips?, drain? }) · rate(tag, perSecond | null) · drink() → Promise<boolean>
- * Per-second drain: riding 0.16 (soft sand 0.24), walking 0.15, running 0.35, standing 0.05, plus `rate()` extras.
+ * Per-second drain: riding 0.16 (soft sand 0.24), walking 0.15, running 0.35, standing 0.05, plus `rate()` extras — on foot by the
+ * speed actually reached (player.groundSpeed), so pushing against a camel or a rock drains like standing (C2-04).
  * Events: survival:changed (≤ 4/s) · survival:level {step: 40|30|15} once each going down · survival:drink · survival:collapse (once)
  *   · survival:denied {key} (the قربة was held while locked; at most once per 3 s).
  * Below 15 the hero may not run: survival owns ONE player.limit('thirst', { run: false }) handle (set below 15, released at 20,
@@ -99,7 +100,9 @@ export function createSurvival(G) {
     get drainRate() {
       const pl = G.actors.player;
       const soft = pl.mode === 'mounted' && G.world.terrain.softAt(pl.pos.x, pl.pos.z) > 0.5;
-      const r = baseDrain(pl.mode === 'mounted', pl.speed, soft) + extra;
+      // p1_flow C2-04: the speed actually reached (pressed into a collider = standing), never more than the one asked for
+      const sp = pl.groundSpeed !== undefined ? Math.min(pl.speed, pl.groundSpeed) : pl.speed;
+      const r = baseDrain(pl.mode === 'mounted', sp, soft) + extra;
       return r < 0 ? 0 : r;
     },
     /** hold-to-drink performed by script/bot: fills the ring by itself */

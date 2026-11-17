@@ -1,12 +1,18 @@
 /**
  * الثبات — the steadiness verb. Hold the context button while the view stays on the target.
  *   hold({ target, seconds, labelKey, tolerance = 35°, window = Infinity, resolve = 'full'|'windowEnd',
- *          breakOn = 'never'|'empty'|'flinch', stages: [fn33, fn66] }) → Promise<boolean>
+ *          breakOn = 'never'|'empty'|'flinch', stages: [fn33, fn66], still = true }) → Promise<boolean>
+ *                           p1_flow C3-11: الثبات stands still — the hero cannot walk while a hold is open (he may turn; still:false opts out)
  *   tense(on)               open/close a TEST WINDOW (feint, shot, dagger). breakOn 'flinch' fails at once on a flinch.
  *   brace({ warn, impactAt }) → Promise<boolean>     gust: button down at impactAt and 1.0 s after. Only judges.
- *   walk({ to, radius = 3, speed = 1.5 }) → { done: Promise<boolean>, shot() }   speed is a locked pace: any stick that
- *                           moves the hero (player.moving, |stick| > MOVE_STICK) walks him at exactly `speed`; "still" = not moving
+ *   walk({ to, radius = 3, speed = 1.5 }) → { done: Promise<boolean>, shot(), why }   speed is a locked pace: any stick that
+ *                           moves the hero (player.moving, |stick| > MOVE_STICK) walks him at exactly `speed`; "still" = not moving.
+ *                           p1_flow C5-07: the hero keeps to the line toward `to` whatever the camera does (the stick only sets the
+ *                           pace; pulling it back away from the goal still turns him). C5-06: `why` = the cause of a failure
+ *                           ('still' stopped · 'turn' turned off the line · 'shot' froze when a shot hit); a slip < 0.15 s never counts.
  *   fails(tag) / fail(tag)  counters that persist across beat retries, reset when a new chapter starts.
+ * UX-05 (DESIGN §8): a pause / app switch that lands inside a test (an open walk, a 'flinch' hold) restarts the beat on resume
+ * (no failure counted); during a gust brace the thumb gets RESUME_GRACE s to come back.
  * State: progress · tension · activeRequest ({kind:'hold'|'brace'|'walk', target, labelKey, seconds}).
  * Events: steady:start · steady:progress {p} · steady:stage {n} · steady:end {ok}.
  * Pure helpers (unit tests): stepFlinch, stepWalkFlinch, stepRing.
@@ -21,7 +27,10 @@ export const FLINCH_AIM = 35 * DEG;
 export const BRACE_AFTER = 1.0;
 export const BRACE_GAP = 0.15;     // touch fairness: a thumb slip shorter than this does not count
 const WALK_STILL = 0.5, WALK_HEAD = 0.4, WALK_SHOT = 0.8, WALK_AIM = 35 * DEG, WALK_GRACE = 1.2;
+export const WALK_SLIP = 0.15;     // p1_flow C5-06: the same touch fairness as BRACE_GAP — a thumb slip at a shot does not count
+const RESUME_GRACE = 0.8;          // UX-05: a brace that was paused gives the thumb this long to come back
 const BRACE_LIMIT = Object.freeze({ speedMul: 0.2 });
+const HOLD_LIMIT = Object.freeze({ speedMul: 0 });
 
 /** Pure: ring step. Fills at 1/seconds, drains at 2/seconds. */
 export function stepRing(p, filling, seconds, dt) {
@@ -39,9 +48,10 @@ export function stepFlinch(s, holding, stick, aimErr, dt) {
 }
 
 /**
- * Pure walk flinch machine. s = { still, head, sinceShot, shot, moved, t }.
+ * Pure walk flinch machine. s = { still, head, sinceShot, shot, moved, t, why }.
  * `move`: player.moving (boolean), or a stick magnitude 0..1 judged with the player's own MOVE_STICK (F03: one
- * definition of moving). headErr rad (heading vs direction to goal). Returns true on a flinch.
+ * definition of moving). headErr rad (heading vs direction to goal). Returns true on a flinch; `s.why` names it:
+ * 'shot' (stopped longer than WALK_SLIP within WALK_SHOT s of a shot) · 'still' (stopped > WALK_STILL) · 'turn' (off the line > WALK_HEAD).
  */
 export function stepWalkFlinch(s, move, headErr, dt) {
   s.t += dt;
@@ -50,11 +60,12 @@ export function stepWalkFlinch(s, move, headErr, dt) {
   s.still = moving ? 0 : ((s.moved || s.t > WALK_GRACE) ? s.still + dt : 0);
   s.head = moving && Math.abs(headErr) > WALK_AIM ? s.head + dt : 0;
   let shotFail = false;
-  if (s.shot) { s.sinceShot += dt; if (s.sinceShot <= WALK_SHOT && !moving) shotFail = true; }
-  return s.still > WALK_STILL || s.head > WALK_HEAD || shotFail;
+  if (s.shot) { s.sinceShot += dt; if (s.sinceShot <= WALK_SHOT && !moving && s.still > WALK_SLIP) shotFail = true; }
+  s.why = shotFail ? 'shot' : s.still > WALK_STILL ? 'still' : s.head > WALK_HEAD ? 'turn' : null;
+  return s.why !== null;
 }
 export const newFlinch = () => ({ rel: 0 });
-export const newWalkFlinch = () => ({ still: 0, head: 0, sinceShot: 0, shot: false, moved: false, t: 0 });
+export const newWalkFlinch = () => ({ still: 0, head: 0, sinceShot: 0, shot: false, moved: false, t: 0, why: null });
 
 export function createSteady(G) {
   let req = null, progress = 0, tension = 0, tenseOn = false;
@@ -63,7 +74,10 @@ export function createSteady(G) {
   const evProg = { p: 0 }, evStage = { n: 0 }, evEnd = { ok: false }, evStart = { seconds: 0, labelKey: '', target: null };
   const fl = newFlinch();
   const tgt = { x: 0, y: 0, z: 0 };
-  let braceHandle = null, walkHandle = null;
+  let braceHandle = null, walkHandle = null, holdHandle = null;
+  // UX-05: the request that was open when the game paused, and the resume that must restart its beat (judging stops until then)
+  let pausedReq = null, resumed = false, resumeT = -99;
+  const isTest = r => !!r && (r.kind === 'walk' || (r.kind === 'hold' && r.breakOn === 'flinch'));
 
   const limit = (tag, o) => { try { return G.actors.player.limit(tag, o); } catch (e) { return null; } };
   const drop = h => { if (h && h.remove) h.remove(); };
@@ -81,7 +95,7 @@ export function createSteady(G) {
     if (req !== r) return ok;
     req = null; tenseOn = false;
     if (r.lock) { try { G.actors.cam.softLock(null); } catch (e) { /* noop */ } }
-    drop(braceHandle); braceHandle = null; drop(walkHandle); walkHandle = null;
+    drop(braceHandle); braceHandle = null; drop(walkHandle); walkHandle = null; drop(holdHandle); holdHandle = null;
     evEnd.ok = ok; G.events.emit('steady:end', evEnd);
     return ok;
   }
@@ -100,6 +114,7 @@ export function createSteady(G) {
         lock: !!o.target, finish: null,
       };
       open(r);
+      if (o.still !== false) holdHandle = limit('hold', HOLD_LIMIT);     // C3-11: no walking into the alpha during «اثبُت»
       if (r.target) { try { G.actors.cam.softLock(r.target); } catch (e) { /* noop */ } }
       let t = 0, peak = 0, s33 = false, s66 = false;
       r.finish = ok => close(r, ok);
@@ -112,7 +127,7 @@ export function createSteady(G) {
         const err = fast ? 0 : aimErr(r);
         const holding = fast ? t > 0.02 : holdBtn();
         const aimed = err <= r.tolerance;
-        if (r.breakOn === 'flinch' && tenseOn && !fast) {
+        if (r.breakOn === 'flinch' && tenseOn && !fast && !resumed) {
           const stick = Math.hypot(G.input.move.x, G.input.move.y);
           if (stepFlinch(fl, holding, stick, err, dt)) return close(r, false);
         } else fl.rel = 0;
@@ -148,7 +163,7 @@ export function createSteady(G) {
         else if (!down && limited) { drop(braceHandle); braceHandle = null; limited = false; }
         if (fast && t > 0.05) return close(r, true);
         progress = clamp((t - impactAt) / BRACE_AFTER, 0, 1);
-        if (down) gap = 0; else gap += dt;
+        if (down || G.time.now - resumeT < RESUME_GRACE) gap = 0; else gap += dt;   // UX-05: the menu took the thumb
         if (t >= impactAt && gap > BRACE_GAP) return close(r, false);   // not holding when it hits, or let go during
         if (t >= impactAt + BRACE_AFTER) return close(r, true);
         evProg.p = progress; G.events.emit('steady:progress', evProg);
@@ -161,7 +176,7 @@ export function createSteady(G) {
       const r = { kind: 'walk', target: to, labelKey: 'steady.walk', seconds: 0, finish: null };
       open(r);
       const w = newWalkFlinch();
-      walkHandle = limit('walk', { speed, pace: speed, run: false });
+      walkHandle = limit('walk', { speed, pace: speed, run: false, toward: to });     // C5-07: looking around never turns him
       r.finish = ok => close(r, ok);
       G.scope.onEnd(() => { if (req === r) close(r, false); });
       const pl = G.actors.player;
@@ -170,23 +185,31 @@ export function createSteady(G) {
         resolvePoint(G, to, tgt, 0);
         const dx = tgt.x - pl.pos.x, dz = tgt.z - pl.pos.z;
         if (dx * dx + dz * dz <= radius * radius) return close(r, true);
-        if (G.state.fastText) return undefined;
+        if (G.state.fastText || resumed) return undefined;
         const head = wrapPi(pl.yaw - yawOf(dx, dz));
         if (G.state.mode === 'play' && stepWalkFlinch(w, !!pl.moving, head, dt)) return close(r, false);
         return undefined;
       });
-      return { done, shot() { w.shot = true; w.sinceShot = 0; } };
+      return { done, shot() { w.shot = true; w.sinceShot = 0; }, get why() { return w.why; } };
     },
 
     fails(tag) { return failMap.get(tag) || 0; },
     fail(tag) { const n = (failMap.get(tag) || 0) + 1; failMap.set(tag, n); return n; },
 
-    onBeatEnd() { if (req) { const r = req; close(r, false); } tenseOn = false; tension = 0; },
+    onBeatEnd() { if (req) { const r = req; close(r, false); } tenseOn = false; tension = 0; pausedReq = null; resumed = false; if (resumeT === Infinity) resumeT = -99; },
     onLevelUnload() { S.onBeatEnd(); },
     update(dt) {
       tension += ((tenseOn ? 1 : 0) - tension) * (1 - Math.exp(-8 * dt));
+      // UX-05 (DESIGN §8): the resume landed inside a test → the beat restarts (no failure counted, its objective shows again)
+      if (resumed) { resumed = false; if (isTest(req) && G.sys.director && G.sys.director.restartBeat) G.sys.director.restartBeat(); }
     },
   };
   G.events.on('beat:start', e => { if (e && e.chapter !== undefined && e.chapter !== lastChapter) { failMap.clear(); lastChapter = e.chapter; } });
+  G.events.on('pause', e => {
+    if (e && e.paused) { pausedReq = isTest(req) ? req : null; if (req && req.kind === 'brace') resumeT = Infinity; return; }
+    if (pausedReq && pausedReq === req) resumed = true;       // judging stops now; update() restarts the beat on this tick
+    pausedReq = null;
+    if (resumeT === Infinity) resumeT = G.time.now;
+  });
   return S;
 }

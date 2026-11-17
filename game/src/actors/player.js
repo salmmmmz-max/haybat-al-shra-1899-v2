@@ -7,12 +7,16 @@
  *   fence(x,z,r) → {remove()}   soft edge (camp at night): outward steps beyond r are resisted, the overshoot eases back
  *   moving       true while the stick drives the hero (|stick| > MOVE_STICK) — the ONE definition of "moving" (steady.walk, ch5)
  *   limit(tag,{pace})            pace (m/s): any stick that moves the hero moves him at exactly this speed (c5_walk)
+ *   limit(tag,{toward})          p1_flow C5-07: on foot the stick only sets the pace — he keeps to the line toward that point whatever
+ *                                the camera does (a stick pulled back more than TOWARD_BACK away from it still turns him)
+ *   groundSpeed                  the speed actually reached after the colliders (survival drains by it, C2-04)
+ *   A kneeling camel never moves under the rider's stick (p1_flow أ٤ / C4-09).
  * Operations (mount / dismount) own a token: a beat end cancels the running one cleanly (onBeatEnd), and a stale
  * cancellation never touches a newer operation. The swing is time-gated (SWING_RECOVER), never tied to the clip's end.
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
-import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep } from '../core/math.js';
+import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf } from '../core/math.js';
 
 const WALK = 2.0, RUN = 5.0, CAMEL_WALK = 2.4, CAMEL_TROT = 5.5;
 /** F03: the stick moves the hero above this magnitude (effective, after the touch dead zone) — shared by steady.walk and ch5 */
@@ -20,6 +24,7 @@ export const MOVE_STICK = 0.08;
 /** F06: a new swing is possible this long after the last one; a press during it is buffered and fires when it ends */
 export const SWING_RECOVER = 0.45;
 const EDGE_RELAX = 4, EDGE_SOFT = 0.6;              // F29 fence: overshoot relaxes at 4/s; outward push fades over ~0.6 m
+const TOWARD_BACK = 120 * DEG;                       // limit {toward}: a stick within this of the line walks the line
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _o = { x: 0, z: 0 };
 const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 };
@@ -49,16 +54,17 @@ export function createPlayer(G) {
   let op = null;                                   // running mount/dismount { kind, tok, camel, wasRidden, wasKneel }
   let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false;
   let fence = null, moving = false, gs = 0;        // gs = ground speed actually achieved after collisions (steps, gait)
-  let lmSpeed = Infinity, lmMul = 1, lmRun = true, lmPace = Infinity;
+  let lmSpeed = Infinity, lmMul = 1, lmRun = true, lmPace = Infinity, lmToward = null;
 
   const tw = (d, fn) => (G.state.fastText ? G.scope.tween(0.05, fn) : G.scope.tween(d, fn));
   let realModel = false;     // the hero was built from the real model (false: capsule stand-in because the model had failed to load)
   const ensure = () => { if (!actor) { realModel = !!G.assets.model('dhari'); actor = createHumanoid(G, 'dhari', { name: 'dhari', pinLod: true }); actor.root.rotation.order = 'YXZ'; } return actor; };
 
   function aggregate() {
-    lmSpeed = Infinity; lmMul = 1; lmRun = true; lmPace = Infinity;
+    lmSpeed = Infinity; lmMul = 1; lmRun = true; lmPace = Infinity; lmToward = null;
     for (let i = 0; i < limits.length; i++) {
       const l = limits[i];
+      if (l.toward) lmToward = l.toward;
       if (l.speed !== undefined && l.speed < lmSpeed) lmSpeed = l.speed;
       if (l.pace !== undefined && l.pace < lmPace) lmPace = l.pace;
       if (l.speedMul !== undefined) lmMul *= l.speedMul;
@@ -187,8 +193,8 @@ export function createPlayer(G) {
     },
     push(vx, vz) { pv.x += vx; pv.z += vz; },
     /** stackable movement limit — the strictest wins, multipliers multiply */
-    limit(tag, { speed: s, speedMul, run, pace } = {}) {
-      const l = { tag, speed: s, speedMul, run, pace, remove() { const i = limits.indexOf(l); if (i >= 0) limits.splice(i, 1); aggregate(); } };
+    limit(tag, { speed: s, speedMul, run, pace, toward } = {}) {
+      const l = { tag, speed: s, speedMul, run, pace, toward, remove() { const i = limits.indexOf(l); if (i >= 0) limits.splice(i, 1); aggregate(); } };
       limits.push(l); aggregate(); return l;
     },
 
@@ -296,6 +302,7 @@ export function createPlayer(G) {
     },
     get swinging() { return swingAnim; },
     get moving() { return moving; },
+    get groundSpeed() { return gs; },
     fence(x, z, r) { const f = { x, z, r, remove() { if (fence === f) fence = null; } }; fence = f; return f; },
     onBeatEnd() {
       for (let i = limits.length - 1; i >= 0; i--) if (!String(limits[i].tag).startsWith('level:')) limits.splice(i, 1);
@@ -352,7 +359,7 @@ export function createPlayer(G) {
         if (jb) {
           const dx = jb.x - camel.pos.x, dz = jb.z - camel.pos.z, d = Math.hypot(dx, dz);
           if (d <= jb.stop) { jb.state = 1; job = null; mode = 'mounted'; } else { yaw = turnToward(yaw, yawOf(dx, dz), 75 * DEG * dt); target = jb.sp; }
-        } else if (mode === 'mounted') {
+        } else if (mode === 'mounted' && !camel.kneeling) {                 // C4-09: a kneeling camel is never steered or driven
           if (my > 0.2) target = my > 0.9 ? (lmRun ? CAMEL_TROT : CAMEL_WALK) : CAMEL_WALK;
           yaw += -mx * 75 * DEG * dt * (speed > 0.3 ? 1 : 0.55);
         }
@@ -363,6 +370,7 @@ export function createPlayer(G) {
           target = Math.min(target * lmMul, lmSpeed);
         }
         speed = damp(speed, target, target > speed ? 2.5 : 4, dt);
+        if (camel.kneeling && !jb) { speed = 0; pv.x = pv.z = 0; }        // C4-09: she does not slide on her belly
         fwd(yaw, _f);
         const bx = camel.pos.x, bz = camel.pos.z;
         _o.x = bx + (_f.x * speed + pv.x) * dt; _o.z = bz + (_f.z * speed + pv.z) * dt;
@@ -394,7 +402,9 @@ export function createPlayer(G) {
       } else if (mag > MOVE_STICK) {
         moving = true;
         fwd(camYaw, _f); right(camYaw, _r);
-        const ty = yawOf(_f.x * my + _r.x * mx, _f.z * my + _r.z * mx), diff = Math.abs(angleDelta(yaw, ty));
+        let ty = yawOf(_f.x * my + _r.x * mx, _f.z * my + _r.z * mx);
+        if (lmToward) { const q = pointOf(lmToward), wy = yawOf(q.x - pos.x, q.z - pos.z); if (Math.abs(angleDelta(ty, wy)) <= TOWARD_BACK) ty = wy; }   // C5-07
+        const diff = Math.abs(angleDelta(yaw, ty));
         if (!aim) yaw = turnToward(yaw, ty, 540 * DEG * dt);
         const run = (mag > 0.9 || G.input.held('run')) && lmRun;
         target = lmPace < Infinity ? lmPace : run ? RUN : WALK * Math.min(1, mag / 0.6);     // F03: a paced beat locks the speed

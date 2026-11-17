@@ -95,7 +95,9 @@ async function findStar(G, d, { star, lines, dwellPrompt }) {
   const stars = G.world.sky.stars, cam = G.actors.cam;
   S.aim = star; S.aimT0 = G.time.now;
   let near = false;
-  d.spawn(d2 => d2.task(() => {
+  // p1_flow C3-02: this task belongs to THIS find — it ends with it (it used to live on and, at the next find's 0 dwell, erase
+  // the Banat Nash lines exactly when the player was told to follow their pointers)
+  const draw = d.spawn(d2 => d2.task(() => {
     const act = G.sys.stars.active;
     if (!act) return undefined;
     if (lines) stars.highlight(lines, act.progress);
@@ -107,7 +109,7 @@ async function findStar(G, d, { star, lines, dwellPrompt }) {
     return undefined;
   }));
   heroHidden(G, d, true);
-  try { await G.sys.stars.find({ star, seconds: 0.8, tolerance: 7, magnet: 12 }); } finally { heroHidden(G, d, false); }
+  try { await G.sys.stars.find({ star, seconds: 0.8, tolerance: 7, magnet: 12 }); } finally { heroHidden(G, d, false); draw.cancel(); }
   prompt(G, null); S.aim = null;
 }
 
@@ -402,7 +404,8 @@ export default {
     // ---------------------------------------------------------------------------------------------- 4. الأمعط
     {
       id: 'c3_alpha',
-      enter(G, L, ctx) { stage(G, L, 'c3_alpha', ctx.resumed); },
+      // p1_flow C3-12: «هذا ما ينضرب… نزّل الشهاب» — no «لوّح» (swing) verb in this beat, from its first frame (the button belongs to الثبات)
+      enter(G, L, ctx) { stage(G, L, 'c3_alpha', ctx.resumed); G.sys.interact.suspend('c3_alpha'); },
       bot(G) {                                             // test hook: G.state.ch3BotFlinch = N → release the hold inside the next N test windows
         const st = G.sys.steady;
         if (G.state.ch3BotFlinch > 0 && st.activeRequest && st.testing && !S.flinchAt) { S.flinchAt = G.time.now; G.state.ch3BotFlinch--; }
@@ -447,6 +450,7 @@ export default {
           const timeline = d.spawn(async d2 => {
             await d2.until(() => st.progress > 0.02);
             prompt(G, null);
+            if (pl.actor) pl.actor.overlay(null, { fade: 0.5 });              // C3-12: the brand comes down to his side while he stares
             let t = 0;
             const times = [0.7, 3.3];
             for (let i = 0; i < feints; i++) {
@@ -462,6 +466,7 @@ export default {
           timeline.cancel(); prompt(G, null);
           if (!ok) {                                       // flinch: he lunges, Dhari staggers, retry with the assist
             st.tense(false);
+            if (pl.actor && pl.item === 'torch') pl.actor.overlay('torch', { fade: 0.15 });   // the flinch: the brand jerks up
             const n = st.fail('alpha');
             bg(W.alphaLunge());
             cam.shake(0.45, 0.6);

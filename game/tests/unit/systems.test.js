@@ -74,8 +74,12 @@ test('walk flinch: standing still, wrong heading, thumb lifted after the shot', 
   for (let i = 0; i < 30; i++) f = stepWalkFlinch(s, 0.8, 40 * Math.PI / 180, 1 / 60) || f; // 0.5 s off-heading
   assert.equal(f, true);
   s = newWalkFlinch(); f = false; s.moved = true; s.shot = true;
-  for (let i = 0; i < 5; i++) f = stepWalkFlinch(s, 0.05, 0, 1 / 60) || f;
-  assert.equal(f, true);
+  for (let i = 0; i < 5; i++) f = stepWalkFlinch(s, 0.05, 0, 1 / 60) || f;                 // p1_flow C5-06: a 0.08 s slip at the shot…
+  assert.equal(f, false);
+  for (let i = 0; i < 5; i++) f = stepWalkFlinch(s, 0.05, 0, 1 / 60) || f;                 // …but 0.17 s frozen at it fails
+  assert.equal(f, true); assert.equal(s.why, 'shot');
+  s = newWalkFlinch(); for (let i = 0; i < 30; i++) stepWalkFlinch(s, 0.8, 40 * Math.PI / 180, 1 / 60);
+  assert.equal(s.why, 'turn');
 });
 
 test('rings', () => {
