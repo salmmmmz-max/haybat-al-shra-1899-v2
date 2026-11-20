@@ -10,6 +10,7 @@ import { createTouch } from './touch.js';
 import { createDialogue } from './dialogue.js';
 import { createCards, createLoading } from './cards.js';
 import { createMenus } from './menus.js';
+import { createCombatHud } from './combat-hud.js';
 
 export function createUI(G) {
   const root = document.getElementById('ui') || h('div', '', document.getElementById('stage') || document.body);
@@ -32,6 +33,7 @@ export function createUI(G) {
   ctx.menuOpen = () => menus.open;
   ctx.cardUp = () => cards.up;                    // p1_ui UX-09: a card over play stands the HUD and the stick down
   ctx.lbSnap = () => cards.snapLetterbox();       // p1_ui C2-18
+  G.loop.add(createCombatHud(G, root, ctx), 96);   // p2_combat: poise, flashes, fight prompts, reticle, close-quarters glint
 
   let rotDone = false, rotT = 0;
   // the stage's own size picks the compact layouts (media queries see the viewport, which is portrait on the rotated stage)

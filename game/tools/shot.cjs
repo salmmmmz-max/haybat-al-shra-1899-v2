@@ -51,7 +51,7 @@ catch { ({ chromium } = require(path.join(require('child_process').execSync('npm
     await page.waitForTimeout(opt.wait ?? 800);
     for (const js of opt.evals) await page.evaluate(`(async () => { ${js} })()`);
     for (const js of opt.prints) console.log('[print]', JSON.stringify(await page.evaluate(`(async () => (${js}))()`)));
-    if (out) await page.screenshot({ path: out });
+    if (out) await page.screenshot({ path: out, timeout: 240000 })   /* a loaded machine can take minutes per frame (swiftshader) */;
   } catch (e) { failed = true; console.log('[tool error]', String(e).slice(0, 600)); }
   finally { await browser.close(); server.close(); }
   process.exit(failed ? 1 : 0);

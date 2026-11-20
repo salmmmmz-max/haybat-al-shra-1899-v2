@@ -33,6 +33,7 @@ import { createNpcs } from '../actors/npc.js';
 import { createCamels } from '../actors/camels.js';
 import { createCaravan } from '../actors/caravan.js';
 import { createWolves } from '../actors/wolves.js';
+import { createRaiders } from '../actors/raiders.js';
 
 import { createInteract } from '../systems/interact.js';
 import { createFirasa } from '../systems/firasa.js';
@@ -42,6 +43,8 @@ import { createObjectives } from '../systems/objectives.js';
 import { createStars } from '../systems/stars.js';
 import { createTracks } from '../systems/tracks.js';
 import { createDirector } from '../systems/director.js';
+import { createJuice } from '../systems/juice.js';
+import { createCombat } from '../systems/combat.js';
 
 import { createAudio } from '../audio/audio.js';
 import { createUI } from '../ui/ui.js';
@@ -121,6 +124,7 @@ export function createGame(canvas, opts = {}) {
   G.actors.npcs = createNpcs(G);
   G.actors.caravan = createCaravan(G);
   G.actors.wolves = createWolves(G);
+  G.actors.raiders = createRaiders(G);
 
   G.sys = {};
   G.sys.interact = createInteract(G);
@@ -131,6 +135,8 @@ export function createGame(canvas, opts = {}) {
   G.sys.stars = createStars(G);
   G.sys.tracks = createTracks(G);
   G.sys.director = createDirector(G);
+  G.sys.juice = createJuice(G);
+  G.sys.combat = createCombat(G);
 
   G.ui = createUI(G);
   fillContractStubs(G);            // any contract API a module lacks becomes a marked no-op (never overrides real code)
@@ -142,6 +148,9 @@ export function createGame(canvas, opts = {}) {
   L.add(G.actors.camels, ORDER.camels);
   L.add(G.actors.caravan, ORDER.caravan);
   L.add(G.actors.wolves, ORDER.wolves);
+  L.add(G.sys.juice, ORDER.player - 5);          // p2_combat: the combat clock (hit-stop / slow-mo) before the hero and the foes
+  L.add(G.sys.combat, ORDER.player + 2);         // p2_combat: the fight director after the hero's hook
+  L.add(G.actors.raiders, ORDER.npcs + 1);
   L.add(G.sys.interact, ORDER.interact);
   L.add(G.sys.firasa, ORDER.firasa);
   L.add(G.sys.steady, ORDER.steady);

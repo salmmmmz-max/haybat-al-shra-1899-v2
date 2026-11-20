@@ -12,11 +12,19 @@
  *   audio.level → RMS of the master bus (dev/tests)
  * Every call is safe before unlock and with missing buffers (silent no-op). Nothing here allocates per frame; nodes are
  * created per sound event only.
+ * p2_combat mapping: combat:telegraph → grunt (the leader's charge: a shout) · combat:strike / combat:swing → whoosh ·
+ * combat:hit → thud + grunt / scrape (block) · combat:parry → clash · combat:dodge → soft whoosh · combat:bodyfall → bodyfall ·
+ * combat:start → music_battle (when loaded; the chapter's track comes back at combat:end, over the victory sting when won) ·
+ * Dhari's poise < 30 in a fight → sfx_heartbeat loop · rifle:fire → musket · rifle:reload → reload · raider:fire → musket + whiz ·
+ * wolf:feint → short snarl · wolf:whiff → a dull whoosh + puff · wolf:grapple → close snarl · wolf:driven → yelp · wolf:bite (not on Dhari) → the calf cries.
  */
 import { clamp, clamp01 } from '../core/math.js';
 
 const FILES = ['music_march', 'music_night', 'music_haya', 'sfx_camel', 'sfx_calf', 'sfx_howl', 'sfx_snarl', 'sfx_shot', 'sfx_water',
-  'sfx_torch', 'sfx_qata', 'sfx_thunder', 'sfx_pulley', 'sfx_drum', 'sfx_gust', 'sfx_rain'];
+  'sfx_torch', 'sfx_qata', 'sfx_thunder', 'sfx_pulley', 'sfx_drum', 'sfx_gust', 'sfx_rain',
+  // p2 (decoded when their group loaded them)
+  'sfx_whoosh', 'sfx_whoosh2', 'sfx_clash', 'sfx_scrape', 'sfx_grunt', 'sfx_bodyfall', 'sfx_musket', 'sfx_reload', 'sfx_heartbeat', 'sfx_whiz',
+  'sfx_wolf_close', 'sfx_staff', 'sfx_bell', 'sfx_camels_panic', 'music_battle', 'music_victory', 'music_chase', 'music_coldopen'];
 /** Hijaz on D — the plucked star / clue notes */
 const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 const MAX_VOICES = 14;
@@ -52,6 +60,7 @@ export function createAudio(G) {
   // heartbeat / duck
   let bpm = 0, nextBeat = 0, duckUntil = Infinity, duckDb = 0, steadyOn = false, thirstBeat = false;
   let noteIx = 0, paused = false;
+  let fightMusic = null, heartLoop = null, whooshN = 0;            // p2_combat
   let seed = 12345;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
@@ -365,6 +374,9 @@ export function createAudio(G) {
       for (let i = dying.length - 1; i >= 0; i--) if (t > dying[i].dead) { try { dying[i].gain.disconnect(); } catch { /* ignore */ } dying.splice(i, 1); }
       if (duckUntil !== Infinity && t >= duckUntil) { duckUntil = Infinity; duckDb = 0; duckNode.gain.setTargetAtTime(1, t, 0.3); }
       if (bpm > 0) { let guard = 0; while (nextBeat < t + 0.2 && guard++ < 4) { scheduleHeart(Math.max(nextBeat, t + 0.01)); nextBeat += 60 / bpm; } }
+      // p2_combat: the heartbeat loop while Dhari's poise is low in a fight
+      const cb = G.sys && G.sys.combat, low = !!(cb && cb.active && cb.player.poise < 30 && cb.player.state !== 'down');
+      if (low && !heartLoop) heartLoop = loop('sfx_heartbeat', { volume: 0.75, fade: 0.3 }); else if (!low && heartLoop) { heartLoop.stop(0.6); heartLoop = null; }
       updateBeds(Math.min(dt || 0.016, 0.1));
     },
   };
@@ -413,5 +425,35 @@ export function createAudio(G) {
   on('dialogue:line', () => tone(700, 0.04, 0.018, 'sine', 520));
   on('objective:done', () => { note(2, 0.45); });
   on('state:mode', e => { if (e.mode === 'title') { A.heartbeat(0); steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
+  // ---- p2_combat (sound mapping only: the fight emits, this listens)
+  const foeAt = e => (e && e.foe && e.foe.pos ? e.foe.pos : null), jit = () => 0.94 + rnd() * 0.12;
+  on('combat:start', () => { if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); } });
+  on('combat:end', e => {
+    if (e.result === 'won') sfx('music_victory', { volume: 0.85 });
+    if (fightMusic) { A.music(fightMusic.prev, { fade: e.result === 'won' ? 5 : 2.5 }); fightMusic = null; }
+  });
+  on('combat:telegraph', e => sfx('sfx_grunt', { volume: e.kind === 'charge' ? 1 : 0.8, rate: e.kind === 'charge' ? 0.78 : jit(), at: foeAt(e) }));
+  on('combat:shout', e => sfx('sfx_grunt', { volume: 1, rate: 0.7, at: foeAt(e) }));
+  on('combat:feint', e => sfx('sfx_grunt', { volume: 0.4, rate: 1.1, at: foeAt(e) }));
+  on('combat:strike', e => sfx(whooshN++ % 2 ? 'sfx_whoosh2' : 'sfx_whoosh', { volume: 0.9, rate: jit(), at: foeAt(e) }));
+  on('combat:swing', e => sfx((e.combo || 1) % 2 ? 'sfx_whoosh' : 'sfx_whoosh2', { volume: 0.75, rate: 1.05 + 0.06 * (e.combo || 1) }));
+  on('combat:hit', e => {
+    if (e.kind === 'block') { sfx('sfx_scrape', { volume: 0.9, rate: jit(), at: foeAt(e) }); sfx('sfx_clash', { volume: 0.35, rate: 1.2 }); return; }
+    thump(e.kind === 'counter' ? 1 : 0.6); burst('lowpass', 520, 0.6, 0.12, 0.3, 0, 0.004);
+    if (e.on === 'player') sfx('sfx_grunt', { volume: 0.85, rate: 1.12 }); else sfx('sfx_grunt', { volume: 0.7, rate: 1.18 * jit(), at: foeAt(e) });
+    if (e.kind === 'counter') sfx('sfx_clash', { volume: 0.5, rate: 0.8 });
+  });
+  on('combat:parry', e => { sfx('sfx_clash', { volume: 1, rate: jit(), at: foeAt(e) }); tone(1800, 0.25, 0.04, 'sine', 1200); });
+  on('combat:dodge', () => { sfx('sfx_whoosh2', { volume: 0.4, rate: 1.35 }); step('sand', 1.2); });
+  on('combat:bodyfall', e => sfx('sfx_bodyfall', { volume: 0.9, at: e && e.x !== undefined ? e : null }));
+  on('combat:knockdown', () => { thump(1); sfx('sfx_grunt', { volume: 0.9, rate: 0.95 }); });
+  on('rifle:fire', () => sfx('sfx_musket', { volume: 1 }));
+  on('rifle:reload', () => sfx('sfx_reload', { volume: 0.8 }));
+  on('raider:fire', e => { sfx('sfx_musket', { volume: 1, at: e }); sfx('sfx_whiz', { volume: 0.7 }); });
+  on('wolf:feint', e => sfx('sfx_snarl', { volume: 0.55, rate: 1.25, at: e }));
+  on('wolf:whiff', () => { sfx('sfx_whoosh', { volume: 0.5, rate: 0.62 }); burst('lowpass', 360, 0.7, 0.35, 0.18, 0, 0.03); });   // a swing at nothing: dull, the brand gutters
+  on('wolf:grapple', () => { sfx('sfx_wolf_close', { volume: 1 }); thump(0.8); });
+  on('wolf:driven', e => sfx('sfx_snarl', { volume: 0.8, rate: 1.7, at: e }));
+  on('wolf:bite', e => { if (e.target !== 'player') sfx('sfx_calf', { volume: 0.7, rate: 1.1, at: e }); });
   return A;
 }

@@ -144,9 +144,10 @@ export async function run(G, params) {
     out.swingTimes = ts.map(x => r2(x - ts[0]));
     if (!(ts.length === 3 && ts[1] - ts[0] < 0.55 && ts[2] - ts[1] >= 0.44 && ts[2] - ts[1] <= 0.5)) pass = false;
     off();
-    // a whole fight with fastText off: one press per telegraph, 1.0 s after it, camera turned to that wolf (pairs: 0.6 s apart)
+    // a whole fight with fastText off: one press per real telegraph inside the lunge's last 0.6 s (p2_combat: 0.25 s after the leap
+    // starts — the old 1.0 s after the flare is now too early), camera turned to that wolf (pairs: 0.6 s apart); feints pass
     const q = []; let bites = 0, rep = 0, tele = [];
-    const o1 = on('wolf:telegraph', e => { if (e.wolf) { q.push({ t: G.time.now + 1.0, w: e.wolf }); tele.push(r2(G.time.now)); } });
+    const o1 = on('wolf:telegraph', e => { if (e.wolf && !e.feint) { q.push({ t: G.time.now + (e.in || 1.2) + 0.25, w: e.wolf }); tele.push(r2(G.time.now)); } });
     const o2 = on('wolf:bite', () => bites++), o3 = on('wolf:repelled', () => rep++);
     let pairGap = null; const lt = []; const o4 = on('wolf:lunge', () => lt.push(G.time.now));
     let n = 0;
@@ -207,7 +208,7 @@ export async function run(G, params) {
     const P = pl(), cam = G.actors.cam, hwar = G.actors.camels.get('hwar');
     const rows = []; let k = 0, pend = null;
     const offs = [
-      on('wolf:telegraph', e => { if (pend || k >= D.length) return; pend = { t: G.time.now, w: e.wolf, d: D[k++], done: false }; }),
+      on('wolf:telegraph', e => { if (pend || k >= D.length || e.feint) return; pend = { t: G.time.now, w: e.wolf, d: D[k++], done: false }; }),   // p2_combat: a feint has no landing to measure
       on('wolf:repelled', e => { if (pend && e.wolf === pend.w) { rows.push({ d: pend.d, hit: true }); pend = null; } }),
       on('wolf:bite', e => { if (pend && e.wolf === pend.w) { rows.push({ d: pend.d, hit: false }); pend = null; } }),
     ];

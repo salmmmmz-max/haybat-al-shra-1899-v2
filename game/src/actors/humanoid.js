@@ -6,6 +6,8 @@
  *   a.place(x, z, yaw) · a.play('idle') · await a.playOnce('kneel') · a.locomotion(speed) · a.face(yaw) · a.faceTo(x, z)
  *   a.overlay('torch' | null, { fade }) · a.overlayOnce('swing', { hold }) · a.lookAt(target | null) · a.gesture(on)
  *   a.socket('handR'|'handL'|'back'|'head'|'hips') · a.sitOn(parent | null) · a.update(dt) (called by the owner)
+ *   p2_combat: a.play(name, { from }) starts a fresh clip at `from` s · a.retime(speed) re-speeds the playing base clip (a strike's
+ *   wind-up stretched over the telegraph) · a.locomotion(speed < 0) walks the cycle backwards (a retreat step, not a moonwalk)
  *
  * Layers: every clip is split into a lower part (hips + legs) and an upper part (spine and up, arms). Base weights sum
  * to 1; the overlay replaces the upper part only, so weights always stay normalised.
@@ -20,7 +22,7 @@ export const CLIPS = ['idle', 'walk', 'run', 'sit', 'kneel', 'drink', 'torch', '
 const FALLBACK = { run: 'walk', steady: 'idle', talk: 'idle', call: 'idle', torch: 'idle', aim: 'idle', wave: 'idle', drink: 'idle', kneel: 'sit', sit: 'idle', lie: 'sit', swing: 'idle', pull: 'idle', idle: 'walk', walk: 'idle' };
 const BONES = { handR: 'RightHand', handL: 'LeftHand', head: 'Head', hips: 'Hips', back: 'Spine01' };
 const POSES = { sit: 1, kneel: 1, lie: 1, ride: 1 };
-const HOLD = { kneel: 1 };                     // ج٣: plays once and stays on its last frame (kneeling) until another clip
+const HOLD = { kneel: 1, down: 1 };            // ج٣: plays once and stays on its last frame (kneeling / p2_combat: knocked down) until another clip
 const PROC = { torch: 1, swing: 1 };           // أ٥: overlays done by the procedural right arm (armLayer)
 const UPRIGHT = { idle: 1, walk: 1, run: 1, sit: 1, call: 1, steady: 1, talk: 1 }, HEAD_MAX = 0.52;   // ج٤: head ≤ 30° from vertical there
 const LOWER = /^(Hips|.*UpLeg|.*Leg|.*Foot|.*ToeBase)$/;
@@ -401,10 +403,12 @@ export function createHumanoid(G, modelId, opts = {}) {
       let t = 0;
       return G.scope.task(dt => { t += dt; if (t < dur) return undefined; if (!hold) actor.play(back, { fade: 0.25 }); return true; });
     },
+    /** p2_combat: change the speed of the playing base clip (no restart) */
+    retime(speed) { if (!mixer || loco) return; const r = raw[resolve(seatClip(curName))]; if (r) r.L.timeScale = r.U.timeScale = speed; },
     /** Idle / walk / run blended by ground speed with a shared phase; call every tick while moving. */
     locomotion(speed) {
       if (!loco) { loco = true; baseRate = 6; for (const k in bt) bt[k] = 0; if (mixer) for (const n of ['walk', 'run', 'idle']) if (raw[n]) { raw[n].L.reset(); raw[n].U.reset(); raw[n].L.timeScale = raw[n].U.timeScale = n === 'idle' ? 1 : 0; } }
-      locoSpeed = speed; curName = speed < 0.15 ? 'idle' : speed > 3.2 && raw.run ? 'run' : 'walk';
+      locoSpeed = speed; const sa = Math.abs(speed); curName = sa < 0.15 ? 'idle' : sa > 3.2 && raw.run ? 'run' : 'walk';
       dropT = 0; dropZT = 0; dropXT = 0;
     },
     /** Upper-body layer over the base (carry a torch, call, aim). null removes it. */
@@ -495,7 +499,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       // base weights
       const kb = 1 - Math.exp(-baseRate * step), ko = 1 - Math.exp(-ovRate * step);
       if (loco) {
-        const s = locoSpeed, hasRun = !!raw.run;
+        const s = Math.abs(locoSpeed), hasRun = !!raw.run;
         const kIdle = smoothstep(0.05, 0.6, s), kRun = hasRun ? smoothstep(2.6, 3.9, s) : 0;
         const wMove = Math.min(kIdle, 1);
         const tw = raw.walk ? wMove * (1 - kRun) : 0, tr = hasRun ? wMove * kRun : 0, ti = 1 - tw - tr;
@@ -505,7 +509,7 @@ export function createHumanoid(G, modelId, opts = {}) {
         const Lw = M ? M.walk.stride : WALK_SPEED, Lr = M ? M.run.stride : RUN_SPEED;
         const L = Lw + (Lr - Lw) * kRun;
         const f = clamp(s / L, 0, 2.2 / Math.max(0.5, Lw / WALK_SPEED));     // cycles per second
-        phase = (phase + f * step) % 1;
+        phase = (phase + (locoSpeed < 0 ? 1 - (f * step) % 1 : f * step)) % 1;   // p2_combat: a negative speed steps backwards
         if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = phase * a.dur; }
         if (hasRun) { const a = raw.run, ph = (phase + (M.run.ph - M.walk.ph) + 1) % 1; a.L.time = a.U.time = ph * a.dur; }
       }

@@ -12,6 +12,10 @@
  *   input.setHeld(action, on, source='ui')   a quick down+up between two ticks still registers as one press
  *   input.tap(action)                   one-tick press
  *   input.feed({ move, look, hold:[…], press:[…] })   convenience for tests/bot: `hold` REPLACES the set held by source 'feed'
+ *   p2_combat: actions 'strike' (J · left mouse · pad X · the touch «اضرب»), 'guard' (K · right mouse · pad B · «صدّ»),
+ *   'dodge' (Space · pad A · a flick on the right half) + input.dodgeDir {x, y} (stick space: x right, y forward; keyboard =
+ *   WASD at the press, backwards when none). input.dodge(x, y) taps it from a device; feed({ dodge: {x, y} }) from tests.
+ *   Outside a fight nothing reads them (Space keeps interact + skip).
  * Locks:
  *   input.lock(tag) / unlock(tag)       while any lock is active move/look read 0 and actions read false,
  *                                       except 'pause' and 'skip'. After unlocking, an action that is still physically
@@ -19,7 +23,7 @@
  */
 import { clamp } from './math.js';
 
-export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip'];
+export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip', 'strike', 'guard', 'dodge'];
 const ALWAYS = { pause: true, skip: true };
 const KEYMAP = {
   KeyE: 'interact', Space: 'interact', Enter: 'interact',
@@ -27,11 +31,13 @@ const KEYMAP = {
   ShiftLeft: 'run', ShiftRight: 'run',
   KeyR: 'drink',
   Escape: 'pause', KeyP: 'pause',
+  KeyJ: 'strike', KeyK: 'guard',
 };
+const KEYMAP2 = { Space: 'dodge' };          // p2_combat: a second action on the same key (Space = interact / skip AND dodge)
 const SKIP_KEYS = { Space: true, Enter: true, Escape: false };
 
 export function createInput(G) {
-  const move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+  const move = { x: 0, y: 0 }, look = { x: 0, y: 0 }, dodgeDir = { x: 0, y: -1 };
   const lookAcc = { x: 0, y: 0 };
   /** per-source persistent move vectors */
   const moves = { ui: { x: 0, y: 0 }, key: { x: 0, y: 0 }, pad: { x: 0, y: 0 }, feed: { x: 0, y: 0 } };
@@ -58,12 +64,15 @@ export function createInput(G) {
   function tap(action) { if (action in cur) sticky[action] = true; }
   function setMove(x, y, source = 'ui') { const m = moves[source]; m.x = x; m.y = y; if (source === 'ui' && (x || y)) device = 'touch'; }
   function addLook(dx, dy) { lookAcc.x += dx; lookAcc.y += dy; }
+  /** p2_combat: a dodge in a direction (stick space, any length; zero = backwards) */
+  function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } tap('dodge'); }
 
   function feed(f) {
     if (f.move) setMove(f.move.x || 0, f.move.y || 0, 'feed');
     if (f.look) addLook(f.look.x || 0, f.look.y || 0);
     if (f.hold) { for (const a of ACTIONS) setHeld(a, f.hold.includes(a), 'feed'); }
     if (f.press) for (const a of f.press) tap(a);
+    if (f.dodge) dodge(f.dodge.x || 0, f.dodge.y || 0);
   }
 
   function pollPad(dt) {
@@ -80,6 +89,9 @@ export function createInput(G) {
     const b = i => !!(p.buttons[i] && p.buttons[i].pressed);
     setHeld('interact', b(0), 'pad'); setHeld('firasa', b(2) || b(4), 'pad'); setHeld('drink', b(3), 'pad');
     setHeld('run', b(7) || b(5), 'pad'); setHeld('pause', b(9), 'pad'); setHeld('skip', b(1), 'pad');
+    setHeld('strike', b(2), 'pad'); setHeld('guard', b(1), 'pad');                     // p2_combat: X strike · B guard · A dodge
+    if (b(0) && !srcHeld.pad.dodge) { dodgeDir.x = m.x; dodgeDir.y = m.y; if (!m.x && !m.y) { dodgeDir.x = 0; dodgeDir.y = -1; } }
+    setHeld('dodge', b(0), 'pad');
   }
 
   /** Called once per tick by the loop. */
@@ -130,10 +142,14 @@ export function createInput(G) {
       if (e.repeat) { if (KEYMAP[e.code] || e.code.startsWith('Arrow')) e.preventDefault(); return; }
       keys[e.code] = true; device = 'keyboard';
       const a = KEYMAP[e.code]; if (a) { setHeld(a, true, 'key'); }
+      const a2 = KEYMAP2[e.code]; if (a2) {                     // the dodge takes its direction from WASD at the press
+        const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+        dodge(kx, ky); setHeld(a2, true, 'key');
+      }
       if (SKIP_KEYS[e.code]) tap('skip');
       if (a || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     });
-    window.addEventListener('keyup', e => { keys[e.code] = false; const a = KEYMAP[e.code]; if (a) setHeld(a, false, 'key'); });
+    window.addEventListener('keyup', e => { keys[e.code] = false; const a = KEYMAP[e.code]; if (a) setHeld(a, false, 'key'); const a2 = KEYMAP2[e.code]; if (a2) setHeld(a2, false, 'key'); });
     window.addEventListener('blur', () => {
       for (const c in keys) keys[c] = false;
       for (const a of ACTIONS) { srcHeld.key[a] = false; srcHeld.ui[a] = false; }
@@ -143,21 +159,27 @@ export function createInput(G) {
     if (el) {
       // mouse drag-look on desktop (touch look is fed by ui/touch.js). Listens on window: the touch layer sits above the canvas and
       // lets mouse pointers through; menus / buttons / dialogue call stopPropagation on pointerdown, so they never start a drag.
-      window.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.defaultPrevented) return; dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse' || e.defaultPrevented) return;
+        if (e.button === 2) { setHeld('guard', true, 'key'); return; }            // p2_combat: right mouse = guard
+        if (e.button !== 0) return;
+        tap('strike');                                                             // p2_combat: left mouse = strike (only a fight reads it)
+        dragging = true; lastX = e.clientX; lastY = e.clientY;
+      });
       window.addEventListener('pointermove', e => {
         if (!dragging || e.pointerType !== 'mouse') return;
         if (!(e.buttons & 1)) { dragging = false; return; }
         addLook((e.clientX - lastX) * 0.0045, -(e.clientY - lastY) * 0.0035);
         lastX = e.clientX; lastY = e.clientY; device = 'keyboard';
       });
-      const end = e => { if (e.pointerType === 'mouse') dragging = false; };
+      const end = e => { if (e.pointerType === 'mouse') { dragging = false; if (e.button === 2 || e.type === 'pointercancel') setHeld('guard', false, 'key'); } };
       window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
       el.addEventListener('contextmenu', e => e.preventDefault());
     }
   }
 
   return {
-    move, look,
+    move, look, dodgeDir, dodge,
     held: a => cur[a] === true,
     pressed: a => pressed[a] === true,
     released: a => released[a] === true,

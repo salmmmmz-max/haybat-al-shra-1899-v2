@@ -13,6 +13,15 @@
  *   A kneeling camel never moves under the rider's stick (p1_flow أ٤ / C4-09).
  * Operations (mount / dismount) own a token: a beat end cancels the running one cleanly (onBeatEnd), and a stale
  * cancellation never touches a newer operation. The swing is time-gated (SWING_RECOVER), never tied to the clip's end.
+ * p2_combat:
+ *   player.combat = hook | null   while a hook is set and the hero is on foot, hook.update(dt) runs instead of the stick logic
+ *                                 (G.sys.combat owns him in a fight: it moves him with drive() and animates his actor)
+ *   drive(vx, vz, yaw, dt)        move by (vx, vz) m/s this tick with the usual colliders, fences, bounds, steps and trail
+ *   lockSwing(s)                  a whiff (wolves.js): no swing for s seconds, presses meanwhile are dropped (not buffered)
+ *   equip('sword'|'jambiya'|'rifle', { hand })   the real models (G.assets) in the palm grip; the rifle is slung on the back
+ *                                 unless hand: true (aim); a missing model falls back to a small procedural stand-in
+ *   itemObject                    the Object3D of the held item (combat fits the rifle between both hands)
+ *   rise(after = 0)               end a running knockdown early: he starts getting up `after` s from now (a won grapple)
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
@@ -26,6 +35,8 @@ export const SWING_RECOVER = 0.45;
 const EDGE_RELAX = 4, EDGE_SOFT = 0.6;              // F29 fence: overshoot relaxes at 4/s; outward push fades over ~0.6 m
 const TOWARD_BACK = 120 * DEG;                       // limit {toward}: a stick within this of the line walks the line
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
+/** p2_combat: real weapon models (tip up, grip end on y = 0) — grip centre height from the bottom, metres */
+const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
 const _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _o = { x: 0, z: 0 };
 const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 };
 
@@ -52,7 +63,7 @@ export function createPlayer(G) {
   let yaw = 0, speed = 0, mode = 'foot', mounted = null, stride = 0, foot = 0;
   let heldPose = null, job = null, aim = null, dn = null, itemName = null, itemObj = null, flameH = null, boundsT = -99, seq = 0;
   let op = null;                                   // running mount/dismount { kind, tok, camel, wasRidden, wasKneel }
-  let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false;
+  let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false, swingLockT = -99, hook = null, gutter = false;
   let fence = null, moving = false, gs = 0;        // gs = ground speed actually achieved after collisions (steps, gait)
   let lmSpeed = Infinity, lmMul = 1, lmRun = true, lmPace = Infinity, lmToward = null;
 
@@ -164,6 +175,14 @@ export function createPlayer(G) {
     return tw(dur, k => { r.position.set(x0 + (toX - x0) * k, y0 + (toY - y0) * k + Math.sin(k * Math.PI) * 0.45, z0 + (toZ - z0) * k); });
   }
 
+  /** p2_combat: a weapon whose model failed to load — a plain blade / stick (tip up, grip on y = 0), built once per item */
+  const stand = {};
+  function standIn(item) {
+    if (stand[item]) return stand[item];
+    const len = item === 'jambiya' ? 0.33 : item === 'sword' ? 0.95 : 1.55;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(item === 'rifle' ? 0.05 : 0.03, len, item === 'rifle' ? 0.07 : 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: item === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
+    m.position.y = len / 2; const g = new THREE.Group(); g.add(m); g.name = 'item:' + item; return (stand[item] = g);
+  }
   const P = {
     get actor() { return actor; },
     pos,
@@ -174,6 +193,9 @@ export function createPlayer(G) {
     get item() { return itemName; },
     get trail() { return trail; },
     get limits() { return limits; },
+    /** p2_combat: the fight's hook (see the header) */
+    get combat() { return hook; }, set combat(h) { hook = h || null; },
+    get itemObject() { return itemObj; },
 
     spawn(x, z, y = 0) {
       if (actor && !realModel && G.assets.model('dhari')) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
@@ -272,16 +294,22 @@ export function createPlayer(G) {
       G.events.emit('player:knockdown', { seconds, slide });
       return G.scope.sleep(T + 0.4);
     },
+    /** p2_combat: end a running knockdown early (he starts to get up after `after` s) */
+    rise(after = 0) { if (dn) dn.T = Math.min(dn.T, dn.t + Math.max(0, after)); },
     /** 'torch' | 'staff' (right hand) | 'rifle' (slung on the back) | null */
-    equip(item, { lit = true } = {}) {
+    equip(item, { lit = true, hand = false } = {}) {
       ensure();
-      if (flameH) { flameH.remove(); flameH = null; }
+      if (flameH) { flameH.remove(); flameH = null; } gutter = false;
       if (itemObj && itemObj.parent) itemObj.parent.remove(itemObj);
       itemObj = null; itemName = null; actor.overlay(null);
       if (!item) return;
-      const obj = G.world.props.make(item); if (!obj) return;
+      const real = REAL[item] !== undefined ? (G.assets.instance(item) || standIn(item)) : null;
+      const obj = real || G.world.props.make(item); if (!obj) return;
       itemObj = obj; itemName = item;
-      if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }
+      if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
+        actor.socket('gripR').add(obj); obj.rotation.set(0, Math.PI, 0); obj.position.set(0, -REAL[item], 0);
+      } else if (real) { actor.socket('back').add(obj); obj.position.set(-0.18, -0.43, -0.17); obj.rotation.set(0.06, 0, -0.4); }   // slung: butt at the right hip, muzzle up behind the left shoulder
+      else if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }
       else {
         actor.socket(item === 'torch' ? 'gripR' : 'handR').add(obj); obj.rotation.set(item === 'torch' ? 0 : 0.25, 0, 0);   // أ٥: the torch upright in the fist
         if (item === 'torch') {
@@ -297,10 +325,27 @@ export function createPlayer(G) {
      */
     swing() {
       if (!ensure() || mode === 'down') return Promise.resolve();
+      if (G.time.now < swingLockT) return Promise.resolve();                 // p2_combat: a whiff — the press is dropped
       if (G.time.now - swingT < SWING_RECOVER) { swingQ = true; return Promise.resolve(); }
       return doSwing();
     },
     get swinging() { return swingAnim; },
+    /** p2_combat: a whiff locks the brand for s seconds (its flame gutters meanwhile); presses meanwhile are dropped */
+    lockSwing(sec) { swingLockT = G.time.now + sec; swingQ = false; if (flameH && flameH.lit) { flameH.setLit(false); gutter = true; } },
+    get swingLocked() { return G.time.now < swingLockT; },
+    /** p2_combat: the fight moves the hero — usual colliders, fences, bounds, steps and trail; returns metres moved */
+    drive(vx, vz, y, dt) {
+      if (!actor) return 0;
+      const bx = pos.x, bz = pos.z;
+      _o.x = bx + (vx + pv.x) * dt; _o.z = bz + (vz + pv.z) * dt;
+      edge(bx, bz, dt); collide(_o); bounds(_o.x, _o.z, dt);
+      pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
+      const mv = Math.hypot(pos.x - bx, pos.z - bz); gs = damp(gs, dt > 0 ? mv / dt : 0, 10, dt); speed = Math.hypot(vx, vz); moving = speed > 0.05;
+      stride += mv; if (stride >= 0.62) { stride = 0; stepEvent(false, false); }
+      record(); pv.x *= Math.exp(-6 * dt); pv.z *= Math.exp(-6 * dt);
+      yaw = y; actor.place(pos.x, pos.z, yaw);
+      return mv;
+    },
     get moving() { return moving; },
     get groundSpeed() { return gs; },
     fence(x, z, r) { const f = { x, z, r, remove() { if (fence === f) fence = null; } }; fence = f; return f; },
@@ -310,7 +355,7 @@ export function createPlayer(G) {
       cancelOp();                                                  // F02: a beat that ends mid-mount leaves no half state
       if (job) { job.state = 2; job = null; }
       if (mode === 'scripted') mode = mounted ? 'mounted' : 'foot';
-      aim = null; swingQ = false; swingT = -99;
+      aim = null; swingQ = false; swingT = -99; swingLockT = -99;
       if (swingAnim) { swingAnim = false; swingTok++; if (actor) actor.overlay(itemName === 'torch' ? 'torch' : null, { fade: 0.15 }); }
     },
     onLevelUnload() {
@@ -321,12 +366,14 @@ export function createPlayer(G) {
       if (mounted) { if (actor) { actor.sitOn(null); G.scene.add(actor.root); } mounted.ridden = false; mounted = null; }
       if (actor) { P.equip(null); actor.root.rotation.x = 0; actor.setVisible(true); }
       mode = 'foot'; speed = 0; gs = 0; dn = null; aim = null; pv.x = pv.z = 0; fence = null;
-      swingQ = false; swingT = -99; swingAnim = false; swingTok++;
+      swingQ = false; swingT = -99; swingAnim = false; swingTok++; swingLockT = -99; hook = null;
     },
 
     update(dt) {
       if (!actor) return;
       moving = false;
+      if (gutter && G.time.now >= swingLockT) { gutter = false; if (flameH) flameH.setLit(true); }   // p2_combat: the whiff is over
+      if (hook && mode === 'foot' && !mounted && !heldPose && hook.update(dt)) return;   // p2_combat: the fight drives him
       if (heldPose && mode !== 'down') { actor.place(pos.x, pos.z, yaw); actor.update(dt); return; }
       const play = G.state.mode === 'play';
       if (swingQ && G.time.now - swingT >= SWING_RECOVER) { if (play && mode !== 'down' && mode !== 'scripted') doSwing(); else swingQ = false; }   // the buffered press

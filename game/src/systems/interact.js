@@ -8,7 +8,8 @@
  *               max(3.5, radius + 1.1)). Between two candidates closer than ~1.2 m apart in distance the one the
  *               camera looks toward wins; the current entry keeps a small hysteresis so the label never flickers.
  * Nothing is usable outside mode `play`, while suspended (`suspend(tag)`; a steady request is never suspended), or while
- * the player is `scripted`.
+ * the player is `scripted`. p2_combat: while `G.sys.combat.ownsButton` (a fight, a close-quarters QTE) the button belongs to the
+ * fight — no swing / use verb; `held` / `pressed` still report (the QTE reads them).
  *
  *   const h = interact.add({ id, at, radius = 2.4, label, enabled = true, onUse, mountedOk = false, once = false, hold = 0 })
  *   h.remove() · h.setEnabled(b) · h.setLabel(key)
@@ -198,9 +199,11 @@ export function createInteract(G) {
         const t = req.target;
         if (t && typeof t.x === 'number') { at.x = t.x; at.y = t.y || 0; at.z = t.z; hasAt = true; }
         if (pressed) consumed = true;                 // a press that began on الثبات never spills into a `use`
+      } else if (G.sys.combat && G.sys.combat.ownsButton) {
+        if (pressed) consumed = true;                 // p2_combat: the fight owns the button (a press never spills into a use after it)
       } else if (play && suspended.size === 0 && pl.mode !== 'scripted') {
         const wolves = G.actors.wolves;
-        if (pl.item === 'torch' && wolves && wolves.threat) {
+        if ((pl.item === 'torch' || pl.item === 'staff' || pl.item === 'jambiya') && wolves && wolves.threat) {   // p2_combat: staff (ch1 duel) / jambiya too
           kind = 'swing'; label = SWING_LABEL;
           const nx = wolves.next;
           if (nx && resolvePoint(G, nx.root || nx.pos || nx, at, 0.6)) hasAt = true;

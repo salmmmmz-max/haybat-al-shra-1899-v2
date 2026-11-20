@@ -319,7 +319,8 @@ d.objective(key, opts) · d.objectiveDone() · d.flag(name, value) · d.flags ·
 `interact:verb {kind, labelKey}` · `interact:use {id}` · `firasa:on` · `firasa:off` · `firasa:seen {id, type}` · `firasa:ping {bearing}`
 `steady:start {seconds, labelKey, target}` · `steady:progress {p}` · `steady:stage {n}` · `steady:end {ok}` · `stars:progress {p}` · `stars:found {id}`
 `survival:changed` · `survival:level {step}` · `survival:drink` · `survival:collapse` · `objective:set {key}` · `objective:done` · `objective:marks` · `hint:show {key, level}`
-`weather:gustWarn {in, dir}` · `weather:gust {strength, duration}` · `wolf:telegraph {wolf, x, z, in}` · `wolf:lunge` · `wolf:repelled` · `wolf:bite`
+`weather:gustWarn {in, dir}` · `weather:gust {strength, duration}` · `wolf:telegraph {wolf, x, z, in, feint}` · `wolf:lunge` · `wolf:repelled` · `wolf:bite {target}` · `wolf:feint` · `wolf:whiff` · `wolf:grapple` · `wolf:driven`
+`combat:start {id}` · `combat:telegraph {foe, in, kind}` · `combat:strike {foe, kind}` · `combat:hit {on: 'player'|foeId, kind: 'hit'|'block'|'counter'}` · `combat:parry {foe}` · `combat:dodge` · `combat:down {foe}` · `combat:yield {foe}` · `combat:knockdown` · `combat:end {id, result}` · `rifle:fire {hit, x, z}` · `rifle:reload` (p2_combat; extras: `combat:swing` `combat:feint` `combat:riposte` `combat:shout` `combat:flee` `combat:bodyfall` `combat:qte` `raider:fire` — see the JSDoc of systems/combat.js)
 `dialogue:open` · `dialogue:line {who, text}` · `dialogue:close` · `dialogue:bark` · `choice:made {key, value}` · `card:show` · `ui:choice {index}` · `ui:start {continue?, chapter?}` · `quality:changed` · `audio:unlocked` · `save:committed`
 
 ## 7. Chapters (`chapters/chN.js`)

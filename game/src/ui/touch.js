@@ -1,9 +1,13 @@
-/** Touch controls: floating stick (left 45 %), look drag, context / eye / waterskin / pause buttons. Writes only to G.input. */
+/** Touch controls: floating stick (left 45 %), look drag, context / eye / waterskin / pause buttons. Writes only to G.input.
+ *  p2_combat: in a fight (G.sys.combat.ui) the context button is «اضرب» (taps 'strike', never steers the camera), «صدّ» (hold
+ *  'guard') replaces the eye, and a flick on the look side (≥ FLICK_PX within FLICK_MS) is a dodge in its direction (the look it
+ *  began is taken back); a slower drag still looks. Their styles live in combat-hud.js. */
 import { clamp } from '../core/math.js';
 import { h, icon, flag, texter, numAttr, ring, pop } from './dom.js';
 import { ICONS } from './art.js';
 
 const R = 56, DEAD = 0.12, RUN = 0.9;
+const FLICK_PX = 40, FLICK_MS = 180;                 // p2_combat: dodge flick
 const _pt = { x: 0, y: 0 };
 
 export function createTouch(G, root, ctx) {
@@ -14,6 +18,8 @@ export function createTouch(G, root, ctx) {
   const lookX = () => Math.PI / G.stage.w, lookY = () => Math.PI / 1.5 / G.stage.h;
 
   let moveId = null, lookId = null, ox = 0, oy = 0, lx = 0, ly = 0, run = false, used = false;
+  let fT0 = 0, fsx = 0, fsy = 0, flicked = false, accX = 0, accY = 0;      // p2_combat: the flick of the look pointer
+  const CUI = () => G.sys.combat && G.sys.combat.ui;
   const stOn = flag(stick, 'on'), stRun = flag(stick, 'run'), stHint = flag(stick, 'hint', true);
   function placeStick(x, y) { stick.style.transform = `translate3d(${x}px,${y}px,0)`; }
   placeStick(Math.max(110, G.stage.w * 0.14), G.stage.h - 110);
@@ -26,7 +32,7 @@ export function createTouch(G, root, ctx) {
     const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
     if (p.x < G.stage.w * 0.45 && moveId === null) {
       moveId = e.pointerId; ox = p.x; oy = p.y; placeStick(ox, oy); knob.style.transform = ''; stOn(true); stHint(false); used = true;
-    } else if (lookId === null) { lookId = e.pointerId; lx = p.x; ly = p.y; }
+    } else if (lookId === null) { lookId = e.pointerId; lx = p.x; ly = p.y; fsx = p.x; fsy = p.y; fT0 = e.timeStamp; flicked = false; accX = accY = 0; }
   });
   pad.addEventListener('pointermove', e => {
     if (e.pointerId !== moveId && e.pointerId !== lookId) return;
@@ -38,7 +44,12 @@ export function createTouch(G, root, ctx) {
       G.input.setMove((dx / d) * eff, -(dy / d) * eff, 'ui');
       const r = mag > RUN; stRun(r); if (r !== run) { run = r; G.input.setHeld('run', r, 'ui'); }
     } else {
-      G.input.addLook((p.x - lx) * lookX(), -(p.y - ly) * lookY()); lx = p.x; ly = p.y;
+      if (flicked) return;
+      const cu = CUI();
+      if (cu && cu.flick && e.timeStamp - fT0 <= FLICK_MS && Math.hypot(p.x - fsx, p.y - fsy) >= FLICK_PX) {   // p2_combat: a flick = dodge
+        flicked = true; G.input.addLook(-accX, -accY); G.input.dodge(p.x - fsx, -(p.y - fsy)); return;
+      }
+      const ax = (p.x - lx) * lookX(), ay = -(p.y - ly) * lookY(); G.input.addLook(ax, ay); accX += ax; accY += ay; lx = p.x; ly = p.y;
     }
   });
   const end = e => {
@@ -52,7 +63,7 @@ export function createTouch(G, root, ctx) {
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
 
   /** hold button: keeps the action down while pressed; after 12 px of drag also steers the camera at 0.6x */
-  function holdBtn(b, down, up) {
+  function holdBtn(b, down, up, steer = () => true) {
     let id = null, sx = 0, sy = 0, px = 0, py = 0, moved = false;
     b.addEventListener('pointerdown', e => {
       if (id !== null) return;
@@ -62,7 +73,7 @@ export function createTouch(G, root, ctx) {
       b.classList.add('down'); down(); ctx.vib(8);
     });
     b.addEventListener('pointermove', e => {
-      if (e.pointerId !== id || e.pointerType === 'mouse') return;
+      if (e.pointerId !== id || e.pointerType === 'mouse' || !steer()) return;
       const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
       if (!moved) { if (Math.hypot(p.x - sx, p.y - sy) < 12) return; moved = true; px = p.x; py = p.y; }
       G.input.addLook((p.x - px) * lookX() * 0.6, -(p.y - py) * lookY() * 0.6); px = p.x; py = p.y;
@@ -76,8 +87,13 @@ export function createTouch(G, root, ctx) {
 
   // context button
   const ctxB = h('button', 'tb ctx none', el);
-  const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true); kh(ctxB, 'E');
-  const ctxRel = holdBtn(ctxB, () => G.input.setHeld('interact', true, 'ui'), () => G.input.setHeld('interact', false, 'ui'));
+  const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true), ctxK = kh(ctxB, 'E');
+  let ctxAct = 'interact';                           // p2_combat: «اضرب» taps 'strike' (and never steers the camera)
+  const ctxRel = holdBtn(ctxB, () => { const cu = CUI(); ctxAct = cu && cu.strike ? 'strike' : 'interact'; G.input.setHeld(ctxAct, true, 'ui'); }, () => G.input.setHeld(ctxAct, false, 'ui'), () => ctxAct !== 'strike');
+  const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
+  // p2_combat: «صدّ» (guard, hold) where the eye sits
+  const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
+  const grdShow = flag(grdB, 'hidden', true), grdRel = holdBtn(grdB, () => G.input.setHeld('guard', true, 'ui'), () => G.input.setHeld('guard', false, 'ui'));
   // eye
   const eyeB = h('button', 'tb eye hidden', el); icon(ICONS.eye, '', eyeB); kh(eyeB, 'F');
   const eyeShow = flag(eyeB, 'hidden', true), eyeOn = flag(eyeB, 'on');
@@ -100,7 +116,7 @@ export function createTouch(G, root, ctx) {
   const touch = {
     el, active: false,
     reset() {
-      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel();
+      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel();
     },
     update() {
       const m = G.state.mode;
@@ -110,11 +126,17 @@ export function createTouch(G, root, ctx) {
       if (!act) return;
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
-      if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
+      const cu = CUI();
+      if (cu && cu.strike) label = t(cu.strike);                       // p2_combat: «اضرب» / the close-quarters verb
+      else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }
+      else if (cu && cu.hold) label = t(cu.hold);                      // the matchlock: «أطلق» after the hold filled
+      ctxCounter(!!(cu && cu.counter)); ctxQte(!!(cu && cu.qte && cu.qte.phase === 'glint')); grdShow(!(cu && cu.guard));
+      ctxLock(!!(v && v.kind === 'swing' && G.actors.player.swingLocked));   // p2_combat: a whiff locks the swing (wolves)
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
+      const k = cu && cu.strike ? 'J' : 'E'; if (ctxK.textContent !== k) ctxK.textContent = k;   // p2_combat: the strike key in a fight
       if (label !== ctxLabel) { ctxLabel = label; if (label) ctxB.setAttribute('aria-label', label); else ctxB.removeAttribute('aria-label'); }
-      eyeShow(!(vis.eye && (!S.firasa || S.firasa.allowed !== false))); eyeOn(S.firasa && S.firasa.active);
+      eyeShow(!(vis.eye && (!S.firasa || S.firasa.allowed !== false) && !(cu && cu.guard))); eyeOn(S.firasa && S.firasa.active);
       skShow(!vis.water);
       if (vis.water && S.survival) {
         const th = S.survival.thirst; setLvl(28 - clamp(th, 0, 100) / 100 * 20); skLow(th < 30);

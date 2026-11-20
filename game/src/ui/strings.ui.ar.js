@@ -63,6 +63,19 @@ export const UI_STRINGS = {
   'ui.loadRetry': 'أعد المحاولة',
   'ui.loadSkip': 'تابع بشخصيات بديلة',
   'ui.loadStandIn': 'بعض الشخصيات بديلة حتى يعود الاتصال.',
+  // --- p2_combat ---
+  'combat.btn.strike': 'اضرب', 'combat.btn.guard': 'صدّ', 'combat.poise': 'الثبات',
+  'combat.teach.strike': 'اضغط «اضرب» لتضرب… وتابع الضغط لتصل الضربات',
+  'combat.teach.strike.kb': 'اضغط J أو زرّ الفأرة الأيسر لتضرب… وتابع لتصل الضربات',
+  'combat.teach.guard': 'إذا لمع سيفه فاضغط «صدّ» قُبيل ضربته… تردّها وتفتح له ثغرة',
+  'combat.teach.guard.kb': 'إذا لمع سيفه فاضغط K أو زرّ الفأرة الأيمن قُبيل ضربته',
+  'combat.teach.dodge': 'اسحب بسرعة على يمين الشاشة لتتفادى الضربة',
+  'combat.teach.dodge.kb': 'اضغط زرّ المسافة مع اتجاه لتتفادى الضربة',
+  'combat.rifle.steady': 'اثبُت', 'combat.rifle.fire': 'أطلق',
+  'combat.teach.rifle': 'اضغط مطوّلًا «اثبُت» وصوّب بالسحب… ثم ارفع إصبعك لتطلق',
+  'combat.teach.rifle.kb': 'اضغط E مطوّلًا وصوّب بالفأرة… ثم أفلت لتطلق',
+  'combat.rifle.reload': 'تُعمَّر البندق…',
+  'combat.qte.stab': 'اطعن', 'combat.qte.kick': 'ادفع',
   // --- p1_ui ---
   'ui.tapContinue': 'المس للمتابعة',
 };

@@ -214,7 +214,7 @@ function stage(G, L, id, resumed) {
 export default {
   id: 'ch3', index: 3, assets: 'ch3', level: LEVELS.jal, sky: 'night', lst: NIGHT_LST,
   survival: { thirst: 100, sips: 0, drain: false },
-  setup() {},
+  setup(G) { if (G.assets.loadAudio) G.assets.loadAudio('music_battle').catch(() => {}); },   // p2_combat C3-25: the waves get their music
   beats: [
     // ---------------------------------------------------------------------------------------------- 1. the fire
     {
@@ -328,7 +328,9 @@ export default {
         if (S.phase !== 'fight') return false;
         const pl = G.actors.player, t = S.teles[0];                         // one swing per telegraph, in order (pairs 0.6 s apart)
         let mv = { x: 0, y: 0 };
-        if (t && G.time.now - t.t >= (G.state.fastText ? 0.17 : 1.3)) {
+        const q = G.sys.combat && G.sys.combat.ui.qte;                      // p2_combat: close quarters — tap at the glint (not while missing on purpose)
+        if (q) { G.input.feed({ move: mv, hold: [], press: q.phase === 'glint' && q.t > 0.08 && !(G.state.ch3BotMiss > 0) ? ['strike'] : [] }); return true; }
+        if (t && G.time.now - t.t >= t.in + (G.state.fastText ? 0.05 : 0.25)) {     // p2_combat: inside the lunge's last 0.6 s (the window)
           S.teles.shift();
           if (G.state.ch3BotMiss > 0) G.state.ch3BotMiss--;                   // test hook: skip N swings (exercise the retry path)
           else { pl.teleport(pl.pos.x, pl.pos.z, yawOf(t.x - pl.pos.x, t.z - pl.pos.z)); G.actors.cam.yaw = pl.yaw; bg(pl.swing()); }
@@ -368,7 +370,7 @@ export default {
         };
         const off = [
           G.events.on('wolf:telegraph', e => {
-            S.tele = { t: G.time.now, x: e.x, z: e.z, done: false }; S.teles.push(S.tele);
+            if (!e.feint) { S.tele = { t: G.time.now, x: e.x, z: e.z, in: e.in || 1.2, done: false }; S.teles.push(S.tele); }   // (the bot, like a patient player, lets a feint pass)
             if (firstTele || tries > 0) { firstTele = false; prompt(G, 'c3_wolves.prompt.swing'); }     // D01: after a failed wave the cue comes back every time
             const rel = wrapPi(yawOf(e.x - pl.pos.x, e.z - pl.pos.z) - A.cam.yaw);     // < 0 = right, > 0 = left
             toast(G, Math.abs(rel) < 20 * DEG ? 'c3_wolves.toast.front' : rel < 0 ? 'c3_wolves.toast.right' : 'c3_wolves.toast.left', 1.8);
@@ -377,7 +379,8 @@ export default {
               d.spawn(async d2 => { for (let k = 1; k <= 2; k++) { await d2.wait((e.in || 1.2) / 3); glint(); } });
             }
           }),
-          G.events.on('wolf:repelled', () => prompt(G, null)),
+          G.events.on('wolf:repelled', () => { prompt(G, null); G.sys.objectives.progress(); }),      // C3-16: a winning player is never nagged
+          G.events.on('wolf:driven', () => { prompt(G, null); G.sys.objectives.progress(); }),
           G.events.on('wolf:bite', () => {
             prompt(G, null); missesInWave++; dragTo(dragged + 2);
             if (!barked2) { barked2 = true; d.bark('c3_wolves.bark.2'); }
@@ -385,7 +388,10 @@ export default {
         ];
         d.onEnd(() => off.forEach(f => f && f()));
 
-        const waves = [{ n: 3, gap: 3 }, { n: 4, gap: 2.5 }, { n: 5, gap: 2, double: true }];
+        // p2_combat (C3-03/04): feints from wave 2 (the eye sees them waver), a lunge that gets through is wrestled off (close quarters)
+        const waves = [{ n: 3, gap: 3 }, { n: 4, gap: 2.5, feints: 0.3 }, { n: 5, gap: 2, double: true, feints: 0.35 }];
+        const grapple = d.flags.jambiya ? 'jambiya' : 'kick';
+        music(G, 'music_battle', 3);                                       // C3-25: the attack has its music (music_night after the last wave)
         for (let wi = 0; wi < waves.length; wi++) {
           for (tries = 0; ; tries++) {
             missesInWave = 0; barked2 = false;
@@ -393,12 +399,18 @@ export default {
             // D01: graded help — retry 1: telegraph 1.6 s, +0.8 s quiet before each lunge, hint 1 · retry 2+: telegraph 2.0 s, +1.6 s,
             // one lunge fewer (never below 3: the wave stays a wave), no pair, hint 2. The cue and the edge glint repeat on every telegraph.
             const wv = waves[wi], k = Math.min(tries, 2);
-            const res = await W.wave({ target: hwar ? hwar.root : g.calf, lunges: Math.max(3, wv.n - (tries >= 2 ? 1 : 0)), gap: wv.gap, double: !!wv.double && tries < 2, tele: 1.2 + 0.4 * k, calm: 0.8 * k });
+            const res = await W.wave({ target: hwar ? hwar.root : g.calf, lunges: Math.max(3, wv.n - (tries >= 2 ? 1 : 0)), gap: wv.gap, double: !!wv.double && tries < 2, tele: 1.2 + 0.4 * k, calm: 0.8 * k,
+              feints: tries ? 0 : (wv.feints || 0), grapple });
             prompt(G, null); S.teles.length = 0;
             dragTo(0);
+            if (res.missed >= 3 && tries >= 2) {                        // C3-05: the third failed try — مسفر steps in with his stick, the wave is held
+              toast(G, 'c3_wolves.toast.misfer', 4); await pause(G, d, 2.5);
+              if (tries) goal(G, d, 'c3_wolves.fight.obj', { at: g.calf });
+              break;
+            }
             if (res.missed >= 3) {                                      // the third miss: that wave again — slower, fewer, longer warning
               toast(G, 'c3_wolves.fail.wave', 4); await pause(G, d, 3);
-              goal(G, d, 'c3_wolves.fight.obj', { at: g.calf, hints: tries ? ['c3_wolves.fight.hint1', 'c3_wolves.fight.hint2'] : ['c3_wolves.fight.hint1'], hintAfter: [0.1, 0.1] });
+              goal(G, d, 'c3_wolves.fight.obj', { at: g.calf, hints: tries ? ['c3_wolves.fight.hint1', 'c3_wolves.fight.hint2'] : ['c3_wolves.fight.hint1'], hintAfter: [0.1, 5] });   // C3-05: readable, 5 s apart
               continue;
             }
             if (tries) goal(G, d, 'c3_wolves.fight.obj', { at: g.calf });   // held: the normal hint pacing again
@@ -408,9 +420,10 @@ export default {
             hud(G, { eye: true, strip: true }); firasa.setAllowed(true);
             d.bark('c3_wolves.bark.3');
             d.spawn(async d2 => { await d2.wait(0.8); prompt(G, 'c3_wolves.prompt.eye'); await d2.wait(5); prompt(G, null); });
-            await pause(G, d, 6);
-          } else if (wi === 1) { d.bark('c3_wolves.bark.4'); await pause(G, d, 6); }
+            await pause(G, d, 4);                                      // C3-04: a breath, not a stop (was 6 s)
+          } else if (wi === 1) { d.bark('c3_wolves.bark.4'); await pause(G, d, 3); }
         }
+        music(G, 'music_night', 4);
         await pause(G, d, 1.5);
       },
     },
@@ -456,7 +469,7 @@ export default {
         if (fails >= 3) {                                  // the third failure auto-steadies: the scene goes on
           await pause(G, d, 4);
         } else {
-          const secs = Math.max(4, 6 - fails), feints = Math.max(0, 2 - fails);
+          const secs = Math.max(4, 6 - fails), feints = Math.max(1, 2 - fails);   // p2_combat C3-19: the third try keeps one feint (it can fail → fail.3 + the auto-steady)
           prompt(G, 'c3_alpha.prompt.steady');
           if (cam.setFov) cam.setFov(48, 1.5);
           const hold = st.hold({ target: aimFn, seconds: secs, labelKey: 'c3_alpha.label.steady', breakOn: 'flinch' });

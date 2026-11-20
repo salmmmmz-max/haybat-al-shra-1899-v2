@@ -1,0 +1,465 @@
+/**
+ * Raiders (p2_combat) — `G.actors.raiders`: the foes of «الفزعة». Humanoid actors (models `raider` / `leader`) holding a sword or a
+ * matchlock, with the strike TELEGRAPH (an additive glint at the blade tip + a ground crescent under the attacker pointing at Dhari
+ * + the `combat:telegraph` event → a grunt) and the per-foe fight brain that combat.js drives (combat.js owns the attack token).
+ *
+ *   const foe = raiders.spawn(id, { model: 'raider'|'leader', x, z, yaw, tint?, weapon: 'sword'|'rifle'|null,
+ *                                   style: 'basic'|'feinter'|'leader', poise?: 100|160 })        idempotent per id (re-places)
+ *   foe.id · foe.actor (humanoid) · foe.pos (live Vector3) · foe.yaw · foe.style · foe.weapon · foe.poise · foe.maxPoise
+ *   foe.state   'idle'|'approach'|'circle'|'windup'|'strike'|'recover'|'guard'|'stagger'|'feint'|'down'|'yielded'|'flee'
+ *   foe.out     true once down / yielded / fled (never fights again)
+ *   foe.goTo(x, z, { speed = 1.4, stop = 0.4 }) → Promise<true>       scripted walk / run (speed > 3 runs); outside a fight
+ *   foe.aimAt(target | null)    matchlock raised at a point / Object3D / humanoid (the 'aim' clip held, the gun between both hands)
+ *   foe.fire(target?)           (extra) a raider's warning shot: flash + smoke + dust at the target; event 'raider:fire' {foe, x, z}
+ *   foe.yield()                 sits up from a fall (or sits down) and yields — looks at Dhari, never fights again ('combat:yield')
+ *   foe.flee(from, dist = 30) → Promise   runs away (from {x,z} | Object3D | humanoid), then hides
+ *   foe.place(x, z, yaw) · foe.face(yaw) · foe.faceTo(x, z) · foe.lookAt(target) · foe.setVisible(b) · foe.remove()
+ *   foe.tip(out)                world position of the blade tip / muzzle → out (Vector3)
+ *   raiders.get(id) · raiders.all · raiders.clear()
+ * Fight brain (combat.js only): foe.engage(ctx) · foe.disengage() · foe.attack(pattern) · foe.feint() · foe.guard(s) · foe.hurt(dmg)
+ *   · foe.stagger(s) · foe.knockDown(dir) — patterns 'slash' | 'double' | 'thrust' (leader) | 'charge' (leader) | 'hitch' (feinter)
+ * Timing comes from combat.js TIMING (one table). Strike frames were measured on the generated clips (slash impact 0.55 s, the
+ * raider's slash2 fast swing 1.18 s, the leader's thrust 0.86 s): the wind-up plays the raise slowed over the telegraph, then the
+ * swing at full speed so the blade meets Dhari exactly when the active window opens.
+ * Pools (made at construction): 4 glint sprites, 4 crescents. Four lights forever: none added here.
+ */
+import * as THREE from 'three';
+import { createHumanoid } from './humanoid.js';
+import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
+import { TIMING } from '../systems/combat.js';
+
+const MAXF = 4;
+const GRIP = { sword: 0.11, rifle: 0.40 };
+const TIP = { sword: 0.93, rifle: 1.52 };
+// measured strike frames (clip seconds): raise from → raised → impact
+const CLIP = {
+  slash: { from: 0.1, raised: 0.42, hit: 0.53 },
+  slash2: { from: 1.03, hit: 1.18 },
+  thrust: { from: 0.18, raised: 0.62, hit: 0.86 },
+};
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _qi = new THREE.Quaternion();
+const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
+
+const CRES_VS = `
+attribute vec2 aUV; varying vec2 vUV;
+#include <fog_pars_vertex>
+void main() { vUV = aUV; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+const CRES_FS = `
+uniform float uFill; uniform float uAlpha; varying vec2 vUV;
+#include <fog_pars_fragment>
+void main() {
+  float u = vUV.x, v = abs(vUV.y);
+  float side = smoothstep(1.0, 0.72, v);
+  float filled = step(u, uFill);
+  float front = smoothstep(0.16, 0.0, abs(u - uFill)) * step(0.02, uFill);
+  float rim = smoothstep(0.1, 0.0, u) + smoothstep(0.9, 1.0, u);
+  float a = (filled * 0.5 + front * 0.6 + rim * 0.25) * side * uAlpha;
+  if (a < 0.01) discard;
+  vec3 c = mix(vec3(0.62, 0.10, 0.05), vec3(1.0, 0.62, 0.24), front);
+  gl_FragColor = vec4(c, a);
+  #include <fog_fragment>
+}`;
+
+function crescentGeometry() {
+  const N = 14, r0 = 0.55, r1 = 1.75, half = 38 * DEG, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const a = -half + 2 * half * i / N, s = Math.sin(a), c = Math.cos(a), v = -1 + 2 * i / N;
+    pos.push(s * r0, 0, c * r0, s * r1, 0, c * r1); uv.push(0, v, 1, v);
+    if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+function glintTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.18, 'rgba(255,236,170,0.85)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,250,225,0.9)';
+  x.beginPath(); x.moveTo(32, 1); x.lineTo(35, 29); x.lineTo(63, 32); x.lineTo(35, 35); x.lineTo(32, 63); x.lineTo(29, 35); x.lineTo(1, 32); x.lineTo(29, 29); x.closePath(); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+export function createRaiders(G) {
+  const foes = new Map(), all = [];
+  // ---- pools (construction time: no lazily created materials)
+  const cresGeo = crescentGeometry(), glintMat = new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false });
+  const pool = [];
+  for (let i = 0; i < MAXF; i++) {
+    const mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFill: { value: 0 }, uAlpha: { value: 0 } }]), vertexShader: CRES_VS, fragmentShader: CRES_FS,
+      transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const cres = new THREE.Mesh(cresGeo, mat); cres.renderOrder = 40; cres.frustumCulled = false; cres.visible = false; cres.name = 'crescent' + i; G.scene.add(cres);
+    const glint = new THREE.Sprite(glintMat.clone()); glint.renderOrder = 60; glint.visible = false; glint.name = 'glint' + i; glint.scale.set(0.3, 0.3, 1);
+    pool.push({ cres, glint, used: false });
+  }
+  const juiceDt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
+  const ev = (n, p) => G.events.emit(n, p);
+  const T = () => TIMING;
+
+  function weaponObj(kind) {
+    if (!kind) return null;
+    const o = G.assets.instance(kind);
+    if (o) return o;
+    const len = kind === 'rifle' ? 1.55 : 0.95, m = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: kind === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
+    m.position.y = len / 2; const g = new THREE.Group(); g.add(m); return g;
+  }
+
+  /** @returns the foe handle */
+  function make(id, o) {
+    const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
+    const actor = createHumanoid(G, model, { name: id, tint: o.tint });
+    const slot = pool.find(p => !p.used) || null; if (slot) slot.used = true;
+    const F = {
+      id, model, style, actor, pos: actor.root.position, slot,
+      weapon: null, wObj: null, poise: 0, maxPoise: o.poise || (model === 'leader' ? 160 : 100),
+      state: 'idle', out: false, engaged: null, visible: true,
+      // brain state
+      t: 0, phase: 0, pattern: null, tele: 0, hits: 0, struck: 0, ang: 0, ringR: 3, orbit: 1, orbitT: 0, feintT: 0, guardT: 0, chain: 0,
+      lastHitT: -99, streak: 0, moveV: 0, vx: 0, vz: 0, aim: null, job: null, downT: 0, slide: 0, slideX: 0, slideZ: 0, charge: null,
+      strikeDir: 0, reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
+      get yaw() { return actor.root.rotation.y; },
+      place(x, z, yaw) { actor.place(x, z, yaw); },
+      face(yaw) { actor.face(yaw, 8); },
+      faceTo(x, z) { actor.faceTo(x, z, 8); },
+      lookAt(t) { actor.lookAt(t); },
+      setVisible(b) { F.visible = !!b; actor.setVisible(!!b); if (!b) hideTele(F); },
+      tip(out) { if (!F.wObj) return out.copy(F.pos).setY(F.pos.y + 1.4); F.wObj.updateWorldMatrix(true, false); return out.set(0, TIP[F.weapon] || 0.9, 0).applyMatrix4(F.wObj.matrixWorld); },
+      goTo(x, z, { speed = 1.4, stop = 0.4 } = {}) {
+        if (F.job) F.job.state = 2;
+        const j = F.job = { x, z, speed, stop, state: 0 };
+        F.state = 'approach';
+        return G.scope.task(() => (j.state ? j.state === 1 : undefined));
+      },
+      aimAt(target) {
+        F.aim = target || null;
+        if (target) { actor.play('aim', { fade: 0.3, loop: false }); F.state = 'idle'; }
+        else actor.play(F.engaged ? 'stance' : 'idle', { fade: 0.4 });
+      },
+      fire(target) {
+        F.tip(_v); if (G.sys.juice) { G.sys.juice.flash(_v); G.sys.juice.smoke(_v); }
+        const p = target ? pointOf(target) : null;
+        if (p && G.sys.juice) G.sys.juice.dust({ x: p.x, z: p.z }, 0.6);
+        ev('raider:fire', { foe: F, x: _v.x, z: _v.z, tx: p ? p.x : _v.x, tz: p ? p.z : _v.z });
+      },
+      yield() { if (F.state === 'yielded') return; if (F.state !== 'down') { actor.play('sit', { fade: 0.9 }); } F.downT = Math.max(F.downT, 99); doYield(F); },
+      flee(from, dist = 30) {
+        hideTele(F); F.out = true; F.state = 'flee'; F.aim = null;
+        const p = pointOf(from && from.root ? from.root : from || G.actors.player.pos), fx = p.x, fz = p.z;
+        let dx = F.pos.x - fx, dz = F.pos.z - fz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        const x = F.pos.x + dx * dist, z = F.pos.z + dz * dist;
+        if (F.job) F.job.state = 2;
+        const j = F.job = { x, z, speed: 4.2, stop: 0.6, state: 0, flee: true };
+        actor.lookAt(null); ev('combat:flee', { foe: F });
+        return G.scope.task(() => (j.state ? true : undefined));
+      },
+      remove() { R.remove(F.id); },
+      // ---- fight brain API (combat.js)
+      engage(ctx) {
+        F.engaged = ctx; F.out = F.state === 'down' || F.state === 'yielded' || F.state === 'flee'; if (F.out) return;
+        F.poise = ctx.poiseOf ? ctx.poiseOf(F) : F.maxPoise; F.maxPoise = F.poise;
+        F.state = 'approach'; F.t = 0; F.ang = Math.atan2(F.pos.x - ctx.target().x, F.pos.z - ctx.target().z);
+        F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
+        F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
+        actor.overlay(null); actor.play('stance', { fade: 0.3 });
+      },
+      disengage() { F.engaged = null; hideTele(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
+      get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
+      attack(pattern) {
+        if (F.out || !F.engaged) return false;
+        F.pattern = pattern; F.state = 'approach'; F.t = 0; F.charge = null; F.struck = 0;
+        return true;
+      },
+      feint() { if (F.out || F.busy || F.state === 'guard' || F.state === 'stagger') return; F.state = 'feint'; F.t = 0; actor.play('slash', { fade: 0.15, loop: false, from: CLIP.slash.from, speed: 0.9 }); ev('combat:feint', { foe: F }); },
+      guard(sec) { if (F.out || F.busy) return false; F.state = 'guard'; F.guardT = sec; F.t = 0; actor.play('parry', { fade: 0.1 }); return true; },
+      /** a deflected strike (the foe was guarding): replay the guard beat */
+      deflect() { actor.play('parry', { fade: 0.05, loop: false, from: 0.0 }); F.guardT = Math.max(F.guardT, 0.45); },
+      /** poise damage; returns 'down' | 'flinch' | 'armor' */
+      hurt(dmg) {
+        if (F.out) return 'out';
+        F.poise = Math.max(0, F.poise - dmg); F.lastHitT = G.time.now;
+        F.streak = G.time.now - F.lastStreakT < 2.2 ? F.streak + 1 : 1; F.lastStreakT = G.time.now;
+        if (F.poise <= 0) return 'down';
+        // committed (the token holder closing in, winding up, striking): the blow lands anyway — the parry is the answer, not a race
+        if (F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern)) return 'armor';
+        if (F.state === 'stagger' && F.t < F.staggerT) return 'flinch';            // no re-stagger inside a stagger (no stun-lock)
+        F.stagger(0.35); return 'flinch';
+      },
+      lastStreakT: -99,
+      stagger(sec) {
+        if (F.out) return;
+        hideTele(F); F.pattern = null; F.state = 'stagger'; F.t = 0; F.staggerT = sec;
+        actor.play('hit', { fade: 0.06, loop: false, from: 0.05, speed: sec > 0.5 ? 1.0 : 1.5 });
+      },
+      knockDown(dirX, dirZ) {
+        hideTele(F); F.pattern = null; F.out = true; F.state = 'down'; F.t = 0; F.downT = 0; F.aim = null;
+        actor.play('down', { fade: 0.1 }); actor.lookAt(null);
+        const l = Math.hypot(dirX, dirZ) || 1; F.slideX = dirX / l; F.slideZ = dirZ / l; F.slide = 0;
+        if (G.sys.juice) G.sys.juice.dust({ x: F.pos.x, z: F.pos.z }, 0.5);
+      },
+    };
+    attach(F, o.weapon === undefined ? 'sword' : o.weapon);
+    actor.place(o.x || 0, o.z || 0, o.yaw || 0);
+    actor.play('idle', { fade: 0 });
+    return F;
+  }
+
+  function attach(F, kind) {
+    if (F.wObj && F.wObj.parent) F.wObj.parent.remove(F.wObj);
+    if (F.slot && F.slot.glint.parent) F.slot.glint.parent.remove(F.slot.glint);
+    F.weapon = kind || null; F.wObj = weaponObj(kind);
+    if (!F.wObj) return;
+    F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP[kind], 0);
+    if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
+  }
+  function hideTele(F) { if (!F.slot) return; F.slot.cres.visible = false; F.slot.glint.visible = false; F.slot.cres.material.uniforms.uFill.value = 0; }
+
+  function doYield(F) {
+    F.out = true; F.state = 'yielded'; hideTele(F);
+    F.actor.play('sit', { fade: 1.1 }); F.actor.lookAt(G.actors.player.actor || G.actors.player.pos);
+    if (F.wObj) F.wObj.visible = false;                                       // the blade is laid down
+    ev('combat:yield', { foe: F });
+  }
+
+  // ------------------------------------------------------------------------------------------------ per-foe tick
+  function strikeSpec(F, kind) {
+    const Tm = T();
+    if (kind === 'thrust') { F.reach = Tm.thrustReach; F.arc = Tm.thrustArc; } else { F.reach = Tm.reach; F.arc = Tm.arc; }
+  }
+  /** the wind-up length for this foe now (help, morale, style) */
+  function teleOf(F) {
+    const Tm = T(), r = Tm.tele[F.style] || Tm.tele.basic, ctx = F.engaged;
+    let t = r[0] + G.rng.next() * (r[1] - r[0]);
+    if (ctx) t += (ctx.teleAdd ? ctx.teleAdd(F) : 0);
+    return t;
+  }
+  function beginWindup(F) {
+    const Tm = T(), pat = F.pattern, ctx = F.engaged;
+    F.state = 'windup'; F.t = 0; F.tele = pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0);
+    F.hits = pat === 'double' ? 2 : 1; F.struck = 0;
+    strikeSpec(F, pat === 'thrust' ? 'thrust' : 'slash');
+    const tgt = ctx.target(); F.strikeDir = yawOf(tgt.x - F.pos.x, tgt.z - F.pos.z);
+    if (pat === 'charge') { F.actor.play('stance', { fade: 0.2 }); }
+    else {
+      const c = pat === 'thrust' ? CLIP.thrust : CLIP.slash, raiseT = Math.max(0.12, F.tele - (c.hit - c.raised) - (pat === 'hitch' ? Tm.hitch : 0));
+      F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / raiseT });
+      F.raiseEnd = raiseT;
+    }
+    if (F.slot) { F.slot.glint.visible = true; F.slot.cres.visible = true; }
+    F.impactAt = G.time.now + F.tele;
+    // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
+    const lands = pat === 'charge' ? F.tele + 0.04 + Math.max(0, Math.hypot(tgt.x - F.pos.x, tgt.z - F.pos.z) - Tm.charge.hit) / Tm.charge.speed : F.tele;   // +0.04: the run starts a couple of ticks after the crouch (measured)
+    ev('combat:telegraph', { foe: F, in: lands, kind: pat });
+  }
+  function tickFoe(F, dt) {
+    const ctx = F.engaged, Tm = T();
+    if (F.state === 'down') {                                                  // the fall slides the root back (travel.down ≈ 0.85 m)
+      F.downT += dt;
+      const k = smoothstep(0.15, 0.85, F.downT), d = k * 0.85 - F.slide; F.slide += d;
+      if (d > 0) { F.actor.place(F.pos.x + F.slideX * d, F.pos.z + F.slideZ * d); }
+      if (F.downT > 0.85 && F.downT - dt <= 0.85 && G.sys.juice) { G.sys.juice.dust({ x: F.pos.x, z: F.pos.z }, 0.7); ev('combat:bodyfall', { foe: F, x: F.pos.x, z: F.pos.z }); }
+      if (F.downT >= Tm.yieldAfter) doYield(F);
+      return;
+    }
+    if (F.state === 'yielded') return;
+    if (F.job) { tickJob(F, dt); return; }
+    if (!ctx) { if (F.aim) { const p = pointOf(F.aim.root ? F.aim.root : F.aim); F.actor.face(yawOf(p.x - F.pos.x, p.z - F.pos.z), 6); } return; }
+    const tgt = ctx.target(), dx = tgt.x - F.pos.x, dz = tgt.z - F.pos.z, dist = Math.hypot(dx, dz) || 1e-3, toT = yawOf(dx, dz);
+    F.t += dt;
+    let want = 0, mx = 0, mz = 0, faceYaw = toT, faceRate = 7;
+    switch (F.state) {
+      case 'approach': {
+        if (F.pattern) {                                                       // the token holder closes in to strike distance
+          const need = F.pattern === 'charge' ? Tm.charge.from : Tm.strikeAt;
+          if (F.pattern === 'charge' ? Math.abs(dist - need) < 0.6 : dist <= need + 0.05) { beginWindup(F); break; }
+          want = F.pattern === 'charge' && dist < need ? -1.6 : (dist > 6 ? 3.6 : 1.5);
+          mx = dx / dist; mz = dz / dist;
+          if (want < 0) { faceYaw = toT; } else if (want > 2) faceYaw = yawOf(dx, dz);
+          if (F.t > 4) beginWindup(F);                                         // never stall the fight
+          break;
+        }
+        // to the ring
+        if (dist > (F.hangBack || F.ringR) + 0.5) { want = dist > 7 + (F.hangBack ? 6 : 0) ? 3.6 : 1.4; mx = dx / dist; mz = dz / dist; if (want > 2) faceYaw = toT; }
+        else { F.state = 'circle'; F.t = 0; }
+        break;
+      }
+      case 'circle': {
+        F.orbitT -= dt; if (F.orbitT <= 0) { F.orbitT = 1.5 + G.rng.next() * 2.5; if (G.rng.next() < 0.35) F.orbit = -F.orbit; F.pause = G.rng.next() < 0.3 ? 0.8 : 0; }
+        if (F.pause > 0) F.pause -= dt;
+        // tangential drift + radial correction toward the ring + separation from the other foes
+        const ringR = F.hangBack || F.ringR, tx = -dz / dist * F.orbit, tz = dx / dist * F.orbit, rad = clamp(dist - ringR, -1, 1);
+        mx = (F.pause > 0 ? 0 : tx * 0.55) + dx / dist * rad * 0.9; mz = (F.pause > 0 ? 0 : tz * 0.55) + dz / dist * rad * 0.9;
+        for (let i = 0; i < all.length; i++) {
+          const o = all[i]; if (o === F || o.out || !o.engaged) continue;
+          const ox = F.pos.x - o.pos.x, oz = F.pos.z - o.pos.z, od = Math.hypot(ox, oz);
+          if (od < 1.8 && od > 1e-3) { mx += ox / od * (1.8 - od) * 1.4; mz += oz / od * (1.8 - od) * 1.4; }
+        }
+        const ml = Math.hypot(mx, mz); want = Math.min(1.1, ml); if (ml > 1e-3) { mx /= ml; mz /= ml; }
+        F.feintT -= dt;
+        if (F.feintT <= 0) { F.feintT = (F.style === 'feinter' ? 2.5 : 5) + G.rng.next() * 4; if (!ctx.isAttacker(F) && ctx.mayFeint(F)) F.feint(); }
+        break;
+      }
+      case 'feint': {                                                          // a step in, the blade up, no glint — then back off
+        if (F.t < 0.3) { want = 1.2; mx = dx / dist; mz = dz / dist; }
+        else if (F.t > 0.55 && F.t < 0.9) { want = 1.0; mx = -dx / dist; mz = -dz / dist; }
+        if (F.t >= 0.32 && F.t - dt < 0.32) F.actor.retime(0);
+        if (F.t >= 0.6 && F.t - dt < 0.6) F.actor.play('stance', { fade: 0.35 });
+        if (F.t >= 0.95) { F.state = 'circle'; F.t = 0; }
+        break;
+      }
+      case 'windup': {
+        const k = F.t / F.tele;
+        if (F.pattern === 'charge') {
+          if (F.t < dt * 1.5) ev('combat:shout', { foe: F });
+          faceRate = 10;
+          if (F.t >= F.tele) {                                                 // the run: locked on Dhari's spot, a little homing
+            F.state = 'strike'; F.t = 0; F.charge = { x: tgt.x, z: tgt.z, done: false, len: 0 };
+            hideTele(F); ev('combat:strike', { foe: F, kind: 'charge' });
+          }
+          break;
+        }
+        if (F.pattern === 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(0);                 // the hitch: a held breath
+        if (F.pattern === 'hitch' && F.t >= F.raiseEnd + Tm.hitch && F.t - dt < F.raiseEnd + Tm.hitch) F.actor.retime(1);
+        if (F.pattern !== 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(1);
+        faceRate = k < 0.7 ? 8 : 2;                                            // the blow commits to a line late in the wind-up
+        if (F.t >= F.tele) { F.state = 'strike'; F.t = 0; F.struck++; F.tAct = 0; hideTele(F); ev('combat:strike', { foe: F, kind: F.pattern }); }
+        break;
+      }
+      case 'strike': {
+        if (F.pattern === 'charge') {
+          const c = F.charge, cx = c.x - F.pos.x, cz = c.z - F.pos.z, cd = Math.hypot(cx, cz);
+          c.x += (tgt.x - c.x) * Math.min(1, dt * 0.8); c.z += (tgt.z - c.z) * Math.min(1, dt * 0.8);   // slight homing
+          want = Tm.charge.speed; mx = cx / (cd || 1); mz = cz / (cd || 1); faceYaw = yawOf(cx, cz); faceRate = 12;
+          c.len += want * dt;
+          if (!c.done && dist < Tm.charge.hit) { c.done = true; ctx.onActive(F, 'charge'); }
+          if (c.done || cd < 0.3 || c.len > Tm.charge.from + 3) { F.state = 'recover'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); }
+          break;
+        }
+        F.tAct += dt; faceRate = 0;
+        ctx.onActive(F, F.pattern === 'thrust' ? 'thrust' : 'slash');                // combat resolves once per strike, inside the window
+        if (F.tAct >= Tm.active) {
+          if (F.struck < F.hits) { F.state = 'chain'; F.t = 0; }
+          else { F.state = 'recover'; F.t = 0; }
+        }
+        break;
+      }
+      case 'chain': {                                                          // double: slash → slash2, 0.35 s between the impacts
+        faceRate = 3;
+        const gap = Tm.double - Tm.active, sw = gap - (CLIP.slash2.hit - CLIP.slash2.from);
+        if (F.t >= sw && F.t - dt < sw) F.actor.play('slash2', { fade: 0.08, loop: false, from: CLIP.slash2.from });
+        if (F.t >= gap) { F.state = 'strike'; F.t = 0; F.tAct = 0; F.struck++; ev('combat:strike', { foe: F, kind: 'slash2' }); }
+        break;
+      }
+      case 'recover': {
+        faceRate = 1.5;
+        if (F.t >= Tm.recover * 0.7 && F.t - dt < Tm.recover * 0.7) F.actor.play('stance', { fade: 0.3 });
+        if (F.t >= Tm.recover) { F.pattern = null; F.state = 'circle'; F.t = 0; ctx.release(F); }
+        break;
+      }
+      case 'guard': { F.guardT -= dt; faceRate = 9; if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); } break; }
+      case 'stagger': {
+        faceRate = 0; want = F.t < 0.25 ? 0.9 : 0; mx = -dx / dist; mz = -dz / dist;   // pushed back half a step
+        if (F.t >= F.staggerT) {
+          const g = F.pendingGuard; F.pendingGuard = 0; F.state = 'circle'; F.t = 0;
+          if (!(g && F.guard(1.1))) F.actor.play('stance', { fade: 0.2 });       // he may come up guarding
+          if (ctx.isAttacker(F)) ctx.release(F);
+        }
+        break;
+      }
+      default: break;
+    }
+    // move: keep inside the arena, never inside Dhari (want < 0 = backing off along −m)
+    if (want !== 0 && F.state !== 'down') {
+      if (want < 0) { mx = -mx; mz = -mz; }
+      const v = Math.abs(want);
+      let nx = F.pos.x + mx * v * dt, nz = F.pos.z + mz * v * dt;
+      const ax = nx - tgt.x, az = nz - tgt.z, ad = Math.hypot(ax, az), minD = F.pattern === 'charge' ? 0.7 : 1.05;
+      if (ad < minD && ad > 1e-3) { nx = tgt.x + ax / ad * minD; nz = tgt.z + az / ad * minD; }
+      const A = ctx.arena;
+      if (A) { const ex = nx - A.cx, ez = nz - A.cz, ed = Math.hypot(ex, ez); if (ed > A.r + 1.5) { nx = A.cx + ex / ed * (A.r + 1.5); nz = A.cz + ez / ed * (A.r + 1.5); } }
+      const mv = Math.hypot(nx - F.pos.x, nz - F.pos.z); F.moveV = damp(F.moveV, dt > 0 ? mv / dt : 0, 10, dt);
+      F.actor.place(nx, nz);
+      // body: up to 50° toward the walk (head keeps Dhari); a run faces the run; a retreat walks the cycle backwards
+      const my = yawOf(mx, mz), rel = wrapPi(my - toT);
+      if (v > 2.2 || F.pattern === 'charge' && F.state === 'strike') faceYaw = my;
+      else if (Math.abs(rel) > 2.0) { faceYaw = toT + clamp(wrapPi(rel - Math.PI), -0.6, 0.6); F.back = true; }
+      else { faceYaw = toT + clamp(rel, -0.87, 0.87) * Math.min(1, F.moveV / 0.5); F.back = false; }
+    } else { F.moveV = damp(F.moveV, 0, 10, dt); F.back = false; }
+    const locoOK = F.state === 'approach' || F.state === 'circle' || (F.state === 'strike' && F.pattern === 'charge') || (F.state === 'feint' && (F.t < 0.3 || F.t > 0.55)) || F.state === 'stagger';
+    if (locoOK && F.state !== 'stagger' && F.state !== 'feint') {
+      if (F.moveV > 0.12 || F.state === 'approach' || F.pattern === 'charge') { F.actor.locomotion(F.back ? -F.moveV : F.moveV); if (F.actor.overlayClip !== 'stance' && F.moveV < 2.5) F.actor.overlay('stance', { fade: 0.3 }); else if (F.moveV >= 2.5 && F.actor.overlayClip) F.actor.overlay(null, { fade: 0.2 }); }
+      else if (F.actor.clip !== 'stance') { F.actor.overlay(null, { fade: 0.25 }); F.actor.play('stance', { fade: 0.3 }); }
+    } else if (F.actor.overlayClip && (F.state === 'windup' || F.state === 'strike' || F.state === 'guard' || F.state === 'recover' || F.state === 'chain')) F.actor.overlay(null, { fade: 0.1 });
+    F.actor.root.rotation.y = faceRate > 0 ? dampAngle(F.actor.root.rotation.y, faceYaw, faceRate, dt) : F.actor.root.rotation.y;
+    F.actor.lookAt(G.actors.player.actor);
+    // telegraph visuals
+    if (F.slot && F.state === 'windup') {
+      const k = clamp(F.t / F.tele, 0, 1), c = F.slot.cres;
+      c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = yawOf(dx, dz);
+      c.material.uniforms.uFill.value = k; c.material.uniforms.uAlpha.value = Math.min(1, F.t * 8);
+      const g = F.slot.glint, pulse = 0.75 + 0.25 * Math.sin(F.t * 26), s = (0.26 + 0.34 * k * k) * pulse * (F.pattern === 'hitch' && F.t > F.raiseEnd && F.t < F.raiseEnd + T().hitch ? 0.55 : 1);
+      g.scale.set(s, s, 1); g.material.opacity = Math.min(1, 0.35 + F.t * 12);
+      g.material.rotation = F.t * 2.2;
+    }
+  }
+  function tickJob(F, dt) {
+    const j = F.job, dx = j.x - F.pos.x, dz = j.z - F.pos.z, d = Math.hypot(dx, dz);
+    if (d <= j.stop || G.state.fastText) {
+      if (G.state.fastText && d > j.stop) F.actor.place(j.x, j.z);
+      j.state = 1; F.job = null; F.moveV = 0;
+      if (j.flee) { F.setVisible(false); F.state = 'flee'; return; }
+      F.state = F.engaged ? 'circle' : 'idle'; F.actor.locomotion(0); if (!F.engaged) F.actor.play('idle', { fade: 0.4 });
+      return;
+    }
+    const v = Math.min(j.speed, 0.6 + d * 2), nx = F.pos.x + dx / d * v * dt, nz = F.pos.z + dz / d * v * dt;
+    F.actor.place(nx, nz); F.moveV = v; F.actor.face(yawOf(dx, dz), 10); F.actor.locomotion(v);
+    if (F.actor.overlayClip) F.actor.overlay(null, { fade: 0.2 });
+  }
+  /** a matchlock held in the aim pose: barrel from the right palm through the left hand */
+  function fitRifle(F) {
+    if (!F.wObj || F.weapon !== 'rifle') return;
+    const grip = F.actor.socket('gripR'), lh = F.actor.socket('handL');
+    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP.rifle, 0); return; }
+    grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
+    _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
+    _z.set(0, 1, 0).addScaledVector(_w, -_w.y).normalize(); if (_z.lengthSq() < 0.5) _z.set(0, 0, 1);
+    _x.crossVectors(_w, _z);
+    _m.makeBasis(_x, _w, _z); _q.setFromRotationMatrix(_m);
+    grip.getWorldQuaternion(_qi).invert(); _q.premultiply(_qi);
+    F.wObj.quaternion.copy(_q); _v.set(0, -GRIP.rifle, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
+  }
+
+  const R = {
+    get all() { return all; },
+    get(id) { return foes.get(id) || null; },
+    spawn(id, o = {}) {
+      let F = foes.get(id);
+      if (F) {
+        if (o.weapon !== undefined && o.weapon !== F.weapon) attach(F, o.weapon);
+        if (o.tint !== undefined) F.actor.setTint(o.tint);
+        F.place(o.x !== undefined ? o.x : F.pos.x, o.z !== undefined ? o.z : F.pos.z, o.yaw); F.setVisible(true);
+        return F;
+      }
+      F = make(id, o); foes.set(id, F); all.push(F); return F;
+    },
+    remove(id) {
+      const F = foes.get(id); if (!F) return;
+      if (F.job) F.job.state = 2;
+      hideTele(F); if (F.slot) { F.slot.used = false; if (F.slot.glint.parent) F.slot.glint.parent.remove(F.slot.glint); }
+      F.actor.dispose(); foes.delete(id); const i = all.indexOf(F); if (i >= 0) all.splice(i, 1);
+    },
+    clear() { for (const id of Array.from(foes.keys())) R.remove(id); },
+    onLevelUnload() { R.clear(); },
+    update(dt) {
+      for (let i = 0; i < all.length; i++) {
+        const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
+        const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
+        if (d > 0) tickFoe(F, d);
+        F.actor.update(d);
+        if (F.weapon === 'rifle') fitRifle(F);
+      }
+    },
+  };
+  return R;
+}
