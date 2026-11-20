@@ -136,6 +136,9 @@ export function createMenus(G, root, ctx) {
     });
     const end = e => {
       if (e.pointerId !== pid) return;
+      // a tap is short AND still: on the rotated stage the list's drag-scroll claims vertical moves before the slider sees them,
+      // so a quick swipe that started on the track ended here with mode 0 and set the value (release review)
+      if (mode === 0 && e.type === 'pointerup') { G.stage.toLocal(e.clientX, e.clientY, _sp); if (Math.abs(_sp.x - sx) > 6 || Math.abs(_sp.y - sy) > 8) mode = -1; }
       if (mode === 0 && e.type === 'pointerup' && e.timeStamp - t0 < 450) setV(at(e.clientX, e.clientY));   // a tap
       if (mode >= 0 && e.type === 'pointerup') inp.dispatchEvent(new Event('change', { bubbles: true }));
       pid = null; mode = 0;

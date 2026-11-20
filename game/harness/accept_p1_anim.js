@@ -164,8 +164,18 @@ async function checkKneel(G, actors, step) {
   // knockdown pattern: play('kneel') re-issued every frame for 3 s
   let hi2 = 0; for (let i = 0; i < 180; i++) { a.play('kneel', { fade: 0.1 }); step(1); if (i >= 60) hi2 = Math.max(hi2, P.above(T, 'Hips')); }
   a.dispose(); actors.splice(actors.indexOf(a), 1);
-  const pass = down > 0 && down <= 1.2 && hi < stand - 0.25 && hi2 < stand - 0.25 && up > stand - 0.06;
-  return { pass, detail: `hips standing ${r2(stand)} m; kneel reached after ${r2(down)} s; held 6 s: hips ≤ ${r2(hi)} m; re-issued every frame 3 s: ≤ ${r2(hi2)} m; after play('idle'): ${r2(up)} m` };
+  // release review: the REAL knockdown path (player.knockdown → player.update's 'down' branch), measured in Dhari's own frame
+  // (the root tilts back 77°): the body must kneel from 0.25 s to the end of the 2 s knockdown — it used to restart the made kneel
+  // every tick at its standing frame (a stiff plank tipped back)
+  const tick = n => { for (let i = 0; i < n; i++) { G.loop.render = false; G.loop.tick(1 / 60); } G.loop.render = true; };   // the whole loop (player.update)
+  const pl = G.actors.player, fast = G.state.fastText; G.state.fastText = false; pl.spawn(30, 30, 0); tick(30);
+  const pa = pl.actor, proot = pa.root, phips = proot.getObjectByName('Hips'), pv = new THREE.Vector3();
+  const ploc = () => { proot.updateMatrixWorld(true); phips.getWorldPosition(pv); proot.worldToLocal(pv); return pv.y; };
+  const pStand = ploc(); pl.knockdown(2, { slide: 0 }); let kHi = 0;
+  for (let i = 0; i < 108; i++) { tick(1); if (i >= 15) kHi = Math.max(kHi, ploc()); }   // 0.25 … 1.8 s
+  tick(60); G.state.fastText = fast;
+  const pass = down > 0 && down <= 1.2 && hi < stand - 0.25 && hi2 < stand - 0.25 && up > stand - 0.06 && kHi < pStand - 0.3;
+  return { pass, detail: `hips standing ${r2(stand)} m; kneel reached after ${r2(down)} s; held 6 s: hips ≤ ${r2(hi)} m; re-issued every frame 3 s: ≤ ${r2(hi2)} m; after play('idle'): ${r2(up)} m; player.knockdown 0.25–1.8 s: hips ≤ ${r2(kHi)} m in his own frame (standing ${r2(pStand)})` };
 }
 
 /** أ٥/ج١/ج٢: the player holds the torch (standing and walking) and swings at a wolf: left hand near the body (≤ 0.35 m from

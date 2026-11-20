@@ -39,9 +39,9 @@ async function boot() {
   window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
 
   // a write that did not reach the store: say so once per failure streak (non-blocking); the next checkpoint tries again
-  G.events.on('save:failed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.saveFailed'), 5); });
+  G.events.on('save:failed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.saveFailed'), 5, { sticky: true }); });
   // the player went on with stand-in characters: remind once the story is on screen
-  G.events.on('assets:standins', () => { if (G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.loadStandIn'), 5); });
+  G.events.on('assets:standins', () => { if (G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.loadStandIn'), 5, { sticky: true }); });
 
   G.events.on('ui:start', e => {
     const sd = G.save.data;

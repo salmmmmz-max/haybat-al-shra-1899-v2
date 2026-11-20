@@ -268,7 +268,7 @@ export function createPlayer(G) {
       }
       dn = { t: 0, T, dx, dz, slide: mounted ? 0 : slide, prev: mode };
       mode = 'down'; speed = 0; job = null;
-      if (!mounted) actor.play('kneel', { fade: 0.12 });       // a rider stays in the saddle pose (astride + seat offsets)
+      if (!mounted) actor.play('kneel', { fade: 0.12, from: 99 });   // the held kneeling frame at once (the made kneel starts standing); a rider stays in the saddle pose
       G.events.emit('player:knockdown', { seconds, slide });
       return G.scope.sleep(T + 0.4);
     },
@@ -343,7 +343,7 @@ export function createPlayer(G) {
         edge(pos.x, pos.z, dt); collide(_o); bounds(_o.x, _o.z, dt);
         pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
         if (!mounted) {
-          actor.place(pos.x, pos.z, yaw); actor.locomotion(0); actor.play('kneel', { fade: 0.1 });
+          actor.place(pos.x, pos.z, yaw); if (actor.clip !== 'kneel') actor.play('kneel', { fade: 0.1, from: 99 });   // release review: re-issuing kneel each tick (after locomotion) restarted it at its standing frame
           actor.root.rotation.x = -tilt * 1.35; actor.root.position.y += 0.12 * tilt;
         }
         if (d.t >= d.T + 0.4) { actor.root.rotation.x = 0; actor.play(mounted ? 'sit' : 'idle', { fade: 0.25 }); mode = mounted ? 'mounted' : (d.prev === 'down' ? 'foot' : d.prev === 'scripted' ? 'foot' : d.prev); dn = null; }

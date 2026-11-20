@@ -376,7 +376,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (yaw !== undefined) { root.rotation.y = yaw; yawTarget = yaw; yawRate = 0; }
     },
     /** Loop a logical clip (ends locomotion mode). */
-    play(name, { fade = 0.25, loop = true, speed = 1 } = {}) {
+    play(name, { fade = 0.25, loop = true, speed = 1, from = 0 } = {}) {
       loco = false;
       const n = resolve(seatClip(name));
       if (loop) baseLoop = name;
@@ -387,7 +387,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       const fresh = bw[n] < 0.05 || !loop || bt[n] < 0.5, rep = loop && !HOLD[n];   // a held clip repeats play() without restarting
       for (const k in bt) bt[k] = k === n ? 1 : 0;
       for (const a of [r.L, r.U]) {
-        if (fresh) { a.reset(); a.time = 0; }
+        if (fresh) { a.reset(); a.time = from > 0 ? Math.min(from, r.dur) : 0; }
         a.setLoop(rep ? THREE.LoopRepeat : THREE.LoopOnce, rep ? Infinity : 1); a.clampWhenFinished = true; a.paused = false;
         a.timeScale = n === 'idle' || !FALLBACK[name] || raw[name] ? speed : speed * (name === 'run' ? 1.6 : 1);
       }

@@ -120,7 +120,7 @@ export function createHud(G, root, ctx) {
 
   const hud = {
     el, vis,
-    toast(msg, seconds = 3.5) {
+    toast(msg, seconds = 3.5, { sticky = false } = {}) {   // sticky: a system notice (save failed, stand-ins) — its time runs only while it can be seen
       const who = msg && typeof msg === 'object' ? msg.who : null, text = typeof msg === 'string' ? msg : (msg && msg.text) || '';
       if (G.state.mode === 'cine') {                        // one subtitle at a time, held for its reading time
         subNm.textContent = (msg && msg.name) || ''; subTx.textContent = text; sub.style.setProperty('--plate', (who && SPEAKER[who]) || '');
@@ -139,7 +139,7 @@ export function createHud(G, root, ctx) {
       }
       // keep slot order stable: newest at the bottom
       toastW.appendChild(s.el); const i = slots.indexOf(s); slots.splice(i, 1); slots.push(s);
-      s.bark = !!who; s.load = G.state.mode === 'loading'; s.el.classList.remove('cut');
+      s.bark = !!who; s.load = G.state.mode === 'loading'; s.sticky = sticky; s.el.classList.remove('cut');
       s.t = Math.max(0.5, seconds); s.on(false); void s.el.offsetWidth; s.on(true); pDirty = true;
     },
     prompt(key, glyph) {
@@ -262,13 +262,13 @@ export function createHud(G, root, ctx) {
     const live = mode === 'play' && !cardUp;                 // a card over play hides the HUD like a cinematic does (p1_ui UX-09)
     el.classList.toggle('off', !live);
     // toasts and subtitles count down in every mode on sim time (they wait only while paused, or for a chapter load to end)
-    const sdt = G.time.scale === 0 || mode === 'loading' ? 0 : dt, dlg = dlgUp();
+    const sdt = G.time.scale === 0 || mode === 'loading' ? 0 : dt, dlg = dlgUp(), seen = live || dlg;
     let nT = 0;
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
       if (s.t <= 0) { if (s.clr > 0) { s.clr -= dt; if (s.clr <= 0) s.el.textContent = ''; } continue; }
       if (s.bark && dlg) { cutToast(s); pDirty = true; continue; }
-      s.t -= sdt; if (s.t <= 0) { s.on(false); s.clr = 0.3; pDirty = true; } else nT++;
+      s.t -= s.sticky && !seen ? 0 : sdt; if (s.t <= 0) { s.on(false); s.clr = 0.3; pDirty = true; } else nT++;   // a sticky notice waits out cinematics and cards (release review: 'save failed' expired unseen behind ch1's intro)
     }
     twDlg(dlg); twOff(!(live || dlg));
     if (dlg && nT && ctx.dlgEl) setDlgH(ctx.dlgEl.offsetHeight || 0);   // narration carried into a dialogue sits above its panel
@@ -385,13 +385,13 @@ export function createHud(G, root, ctx) {
     const tv = clamp((55 - th) / 55, 0, 1); setVigT(tv * tv * 0.85 + (th < 25 ? 0.1 : 0)); pulseT(th < 25);
   };
   function ar_rot(rel) { const st = ripAr.style; const r = Math.round(rel / 3) * 3; if (ripAr._r !== r) { ripAr._r = r; st.transform = 'rotate(' + r + 'deg)'; } }
-  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; setCountOp(0); slots.forEach(cutToast); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
+  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; setCountOp(0); slots.forEach(s => { if (!(s.sticky && s.t > 0)) cutToast(s); }); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
   const cutBarks = () => { for (let i = 0; i < slots.length; i++) if (slots[i].bark && slots[i].t > 0) cutToast(slots[i]); };
   // the title / a chapter load: nothing from before may linger. A cold (re)start of a beat (a retry, a jump) is a new take:
   // every line of the old run goes — only a notice raised during the chapter load (e.g. stand-in characters) waits for the story.
   // A new beat or an opening dialogue drops the barks (narration finishes its own time).
   G.events.on('state:mode', e => { if (e && (e.mode === 'title' || e.mode === 'loading')) hud.reset(); });
-  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load) cutToast(slots[i]); pOn(false); pShown = false; subT = 0; subOn(false); chipKey = null; });
+  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; subT = 0; subOn(false); chipKey = null; });
   G.events.on('beat:start', cutBarks);
   G.events.on('dialogue:open', cutBarks);
   G.events.on('resize', () => { pDirty = true; });
