@@ -291,3 +291,8 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Merged into main: p1_anim (b940f50) and p1_flow (39bb2ca); their checks pass together on the merged tree (accept_p1_flow 19/19, accept_p1_anim all pass).
 - p1_camera and p1_ui stopped on 2026-11-17 (weekly usage limit, reset 2026-11-20 11:00 UTC). Their workspaces were brought up to 39bb2ca with tools/wsupdate.sh (one ch3.js conflict resolved in p1_camera: catch → heroHidden(false); finally → draw.cancel(); then cam.skyMode(true)).
 - Relaunched (resume of run wf_d3b431bc-2d8). Final merge for these two: `tools/fixmerge.sh p1_camera 39bb2ca` / `tools/fixmerge.sh p1_ui 39bb2ca`.
+
+## 2026-11-20 — user decisions
+- Art direction: BETWEEN painterly and realistic ("بين المرسوم وبين الواقعي"): natural proportions and realistic materials/light, keeping a light hand-painted finish. Update docs/ASSETS.md prompts accordingly before any phase-3 generation; regenerate assets only where they clash.
+- Credits: the suggested additions are approved budget-wise ("الاقتراحات مو مشكلة مع الرصيد") — still quote before each batch and avoid waste.
+- Plan left to the lead: finish phase 1 → deploy → phase 2 (the 81 notes outside phase 1, starting with P1-03 firasa lesson and C5-02 staff handover) → deploy → phase 3 (الفزعة chapter + weapons, desert/visual upgrade in the in-between style, the 59 additions) → deploy.
