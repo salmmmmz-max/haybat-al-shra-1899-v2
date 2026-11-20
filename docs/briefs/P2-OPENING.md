@@ -20,6 +20,8 @@ ridge wolf; until it is merged into your copy the method does not exist — guar
    `src/actors/camels.js`, `wolves.js` (public API), `src/dev/bot.js`.
 
 ## Part A — the cold open `ch0.js` (chapter number 6, played first; L3 at night; asset group `coldopen`)
+`ch0.js` is a scaffold stub marked `stub: true`: stubs are skipped everywhere (not played, not listed, not numbered — see
+`chapters/index.js`). Remove `stub: true` when your cold open works: it then plays first and shows in the chapter select as «الافتتاحية».
 Goal: a threat within the first 60 s, no teaching, cannot fail, ≤ 90 s, skippable after 3 s with the existing skip.
 1. Black, wind, a heartbeat (`sfx_heartbeat`, loop). Fade in on a low camera behind Dhari at the crest above ربع ثامر's camp at night
    (the same place as `c5_walk`); fires below, six men rise with rifles aimed up the slope (reuse `MEN`, their poses and sounds).

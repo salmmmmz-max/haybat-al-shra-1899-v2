@@ -19,6 +19,10 @@ Workspace: `/home/user/lw/p2_raid` (run everything from `<ws>/game`), a copy of 
    `ch3.js` (how the camp at الجال is staged: fire, the ring of kneeling camels, cast positions — reuse, do not duplicate),
    `kit.js`, `levels.js` (L2), `camels.js`, `caravan.js`, `npc.js`, `src/dev/bot.js`.
 
+`raid.js` is a scaffold stub marked `stub: true` (skipped everywhere: not played, not listed, not numbered — `chapters/index.js`).
+Remove `stub: true` when your chapter works: it then plays between ch3 and ch4, is listed, and the title cards renumber themselves
+(the card `raid` carries `chapter: 7`; `d.card` shows the live number).
+
 ## The chapter (target 7–9 min; beat ids `r_*`)
 Story frame: a raiding party (غزو) from a far tribe takes camels at first light. Raiding had rules: camels are the prize, women and
 guests are untouched, a man who yields «في وجهك» is spared. Mani is old and half-blind (the game's secret — he must not be shown
