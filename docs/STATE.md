@@ -314,3 +314,13 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Groups: p2_combat RUNNING (workflow wzun71y09, run wf_8e5cdb74-139, brief docs/briefs/P2-COMBAT.md, merge base 4a32fe2 + p2_assets);
   p2_opening (docs/briefs/P2-OPENING.md) after the phase-1 deploy; p2_raid (docs/briefs/P2-RAID.md) after p2_combat merges; then pacing.
 - Known pre-existing: c5_signal medium-tier peak 256,710 tris (> 250k budget) — identical before phase 1; fix in phase 2.
+
+## 2026-11-20 ~13:40 UTC — phase 1 fully merged; release verification running; opening group started
+- p1_ui merged (19/19 items; menus fit all phone sizes and the rotated stage, subtitles/skip chip, hold hint, fail cards, back gesture,
+  heading strip at dusk/night, compact dialogue panel). p2_assets merged (code + built assets) — commit 4ef350e.
+- Scaffold refinement (a10d49b): chapters marked `stub: true` are skipped everywhere (not played, not listed, not numbered); title
+  cards take their number from the live story (`chapter` field + `ui.ord.N`); save v2 `chapter: 0` = not started. So the current
+  build plays and numbers exactly chapters 1–5; ch0 (cold open) and the raid appear by themselves when their groups remove `stub`.
+- Running: p2_combat (wzun71y09), p2_opening (wyjgo4uwg, workspace p2_opening, base a10d49b), phase-1 release verification
+  (wr8tzbn6g: suites → human-like playtests → UI/save checks + a 4-lens review with 2 skeptics per finding; workspace rv_p1).
+- After verification: fix confirmed findings in main → production build → deploy phase 1.
