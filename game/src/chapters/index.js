@@ -28,5 +28,8 @@ export const LAST_CHAPTER = PLAY[PLAY.length - 1];
 export const storyPos = n => ORDER.indexOf(n);
 /** the next live chapter after n in story order (also from a stub started directly by number), 0 after the last */
 export const nextChapter = n => { for (let i = ORDER.indexOf(n) + 1; i > 0 && i < ORDER.length; i++) if (isLive(ORDER[i])) return ORDER[i]; return 0; };
+/** chapter select: n is open when its story position is within `unlocked` (save v2 counts positions) — the first LIVE chapter is
+ *  always open, wherever it sits in ORDER (a fresh save has unlocked = 1 = position 0, which is a stub while the cold open is unwritten) */
+export const isUnlocked = (n, unlocked) => isLive(n) && storyPos(n) + 1 <= Math.max(unlocked || 1, storyPos(FIRST_CHAPTER) + 1);
 /** the chapter number the player sees (counts live chapters only; the cold open has none: 0) */
 export const displayNum = n => (n === COLD_OPEN || !isLive(n) ? 0 : PLAY.slice(0, PLAY.indexOf(n) + 1).filter(x => x !== COLD_OPEN).length);

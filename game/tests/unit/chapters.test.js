@@ -1,7 +1,7 @@
 // Phase 2 scaffold: chapter numbers stay fixed, story order is ORDER, stubs are skipped, saves migrate (v1 → v2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAPTERS, ORDER, PLAY, FIRST_CHAPTER, LAST_CHAPTER, nextChapter, storyPos, displayNum, isLive, COLD_OPEN } from '../../src/chapters/index.js';
+import { CHAPTERS, ORDER, PLAY, FIRST_CHAPTER, LAST_CHAPTER, nextChapter, storyPos, displayNum, isLive, isUnlocked, COLD_OPEN } from '../../src/chapters/index.js';
 import { V1_UNLOCKED } from '../../src/core/save.js';
 
 test('registry: numbers 1–5 keep their chapters, 6 = cold open, 7 = raid', () => {
@@ -43,4 +43,17 @@ test('save v2: v1 unlocked counts map to the same open chapters', () => {
     for (let c = 1; c <= k; c++) assert.ok(open.includes(c), `v1 unlocked ${k}: chapter ${c} still open`);
     assert.equal(ORDER[V1_UNLOCKED[k] - 1], k, `v1 unlocked ${k}: the last open position is chapter ${k}`);
   }
+});
+
+test('chapter select: a fresh save (unlocked 1) opens the first live chapter only; chapter ends open the next', () => {
+  assert.ok(isUnlocked(FIRST_CHAPTER, 1), 'the first live chapter is open on a fresh save');
+  for (const n of PLAY.slice(1)) assert.ok(!isUnlocked(n, 1), `chapter ${n} locked on a fresh save`);
+  // what director.js writes at the end of each chapter: storyPos(next) + 1
+  let unlocked = 1;
+  for (let n = FIRST_CHAPTER; n; n = nextChapter(n)) {
+    assert.ok(isUnlocked(n, unlocked), `chapter ${n} open when it is reached`);
+    const nn = nextChapter(n); unlocked = Math.max(unlocked, storyPos(nn || n) + 1);
+  }
+  for (const n of PLAY) assert.ok(isUnlocked(n, unlocked), `chapter ${n} open after the story`);
+  for (const n of ORDER) if (!isLive(n)) assert.ok(!isUnlocked(n, 7), `stub ${n} never listed as open`);
 });

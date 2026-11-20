@@ -110,7 +110,7 @@ async function F15() {
   const after = await raw(p);
   const pass = noProgressStarted && dlg.on && dlg.mode === 'title' && dlg.chapter === 3 && disk1.chapter === 3 && disk1.beat === 'c3_wolves'
     && dlg.text.includes(dlg.t1) && dlg.text.includes(dlg.unl) && kept.title && !kept.confirm && kept.chapter === 3
-    && after.chapter === 1 && after.beat !== 'c3_wolves' && after.unlocked === 4;
+    && after.chapter === 1 && after.beat !== 'c3_wolves' && after.unlocked === 6;   // save v2: the v1 seed's unlocked 4 (chapters 1–4) = 6 story positions
   rec('F15', pass, JSON.stringify({ freshButtons: b0, buttons: b1, confirm: { on: dlg.on, mode: dlg.mode, chapterBefore: dlg.chapter, diskBefore: disk1 && disk1.chapter, text: dlg.text.slice(0, 120) }, back: kept, after: after && { chapter: after.chapter, beat: after.beat, unlocked: after.unlocked } }));
   await p.ctx.close();
 }
@@ -122,7 +122,7 @@ async function F16() {
   const b0 = await titleButtons(page);
   await tap(page, '.menu[data-id="title"]', 'الفصول');
   await sleep(500);
-  const cb = await page.locator('.menu[data-id="chapters"] .ch').nth(4).boundingBox();
+  const cb = await page.locator('.menu[data-id="chapters"] .ch', { hasText: 'الهيبة' }).boundingBox();   // chapter 5 by name (story order may list more tiles)
   await page.touchscreen.tap(cb.x + cb.width / 2, cb.y + cb.height / 2);                // chapter 5 (unlocked after the ending)
   await waitPlay(page); await sleep(2500);
   const mid = await raw(page);
@@ -133,7 +133,7 @@ async function F16() {
   if (hasCont) { await tap(page, '.menu[data-id="title"]', 'أكمل الرحلة'); await waitPlay(page); resumed = await page.evaluate(() => ({ chapter: window.__G.state.chapter, beat: window.__G.state.beat })); }
   const disk = await raw(page);
   const pass = !b0.some(t => t.includes('أكمل الرحلة')) && mid.chapter === 5 && !!mid.beat && hasCont && resumed && resumed.chapter === 5 && resumed.beat === mid.beat
-    && (disk.finished === true) && disk.unlocked === 5;
+    && (disk.finished === true) && disk.unlocked === 7;   // save v2: the v1 seed's unlocked 5 = all 7 story positions
   rec('F16', pass, JSON.stringify({ titleAfterEnd: b0, savedBeat: mid && mid.beat, titleAfterReplay: b1, resumed, finished: disk && disk.finished, unlocked: disk && disk.unlocked, done: disk && disk.done }));
   await page.ctx.close();
 }
