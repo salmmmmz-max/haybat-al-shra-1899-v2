@@ -296,3 +296,21 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Art direction: BETWEEN painterly and realistic ("بين المرسوم وبين الواقعي"): natural proportions and realistic materials/light, keeping a light hand-painted finish. Update docs/ASSETS.md prompts accordingly before any phase-3 generation; regenerate assets only where they clash.
 - Credits: the suggested additions are approved budget-wise ("الاقتراحات مو مشكلة مع الرصيد") — still quote before each batch and avoid waste.
 - Plan left to the lead: finish phase 1 → deploy → phase 2 (the 81 notes outside phase 1, starting with P1-03 firasa lesson and C5-02 staff handover) → deploy → phase 3 (الفزعة chapter + weapons, desert/visual upgrade in the in-between style, the 59 additions) → deploy.
+
+## 2026-11-20 ~12:55 UTC — the user: "everyone who tried it said it is boring — no fighting, no excitement" → full authority
+- New priority (replaces the old phase 2/3 order): **excitement and combat from the very first minute**. Design: docs/EXCITEMENT.md.
+  Story order becomes: cold open «الافتتاحية» (under six rifles, «وقّف!») → ch1 rewritten as an incident «الوضحا» (runaway camel,
+  wind erasing the trail, the first wolf fight, gallop home) → ch2 → ch3 (wolf fight upgraded, jambiya gift) → NEW «الفزعة» (raid:
+  pursuit, rifle warning shot, sword melee in waves, duel, the leader yields) → ch4 → ch5 (the walk echoes the cold open).
+- Assets (Higgsfield, ≈ 430 credits of the 920.75 balance this phase): matchlock rifle, sword, jambiya (tripo, tip-up aligned by
+  tools/assets.mjs `align: 'tip-up'`), raider + raid leader + Sheikh ثامر's own model (image_to_3d + rig), Dhari's 10 combat clips,
+  9 clips each for raider and leader, Thamer's 4 clips, 14 SFX + 4 music. Job log: docs/assets-p2-jobs.json. Processed in workspace
+  /home/user/lw/p2_assets (not yet in main — merge together with its code after p1_ui: assets.mjs gained displaced-clip pinning
+  (Knock_Down started 1.6 m off the rig; مسفر's old talk 0.61 m — fixed too), `fall` (knockdown hip height tied to the body's tilt),
+  per-clip `travel` in the manifest; gallery checked: combat clips read well, knockdown falls instead of floating).
+- Scaffold merged into main (4a32fe2): chapter numbers fixed (1–5 old, 6 cold open, 7 raid), story ORDER [6,1,2,3,7,4,5], stub
+  chapters ch0.js / raid.js, save v2 migration (unlocked = story positions), chapter select by story number, chapter cards renumbered.
+- p1_camera merged (a6fe677): accept_p1_camera 12/12 on main; runAll → end, errors [].
+- Groups: p2_combat RUNNING (workflow wzun71y09, run wf_8e5cdb74-139, brief docs/briefs/P2-COMBAT.md, merge base 4a32fe2 + p2_assets);
+  p2_opening (docs/briefs/P2-OPENING.md) after the phase-1 deploy; p2_raid (docs/briefs/P2-RAID.md) after p2_combat merges; then pacing.
+- Known pre-existing: c5_signal medium-tier peak 256,710 tris (> 250k budget) — identical before phase 1; fix in phase 2.
