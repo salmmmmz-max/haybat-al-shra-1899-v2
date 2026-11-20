@@ -109,8 +109,20 @@ async function findStar(G, d, { star, lines, dwellPrompt }) {
     return undefined;
   }));
   heroHidden(G, d, true);
-  try { await G.sys.stars.find({ star, seconds: 0.8, tolerance: 7, magnet: 12 }); } finally { heroHidden(G, d, false); draw.cancel(); }
+  try { await G.sys.stars.find({ star, seconds: 0.8, tolerance: 7, magnet: 12 }); } catch (e) { heroHidden(G, d, false); throw e; } finally { draw.cancel(); }
+  G.actors.cam.skyMode(true);                            // C3-01: the payoff is read in the same view (sky camera, Dhari out of the picture) until skyDone(); C3-02: the dwell draw task is always stopped
   prompt(G, null); S.aim = null;
+}
+/** the star's payoff is over: Dhari steps back into the picture under the follow camera */
+function skyDone(G, d) { G.actors.cam.skyMode(false); heroHidden(G, d, false); }
+/**
+ * A payoff talk: the lines that explain the star are read in the sky view (C3-01); from line `faceAt` (the Sheikh's closing remark)
+ * Dhari steps back in and the dialogue camera films the Sheikh (C3-10). `backToSky`: the next search goes on from the same view.
+ */
+async function payoffTalk(G, d, block, faceAt, backToSky = false) {
+  const off = G.events.on('dialogue:line', e => { if (e && e.id === block && e.i === faceAt) skyDone(G, d); });
+  try { await d.talk(block); } finally { if (off) off(); }
+  if (backToSky) { heroHidden(G, d, true); G.actors.cam.skyMode(true); } else skyDone(G, d);
 }
 
 /** draw an asterism in segment by segment, one plucked note per star */
@@ -233,7 +245,7 @@ export default {
         const mani = A.npcs.get('mani'), fuh = A.npcs.get('fuhaid'), mis = A.npcs.get('misfer');
         if (fuh) fuh.lookAtPlayer(false);
         if (mis) bg(mis.goTo(g.watch.x, g.watch.z, { speed: 1.1, stop: 0.3 }));        // مسفر takes the watch at the edge of the light
-        G.ui.cards.letterbox(true); d.onEnd(() => G.ui.cards.letterbox(false));
+        d.letterbox(true);                                             // the beat's letterbox: kept through the shots and the confession (C3-07)
         await pause(G, d, 1.2);
         if (mani) { mani.lookAtPlayer(false); mani.actor.lookAt(null); mani.actor.face(1.95, 6); }       // he sits with the firelight on his face, turned a little toward the lens
         const mid = { x: (g.seatM.x + g.seatD.x) / 2, z: (g.seatM.z + g.seatD.z) / 2 };
@@ -242,8 +254,10 @@ export default {
         // below the heads so the faces ride above the dialogue panel.
         await d.cine([{ pos: p3(G, F.x + 1.5, 1.55, F.z - 5.0), look: p3(G, mid.x, 0.55, mid.z), dur: 2.6, cut: true }]);
         d.spawn(async () => {
-          await cam.cine([{ pos: p3(G, F.x + 0.1, 1.25, F.z - 2.9), look: p3(G, g.seatM.x - 0.1, 0.72, g.seatM.z), dur: 22 }]);
-          await cam.cine([{ pos: p3(G, F.x - 0.9, 1.15, F.z - 2.0), look: p3(G, g.seatM.x - 0.1, 0.68, g.seatM.z), dur: 50 }]);   // the reveal: barely moving
+          // ONE cinematic of two shots (C3-07: taps no longer skip it): the release after the confession ends the whole push, a fast
+          // reader never gets the second shot started after the release (the star search would stay under a held cinematic)
+          await cam.cine([{ pos: p3(G, F.x + 0.1, 1.25, F.z - 2.9), look: p3(G, g.seatM.x - 0.1, 0.72, g.seatM.z), dur: 22 },
+            { pos: p3(G, F.x - 0.9, 1.15, F.z - 2.0), look: p3(G, g.seatM.x - 0.1, 0.68, g.seatM.z), dur: 50 }]);   // the reveal: barely moving
         });
         await d.talk('c3_fire.ask');
 
@@ -256,7 +270,7 @@ export default {
         await d.talk('c3_fire.eyes');
 
         // he asks for the stars: up, and the horizon strip appears
-        G.ui.cards.letterbox(false);
+        d.letterbox(false);
         cam.release({ duration: 1.4 });
         pl.pose(null, { fade: 0.4 }); pl.setScripted(false);
         if (mani) mani.lookAtPlayer(true);
@@ -289,7 +303,7 @@ export default {
         found1 = true;
         d.objectiveDone();
         await drawLines(G, d, 'banat_nash', 1.6);
-        await d.talk('c3_polaris.dipper');
+        await payoffTalk(G, d, 'c3_polaris.dipper', 4, true);   // (back in the sky view: the next search starts from it)
 
         // 2. الجدي — follow the pointers
         goal(G, d, 'c3_polaris.jady.obj', { bearingFn: () => starBearing(G, 'polaris'), hintAfter: [20, 40] });
@@ -297,7 +311,7 @@ export default {
         d.objectiveDone();
         stars.highlight('banat_nash', 1);
         await drawLines(G, d, 'pointer', 1.0);
-        await d.talk('c3_polaris.jady');
+        await payoffTalk(G, d, 'c3_polaris.jady', 2);
         addMark(G, 'jady', 'polaris', 'jady');
         hud(G, { eye: true, strip: true });
         toast(G, 'c3_polaris.toast.strip', 4.5);
@@ -518,11 +532,12 @@ export default {
           G.events.emit('hint:show', { key: 'c3_suhail.hint2', text: G.t('c3_suhail.hint2'), level: 2 });
         };
         heroHidden(G, d, true);
-        try { await G.sys.stars.find({ star: 'canopus', seconds: 0.8, tolerance: 7, magnet: 12, decoys: [{ star: 'sirius', onGaze: decoy }] }); } finally { heroHidden(G, d, false); }
+        try { await G.sys.stars.find({ star: 'canopus', seconds: 0.8, tolerance: 7, magnet: 12, decoys: [{ star: 'sirius', onGaze: decoy }] }); } catch (e) { heroHidden(G, d, false); throw e; }
+        cam.skyMode(true);                                 // C3-01: سهيل stays on screen through his lines
         S.aim = null;
         d.objectiveDone();
         stars.highlight('canopus', 1);
-        await d.talk('c3_suhail.found');
+        await payoffTalk(G, d, 'c3_suhail.found', 4);
         addMark(G, 'suhail', 'canopus', 'suhail');
         toast(G, 'c3_suhail.toast.strip', 4.5);
         await pause(G, d, 2.0);

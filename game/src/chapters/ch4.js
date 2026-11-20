@@ -306,9 +306,11 @@ export default {
         /** a camera in front of the man's face (his yaw ± off), r metres away, h up — the close shots must show his face, not his back */
         const facing = (off, r, h) => { const y = man.yaw + off, x = hand.x + Math.sin(y) * r, z = hand.z + Math.cos(y) * r; return [x, Math.max(gy(G, x, z), gy(G, hand.x, hand.z)) + h, z]; };
         { const wp = spot(G, hand, c, 1.0, 6.0); bg(wad.goTo(wp[0], wp[2], { speed: 1.8, stop: 0.6 })); }   // الوضحا steps aside: she stood in every close shot
+        /** C4-04: his face (the head bone's own facing, occlusion-tested — not the lying body's yaw); the old framing if nothing is clear */
+        const faceCut = () => { const f = G.actors.cam.faceShot(man.actor, { px: 34, ny: 0.22 }); if (f) G.actors.cam.cut(f.pos, f.look, f.fov); else cut(G, facing(0.8, 1.9, 1.0), eye(0.35)); };
         hookLines(G, d, {
           'c4_stranger.find:1': () => cut(G, shotAt(4.2, -3.2, 1.9), flat(G, w.man, 0.9)),
-          'c4_stranger.find:3': () => cut(G, facing(0.8, 1.9, 1.0), eye(0.35)),
+          'c4_stranger.find:3': faceCut,
           'c4_stranger.find:5': () => release(G),
         });
         await d.talk('c4_stranger.find');
@@ -349,6 +351,7 @@ export default {
               cut(G, shotAt(4.4, 2.6, 1.7), eye(-0.2));
             },
             'c4_stranger.refuse:4': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.refuse:5': () => release(G),                 // P1-01: his thanks — the dialogue camera films جابر
           });
           await d.talk('c4_stranger.refuse');
           await d.wrap(Promise.all(pend));
@@ -358,8 +361,9 @@ export default {
         }
         await d.wrap(Promise.all(pend));
         if (give) {
-          // the consequence shot: his face, the empty skin
-          await d.cine([{ pos: facing(0.9, 2.3, 1.1), look: eye(0.6), dur: 2.0, cut: true }]);
+          // the consequence shot: his face, the empty skin (C4-04: framed from the head bone's facing, occlusion-tested)
+          const f = G.actors.cam.faceShot(man.actor, { px: 30, ny: 0.2 });
+          await d.cine([f ? { pos: f.pos, look: f.look, fov: f.fov, dur: 2.0, cut: true } : { pos: facing(0.9, 2.3, 1.1), look: eye(0.6), dur: 2.0, cut: true }]);
           release(G);
         }
         man.play('sit');
@@ -413,9 +417,10 @@ export default {
         hookLines(G, d, {
           [`${gid}:0`]: () => { cut(G, [A.x - 5, gy(G, A.x - 5, A.z + 1) + 2.8, A.z + 1], [mani.pos.x, mani.pos.y + 2.4, mani.pos.z]); bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; })); },
           [`${gid}:1`]: () => { mani.actor.root.rotation.z = 0; settle(); G.actors.cam.shake(0.06, 0.4); cut(G, [A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8]); },
+          [`${gid}:2`]: () => release(G),                              // P1-01: the family's words — the dialogue camera films each speaker
           'c4_collapse.send:0': () => { settleNow(); cut(G, [ms.x + 2.4, gy(G, ms.x + 2.4, ms.z - 1.6) + 1.2, ms.z - 1.6], [ms.x, gy(G, ms.x, ms.z) - 0.2, ms.z]); },
           'c4_collapse.send:5': () => release(G),
-          'c4_collapse.go:0': () => cut(G, [A.x + 6, gy(G, A.x + 6, A.z + 13) + 1.9, A.z + 13], [A.x - 2, gy(G, A.x - 2, A.z + 5) + 0.6, A.z + 5]),
+          // C4-04: the farewell (جابر's advice for chapter 5) is filmed by the dialogue camera, no longer a wide shot of small figures
         });
         G.actors.cam.frame(mani.actor.root);
         await d.fade(false, 0.9);

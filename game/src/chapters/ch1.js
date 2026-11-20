@@ -290,9 +290,13 @@ const BEATS = {
     G.audio.sfx('sfx_pulley', { at: p.well });
     // he pulls the bucket himself — mud
     pl.setScripted(true);
-    try { pl.actor.faceTo(p.well.x, p.well.z, 10); pl.actor.play('pull', { fade: 0.2 }); await pause(G, d, 1.8); pl.actor.play('idle', { fade: 0.3 }); }
+    const cam = G.actors.cam;
+    // P1-17 / و٤: the pull is filmed side on (his hands, the rope, the well mouth) and held through his line — never from inside the well
+    // (he turns to the rope under the cut, so the camera that follows him afterwards stands on the open side, never in the well)
+    try { pl.yaw = yawOf(p.well.x - pl.pos.x, p.well.z - pl.pos.z); pl.actor.faceTo(p.well.x, p.well.z, 10); pl.actor.play('pull', { fade: 0.2 }); await cam.cine(cam.pullShot(p.well, { dur: 1.8 })); pl.actor.play('idle', { fade: 0.3 }); }
     finally { pl.setScripted(false); }
     await d.talk('c1_well.mud');
+    cam.release({ duration: 1.0 });
     // the sandgrouse cross the well and do not land; the Sheikh hears them
     const f = G.world.props.flock({ from: at(L, 'well', -95, -60), to: at(L, 'well', 95, 60), count: 15, height: 17, speed: 13 });
     d.own(f); f.pass(); G.audio.sfx('sfx_qata', { at: p.well });

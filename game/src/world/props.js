@@ -115,6 +115,7 @@ const SMOKE_FS = `uniform float uNight; varying float vA; void main(){ float r =
 const SIZES = { tent: [6.5, 2.6, 4.2], well: [3, 3, 3], campfire: [1.9, 0.5, 1.9], acacia: [5.2, 5.2, 5.2], waterskins: [1.7, 1.7, 1.7], camelsit: [1.2, 1.6, 2.6] };
 const COLLIDER = { acacia: 0.12, tent: 0.36, well: 0.4, campfire: 0.37, waterskins: 0.3, camelsit: 0.4 };   // × max horizontal size × scale
 const CAM_BLOCK = new Set(['tent', 'well', 'camelsit']);   // large solid props the camera must not end inside (oriented box + fading cloth)
+const CAM_SOFT = new Set(['acacia']);   // P1-11: tree canopies are soft camera blockers (the box over the canopy only fades; the trunk keeps its collider)
 const _box = new THREE.Box3();
 
 export function createProps(G) {
@@ -141,16 +142,18 @@ export function createProps(G) {
    * the cloth is still between lens and hero. Its collision circles follow the box (a chain along a long tent) and are flagged `nc`
    * (the camera's circle samples skip them). The hero can no longer stand inside the ends of a tent.
    */
-  function addBlocker(o, x, z, yaw, r) {
+  function addBlocker(o, x, z, yaw, r, soft = false) {
     const ry = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); _box.setFromObject(o); o.rotation.y = ry; o.updateMatrixWorld(true);
     const c = Math.cos(yaw), s = Math.sin(yaw), cu = (_box.min.x + _box.max.x) / 2 - o.position.x, cv = (_box.min.z + _box.max.z) / 2 - o.position.z;
     const b = {
       x: x + cu * c + cv * s, z: z - cu * s + cv * c, c, s, hx: (_box.max.x - _box.min.x) / 2, hz: (_box.max.z - _box.min.z) / 2,
       y0: _box.min.y, y1: _box.max.y, want: 0, fade: 0, op: 1, mats: [],
     };
+    if (soft) { b.soft = true; b.y0 = _box.min.y + 0.25 * (_box.max.y - _box.min.y); }   // the canopy with its hanging foliage (above the trunk's foot), fade only
     const mk = m => { const k = m.clone(); k.userData.hsShade = false; G.shade.patch(k); k.transparent = true; b.mats.push(k); return k; };
     o.traverse(n => { if (n.isMesh) n.material = Array.isArray(n.material) ? n.material.map(mk) : mk(n.material); });
     camBlockers.push(b);
+    if (soft) return;
     const long = b.hx > b.hz ? 'x' : 'z', hl = Math.max(b.hx, b.hz), hw = Math.min(b.hx, b.hz);
     if (hl < hw * 1.6) { colliders.push({ x, z, r, nc: true }); return; }
     const rc = hw + 0.4, ext = Math.max(0, hl - 0.9), n = Math.max(2, Math.ceil(2 * ext / 1.4) + 1);   // hero reach rc + 0.35 stays ≥ 0.6 m off the cloth
@@ -179,6 +182,7 @@ export function createProps(G) {
     lvl.add(o);
     if (solid && CAM_BLOCK.has(modelId)) addBlocker(o, x, z, yaw, r);
     else if (solid) colliders.push({ x, z, r });
+    if (solid && CAM_SOFT.has(modelId)) addBlocker(o, x, z, yaw, r, true);
     const lod = G.assets.lodGeometry(modelId);
     if (lod) {
       const meshes = [];

@@ -15,7 +15,8 @@
  *   d.first({ name: promise, … }) → name of the first to settle (the others are cancelled)
  *   d.spawn(async d2 => …) → { cancel(), done }   background branch with its own child scope
  *   d.talk(blockId) · d.say(who, text) · d.bark(blockId, s) · d.choice(promptKey|null, [{key, value, confirm?}]) · d.card(cardId,{seconds}) · d.fade(toBlack, s)
- *   d.objective(key, opts) · d.objectiveDone() · d.flag(name, value) · d.flags · d.own(handle) · d.onEnd(fn) · d.cine(shots)
+ *   d.objective(key, opts) · d.objectiveDone() · d.flag(name, value) · d.flags · d.own(handle) · d.onEnd(fn) · d.cine(shots, { hold })
+ *   d.letterbox(on)   the beat's own letterbox (a d.cine inside it gives it back when it closes)
  *   d.failAndRestart(textKey)   fade out, show the line, restart this beat cold (never resolves)
  */
 import { createScope, BeatAbort } from '../core/scope.js';
@@ -37,6 +38,7 @@ export function createDirector(G) {
   let rebuildQuiet = false;      // that rebuild happens mid-chapter: no load-failure prompt (the player already chose stand-ins)
   let fadeAlpha = 0;
   let choicePicked = -1;
+  let lbBeat = false;            // the letterbox the beat asked for (d.letterbox): a d.cine restores it instead of dropping it (C3-07)
   G.events.on('ui:choice', e => { choicePicked = e.index; });
   // any unload (the title backdrop, a chapter switch) invalidates the cached level: the next startChapter rebuilds it fully
   G.events.on('level:unload', () => { loadedKey = null; L = null; });
@@ -98,10 +100,10 @@ export function createDirector(G) {
         return scope().tween(fast() ? 0.05 : seconds, k => setFade(from + (to - from) * k));
       },
       /** one raw dialogue line (blocking) */
-      async say(who, text) {
+      async say(who, text, at = null) {
         const sc = scope();
         G.ui.dialogue.show({ who, name: (G.story.names && G.story.names[who]) || '', text });
-        G.events.emit('dialogue:line', { who, text });
+        G.events.emit('dialogue:line', at ? { who, text, id: at.id, i: at.i } : { who, text });
         const npc = G.actors.npcs.get(who); if (npc && npc.speak) npc.speak(true);
         let t = 0;
         try {
@@ -123,7 +125,7 @@ export function createDirector(G) {
         let open = true;
         const close = () => { if (!open) return; open = false; G.ui.dialogue.hide(); G.input.unlock('dialogue'); if (G.state.mode === 'dialogue') G.setMode(prev === 'dialogue' || prev === 'loading' ? 'play' : prev); G.events.emit('dialogue:close', { id: blockId }); };
         sc.onEnd(close);
-        for (let i = 0; i < lines.length; i++) await d.say(lines[i][0], lines[i][1]);
+        for (let i = 0; i < lines.length; i++) await d.say(lines[i][0], lines[i][1], { id: blockId, i });   // the dialogue camera reads which line it is
         close();
       },
       /** non-blocking one-liner (first line of the block) */
@@ -178,16 +180,22 @@ export function createDirector(G) {
         G.state.flags[name] = value; G.save.data.flags = { ...G.state.flags }; G.save.commit();
         G.net.flag(name, value);
       },
-      /** cinematic camera shots (camera.js). Mode 'cine'; 'skip' fast-forwards a shot. */
-      async cine(shots) {
+      /**
+       * cinematic camera shots (camera.js). Mode 'cine'; 'skip' fast-forwards a shot. `hold` (a promise): stay in the cinematic —
+       * no HUD, letterbox, the last shot held — until it settles (C5-13: the closing cards play over the last image).
+       */
+      async cine(shots, { hold = null } = {}) {
         const sc = scope(); const prev = G.state.mode;
         G.setMode('cine'); G.input.lock('cine'); G.ui.cards.letterbox(true);
         let open = true;
-        const close = () => { if (!open) return; open = false; G.input.unlock('cine'); G.ui.cards.letterbox(false); if (G.state.mode === 'cine') G.setMode(prev === 'cine' || prev === 'loading' ? 'play' : prev); };
+        const close = () => { if (!open) return; open = false; G.input.unlock('cine'); G.ui.cards.letterbox(lbBeat); if (G.state.mode === 'cine') G.setMode(prev === 'cine' || prev === 'loading' ? 'play' : prev); };
         sc.onEnd(close);
         await G.actors.cam.cine(shots);
+        if (hold) await hold;
         close();
       },
+      /** the beat's own letterbox (kept through its cinematics; dropped at the beat end) */
+      letterbox(on) { lbBeat = !!on; G.ui.cards.letterbox(lbBeat); },
       failAndRestart(textKey) { return failAndRestart(textKey); },
     };
     return d;
@@ -206,7 +214,7 @@ export function createDirector(G) {
     if (cam.setFov) cam.setFov(null, 0.4);
     if (pl.setScripted) pl.setScripted(false);
     if (pl.clearLimits) pl.clearLimits('beat');
-    G.ui.dialogue.hide(); G.ui.dialogue.hideChoices(); G.ui.cards.hide(); G.ui.cards.letterbox(false);
+    G.ui.dialogue.hide(); G.ui.dialogue.hideChoices(); G.ui.cards.hide(); lbBeat = false; G.ui.cards.letterbox(false);
     G.sys.objectives.clear();
   }
 

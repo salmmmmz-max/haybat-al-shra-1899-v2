@@ -145,6 +145,15 @@ async function walkTo(d, npc, p, speed = 1.3, face = null) {
   if (face) npc.actor.faceTo(face.x, face.z, 6);
 }
 
+/** P1-01 / C5-09: the authored shot covers the block's first lines; from line `i` the dialogue camera films whoever speaks */
+function talkFrom(G, d, block, i) {
+  const off = G.events.on('dialogue:line', e => { if (e && e.id === block && e.i === i) G.actors.cam.release({ duration: 0.7 }); });
+  d.onEnd(() => { if (off) off(); });
+}
+
+/** the crane's end frame high over the well (c5_staff rises to it, c5_end fades out on it) */
+const craneEnd = (G, well, dur, cut) => ({ pos: P3(G, well.x - 8, well.z - 22, 34), look: P3(G, well.x + 2, well.z + 4, 4), dur, cut, skippable: false });
+
 /** camera: hold a fixed shot until released (the beat releases it on end) */
 function shotCut(G, d, pos, look) {
   const cam = G.actors.cam;
@@ -435,8 +444,12 @@ export default {
         // no longer walks him into the flames or behind the Sheikh between the dialogue blocks (the cut hides the last half metre)
         lockAtFire(G);
         thamer.actor.faceTo(pl.pos.x, pl.pos.z, 3);
-        A();
-        await d.talk(fl.leftRifle ? 'c5_words.open.unarmed' : 'c5_words.open.armed');
+        // C5-09: shot A establishes the seated Sheikh for the narrator; from Dhari's greeting the dialogue camera films whoever
+        // speaks, close over the other's shoulder (B stays on Dhari's face while he chooses)
+        const talkCam = () => G.actors.cam.release({ duration: 0.7 });
+        const open = fl.leftRifle ? 'c5_words.open.unarmed' : 'c5_words.open.armed';
+        A(); talkFrom(G, d, open, 1);
+        await d.talk(open);
         if (!fl.leftRifle) { layRifle(G, -1.3, 237.9); if (pl.equip) pl.equip(null); }
         // a rival keeps his manners: he leans in or back with each answer
         const lean = async (k) => {                         // k: +1 forward (toward the hero), −1 back
@@ -447,12 +460,12 @@ export default {
         BOT.at = null; goal(d, 'c5_words.obj');               // (no walking target across the fire)
         let effect = 0;
         // ---- exchange 1
-        A(); await d.talk('c5_words.r1.q');
+        await d.talk('c5_words.r1.q');
         B();
         const r1 = await d.choice('c5_words.r1.ask', [
           { key: 'c5_words.r1.choice.a', value: 'a', confirm: true }, { key: 'c5_words.r1.choice.b', value: 'b', confirm: true }, { key: 'c5_words.r1.choice.c', value: 'c', confirm: true }]);
         effect += { a: 2, b: 1, c: -1 }[r1];
-        A(); await d.talk('c5_words.r1.' + r1);
+        talkCam(); await d.talk('c5_words.r1.' + r1);
         toast(G, 'c5_words.r1.' + r1 + '.circle', 4);
         await lean(r1 === 'c' ? 1 : r1 === 'a' ? -1 : 0);
         await pause(G, d, 1.0);
@@ -463,7 +476,7 @@ export default {
           { key: 'c5_words.r2.choice.a', value: 'a', confirm: true }, { key: 'c5_words.r2.choice.b', value: 'b', confirm: true }, { key: 'c5_words.r2.choice.c', value: 'c', confirm: true }]);
         effect += { a: -1, b: 2, c: 0 }[r2];
         d.flag('haybah', clamp(effect, 0, 4));
-        A(); await d.talk('c5_words.r2.' + r2);
+        talkCam(); await d.talk('c5_words.r2.' + r2);
         toast(G, 'c5_words.r2.' + r2 + '.circle', 4);
         await lean(r2 === 'a' ? 1 : r2 === 'b' ? -1 : 0);
         d.objectiveDone();
@@ -598,7 +611,10 @@ export default {
         await d.cine([{ pos: camPos, look: farLook, dur: 0.1, cut: true }]);
         const far = d.card('c5_far', { seconds: 4.2 });
         await far;
-        await d.talk('c5_signal.far');
+        // C5-23: the fire has been shown — each speaker of the halted caravan gets his face (occlusion-tested), not a silhouette under the panel
+        const faceOn = e => { const n = e && e.id === 'c5_signal.far' && G.actors.npcs.get(e.who), f = n && cam.faceShot(n.actor, { px: 30, ny: 0.22 }); if (f) cam.cut(f.pos, f.look, f.fov); };
+        const offFar = G.events.on('dialogue:line', faceOn);
+        try { await d.talk('c5_signal.far'); } finally { if (offFar) offFar(); }
         // time-lapse to dawn; they rise and walk down to the well
         const dawn = W.sky.setPreset('predawn', { duration: G.state.fastText ? 0.05 : 7 });
         const well = at(L, 'well');
@@ -624,13 +640,20 @@ export default {
         // everyone is at the trough
         staffGiven = false; people(G, L, 6, fl);
         await d.cine([{ pos: P3(G, 1.5, 243.5, 2.3), look: P3(G, 7, 253.5, 1.5), dur: 0.1, cut: true }, { pos: P3(G, 3, 242.5, 2.4), look: P3(G, 8, 254, 1.5), dur: 3 }]);
+        talkFrom(G, d, 'c5_signal.drink', 0);              // P1-01: after the wide arrival, each speaker at the trough is framed (Dhari is still up on the ridge)
         await d.talk('c5_signal.drink');
         // the two old men meet after eight years
         const th = G.actors.npcs.get('thamer'), mani = G.actors.npcs.get('mani');
         th.place(3.8, 246.8, yawTo({ x: 3.8, z: 246.8 }, { x: 5.6, z: 249 })); mani.place(5.8, 249.2, yawTo({ x: 5.8, z: 249.2 }, { x: 3.8, z: 246.8 })); mani.lookAtPlayer(false); th.lookAtPlayer(false);
         await d.cine([{ pos: P3(G, 8.6, 245.2, 1.7), look: P3(G, 4.8, 248, 1.5), dur: 0.1, cut: true }]);
         if (fl.gaveWater) await d.talk('c5_signal.gave');
-        else { await d.talk('c5_signal.refused'); await d.talk('c5_signal.refused.sulh'); }
+        else {
+          // P1-01: جابر's testimony is filmed on him (the dialogue camera); the two old men take their two-shot back for their answer
+          const meet = e => { if (!e || e.id !== 'c5_signal.refused') return; if (e.i === 0) cam.release({ duration: 0.6 }); else if (e.i === 4) cam.cut(P3(G, 8.6, 245.2, 1.7), P3(G, 4.8, 248, 1.5)); };
+          const offMeet = G.events.on('dialogue:line', meet);
+          try { await d.talk('c5_signal.refused'); } finally { if (offMeet) offMeet(); }
+          await d.talk('c5_signal.refused.sulh');
+        }
         // the hero goes to the well
         pl.teleport(WELL_FRONT.x, WELL_FRONT.z, 0);
         cam.release({ duration: 1 });
@@ -651,12 +674,17 @@ export default {
         await use(G, d, { id: 'pull', at: well, radius: 3.6, label: 'c5_staff.label.pull', hold: 1.5, once: true, height: 1.2 });
         d.objectiveDone();
         pl.setScripted(true);                                // C5-03: he stays at the rope through the pause and the talks
+        pl.yaw = yawOf(well.x - pl.pos.x, well.z - pl.pos.z);   // P1-17 / و٤: he turns to the rope under the cut (the camera after it stands on the open side)
         if (pl.actor) pl.actor.play('pull');
-        G.audio.sfx('sfx_pulley'); await pause(G, d, 1.2); G.audio.sfx('sfx_water', { at: well });
+        G.audio.sfx('sfx_pulley');
+        await cam.cine(cam.pullShot(well, { dur: 1.2 }));   // P1-17 / و٤: the pull side on (hands, rope, the well mouth), then the dialogue camera
+        G.audio.sfx('sfx_water', { at: well });
+        cam.release({ duration: 0.8 });
         await d.talk('c5_staff.water');
         if (pl.actor) pl.actor.play('idle');
         // the old man and the boy over the well: from the north so both are in the upper half (the dialogue box covers the lower)
         shotCut(G, d, P3(G, 5.3, 246.4, 1.8), P3(G, 5.2, 252.4, 1.0));
+        talkFrom(G, d, 'c5_staff.truth', 2);                 // P1-01: the others answer him — the dialogue camera films each of them
         await d.talk('c5_staff.truth');
         await d.talk('c5_staff.staff');
         staffGiven = true;
@@ -671,15 +699,13 @@ export default {
         await d.talk('c5_staff.rain');
         await d.talk('c5_staff.last');
         // ---- the camera rises over the well, the rain, and the two clans at one trough
-        const rise = d.cine([
+        // C5-13: the last image — a tap never skips the crane; the cinematic (no HUD, letterbox, the crane's end frame) holds through
+        // both cards and into c5_end's fade (no release back to the follow camera); a tap only advances a card
+        const cards = free((async () => { await pause(G, d, 2.5); await d.card('c5_rain', { seconds: 4.5 }); await d.card('epilogue', { seconds: 5 }); })());
+        await d.cine([
           { pos: P3(G, well.x - 5, well.z - 9, 3.2), look: P3(G, well.x, well.z, 1.6), dur: 0.1, cut: true },
-          { pos: P3(G, well.x - 8, well.z - 22, 34), look: P3(G, well.x + 2, well.z + 4, 4), dur: 11 },
-        ]);
-        await pause(G, d, 2.5);
-        await d.card('c5_rain', { seconds: 4.5 });
-        await d.card('epilogue', { seconds: 5 });
-        await rise;
-        cam.release({ duration: 0.4 });
+          craneEnd(G, well, 11, false),
+        ], { hold: cards });
       },
     },
 
@@ -689,8 +715,9 @@ export default {
       bot: autoBot,
       enter(G, L, ctx) { stage(G, L, 'c5_end', ctx.resumed); },
       async run(G, L, d) {
-        await d.fade(true, 2.2);
-        await pause(G, d, 0.6);
+        // C5-13: fade out on the crane's last frame, still in the cinematic (a resumed c5_end cuts to that frame)
+        const out = free((async () => { await d.fade(true, 2.2); await pause(G, d, 0.6); })());
+        await d.cine([craneEnd(G, at(L, 'well'), 0.1, true)], { hold: out });
       },
     },
   ],

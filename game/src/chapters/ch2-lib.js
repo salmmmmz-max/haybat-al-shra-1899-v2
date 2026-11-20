@@ -164,6 +164,12 @@ export function stage(G, L, id, resumed) {
 
 /** a small camera shot on someone's face (for the consequence shots); the subject sits a little high, clear of the text panel */
 export function faceShots(actor, dur = 2.2) {
+  // C2-02: an occlusion-tested close shot (never inside Dhari or anyone else between the lens and the face), then a slow push
+  const c = S.G && S.G.actors.cam, f = c && c.faceShot ? c.faceShot(actor, { px: 36, ny: 0.28 }) : null;
+  if (f) {
+    const near = [f.pos[0] + (f.look[0] - f.pos[0]) * 0.05, f.pos[1] + (f.look[1] - f.pos[1]) * 0.05, f.pos[2] + (f.look[2] - f.pos[2]) * 0.05];
+    return [{ pos: f.pos, look: f.look, dur: 0.02, cut: true, fov: f.fov }, { pos: near, look: f.look, dur }];
+  }
   const p = actor.pos, y = actor.yaw, fx = Math.sin(y), fz = Math.cos(y), sit = actor.clip === 'sit';
   const hy = sit ? 0.8 : 1.4, cy = sit ? 1.15 : 1.6;
   return [
