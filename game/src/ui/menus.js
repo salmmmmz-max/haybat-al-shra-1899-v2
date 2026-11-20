@@ -3,6 +3,7 @@ import { arDigits } from '../core/strings.js';
 import { h, icon, onPress } from './dom.js';
 import { ICONS } from './art.js';
 import { UI_STRINGS } from './strings.ui.ar.js';
+import { ORDER, displayNum } from '../chapters/index.js';
 
 const _sp = { x: 0, y: 0 };
 
@@ -68,11 +69,13 @@ export function createMenus(G, root, ctx) {
   let ccPending = 0;
   btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters'); }, 'primary');
   const ccGo = btn(ccCol, t('ui.replay.go'), () => { const n = ccPending; ccPending = 0; menus.hideAll(); if (n) G.events.emit('ui:start', { chapter: n }); });
+  /** «الفصل ٤: «الفزعة»» — or just «الافتتاحية» for the cold open, which has no number */
+  const chLabel = n => (displayNum(n) ? t('ui.chNum') + ' ' + arDigits(displayNum(n)) + ': ' : '') + '«' + t('ui.ch.' + n) + '»';
   function startChapterPicked(i) {
     const sd = G.save.data;
     if (!G.save.hasProgress) { menus.hideAll(); G.events.emit('ui:start', { chapter: i }); return; }
     ccPending = i;
-    ccRep.textContent = t('ui.replay.replace', { n: arDigits(sd.chapter), name: t('ui.ch.' + sd.chapter), m: arDigits(i) });
+    ccRep.textContent = t('ui.replay.replace', { where: chLabel(sd.chapter), target: chLabel(i) });
     close('chapters'); open('confirmCh');
   }
   // ---------------------------------------------------------------- chapters
@@ -130,12 +133,12 @@ export function createMenus(G, root, ctx) {
   function openSettings(from) { settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); }
   function openChapters(from) {
     chapFrom = from; chGrid.textContent = ''; const unlocked = (G.save.data && G.save.data.unlocked) || 1;
-    for (let i = 1; i <= 5; i++) {
-      const lock = i > unlocked, b = h('button', 'ch' + (lock ? ' lock' : ''), chGrid); h('div', 'sadu', b);
-      h('div', 'n', b, arDigits(i)); h('div', 't', b, t('ui.ch.' + i));
-      if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, t('ui.chNum') + ' ' + arDigits(i));
+    ORDER.forEach((i, pos) => {                     // story order; `unlocked` counts story positions (save v2)
+      const lock = pos + 1 > unlocked, num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);
+      h('div', 'n', b, num ? arDigits(num) : '✦'); h('div', 't', b, t('ui.ch.' + i));
+      if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, num ? t('ui.chNum') + ' ' + arDigits(num) : t('ui.chPrologue'));
       if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); startChapterPicked(i); });
-    }
+    });
     close(from === 'ending' ? 'ending' : from); open('chapters');
   }
 
@@ -149,7 +152,7 @@ export function createMenus(G, root, ctx) {
       if (cont) btn(tBtns, t('ui.continue'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: true }); }, 'primary');
       btn(tBtns, t('ui.start'), () => {
         if (G.save.hasProgress) {           // never replace a journey with one accidental tap: say what is replaced, then ask
-          cfRep.textContent = t('ui.newJourney.replace', { n: G.save.data.chapter, name: t('ui.ch.' + G.save.data.chapter) });
+          cfRep.textContent = t('ui.newJourney.replace', { where: chLabel(G.save.data.chapter) });
           close('title'); open('confirm'); return;
         }
         menus.hideAll(); G.events.emit('ui:start', { continue: false });

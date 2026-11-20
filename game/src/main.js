@@ -3,6 +3,7 @@
  */
 import { createGame } from './core/game.js';
 import { LEVELS } from './chapters/levels.js';
+import { FIRST_CHAPTER } from './chapters/index.js';
 
 const q = new URLSearchParams(location.search);
 // dev tools exist only in development builds (the production bundle contains no test API)
@@ -46,7 +47,7 @@ async function boot() {
     const sd = G.save.data;
     if (e.chapter) G.sys.director.startChapter(e.chapter, e.beat || null);
     else if (e.continue && G.save.hasProgress) G.sys.director.startChapter(sd.chapter, sd.beat);
-    else { if (G.save.hasProgress || sd.done) G.save.reset(); G.state.flags = G.save.data.flags; G.sys.director.startChapter(1); }
+    else { if (G.save.hasProgress || sd.done) G.save.reset(); G.state.flags = G.save.data.flags; G.sys.director.startChapter(FIRST_CHAPTER); }   // the cold open
   });
 
   if (TEST) {

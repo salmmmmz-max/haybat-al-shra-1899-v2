@@ -21,7 +21,7 @@
  */
 import { createScope, BeatAbort } from '../core/scope.js';
 import { pointOf, dist2 } from '../core/math.js';
-import { CHAPTERS } from '../chapters/index.js';
+import { CHAPTERS, nextChapter, storyPos, LAST_CHAPTER } from '../chapters/index.js';
 
 export { BeatAbort };
 export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0 };
@@ -316,7 +316,7 @@ export function createDirector(G) {
         if (my !== token) return;
         G.ui.loading.set(1); G.ui.loading.show(false);
         // next chapter's files download in the background
-        const next = CHAPTERS[n]; if (next) G.assets.loadGroup(next.assets || next.id).catch(() => {});
+        const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null; if (next) G.assets.loadGroup(next.assets || next.id).catch(() => {});   // story order (chapters/index.js ORDER)
       }
       let i = beatId ? ch.beats.findIndex(b => b.id === beatId) : 0;
       if (i < 0) i = 0;
@@ -341,9 +341,10 @@ export function createDirector(G) {
       if (my !== token) return;
       cur = null;
       G.events.emit('chapter:end', { chapter: n });
-      sd.unlocked = Math.max(sd.unlocked || 1, Math.min(CHAPTERS.length, n + 1));
+      const nn = nextChapter(n);                        // story order (ORDER); unlocked counts story positions (save v2)
+      sd.unlocked = Math.max(sd.unlocked || 1, storyPos(nn || n) + 1);
       sd.flags = { ...G.state.flags };
-      if (n < CHAPTERS.length) { sd.chapter = n + 1; sd.beat = null; sd.cp = null; G.save.commit(); startChapter(n + 1); }
+      if (nn) { sd.chapter = nn; sd.beat = null; sd.cp = null; G.save.commit(); startChapter(nn); }
       else finish();
     } catch (e) {
       if (e instanceof BeatAbort) return;
@@ -353,7 +354,7 @@ export function createDirector(G) {
   }
 
   function finish() {
-    const sd = G.save.data; sd.done = true; sd.finished = true; sd.beat = null; sd.cp = null; sd.chapter = CHAPTERS.length; sd.flags = { ...G.state.flags }; G.save.commit(); G.net.complete();
+    const sd = G.save.data; sd.done = true; sd.finished = true; sd.beat = null; sd.cp = null; sd.chapter = LAST_CHAPTER; sd.flags = { ...G.state.flags }; G.save.commit(); G.net.complete();
     cur = null; G.scope = G.rootScope;
     G.setMode('end');
     G.events.emit('game:end', { flags: G.state.flags, stats: sd.stats });

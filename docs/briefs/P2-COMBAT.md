@@ -114,6 +114,15 @@ sfx_scrape sfx_grunt sfx_bodyfall sfx_musket sfx_reload sfx_whiz sfx_camels_pani
 music `music_battle music_victory music_chase music_coldopen`. Load what your harness needs in its `assets` list. Raider variety:
 one model, two looks via `tint` (e.g. dark brown / indigo) — measure that the tint keeps the litham readable.
 
+## Playtest findings your wolf upgrade must resolve (ids in `docs/PLAYTEST-NOTES.ar.md`, English evidence in
+`/tmp/claude-0/-home-user/57ae3424-39f9-5fff-9054-38bf826628b2/scratchpad/notes/ch3.json` — reproduce each first, as phase 1 did)
+`C3-03` random tapping repels all three waves (12/12) · `C3-04` the fight is 12 identical taps with long empty gaps, the eye adds
+nothing · `C3-05` failing loops with only slower waves as help · `C3-09` wolves read as rigid statues (sliding, 180° snaps, a brown
+wolf swap) — at least no sliding and no snaps in the fight · `C3-16` the fight hint nags a winning player · `C3-18` after the startle
+a cancelled feint keeps moving the alpha · `C3-19` the third failure of the standoff never shows its line and help · `C3-20` 3 s of
+nothing after beating the alpha · `C3-25` no musical escalation for the attack · `C3-26` the first wolf winds up off-screen (the
+telegraph must start on screen or the camera must bring it in). Report each as fixed/partial with before/after numbers.
+
 ## Harness and checks (deliverable)
 - `harness/combat.js` — `?m=combat&foes=1..3&leader=1&weapon=sword|staff|brand|jambiya&wolves=1&rifle=1&help=0..2`: a flat arena at
   dawn, Dhari + foes, playable by hand in a browser (keyboard and touch) — the lead and the playtest driver will play it.

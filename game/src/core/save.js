@@ -9,6 +9,11 @@
  *   data.done                           the LAST journey ended (nothing to resume until a new beat is entered)
  */
 const KEY = 'hs1899.save.v1';
+// phase 2 (save v2): chapter NUMBERS are unchanged (chapters/index.js), the story starts with the cold open (number 6) and
+// `unlocked` counts story positions of ORDER = [6, 1, 2, 3, 7, 4, 5]. v1 `unlocked` k meant chapters 1..k: mapped to the
+// position count that keeps the same chapters open (ch4 open → the raid before it is open too). Kept in sync by a unit test.
+export const FIRST_CHAPTER = 6;
+export const V1_UNLOCKED = { 1: 2, 2: 3, 3: 4, 4: 6, 5: 7 };
 
 export const DEFAULT_SETTINGS = {
   quality: 'auto',      // auto | low | medium | high
@@ -21,9 +26,9 @@ export const DEFAULT_SETTINGS = {
 
 function fresh() {
   return {
-    v: 1,
+    v: 2,
     id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
-    chapter: 1, beat: null,
+    chapter: FIRST_CHAPTER, beat: null,
     flags: {},
     cp: null,            // { beat, thirst, sips, flags } snapshot taken at the last beat start
     stats: { started: Date.now(), playSeconds: 0, retries: 0 },
@@ -45,9 +50,10 @@ export function createSave(G) {
       const st = store(); const raw = st && st.getItem(KEY);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.v === 1) {
+        if (d && (d.v === 1 || d.v === 2)) {
           data = { ...fresh(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, flags: { ...(d.flags || {}) }, stats: { ...fresh().stats, ...(d.stats || {}) } };
           if (d.done) data.finished = true;               // saves from before `finished` existed
+          if (d.v === 1) { data.v = 2; data.unlocked = V1_UNLOCKED[Math.max(1, Math.min(5, d.unlocked || 1))]; }   // story positions (v2)
         }
       }
     } catch (e) { console.warn('[save] load failed', e); }
@@ -75,7 +81,7 @@ export function createSave(G) {
     get settings() { return data.settings; },
     /** true when there is a journey worth "continue": a checkpoint exists, or a chapter was finished and the next one is waiting.
      *  A finished story (done, no checkpoint) is not resumable — but re-entering any chapter afterwards saves a checkpoint again. */
-    get hasProgress() { return !!data.beat || (!data.done && data.chapter > 1); },
+    get hasProgress() { return !!data.beat || (!data.done && data.chapter !== FIRST_CHAPTER); },
     /** the story was finished at least once */
     get finished() { return !!data.finished || !!data.done; },
     /** the last write failed (a later commit retries) */

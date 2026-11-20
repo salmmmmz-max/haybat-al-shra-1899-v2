@@ -8,6 +8,7 @@
  */
 import { Frustum, Matrix4 } from 'three';
 import { pointOf, yawOf } from '../core/math.js';
+import { FIRST_CHAPTER } from '../chapters/index.js';
 
 export function createBot(G, api) {
   let t = 0, warpT = 0, skipT = 0;
@@ -87,7 +88,7 @@ export function createBot(G, api) {
     G.state.autoChoice = o.choices || G.state.autoChoice || {};
     if (o.realtime) { G.state.fastText = false; G.state.autoPlay = true; }
     const log = []; let last = null, steps = 0, waited = 0, peakTris = 0, peakCalls = 0;
-    await api.chapter(o.from || 1, null);
+    await api.chapter(o.from || FIRST_CHAPTER, null);                 // the story starts with the cold open (chapters/index.js ORDER)
     const max = o.maxSteps || 120000;
     while (steps < max) {
       const tag = `${G.state.chapter}:${G.state.beat}`;

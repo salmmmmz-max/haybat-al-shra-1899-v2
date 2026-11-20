@@ -324,6 +324,11 @@ d.objective(key, opts) · d.objectiveDone() · d.flag(name, value) · d.flags ·
 
 ## 7. Chapters (`chapters/chN.js`)
 
+**Numbers and story order (phase 2).** `chapters/index.js`: `CHAPTERS[n - 1]` is chapter NUMBER n (save, director, tests, `?ch=`):
+1–5 the original chapters, 6 the cold open (`ch0.js`), 7 the raid «الفزعة» (`raid.js`). The story plays in `ORDER = [6, 1, 2, 3, 7, 4, 5]`
+(`nextChapter(n)`, `storyPos(n)`, `displayNum(n)` — the number the player sees; the cold open has none). `save.data.unlocked` counts
+story positions (save v2; v1 saves migrate in `core/save.js`). L2 is shared by ch2, ch3 and the raid; L3 by the cold open, ch4 and ch5.
+
 ```js
 export default {
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp /* chapters/levels.js */, sky: 'dawn',
