@@ -48,6 +48,20 @@ fighting); Dhari leads the فزعة with مسفر. Nobody is killed; no blood.
   "masher" bot (prove it).
 - Echo later (small, optional, list it): one line in ch5 or ch4 that remembers the فزعة (the spared leader's custom, or the sword).
 
+## Notes from the combat engineer (read before tuning)
+- `combat:telegraph.in` always means seconds until the blow lands. A guard can riposte; the leader catches ≈ half of the open blows
+  aimed at him while he circles ready. The tutorial fight is `start({ tutorial: true })`. Call `wolves.prepare()` at level setup.
+- Difficulty measured in the arena: the "fencer" bot is flawless; a "masher" still beats the leader alone on 5 of 6 seeds and 3
+  raiders + the leader on 3 of 6. The duel must feel like the climax: tune the leader for YOUR duel (`raiders.spawn(…, { poise })`,
+  `TIMING.catch` / `riposte` / his patterns, the charge) so a masher loses the duel at least once before help, and a reader of the
+  telegraphs wins it — report the numbers (R-06).
+- Knocked-down foes: the generated `down` clip keeps toes up to ≈ 0.34 m and a hand ≈ 0.14 m under the sand at its end pose (the
+  pipeline's `fall` only fixes the hips). Look at a knocked-down raider and the sit-up (yield) on the wadi's slopes at 844×390; if it
+  reads as buried, fix it in code (raise the held pose by the lowest bone, like humanoid.js grounds `lie`/`kneel` by the skinned mesh)
+  and list it.
+- Boot JS budget: the production bundle is ≈ 345 KiB gzip after the combat merge (budget 350 KB). Keep the raid chapter lean (no
+  large data tables in code); if you must add a lot, say so — the lead may split chapters into lazy chunks.
+
 ## Staging requirements
 - The wadi: a gully east of the camp, far from the paths of ch2 (south → camp) and ch3 (around the fire) — e.g. two rock ridges
   (`levels.js` L2 `ridges`, `props.rockOutcrop`) around x 160–230, z −150…−90. Changing L2 terrain affects ch2 and ch3 (shared level):
