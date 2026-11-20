@@ -30,6 +30,7 @@ export const UI_STRINGS = {
   'ui.recap.generic': 'سار ربعُ مانع على أثرك حتى النهاية.',
   'ui.ch.1': 'الأثر', 'ui.ch.2': 'المسير', 'ui.ch.3': 'ليلة سهيل', 'ui.ch.4': 'حق الملح', 'ui.ch.5': 'الهيبة', 'ui.ch.6': 'الافتتاحية', 'ui.ch.7': 'الفزعة',
   'ui.chNum': 'الفصل', 'ui.chPrologue': 'قبل الحكاية',
+  'ui.ord.1': 'الأول', 'ui.ord.2': 'الثاني', 'ui.ord.3': 'الثالث', 'ui.ord.4': 'الرابع', 'ui.ord.5': 'الخامس', 'ui.ord.6': 'السادس', 'ui.ord.7': 'السابع',
   'ui.set.quality': 'جودة الرسوم', 'ui.set.auto': 'تلقائي', 'ui.set.low': 'منخفضة', 'ui.set.medium': 'متوسطة', 'ui.set.high': 'عالية',
   'ui.set.master': 'الصوت العام', 'ui.set.music': 'الموسيقى', 'ui.set.sfx': 'المؤثرات',
   'ui.set.sens': 'حساسية النظر', 'ui.set.invert': 'عكس المحور العمودي', 'ui.set.eye': 'زر الفراسة',

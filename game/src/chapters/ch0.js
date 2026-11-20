@@ -6,6 +6,7 @@
 import { LEVELS } from './levels.js';
 
 export default {
+  stub: true,                                           // remove when the chapter is written: until then it is skipped and not listed
   id: 'ch0', index: 6, assets: 'coldopen', level: LEVELS.haya, sky: 'night', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   beats: [

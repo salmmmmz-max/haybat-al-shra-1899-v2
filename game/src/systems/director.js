@@ -21,7 +21,7 @@
  */
 import { createScope, BeatAbort } from '../core/scope.js';
 import { pointOf, dist2 } from '../core/math.js';
-import { CHAPTERS, nextChapter, storyPos, LAST_CHAPTER } from '../chapters/index.js';
+import { CHAPTERS, nextChapter, storyPos, LAST_CHAPTER, displayNum } from '../chapters/index.js';
 
 export { BeatAbort };
 export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0 };
@@ -168,7 +168,8 @@ export function createDirector(G) {
         let open = true;
         const close = () => { if (!open) return; open = false; G.ui.cards.hide(); G.input.unlock('card'); };
         sc.onEnd(close);
-        G.ui.cards.show(c); G.events.emit('card:show', { id: cardId });
+        const num = c.chapter && displayNum(c.chapter) ? G.t('ui.chNum') + ' ' + G.t('ui.ord.' + displayNum(c.chapter)) : c.num;   // the number the player sees
+        G.ui.cards.show(num === c.num ? c : { ...c, num }); G.events.emit('card:show', { id: cardId });
         let t = 0; const dur = fast() ? 0.1 : seconds;
         await sc.task(dt => { t += dt; if (t >= dur || (t > 0.8 && G.input.pressed('skip'))) return true; return undefined; });
         close();

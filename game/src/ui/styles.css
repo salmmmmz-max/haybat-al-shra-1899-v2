@@ -270,8 +270,8 @@
 #stage.rot .panel .body, #stage.rot .panel .body button, #stage.rot .rng .sl { touch-action: none; }   /* rotated stage: panels are drag-scrolled from JS (menus.js dragScroll) */
 .hdr-back { position: absolute; top: 10px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--brown); background: #f4e8cf; z-index: 3; padding: 0; display: flex; align-items: center; justify-content: center; }
 .hdr-back .ic { width: 22px; height: 22px; }
-.chs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; padding: 6px 0; }   /* phase 2: 7 chapters in story order, one row */
-#ui.w-narrow .chs { grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* narrow stages: 4 + 3 */
+.chs { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 8px; padding: 6px 0; }   /* one row of the live chapters (--n from menus.js) */
+#ui.w-narrow .chs { grid-template-columns: repeat(var(--nn, 3), minmax(0, 1fr)); }   /* narrow stages: two balanced rows (5 → 3 + 2, 7 → 4 + 3) */
 .ch.prologue .n { font-family: inherit; font-size: 1.5em; }
 .ch { position: relative; min-height: 118px; padding: 0; border: 2px solid var(--brown); border-radius: 4px; background: linear-gradient(#f9f0db, #ead9b5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; font-weight: 700; }
 .ch .n { font-family: 'Aref Ruqaa', serif; font-size: 2.1em; color: var(--red); line-height: 1; }

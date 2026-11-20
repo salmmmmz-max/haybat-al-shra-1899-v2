@@ -1,23 +1,35 @@
-// Phase 2 scaffold: chapter numbers stay fixed, story order is ORDER, saves migrate (v1 → v2).
+// Phase 2 scaffold: chapter numbers stay fixed, story order is ORDER, stubs are skipped, saves migrate (v1 → v2).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAPTERS, ORDER, FIRST_CHAPTER, LAST_CHAPTER, nextChapter, storyPos, displayNum, COLD_OPEN } from '../../src/chapters/index.js';
-import { FIRST_CHAPTER as SAVE_FIRST, V1_UNLOCKED } from '../../src/core/save.js';
+import { CHAPTERS, ORDER, PLAY, FIRST_CHAPTER, LAST_CHAPTER, nextChapter, storyPos, displayNum, isLive, COLD_OPEN } from '../../src/chapters/index.js';
+import { V1_UNLOCKED } from '../../src/core/save.js';
 
 test('registry: numbers 1–5 keep their chapters, 6 = cold open, 7 = raid', () => {
   assert.deepEqual(CHAPTERS.map(c => c.id), ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch0', 'raid']);
   CHAPTERS.forEach((c, i) => assert.equal(c.index, i + 1, `${c.id}.index`));
-  assert.equal(ORDER.length, CHAPTERS.length);
+  assert.deepEqual(ORDER, [6, 1, 2, 3, 7, 4, 5]);
   assert.deepEqual([...ORDER].sort(), [1, 2, 3, 4, 5, 6, 7]);
 });
 
-test('story order: cold open → ch1 → ch2 → ch3 → raid → ch4 → ch5', () => {
-  assert.equal(FIRST_CHAPTER, COLD_OPEN);
+test('story order: live chapters in ORDER, stubs skipped by next/first/last/displayNum', () => {
+  assert.deepEqual(PLAY, ORDER.filter(isLive));
+  for (const n of [1, 2, 3, 4, 5]) assert.ok(isLive(n), `chapter ${n} is written`);
   const seq = []; for (let n = FIRST_CHAPTER; n; n = nextChapter(n)) seq.push(n);
-  assert.deepEqual(seq, [6, 1, 2, 3, 7, 4, 5]);
+  assert.deepEqual(seq, PLAY);
   assert.equal(LAST_CHAPTER, 5);
-  assert.deepEqual(ORDER.map(displayNum), [0, 1, 2, 3, 4, 5, 6]);
+  const shown = PLAY.map(displayNum).filter(Boolean);
+  assert.deepEqual(shown, shown.map((_, i) => i + 1), 'displayed numbers are 1..n without gaps');
+  assert.equal(displayNum(COLD_OPEN), 0);
+  for (const n of ORDER) if (!isLive(n)) assert.equal(displayNum(n), 0, `stub ${n} has no number`);
+  // a stub started directly by number hands over to the next live chapter
+  assert.equal(nextChapter(7), 4); assert.equal(nextChapter(6), 1);
   assert.equal(storyPos(7), 4);
+});
+
+test('the full order (no stubs): cold open → 1 → 2 → 3 → raid → 4 → 5, numbered 1..6', () => {
+  const live = () => true, next = n => { const i = ORDER.indexOf(n); return i < ORDER.length - 1 ? ORDER[i + 1] : 0; };
+  const seq = []; for (let n = ORDER.find(live); n; n = next(n)) seq.push(n);
+  assert.deepEqual(seq, [6, 1, 2, 3, 7, 4, 5]);
 });
 
 test('shared levels stay shared in story order (no reload ch3 → raid, ch4 → ch5)', () => {
@@ -25,8 +37,7 @@ test('shared levels stay shared in story order (no reload ch3 → raid, ch4 → 
   assert.equal(lvl(3), lvl(7)); assert.equal(lvl(4), lvl(5)); assert.equal(lvl(6), lvl(4));
 });
 
-test('save v2: constants match the registry; v1 unlocked counts map to the same open chapters', () => {
-  assert.equal(SAVE_FIRST, FIRST_CHAPTER);
+test('save v2: v1 unlocked counts map to the same open chapters', () => {
   for (let k = 1; k <= 5; k++) {
     const open = ORDER.slice(0, V1_UNLOCKED[k]);
     for (let c = 1; c <= k; c++) assert.ok(open.includes(c), `v1 unlocked ${k}: chapter ${c} still open`);

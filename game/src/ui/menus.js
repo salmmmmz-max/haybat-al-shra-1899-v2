@@ -3,7 +3,7 @@ import { arDigits } from '../core/strings.js';
 import { h, icon, onPress } from './dom.js';
 import { ICONS } from './art.js';
 import { UI_STRINGS } from './strings.ui.ar.js';
-import { ORDER, displayNum } from '../chapters/index.js';
+import { PLAY, storyPos, displayNum } from '../chapters/index.js';
 
 const _sp = { x: 0, y: 0 };
 
@@ -167,8 +167,9 @@ export function createMenus(G, root, ctx) {
   function openSettings(from) { settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); }
   function openChapters(from) {
     chapFrom = from; chGrid.textContent = ''; const unlocked = (G.save.data && G.save.data.unlocked) || 1;
-    ORDER.forEach((i, pos) => {                     // story order; `unlocked` counts story positions (save v2)
-      const lock = pos + 1 > unlocked, num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);
+    chGrid.style.setProperty('--n', PLAY.length); chGrid.style.setProperty('--nn', Math.ceil(PLAY.length / 2));
+    PLAY.forEach(i => {                             // live chapters in story order; `unlocked` counts story positions (save v2)
+      const lock = storyPos(i) + 1 > unlocked, num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);
       h('div', 'n', b, num ? arDigits(num) : '✦'); h('div', 't', b, t('ui.ch.' + i));
       if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, num ? t('ui.chNum') + ' ' + arDigits(num) : t('ui.chPrologue'));
       if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); startChapterPicked(i); });
