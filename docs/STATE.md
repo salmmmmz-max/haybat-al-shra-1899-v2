@@ -286,3 +286,8 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Workflow phase1-fixes (script under the session workflows dir); relaunch it after a container restart — agents resume from <ws>/NOTES.md.
 - Main-tree change already made by the lead: src/dev/bot.js peak:'detail' is frustum-tested now (ب٣). Re-measure the c5_signal peak at final verification.
 - No Higgsfield credits in phase 1 (sitting: procedural cross-legged first; torch swing procedural). Art direction (painterly vs realistic) is an open user decision for phase 3.
+
+## 2026-11-20 ~11:15 UTC — phase 1 status
+- Merged into main: p1_anim (b940f50) and p1_flow (39bb2ca); their checks pass together on the merged tree (accept_p1_flow 19/19, accept_p1_anim all pass).
+- p1_camera and p1_ui stopped on 2026-11-17 (weekly usage limit, reset 2026-11-20 11:00 UTC). Their workspaces were brought up to 39bb2ca with tools/wsupdate.sh (one ch3.js conflict resolved in p1_camera: catch → heroHidden(false); finally → draw.cancel(); then cam.skyMode(true)).
+- Relaunched (resume of run wf_d3b431bc-2d8). Final merge for these two: `tools/fixmerge.sh p1_camera 39bb2ca` / `tools/fixmerge.sh p1_ui 39bb2ca`.
