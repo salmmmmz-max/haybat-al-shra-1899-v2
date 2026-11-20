@@ -334,3 +334,19 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Running: p2_combat (wg4z3vgg6, resume of wf_8e5cdb74-139), p2_opening (wzj29stau, resume of wf_05f5bc19-f23), release review
   ui + characters-assets lenses (wnkasp0m3), release suites in rv_p1 (background script scratchpad/rel1/run_suites.sh → results.txt).
 - Lesson: three workflows at once spent the 5-hour budget in ~1.5 h. Keep ≤ 3 concurrent agents and do mechanical runs as scripts.
+
+## 2026-11-20 ~18:40 UTC — phase 1 released to the sandbox repo; combat core merged; raid group started
+- Release review 2 (ui + characters lenses, 10 agents): 3 confirmed and fixed in main 208842d — system notices (save failed,
+  stand-ins) expired unseen behind ch1's intro (now sticky until visible: 11.85 s wait, 5.3 s shown); a quick swipe over a settings
+  slider on the rotated stage set it (a tap must be still now); the knockdown showed a stiff standing plank (the made kneel restarted
+  at its standing frame each tick; now kneels at once and holds — the ج٣ check drives the real player.knockdown path). 3 refuted
+  (latent: `down` clip toes/hand under the sand → told to the raid group; foot IK vs seat fit; GLB cache-buster on this host).
+- Release suites (rv_p1, main 0995cc9 + fixes): unit 22/22, api [], kernel clean, verify_checks all green, accept_p1_anim 5/5 + 8/8,
+  p1_flow 19/19, p1_camera 12/12, p1_ui 19/19, input 6/6, fx_combat 7/7, runAll ×2 → end, realtime ch1–5, prod 1136 KB no eval,
+  smoke landscape/portrait clean; human-like drivers ch1–ch5 + portrait: every beat, 0 anomalies, 0 errors.
+  Known: medium-tier peak 256.7k tris at c5_signal (pre-existing; pacing group).
+- Deploy: zip sha 8d33d0b06aae5cbd → sandbox commit 937acae → pushed → deploy_website (the tool now returns an output-schema error but
+  the build is queued; website_status polled).
+- p2_combat merged (071b9a7): accept_combat 12/12 in-page, tools/accept_combat.cjs 15/15 (touch, rotated, UA haptics, 8 layouts).
+  Open: production gzip ≈ 345 KiB (budget 350 KB) → consider lazy chapter chunks; leader too easy for a masher (raid group tunes).
+- p2_raid started (wl1h83lfl, workspace p2_raid, base 071b9a7). Suites on main+combat running in rv_p2a (results_p2a.txt).
