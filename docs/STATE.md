@@ -324,3 +324,13 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Running: p2_combat (wzun71y09), p2_opening (wyjgo4uwg, workspace p2_opening, base a10d49b), phase-1 release verification
   (wr8tzbn6g: suites → human-like playtests → UI/save checks + a 4-lens review with 2 skeptics per finding; workspace rv_p1).
 - After verification: fix confirmed findings in main → production build → deploy phase 1.
+
+## 2026-11-20 ~16:30 UTC — resumed after the 5-hour usage limit (hit ~14:20, reset 16:00)
+- All three workflows had stopped on the limit (combat, opening, release verification). Files intact; agents resume from NOTES.md.
+- Release review (state-flow lens) found and two skeptics reproduced: a fresh v2 save showed EVERY chapter locked in the chapter
+  select while the cold open is a stub (unlocked counts positions; position 0 is the stub). Fixed in main 0995cc9 (`isUnlocked`: the
+  first live chapter is always open; unit test). Also accept_state F15/F16 updated to save v2 values (both pass).
+- Workspaces p2_combat / p2_opening / rv_p1 brought up to 0995cc9 (wsupdate; two conflicts in p2_combat resolved keeping both sides).
+- Running: p2_combat (wg4z3vgg6, resume of wf_8e5cdb74-139), p2_opening (wzj29stau, resume of wf_05f5bc19-f23), release review
+  ui + characters-assets lenses (wnkasp0m3), release suites in rv_p1 (background script scratchpad/rel1/run_suites.sh → results.txt).
+- Lesson: three workflows at once spent the 5-hour budget in ~1.5 h. Keep ≤ 3 concurrent agents and do mechanical runs as scripts.
