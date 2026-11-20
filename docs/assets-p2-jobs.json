@@ -1,0 +1,247 @@
+{
+ "_note": "Phase 2 (excitement & combat) Higgsfield job log. Concept images: gpt_image_2_6 1k (1.5 cr). Props: tripo_h3_1 (9 cr). Characters: image_to_3d + rig + base clip (38 cr). Clips: 3d_rigging (8 cr). SFX: mirelo (0.75 cr). Music: sonilo 40 s (2.5 cr). CDN: https://d8j0ntlcm91z4.cloudfront.net/user_3Ky375jjSHvERKsiNPrFj3jEWq2/",
+ "concepts": {
+  "rifle": "bda9f5e7-ac55-414d-b227-4afc21702cbe",
+  "jambiya_sheathed_and_drawn": "e7d87e50-aec4-48ff-aef5-f4d65f6481ba",
+  "raiderA": "48185e03-378d-4a3c-aafc-9ca89c463ddc",
+  "sword_with_scabbard": "9f50a2eb-3f9d-4ec8-8e07-2be009610947",
+  "sword_only_crop_upload": "2ae05f00-1312-422b-a76d-9a1d1e58b904",
+  "dagger_drawn": "fe0ad23f-84c6-4fb4-9ec5-37cd68d32764",
+  "raid_leader": "8188191f-375c-4d22-8e2f-49cd3343d39c",
+  "thamer": "50a553b3-0e66-4161-abf6-860e639b9172",
+  "_flagged": "9c4e4453 (first sword prompt, nsfw flag, not charged)"
+ },
+ "models3d": {
+  "rifle": {
+   "job": "802a92a9-d02f-474b-afaf-891c83f788b9",
+   "url": "hf_20261120_114632_802a92a9-d02f-474b-afaf-891c83f788b9.glb"
+  },
+  "sword": {
+   "job": "5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c",
+   "url": "hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb"
+  },
+  "dagger": {
+   "job": "20acd001-5b7d-4651-9a73-6abbd080bd35",
+   "url": "hf_20261120_114932_20acd001-5b7d-4651-9a73-6abbd080bd35.glb"
+  },
+  "raiderA": {
+   "job": "555cde18-28a6-4999-ad53-a6b4b5bb7175",
+   "height": 1.76,
+   "base_clip": "613 walk",
+   "url": "hf_20261120_114627_555cde18-28a6-4999-ad53-a6b4b5bb7175.glb"
+  },
+  "raid_leader": {
+   "job": "71586ab9-d189-4581-b8e2-3517a68a0aa4",
+   "height": 1.8,
+   "base_clip": "613 walk",
+   "url": "hf_20261120_114933_71586ab9-d189-4581-b8e2-3517a68a0aa4.glb"
+  },
+  "thamer": {
+   "job": "26d8a441-e5f6-401d-8e2b-efd9a1e5ea32",
+   "height": 1.74,
+   "base_clip": "626 elderly walk (replace with 613/621 if too frail)",
+   "url": "hf_20261120_114935_26d8a441-e5f6-401d-8e2b-efd9a1e5ea32.glb"
+  }
+ },
+ "dhari_clips": {
+  "_base": "hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb (height 1.75)",
+  "combat_stance_89": {
+   "job": "a5967ae6-b29d-47a9-8b43-5baf1994be84",
+   "url": "hf_20261120_115011_a5967ae6-b29d-47a9-8b43-5baf1994be84.glb"
+  },
+  "slash_right_219": {
+   "job": "84e5e70e-63e6-4192-9937-e733e404b316",
+   "url": "hf_20261120_115012_84e5e70e-63e6-4192-9937-e733e404b316.glb"
+  },
+  "slash_left_97": {
+   "job": "b5e98f74-e449-4fef-a142-c45890abaf98",
+   "url": "hf_20261120_115013_b5e98f74-e449-4fef-a142-c45890abaf98.glb"
+  },
+  "thrust_240": {
+   "job": "a7904121-b4c2-46af-9722-1379c17a22d1",
+   "url": "hf_20261120_115015_a7904121-b4c2-46af-9722-1379c17a22d1.glb"
+  },
+  "parry_147": {
+   "job": "33ee6188-cf2c-4099-a76a-ac11226a7474",
+   "url": "hf_20261120_115016_33ee6188-cf2c-4099-a76a-ac11226a7474.glb"
+  },
+  "dodge_156": {
+   "job": "be6448a2-03fe-4299-a19d-641cfefa87f7",
+   "url": "hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb"
+  },
+  "hit_178": {
+   "job": "550ed163-0aa5-401f-960b-8787817931f5",
+   "url": "hf_20261120_115037_550ed163-0aa5-401f-960b-8787817931f5.glb"
+  },
+  "knockdown_187": {
+   "job": "5d32bff9-d577-4748-9e8e-61ce3f8ae789",
+   "url": "hf_20261120_115038_5d32bff9-d577-4748-9e8e-61ce3f8ae789.glb"
+  },
+  "rifle_aim_585": {
+   "job": "a39358a8-74bb-4fc0-be3d-05c23719b25c",
+   "url": "hf_20261120_115039_a39358a8-74bb-4fc0-be3d-05c23719b25c.glb"
+  },
+  "reload_170": {
+   "job": "a8695ca2-a369-4f5a-af90-3a1147d7b9e6",
+   "url": "hf_20261120_115040_a8695ca2-a369-4f5a-af90-3a1147d7b9e6.glb"
+  }
+ },
+ "audio": {
+  "sfx_whoosh": "608b22cf-d93b-47fb-9079-5cabf1065dde",
+  "sfx_reload": "e9539d94-13e0-4082-9ec5-4afdd8712209",
+  "sfx_bodyfall": "c1d4c4c7-ca00-4f84-9aa9-994ad0e510db",
+  "sfx_heartbeat": "b7c6735f-1fe8-4ed6-ab36-496c89f3d2d5",
+  "music_battle": "e1f672a8-ce8e-4b9a-a970-2bd3138a80f4",
+  "music_coldopen": "3c1fca20-aeb5-4c50-92e1-201d36123d35",
+  "music_victory": "969eef0d-5b59-4611-ab54-840ede135e30",
+  "sfx_clash": "88554426-c24d-4d40-acb6-cafda6259a96",
+  "sfx_musket_shot": "2b0c1548-13ae-40ff-8a7f-7e5b17152103",
+  "music_chase": "ac361f62-f72d-4255-9a8d-f8544df0d047",
+  "sfx_camels_panic": "d2b73dd0-ff1a-49f8-b841-09ab30570a23",
+  "sfx_ball_whiz": "6f5bfcad-9a19-4bc7-9ca1-374eae0f3dab",
+  "sfx_wolf_snarl": "458c0edf-6249-463b-8923-95dd94558805",
+  "sfx_whoosh_heavy": "1239b281-3b22-4091-a242-766aea6572bc",
+  "sfx_parry_scrape": "d84f0727-cc70-4d54-a3d7-ce2a4f960762",
+  "sfx_grunt": "5702bd38-6b34-461f-a0aa-96105bd5ac31",
+  "sfx_bell_running": "5899f2c6-d9d3-47f7-b7f1-9f1aeb0021dc",
+  "sfx_sword_on_staff": "db16abd0-79c3-401f-9073-0a78c85b9a74"
+ },
+ "thamer_clips": {
+  "walk_613": {
+   "job": "bee300c2-da32-4d77-8c82-b7661c02e212",
+   "url": "hf_20261120_115905_bee300c2-da32-4d77-8c82-b7661c02e212.glb"
+  },
+  "idle_244": {
+   "job": "645e8600-1253-4ba1-840a-c0b418ffd8bb",
+   "url": "hf_20261120_115902_645e8600-1253-4ba1-840a-c0b418ffd8bb.glb"
+  },
+  "talk_310": {
+   "job": "cade21df-32bf-4a1e-b788-1d28a3a01f6e",
+   "url": "hf_20261120_115903_cade21df-32bf-4a1e-b788-1d28a3a01f6e.glb"
+  },
+  "stand_up_53": {
+   "job": "391ef5f1-6fbc-47d5-ad19-b55aea9197c9",
+   "url": "hf_20261120_115904_391ef5f1-6fbc-47d5-ad19-b55aea9197c9.glb"
+  }
+ },
+ "raiderA_clips": {
+  "_base": "raiderA url (height 1.76)",
+  "idle_244": {
+   "job": "cfb47444-5d8a-44a4-ab42-26454e06e22e",
+   "url": "hf_20261120_120311_cfb47444-5d8a-44a4-ab42-26454e06e22e.glb"
+  },
+  "combat_stance_89": {
+   "job": "d89ce84b-b54f-41e2-ae21-1b624356e939",
+   "url": "hf_20261120_120313_d89ce84b-b54f-41e2-ae21-1b624356e939.glb"
+  },
+  "slash_right_219": {
+   "job": "19dbbf3e-ef17-47b4-b934-3822801ec401",
+   "url": "hf_20261120_120315_19dbbf3e-ef17-47b4-b934-3822801ec401.glb"
+  },
+  "charged_slash_242": {
+   "job": "2aa6dada-7514-43d4-80da-1e9796ce5272",
+   "url": "hf_20261120_120318_2aa6dada-7514-43d4-80da-1e9796ce5272.glb"
+  },
+  "parry_147": {
+   "job": "eb5da39e-d239-4aef-9f69-708fed5865d0",
+   "url": "hf_20261120_120319_eb5da39e-d239-4aef-9f69-708fed5865d0.glb"
+  },
+  "hit_178": {
+   "job": "bfe0fd26-8ad5-442f-8398-cc722d41c54f",
+   "url": "hf_20261120_120338_bfe0fd26-8ad5-442f-8398-cc722d41c54f.glb"
+  },
+  "knockdown_187": {
+   "job": "d7581528-13f5-4df6-93cd-7993b4694838",
+   "url": "hf_20261120_120339_d7581528-13f5-4df6-93cd-7993b4694838.glb"
+  },
+  "rifle_aim_585": {
+   "job": "890028aa-c8c7-405d-8bdd-0670e7b3576a",
+   "url": "hf_20261120_120340_890028aa-c8c7-405d-8bdd-0670e7b3576a.glb"
+  },
+  "run_14": {
+   "job": "f52d17fc-e9d3-44ad-a439-3a06383fa5dd",
+   "url": "hf_20261120_120342_f52d17fc-e9d3-44ad-a439-3a06383fa5dd.glb"
+  }
+ },
+ "leader_clips": {
+  "_base": "raid_leader url (height 1.8)",
+  "idle_244": {
+   "job": "62f5f007-f490-4c89-b5c7-a738da86554a",
+   "url": "hf_20261120_120606_62f5f007-f490-4c89-b5c7-a738da86554a.glb"
+  },
+  "combat_stance_89": {
+   "job": "994cf2be-6344-427e-9fa9-4bc71bbb4c87",
+   "url": "hf_20261120_120607_994cf2be-6344-427e-9fa9-4bc71bbb4c87.glb"
+  },
+  "slash_right_219": {
+   "job": "9429c5e5-f77f-4ffc-a6a9-ed7f5ee93704",
+   "url": "hf_20261120_120608_9429c5e5-f77f-4ffc-a6a9-ed7f5ee93704.glb"
+  },
+  "charged_slash_242": {
+   "job": "d6b16e0c-86b2-4f6e-b9a1-101a78c6c608",
+   "url": "hf_20261120_120609_d6b16e0c-86b2-4f6e-b9a1-101a78c6c608.glb"
+  },
+  "thrust_240": {
+   "job": "997d6de0-4a09-4b54-b64c-097c2ba4f273",
+   "url": "hf_20261120_120623_997d6de0-4a09-4b54-b64c-097c2ba4f273.glb"
+  },
+  "parry_147": {
+   "job": "aa2e409b-ef94-4fad-bc81-c54be7b3b2b8",
+   "url": "hf_20261120_120624_aa2e409b-ef94-4fad-bc81-c54be7b3b2b8.glb"
+  },
+  "hit_178": {
+   "job": "8462d209-a64e-4430-bab1-63430ebd9a98",
+   "url": "hf_20261120_120626_8462d209-a64e-4430-bab1-63430ebd9a98.glb"
+  },
+  "knockdown_187": {
+   "job": "9571698a-9372-46c5-86d5-38638b0cb456",
+   "url": "hf_20261120_120627_9571698a-9372-46c5-86d5-38638b0cb456.glb"
+  },
+  "run_14": {
+   "job": "3ce914b0-6641-491a-a75f-7862dfcf7da7",
+   "url": "hf_20261120_120628_3ce914b0-6641-491a-a75f-7862dfcf7da7.glb"
+  }
+ },
+ "audio_urls": {
+  "sfx_whoosh": "hf_20261120_115117_608b22cf-d93b-47fb-9079-5cabf1065dde.mp3",
+  "sfx_reload": "hf_20261120_115117_e9539d94-13e0-4082-9ec5-4afdd8712209.mp3",
+  "sfx_bodyfall": "hf_20261120_115117_c1d4c4c7-ca00-4f84-9aa9-994ad0e510db.mp3",
+  "sfx_heartbeat": "hf_20261120_115117_b7c6735f-1fe8-4ed6-ab36-496c89f3d2d5.mp3",
+  "sfx_clash": "hf_20261120_115202_88554426-c24d-4d40-acb6-cafda6259a96.mp3",
+  "sfx_musket": "hf_20261120_115202_2b0c1548-13ae-40ff-8a7f-7e5b17152103.mp3",
+  "sfx_camels_panic": "hf_20261120_115214_d2b73dd0-ff1a-49f8-b841-09ab30570a23.mp3",
+  "sfx_whiz": "hf_20261120_115213_6f5bfcad-9a19-4bc7-9ca1-374eae0f3dab.mp3",
+  "sfx_wolf_close": "hf_20261120_115214_458c0edf-6249-463b-8923-95dd94558805.mp3",
+  "sfx_whoosh2": "hf_20261120_115259_1239b281-3b22-4091-a242-766aea6572bc.mp3",
+  "sfx_scrape": "hf_20261120_115254_d84f0727-cc70-4d54-a3d7-ce2a4f960762.mp3",
+  "sfx_grunt": "hf_20261120_115256_5702bd38-6b34-461f-a0aa-96105bd5ac31.mp3",
+  "sfx_bell": "hf_20261120_115309_5899f2c6-d9d3-47f7-b7f1-9f1aeb0021dc.mp3",
+  "sfx_staff": "hf_20261120_115309_db16abd0-79c3-401f-9073-0a78c85b9a74.mp3",
+  "music_battle": "hf_20261120_115120_e1f672a8-ce8e-4b9a-a970-2bd3138a80f4.m4a",
+  "music_coldopen": "hf_20261120_115120_3c1fca20-aeb5-4c50-92e1-201d36123d35.m4a",
+  "music_victory": "hf_20261120_115121_969eef0d-5b59-4611-ab54-840ede135e30.m4a",
+  "music_chase": "hf_20261120_115201_ac361f62-f72d-4255-9a8d-f8544df0d047.m4a"
+ },
+ "game_ids": {
+  "models": [
+   "raider",
+   "leader",
+   "thamer",
+   "rifle",
+   "sword",
+   "jambiya"
+  ],
+  "dhari_new_clips": [
+   "stance",
+   "slash",
+   "slash2",
+   "thrust",
+   "parry",
+   "dodge",
+   "hit",
+   "down",
+   "aim",
+   "reload"
+  ]
+ }
+}
