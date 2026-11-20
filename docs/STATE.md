@@ -350,3 +350,8 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - p2_combat merged (071b9a7): accept_combat 12/12 in-page, tools/accept_combat.cjs 15/15 (touch, rotated, UA haptics, 8 layouts).
   Open: production gzip ≈ 345 KiB (budget 350 KB) → consider lazy chapter chunks; leader too easy for a masher (raid group tunes).
 - p2_raid started (wl1h83lfl, workspace p2_raid, base 071b9a7). Suites on main+combat running in rv_p2a (results_p2a.txt).
+
+## 2026-11-20 18:24 UTC — PHASE 1 DEPLOYED
+- website_status: production deployed at https://haybat-alsahra-1899.higgsfield.app (sandbox commit 937acae, zip sha 8d33d0b06aae5cbd;
+  local main 208842d content). Anonymous requests get 401 (Higgsfield sign-in), as before. deploy_website now returns an output-schema
+  error but does trigger the build (queued ≈ 20 min, then deployed).
