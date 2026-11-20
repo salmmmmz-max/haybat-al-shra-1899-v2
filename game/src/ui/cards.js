@@ -7,6 +7,7 @@ export function createCards(G, root) {
   const lbT = h('div', 'lb top', root), lbB = h('div', 'lb bot', root);
   const card = h('div', 'card hidden', root);
   const num = h('div', 'num', card); h('div', 'sadu', card); const title = h('div', 'title', card), sub = h('div', 'sub', card); h('div', 'sadu', card);
+  const more = h('div', 'more', card);              // p1_ui UX-06: «المس للمتابعة» under a fail line (fades in after 1 s)
   // touch has no skip key: while a card or a cinematic is up, a tap anywhere (under the HUD) is the 'skip' action
   const skipTap = h('div', 'skip-tap', root); skipTap.style.cssText = 'position:absolute;inset:0;z-index:3;pointer-events:none';
   skipTap.addEventListener('pointerdown', e => { e.preventDefault(); G.input.tap('skip'); });
@@ -20,11 +21,18 @@ export function createCards(G, root) {
       fade.style.display = 'block'; fade.style.opacity = a >= 0.999 ? '1' : a.toFixed(3);
     },
     show(c) {
-      num.textContent = c.num || ''; title.textContent = c.title || ''; sub.textContent = c.sub || '';
+      num.textContent = c.num || ''; title.textContent = c.title || ''; sub.textContent = c.sub || ''; more.textContent = c.more || '';
       card.classList.toggle('hidden', false); hideT = 0; void card.offsetWidth; cardOn(true); cardUp = true; syncTap();
     },
     hide() { cardOn(false); hideT = 0.5; cardUp = false; syncTap(); },
-    letterbox(b) { lbT.classList.toggle('on', !!b); lbB.classList.toggle('on', !!b); lbUp = !!b; syncTap(); },
+    /** a card is on screen (the HUD and the touch controls stand down; a tap anywhere skips it) */
+    get up() { return cardUp; },
+    letterbox(b) {
+      if (b) { lbT.classList.remove('snap'); lbB.classList.remove('snap'); }
+      lbT.classList.toggle('on', !!b); lbB.classList.toggle('on', !!b); lbUp = !!b; syncTap();
+    },
+    /** p1_ui C2-18: a dialogue opening while the bars still slide out — they go at once, never under the fading-in panel */
+    snapLetterbox() { if (lbUp) return; lbT.classList.add('snap'); lbB.classList.add('snap'); },
     update(dt) { if (hideT > 0) { hideT -= dt; if (hideT <= 0) card.classList.add('hidden'); } },
   };
   cards.setFade(0);

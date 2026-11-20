@@ -352,8 +352,61 @@ function limitHeadTilt(doc, name, max = 30) {
   return n;
 }
 
-/** Remove scale tracks and horizontal root motion so every clip plays in place at the rig's own scale. */
-function sanitizeClips(doc, rootBone = 'Hips') {
+/**
+ * Phase 2 weapons (`align: 'tip-up'`): generated props arrive at the concept's angle (the matchlock lies diagonally in Y–Z,
+ * the jambiya's curve spreads over Z). A rotation is baked into a new root node so the long principal axis of the vertices
+ * is +Y with the THIN end up (blade tip / muzzle: the end whose outer 8 % of points sit closer to the axis; the hilt,
+ * guard, pommel or stock is the thick end) and the second axis on +Z, signed so the tip end leans to +Z (blade curve,
+ * barrel above the stock drop). After `fit` on y the grip end rests on y = 0, centred in X/Z — a held weapon only needs
+ * its grip height (from the bottom) and a turn about Y. Returns the principal extents (metres before fit) for the log.
+ */
+function alignTipUp(doc) {
+  const pts = [], el = [0, 0, 0];
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh(); if (!mesh) continue;
+    const M = new THREE.Matrix4().fromArray(node.getWorldMatrix());
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'); if (!pos) continue;
+      for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, el); pts.push(new THREE.Vector3(el[0], el[1], el[2]).applyMatrix4(M)); }
+    }
+  }
+  const c = new THREE.Vector3(); for (const p of pts) c.add(p); c.divideScalar(pts.length);
+  const C = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) C[a * 3 + b] += d[a] * d[b]; }
+  const mul = v => new THREE.Vector3(C[0] * v.x + C[1] * v.y + C[2] * v.z, C[3] * v.x + C[4] * v.y + C[5] * v.z, C[6] * v.x + C[7] * v.y + C[8] * v.z);
+  const power = (v, ortho) => { for (let k = 0; k < 300; k++) { v = mul(v); if (ortho) v.addScaledVector(ortho, -v.dot(ortho)); v.normalize(); } return v; };
+  let e1 = power(new THREE.Vector3(0.31, 0.83, 0.47).normalize());
+  let e2 = power(new THREE.Vector3(0.83, -0.31, 0.12).normalize(), e1);
+  const ends = sgn => {   // the outer 8 % of points at one end: their spread across the axis about their OWN centre (a curved
+    // blade or a sling moves the global axis off the tip, so distance-to-axis picked the wrong end) + their centroid
+    const t = pts.map(p => p.clone().sub(c).dot(e1)), sorted = t.slice().sort((a, b) => a - b), n = Math.max(8, Math.floor(pts.length * 0.08));
+    const cut = sgn > 0 ? sorted[sorted.length - n] : sorted[n - 1], sel = pts.filter((p, i) => (sgn > 0 ? t[i] >= cut : t[i] <= cut));
+    const g = new THREE.Vector3(); for (const p of sel) g.add(p); g.divideScalar(sel.length);
+    let r = 0; for (const p of sel) { const d = p.clone().sub(g); r += d.addScaledVector(e1, -d.dot(e1)).length(); }
+    return { r: r / sel.length, g: g.sub(c) };
+  };
+  if (ends(1).r > ends(-1).r) e1.negate();             // +e1 → the thin end
+  if (ends(1).g.dot(e2) < 0) e2.negate();
+  const e3 = new THREE.Vector3().crossVectors(e1, e2);
+  const R = new THREE.Matrix4().set(e3.x, e3.y, e3.z, 0, e1.x, e1.y, e1.z, 0, e2.x, e2.y, e2.z, 0, 0, 0, 0, 1);   // e3→X, e1→Y, e2→Z
+  const q = new THREE.Quaternion().setFromRotationMatrix(R);
+  const scene = doc.getRoot().listScenes()[0], wrap = doc.createNode('align').setRotation([q.x, q.y, q.z, q.w]);
+  for (const ch of scene.listChildren()) { scene.removeChild(ch); wrap.addChild(ch); }
+  scene.addChild(wrap);
+  const ext = v => { let lo = Infinity, hi = -Infinity; for (const p of pts) { const s = p.clone().sub(c).dot(v); lo = Math.min(lo, s); hi = Math.max(hi, s); } return r3(hi - lo); };
+  return { axes: [ext(e1), ext(e2), ext(e3)], q: [q.x, q.y, q.z, q.w].map(r3) };
+}
+
+/**
+ * Remove scale tracks and horizontal root motion so every clip plays in place at the rig's own scale. Returns the horizontal
+ * travel the generated clip had (first → last key, metres, actor space: +Z forward) for clips that moved ≥ 0.1 m — the game
+ * can replay it on the actor's root (knock-back, lunge). `fall` (clip names): the generated Knock_Down launches the body 0.77 m
+ * up and turns it flat while still high — pinned in place it floated, lying, a metre above the sand. For a fall the root may
+ * not stand higher than a body pivoting on its feet allows: y ≤ 0.15 m + (rest − 0.15 m) · max(0, cos tilt), tilt = the
+ * hips' up axis from vertical at that key (lying on the back the hip joints rest 0.15 m up, as the clip's own end pose).
+ */
+function sanitizeClips(doc, rootBone = 'Hips', fall = []) {
+  const travel = {};
   for (const anim of doc.getRoot().listAnimations()) {
     for (const ch of anim.listChannels()) {
       const node = ch.getTargetNode(); if (!node) continue;
@@ -361,14 +414,32 @@ function sanitizeClips(doc, rootBone = 'Hips') {
       if (p === 'scale') { anim.removeChannel(ch); ch.dispose(); continue; }
       if (p === 'translation') {
         if (node.getName() !== rootBone) { anim.removeChannel(ch); ch.dispose(); continue; }
-        // keep vertical bob, pin X/Z to the first key
-        const acc = ch.getSampler().getOutput(); const arr = acc.getArray().slice();
-        const x0 = arr[0], z0 = arr[2];
-        for (let i = 0; i < arr.length; i += 3) { arr[i] = x0; arr[i + 2] = z0; }
+        // keep vertical bob, pin X/Z to the first key — or to the bone's rest when the clip STARTS displaced (phase 2: the
+        // generated Knock_Down starts 1.6 m behind the rig origin, Combat_Stance 0.45 m, Thrust 0.35 m, Stand_Up 0.9 m, and
+        // مسفر's old talk 0.61 m: pinned to its first key the body stood that far from the actor's root, off its shadow and
+        // collider). In-place clips start within ≈ 0.1 m of the rest and keep their first key (approved poses unchanged).
+        const acc = ch.getSampler().getOutput(); const arr = acc.getArray().slice(), T = node.getTranslation();
+        const sc = node.getParentNode()?.getScale()[0] ?? 1, n = arr.length / 3;
+        const off = Math.hypot(arr[0] - T[0], arr[2] - T[2]) * sc;
+        const dx = (arr[(n - 1) * 3] - arr[0]) * sc, dz = (arr[(n - 1) * 3 + 2] - arr[2]) * sc;
+        if (Math.hypot(dx, dz) >= 0.1) travel[anim.getName()] = [r3(dx), r3(dz)];
+        const x0 = off > 0.15 ? T[0] : arr[0], z0 = off > 0.15 ? T[2] : arr[2];
+        const rc = fall.includes(anim.getName()) ? anim.listChannels().find(c => c.getTargetNode() === node && c.getTargetPath() === 'rotation') : null;
+        const tin = ch.getSampler().getInput().getArray(), rin = rc && rc.getSampler().getInput().getArray(), rout = rc && rc.getSampler().getOutput().getArray();
+        for (let i = 0, k = 0; i < arr.length; i += 3, k++) {
+          arr[i] = x0; arr[i + 2] = z0;
+          if (rc) {                                        // nearest rotation key in time (both tracks are baked at 30 fps)
+            let j = 0; while (j < rin.length - 1 && Math.abs(rin[j + 1] - tin[k]) <= Math.abs(rin[j] - tin[k])) j++;
+            const qx = rout[j * 4], qz = rout[j * 4 + 2], cos = 1 - 2 * (qx * qx + qz * qz);
+            const cap = (0.15 + (T[1] * sc - 0.15) * Math.max(0, cos)) / sc;
+            if (arr[i + 1] > cap) arr[i + 1] = cap;
+          }
+        }
         acc.setArray(arr);
       }
     }
   }
+  return travel;
 }
 
 /**
@@ -483,7 +554,8 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
       const extra = await io.read(fetchRaw(`${id}__${clip}.glb`, src));
       mergeClip(doc, extra, clip);
     }
-    sanitizeClips(doc);
+    const travel = sanitizeClips(doc, 'Hips', m.fall || []);
+    if (Object.keys(travel).length) entry.travel = travel;
     // clips made in code from each character's own skeleton (functions above): the cross-legged ground sit and the astride
     // ride for all six (أ٣/ج٤, P1-10), Dhari's kneel held kneeling (ج٣), the talk nod limited to 30° (أ١/أ٢)
     entry.synth = [];
@@ -500,6 +572,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     await optimize(doc, { texSize: m.texSize || 1024, animated: true });
   } else {
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setMetallicFactor(0).setRoughnessFactor(1);
+    if (m.align === 'tip-up') entry.align = alignTipUp(doc);
     const { min, max } = getBounds(doc.getRoot().listScenes()[0]);
     const size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
     // real-world scale: `fit` = { axis: 'x'|'y'|'z'|'max', meters }

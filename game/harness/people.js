@@ -1,9 +1,9 @@
 /**
- * People harness: ?m=people&who=dhari|mani|misfer|moudi|fuhaid|jaber &clip=<name> &speed=<m/s> &overlay=<clip>
+ * People harness: ?m=people&who=dhari|mani|misfer|moudi|fuhaid|jaber|raider|leader|thamer &clip=<name> &speed=<m/s> &overlay=<clip>
  *   &item=torch|rifle|staff (hero) &sit=ground|camel &crowd=1 &view=side|front|34|close
  * Default: a row of walkers at 0 / 1 / 2 / 3.5 / 5 m/s.  Returns { actors, hero } for probes.
  */
-export const assets = ['dhari', 'mani', 'misfer', 'moudi', 'fuhaid', 'jaber', 'camel'];
+export const assets = ['dhari', 'mani', 'misfer', 'moudi', 'fuhaid', 'jaber', 'raider', 'leader', 'thamer', 'camel'];
 export async function run(G, p) {
   const { createHumanoid } = await import('../src/actors/humanoid.js');
   const T = G.world.terrain;

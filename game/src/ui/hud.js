@@ -2,11 +2,11 @@
 import { Vector3 } from 'three';
 import { bearingDeg, pointOf, clamp, DEG } from '../core/math.js';
 import { arDigits } from '../core/strings.js';
-import { h, icon, flag, mover, fader, texter, ring, pop } from './dom.js';
+import { h, icon, flag, mover, fader, texter, numAttr, ring, pop } from './dom.js';
 import { ICONS, SPEAKER } from './art.js';
 
 const PPD = 4;                         // strip pixels per degree
-const _v = new Vector3(), _e = { x: 0, y: 0 };
+const _v = new Vector3(), _e = { x: 0, y: 0 }, _sd = new Vector3();
 const wrap180 = a => { a = (a + 180) % 360; if (a < 0) a += 360; return a - 180; };
 
 /** point on the (inset) screen rectangle in the direction `rel` degrees clockwise from straight up */
@@ -15,6 +15,18 @@ function edgePos(rel, w, hh, m, out) {
   const k = 1 / Math.max(Math.abs(s) / hw, Math.abs(c) / hy, 1e-6);
   out.x = w / 2 + s * k; out.y = hh / 2 + c * k; return out;
 }
+
+/** a prompt's gesture icon from its key (p1_ui UX-07): narrative prompts and keyboard wordings get none */
+function glyphOf(key) {
+  if (/\.kb$/.test(key)) return '';
+  if (/\.(move|walk|run|ride|trot|pace)$/.test(key)) return 'thumb';
+  if (/\.(look|turn|dwell)$/.test(key)) return 'swipe';
+  if (/\.(hold|steady|eye|firasa|drink|brace|sky|qata|count|hang|light)$/.test(key)) return 'hold';
+  if (/\.(swing|tap|use|talk|press)$/.test(key)) return 'tap';
+  return '';
+}
+/** overlap area of two rects {l,t,r,b} */
+const ovArea = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
 
 export function createHud(G, root, ctx) {
   const { t } = ctx;
@@ -39,7 +51,15 @@ export function createHud(G, root, ctx) {
     const lab = d === 0 ? 'ش' : d === 90 ? 'ق' : d === 180 ? 'ج' : d === 270 ? 'غ' : '';
     if (lab) { const c = h('div', 'cd' + (d === 0 ? ' n' : ''), trk, lab); c.style.left = a * PPD + 'px'; }
   }
-  const moveTrk = mover(trk), setStrip = flag(strip, 'off', true);
+  const moveTrk = mover(trk), setStrip = flag(strip, 'off', true), setLite = flag(strip, 'lite'), setDim = flag(strip, 'dim');
+  let stripLite = false, stripB = NaN, skyT = 0;   // p1_ui و٣: paper band under a dark sky · the heading the strip shows (smoothed)
+  /** relative luminance of the sky right behind the strip: the dome's own horizon→zenith mix along the camera ray through the strip */
+  function skyLumAtStrip() {
+    const u = G.world.sky && G.world.sky.uniforms; if (!u || !u.uZenithColor) return 0.3;
+    _sd.set(0, 1 - 2 * (strip.offsetTop + 20) / G.stage.h, 0.5).unproject(G.camera).sub(G.camera.position).normalize();
+    const zc = u.uZenithColor.value, hc = u.uHorizonColor.value, k = _sd.y > 0 ? Math.pow(_sd.y, 0.42) : 0, g = _sd.y > 0 ? 1 : 0.82;
+    return g * (0.2126 * (hc.r + (zc.r - hc.r) * k) + 0.7152 * (hc.g + (zc.g - hc.g) * k) + 0.0722 * (hc.b + (zc.b - hc.b) * k));
+  }
   const marks = [];
   for (let i = 0; i < 8; i++) {
     const m = h('div', 'mk', strip); const ic = h('span', '', m); const d = h('b', '', m);
@@ -77,16 +97,37 @@ export function createHud(G, root, ctx) {
   const glints = [];
   for (let i = 0; i < 4; i++) { const g = h('div', 'glint', el); icon(ICONS.suhail, '', g); glints.push({ el: g, t: 0, b: 0, mv: mover(g), op: fader(g) }); }
 
-  // ---- toasts / prompt / count
-  const toastW = h('div', 'toasts', el), slots = [];
-  for (let i = 0; i < 2; i++) slots.push({ el: h('div', 'toast', toastW), t: 0, on: null });
+  // ---- toasts: their own layer above the HUD (p1_ui UX-01 / C3-17 / bark overlap). Timers run in every mode on sim time, so a
+  //      line never freezes behind a dialogue or a cinematic and comes back out of context. A speaker's bark never shares the screen
+  //      with an open dialogue (dropped). Narration carried into a dialogue moves above its panel (C5-08). A spent toast is
+  //      emptied after its fade, so it takes no room in the stack and holds no stale text.
+  const toastW = h('div', 'toasts off', root), slots = [];
+  for (let i = 0; i < 2; i++) slots.push({ el: h('div', 'toast', toastW), t: 0, clr: 0, on: null, bark: false, load: false });
   slots.forEach(s => { s.on = flag(s.el, 'on'); });
+  const twOff = flag(toastW, 'off', true), twDlg = flag(toastW, 'over-dlg'), setDlgH = numAttr(toastW, '--dlg-h', 1, true, 'px');
+  const cutToast = s => { s.t = 0; s.clr = 0; s.el.classList.add('cut'); s.on(false); s.el.textContent = ''; };
+  // ---- cinematic subtitles and the «تجاوز» chip (p1_ui UX-01 / P1-04): a voice sent during a cinematic is a subtitle over it
+  const cineW = h('div', 'cine-ui', root);
+  const sub = h('div', 'sub', cineW), subNm = h('span', 'nm', sub), subTx = h('span', 'tx', sub), subOn = flag(sub, 'on');
+  const chip = h('div', 'skip-chip', cineW), chipTx = h('span', '', chip); icon(ICONS.next, '', chip); const chipOn = flag(chip, 'on');
+  let subT = 0, chipKey = null;
   const promptEl = h('div', 'prompt-w', el), glyphEl = h('span', 'gl', promptEl), promptTx = h('span', 'tx', promptEl), pOn = flag(promptEl, 'on');
+  const pNoGlyph = flag(promptEl, 'nogl');
+  let pKind = 'C', pDirty = false, pT = 0, pNew = false, pAge = 0;
   const countEl = h('div', 'count', el), setCountOp = fader(countEl), setCountTx = texter(countEl);
+  const dlgUp = () => G.state.mode === 'dialogue' || !!ctx.dlgOn;
+  const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
 
   const hud = {
     el, vis,
     toast(msg, seconds = 3.5) {
+      const who = msg && typeof msg === 'object' ? msg.who : null, text = typeof msg === 'string' ? msg : (msg && msg.text) || '';
+      if (G.state.mode === 'cine') {                        // one subtitle at a time, held for its reading time
+        subNm.textContent = (msg && msg.name) || ''; subTx.textContent = text; sub.style.setProperty('--plate', (who && SPEAKER[who]) || '');
+        subT = Math.max(seconds, 1.2 + 0.3 * words(text)); sub.classList.remove('cut'); subOn(false); void sub.offsetWidth; subOn(true);
+        return;
+      }
+      if (who && dlgUp()) return;                           // ambient chatter never talks over an open dialogue
       let s = slots.find(x => x.t <= 0);
       if (!s) { s = slots[0].t <= slots[1].t ? slots[0] : slots[1]; }
       s.el.textContent = ''; s.el.style.setProperty('--plate', '');
@@ -98,12 +139,15 @@ export function createHud(G, root, ctx) {
       }
       // keep slot order stable: newest at the bottom
       toastW.appendChild(s.el); const i = slots.indexOf(s); slots.splice(i, 1); slots.push(s);
-      s.t = Math.max(0.5, seconds); s.on(false); void s.el.offsetWidth; s.on(true);
+      s.bark = !!who; s.load = G.state.mode === 'loading'; s.el.classList.remove('cut');
+      s.t = Math.max(0.5, seconds); s.on(false); void s.el.offsetWidth; s.on(true); pDirty = true;
     },
     prompt(key, glyph) {
-      if (!key) { pOn(false); return; }
-      const g = glyph || (/move|walk|stick/.test(key) ? 'thumb' : /look|turn|swipe/.test(key) ? 'swipe' : /hold|steady|eye|firasa|drink/.test(key) ? 'hold' : 'tap');
-      glyphEl.innerHTML = ICONS[g] || ICONS.tap; promptTx.textContent = t(key); pOn(true);
+      if (key && /(^|\.)skip$/.test(key)) { chipKey = key; chipTx.textContent = t(key); return; }   // the cinematic's skip label
+      if (!key) { pOn(false); pShown = false; chipKey = null; return; }
+      const g = glyph !== undefined ? glyph : glyphOf(key);
+      glyphEl.innerHTML = g ? ICONS[g] || '' : ''; pNoGlyph(!g); promptTx.textContent = t(key);
+      pKind = g === 'thumb' ? 'L' : g === 'swipe' ? 'R' : 'C'; pDirty = true; pNew = true; pShown = true; pOn(true);
     },
     count(n) {
       if (n === null || n === undefined) { setCountOp(0); return; }
@@ -146,11 +190,93 @@ export function createHud(G, root, ctx) {
     out.x = (_v.x * 0.5 + 0.5) * G.stage.w; out.y = (-_v.y * 0.5 + 0.5) * G.stage.h; return true;
   }
 
+  // ---- prompt pill placement (p1_ui P1-05 / UX-07): next to its thumb (move: above the stick · look: the right side · others:
+  //      the top band), then the nearest spot that covers no HUD element, toast, button, the stick or the current target
+  const occ = []; let nOcc = 0;
+  for (let i = 0; i < 24; i++) occ.push({ l: 0, t: 0, r: 0, b: 0, w: 1 });
+  const cand = { l: 0, t: 0, r: 0, b: 0 }, best = { x: 0, y: 0, w: 0, s: 0 };
+  const setPL = numAttr(promptEl, 'left', 2, true, 'px'), setPT = numAttr(promptEl, 'top', 2, true, 'px'), setPW = numAttr(promptEl, 'max-width', 1, true, 'px');
+  let tbs = null;
+  // weights: what must never be covered first (buttons 3, HUD text and the target 2, toasts 1, the faint resting stick ring ¼)
+  function occAdd(l, t, r, b, pad, w = 2) { if (nOcc >= occ.length) return; const o = occ[nOcc++]; o.l = l - pad; o.t = t - pad; o.r = r + pad; o.b = b + pad; o.w = w; }
+  function occEl(e, pad = 6, w = 2) {
+    if (!e || !e.getClientRects().length) return;
+    const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return;
+    if (G.stage.rotated) { const H = G.stage.h; occAdd(q.top, H - q.right, q.bottom, H - q.left, pad, w); } else occAdd(q.left, q.top, q.right, q.bottom, pad, w);
+  }
+  function placePill() {
+    const W = G.stage.w, H = G.stage.h, O = G.sys.objectives;
+    nOcc = 0;
+    if (!tbs) tbs = Array.from(root.querySelectorAll('.tb'));
+    if (!objBox.classList.contains('none')) occEl(objBox);
+    if (hintEl.classList.contains('on')) occEl(hintEl);
+    if (vis.strip) occEl(strip);
+    for (let i = 0; i < slots.length; i++) if (slots[i].t > 0) occEl(slots[i].el, 6, 1);
+    for (let i = 0; i < tbs.length; i++) { const b = tbs[i]; if (!b.classList.contains('hidden') && !b.classList.contains('none')) occEl(b, 8, 3); }
+    const stk = root.querySelector('.touch:not(.off) .stick'); if (stk) occEl(stk, 10, stk.classList.contains('on') ? 3 : 0.25);
+    const at = O && O.current && O.current.at;                        // never over the thing the objective points at
+    if (at) {
+      const p = pointOf(at), x = p.x, z = p.z, y0 = p.y || G.world.terrain.heightAt(x, z);
+      if (project({ x, y: y0 + 1.85, z }, _gp)) {
+        const hx = _gp.x, hy = _gp.y;
+        if (project({ x, y: y0, z }, _gp) && hx > -40 && hx < W + 40) occAdd(Math.min(hx, _gp.x) - 34, hy - 26, Math.max(hx, _gp.x) + 34, Math.max(hy, _gp.y) + 8, 0);
+      }
+    }
+    const m = 12;
+    // the spot it holds stays while it is free; once a second a clearly better free spot (nearer its thumb) may take over
+    let keepS = Infinity;
+    if (!pNew && best.w) {
+      cand.l = best.x; cand.t = best.y; cand.r = best.x + promptEl.offsetWidth; cand.b = best.y + promptEl.offsetHeight;
+      let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]);
+      if (a < 1 && cand.r <= W - 4 && cand.b <= H - 4) { if (pAge < 1) return; keepS = best.s; }
+    }
+    pNew = false; pAge = 0;
+    const widths = pKind === 'C' ? [Math.min(W * 0.6, 470), Math.min(W * 0.46, 360)] : pKind === 'L' ? [Math.min(W * 0.5, 380), Math.min(W * 0.4, 300)] : [Math.min(W * 0.44, 380), Math.min(W * 0.36, 300)];
+    let bs = Infinity, bx = 0, by = 0, bw = 0;
+    for (let wi = 0; wi < widths.length; wi++) {
+      setPW(widths[wi]);
+      const pw = promptEl.offsetWidth, ph = promptEl.offsetHeight;
+      const xp = pKind === 'L' ? m + 4 : pKind === 'R' ? W - pw - m - 4 : (W - pw) / 2;
+      const yp = pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
+      const xs = [xp, (W - pw) / 2, m + 4, W - pw - m - 4];
+      for (let k = 0; k <= 40; k++) {
+        const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8, y = clamp(yp + dy, m, H - ph - m);
+        for (let j = 0; j < xs.length; j++) {
+          const x = clamp(xs[j], m, W - pw - m);
+          cand.l = x; cand.t = y; cand.r = x + pw; cand.b = y + ph;
+          let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]) * occ[i].w;
+          const sc = a * 50 + Math.abs(y - yp) + Math.abs(x - xp) * 0.6 + wi * 30;
+          if (sc < bs) { bs = sc; bx = x; by = y; bw = widths[wi]; }
+        }
+        if (bs < 1) break;
+      }
+    }
+    if (bs < keepS - 40) { best.x = bx; best.y = by; best.w = bw; best.s = bs; }
+    setPW(best.w); setPL(best.x); setPT(best.y);
+  }
+
+  let wasLive = false, pShown = false;
   hud.update = function update(dt) {
     const S = G.sys, W = G.stage.w, Hh = G.stage.h;
-    const mode = G.state.mode;
-    el.classList.toggle('off', mode !== 'play');
-    if (mode !== 'play') { if (ripFn) { ripOn(false); } return; }
+    const mode = G.state.mode, cardUp = !!(ctx.cardUp && ctx.cardUp());
+    const live = mode === 'play' && !cardUp;                 // a card over play hides the HUD like a cinematic does (p1_ui UX-09)
+    el.classList.toggle('off', !live);
+    // toasts and subtitles count down in every mode on sim time (they wait only while paused, or for a chapter load to end)
+    const sdt = G.time.scale === 0 || mode === 'loading' ? 0 : dt, dlg = dlgUp();
+    let nT = 0;
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      if (s.t <= 0) { if (s.clr > 0) { s.clr -= dt; if (s.clr <= 0) s.el.textContent = ''; } continue; }
+      if (s.bark && dlg) { cutToast(s); pDirty = true; continue; }
+      s.t -= sdt; if (s.t <= 0) { s.on(false); s.clr = 0.3; pDirty = true; } else nT++;
+    }
+    twDlg(dlg); twOff(!(live || dlg));
+    if (dlg && nT && ctx.dlgEl) setDlgH(ctx.dlgEl.offsetHeight || 0);   // narration carried into a dialogue sits above its panel
+    if (mode === 'cine') { if (subT > 0) { subT -= sdt; if (subT <= 0) subOn(false); } }
+    else { if (subT > 0) { subT = 0; sub.classList.add('cut'); subOn(false); } chipKey = null; }
+    chipOn(mode === 'cine' && !!chipKey);
+    if (live !== wasLive) { wasLive = live; pDirty = true; }
+    if (!live) { if (ripFn) { ripOn(false); } return; }
     const cam = G.actors.cam, camB = cam ? bearingDeg(cam.yaw) : 0;
 
     // objective + hint
@@ -165,7 +291,19 @@ export function createHud(G, root, ctx) {
 
     // horizon strip
     if (vis.strip) {
-      moveTrk(-(360 + camB) * PPD, 0);
+      // p1_ui و٣: the band takes the colour that reads against the sky right behind it — dark glass on a bright sky, paper on a dark
+      // one (night, a dark storm); the switch sits where both give the same worst-case contrast (L ≈ 0.15), with hysteresis — and
+      // the strip shows a lightly smoothed heading (a thumb's tremor or a gait sway never shimmers the ticks; turns pass through)
+      skyT -= dt;
+      if (skyT <= 0) {
+        skyT = 0.25; const L = skyLumAtStrip(), u = G.world.sky && G.world.sky.uniforms;
+        if (stripLite ? L > 0.17 : L < 0.13) stripLite = !stripLite;
+        setLite(stripLite); setDim(stripLite && !!u && !!u.uNight && u.uNight.value > 0.5);
+      }
+      const dB = wrap180(camB - stripB);
+      stripB = !(Math.abs(dB) < 25) ? camB : stripB + dB * (1 - Math.exp(-18 * dt)); stripB = ((stripB % 360) + 360) % 360;
+      const camS = stripB;
+      moveTrk(-(360 + camS) * PPD, 0);
       const list = O && O.marks, isMap = list && !Array.isArray(list) && typeof list.get === 'function';
       const keys = isMap ? Array.from(list.keys()) : null;   // legacy Map only (small, rare)
       const n = list ? (isMap ? keys.length : list.length) : 0;
@@ -179,7 +317,7 @@ export function createHud(G, root, ctx) {
         if (!m || b === null || b === undefined) { M.shown(true); continue; }
         M.shown(false);
         if (M.icon !== m.icon) { M.icon = m.icon; M.ic.innerHTML = ICONS[m.icon] || ICONS.diamond; M.ic.className = 'ic'; }
-        const x = wrap180(b - camB) * PPD, lim = strip.clientWidth ? strip.clientWidth / 2 - 14 : 140;
+        const x = wrap180(b - camS) * PPD, lim = strip.clientWidth ? strip.clientWidth / 2 - 30 : 130;   // an edge mark stays clear of the faded ends
         M.edge(Math.abs(x) > lim); M.mv(clamp(x, -lim, lim), 0);
         M.txt(typeof dist === 'number' && isFinite(dist) ? arDigits(Math.round(dist / 10) * 10) : '');
       }
@@ -237,14 +375,25 @@ export function createHud(G, root, ctx) {
       edgePos(wrap180(g.b - camB), W, Hh, 34, _e); g.mv(_e.x, _e.y);
       const k = g.t / 1.2; g.op(Math.min(1, (1 - k) * 8) * Math.min(1, k * 2.2) * (0.75 + 0.25 * Math.sin(g.t * 18)));
     }
-    // toasts
-    for (let i = 0; i < slots.length; i++) { const s = slots[i]; if (s.t > 0) { s.t -= dt; if (s.t <= 0) s.on(false); } }
+    // the prompt pill keeps clear of whatever else is on screen (re-measured on change and 4× a second); on a tiny stage a
+    // tutorial pill leaves room for one toast only (the newest)
+    if (pShown && Hh <= 350 && slots[0].t > 0 && slots[1].t > 0) { cutToast(slots[0]); pDirty = true; }
+    if (pShown) { pT -= dt; pAge += dt; if (pDirty || pT <= 0) { placePill(); pDirty = false; pT = 0.25; } }
     // vignettes
     setVigF(clamp(S.firasa ? S.firasa.amount || 0 : 0, 0, 1) * 0.95);
     const th = S.survival ? S.survival.thirst : 100;
     const tv = clamp((55 - th) / 55, 0, 1); setVigT(tv * tv * 0.85 + (th < 25 ? 0.1 : 0)); pulseT(th < 25);
   };
   function ar_rot(rel) { const st = ripAr.style; const r = Math.round(rel / 3) * 3; if (ripAr._r !== r) { ripAr._r = r; st.transform = 'rotate(' + r + 'deg)'; } }
-  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); setCountOp(0); slots.forEach(s => { s.t = 0; s.on(false); }); glints.forEach(g => { g.t = 0; g.op(0); }); };
+  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; setCountOp(0); slots.forEach(cutToast); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
+  const cutBarks = () => { for (let i = 0; i < slots.length; i++) if (slots[i].bark && slots[i].t > 0) cutToast(slots[i]); };
+  // the title / a chapter load: nothing from before may linger. A cold (re)start of a beat (a retry, a jump) is a new take:
+  // every line of the old run goes — only a notice raised during the chapter load (e.g. stand-in characters) waits for the story.
+  // A new beat or an opening dialogue drops the barks (narration finishes its own time).
+  G.events.on('state:mode', e => { if (e && (e.mode === 'title' || e.mode === 'loading')) hud.reset(); });
+  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load) cutToast(slots[i]); pOn(false); pShown = false; subT = 0; subOn(false); chipKey = null; });
+  G.events.on('beat:start', cutBarks);
+  G.events.on('dialogue:open', cutBarks);
+  G.events.on('resize', () => { pDirty = true; });
   return hud;
 }

@@ -377,8 +377,10 @@ export function createDirector(G) {
       const from = fadeAlpha;
       try {
         await fs.tween(fast() ? 0.05 : 0.7, k => setFade(from + (1 - from) * k));
-        if (textKey) G.ui.cards.show({ num: '', title: '', sub: G.t(textKey) });
-        await fs.sleep(fast() ? 0.05 : 2.6);
+        // p1_ui UX-06: the line stays for its reading time (≥ 2.6 s, +0.3 s a word) and a tap goes on after 1 s
+        const txt = textKey ? G.t(textKey) : '', hold = fast() ? 0.05 : Math.max(2.6, 1.2 + 0.3 * (txt.match(/\S+/g) || []).length);
+        if (textKey) G.ui.cards.show({ num: '', title: '', sub: txt, more: fast() ? '' : G.t('ui.tapContinue') });
+        let ft = 0; await fs.task(dt => { ft += dt; return ft >= hold || (ft > 1 && G.input.pressed('skip')) ? true : undefined; });
       } catch (e) { if (!(e instanceof BeatAbort)) console.error('[director] fail transition', e); }
       if (failScope !== fs || my !== token) return;                // superseded: cancelFail() already cleaned up
       failScope = null; G.ui.cards.hide(); G.input.unlock('fail');

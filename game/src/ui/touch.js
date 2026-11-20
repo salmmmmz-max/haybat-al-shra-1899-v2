@@ -105,7 +105,7 @@ export function createTouch(G, root, ctx) {
     update() {
       const m = G.state.mode;
       pauseShow(!((m === 'play' || m === 'dialogue' || m === 'cine') && !ctx.menuOpen()));
-      const act = G.state.mode === 'play' && G.time.scale !== 0 && !ctx.menuOpen();
+      const act = G.state.mode === 'play' && G.time.scale !== 0 && !ctx.menuOpen() && !(ctx.cardUp && ctx.cardUp());   // p1_ui UX-09
       if (act !== touch.active) { touch.active = act; el.classList.toggle('off', !act); if (!act) touch.reset(); }
       if (!act) return;
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;

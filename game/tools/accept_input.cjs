@@ -220,7 +220,10 @@ async function f13() {
       const r = await reachAll(page); Object.assign(k, { overflow: r.initial.max, starts: r.starts, bottom: r.bottom.top, maxTop: r.bottom.max, lastVisible: r.lastVisible, backTop: r.top.top });
       const s = r.starts;
       const scrolls = ['label', 'segBtn'].every(n => typeof s[n] === 'number' && s[n] > 20);
-      k.pass = r.initial.max > 0 && scrolls && r.bottom.top >= r.bottom.max - 2 && r.lastVisible && r.top.top <= 2;
+      // p1_ui UX-04: a settings panel that fits — nothing to scroll and every row fully on screen — also satisfies F13
+      k.fits = r.initial.max <= 2 && await page.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect();
+        return [...document.querySelectorAll('.menu[data-id=settings] .row')].every(e => { const q = e.getBoundingClientRect(); return q.top >= b.top - 1 && q.bottom <= b.bottom + 1 && q.left >= -1 && q.right <= innerWidth + 1 && q.top >= -1 && q.bottom <= innerHeight + 1; }); }, SB);
+      k.pass = k.fits || (r.initial.max > 0 && scrolls && r.bottom.top >= r.bottom.max - 2 && r.lastVisible && r.top.top <= 2);
     } catch (e) { k.error = String(e).slice(0, 200); k.pass = false; }
     ok = ok && k.pass; await page.context().close();
   }

@@ -6,7 +6,7 @@
   "dhari": {
    "src": "hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb",
    "kind": "humanoid",
-   "pipe": "p1",
+   "pipe": "p2",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.75,
    "baseClip": "walk",
@@ -21,8 +21,19 @@
     "swing": "hf_20261115_062038_80d7d5bd-74a1-44e6-94fc-838fffc14594.glb",
     "call": "hf_20261115_062038_5a0d8eb4-fe2c-414e-aa12-f9af5966cb96.glb",
     "steady": "hf_20261115_062039_3231fd6a-5383-45ca-a6a3-ff851eba8628.glb",
-    "pull": "hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb"
-   }
+    "pull": "hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb",
+    "stance": "hf_20261120_115011_a5967ae6-b29d-47a9-8b43-5baf1994be84.glb",
+    "slash": "hf_20261120_115012_84e5e70e-63e6-4192-9937-e733e404b316.glb",
+    "slash2": "hf_20261120_115013_b5e98f74-e449-4fef-a142-c45890abaf98.glb",
+    "thrust": "hf_20261120_115015_a7904121-b4c2-46af-9722-1379c17a22d1.glb",
+    "parry": "hf_20261120_115016_33ee6188-cf2c-4099-a76a-ac11226a7474.glb",
+    "dodge": "hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb",
+    "hit": "hf_20261120_115037_550ed163-0aa5-401f-960b-8787817931f5.glb",
+    "down": "hf_20261120_115038_5d32bff9-d577-4748-9e8e-61ce3f8ae789.glb",
+    "aim": "hf_20261120_115039_a39358a8-74bb-4fc0-be3d-05c23719b25c.glb",
+    "reload": "hf_20261120_115040_a8695ca2-a369-4f5a-af90-3a1147d7b9e6.glb"
+   },
+   "fall": ["down"]
   },
   "camel": {
    "src": "hf_20261115_060022_15f3d2dc-634c-47bc-b48d-48a178a38715.glb",
@@ -156,7 +167,7 @@
   "misfer": {
    "src": "hf_20261115_060810_605cae2a-f4c7-45e2-84cc-461ad5604d59.glb",
    "kind": "humanoid",
-   "pipe": "p1",
+   "pipe": "p2",
    "texFilter": { "median": 3, "kernel": "mitchell" },
    "height": 1.72,
    "baseClip": "walk",
@@ -182,6 +193,96 @@
     "lie": "hf_20261115_063532_ddf2ec12-0932-4779-9ae8-05b8797c629d.glb",
     "sit": "hf_20261115_063532_e46397be-1844-4119-98b6-bc6397d66c24.glb"
    }
+  },
+  "raider": {
+   "src": "hf_20261120_114627_555cde18-28a6-4999-ad53-a6b4b5bb7175.glb",
+   "kind": "humanoid",
+   "pipe": "p1",
+   "texFilter": { "median": 3, "kernel": "mitchell" },
+   "height": 1.76,
+   "baseClip": "walk",
+   "texSize": 512,
+   "clips": {
+    "idle": "hf_20261120_120311_cfb47444-5d8a-44a4-ab42-26454e06e22e.glb",
+    "stance": "hf_20261120_120313_d89ce84b-b54f-41e2-ae21-1b624356e939.glb",
+    "slash": "hf_20261120_120315_19dbbf3e-ef17-47b4-b934-3822801ec401.glb",
+    "slash2": "hf_20261120_120318_2aa6dada-7514-43d4-80da-1e9796ce5272.glb",
+    "parry": "hf_20261120_120319_eb5da39e-d239-4aef-9f69-708fed5865d0.glb",
+    "hit": "hf_20261120_120338_bfe0fd26-8ad5-442f-8398-cc722d41c54f.glb",
+    "down": "hf_20261120_120339_d7581528-13f5-4df6-93cd-7993b4694838.glb",
+    "aim": "hf_20261120_120340_890028aa-c8c7-405d-8bdd-0670e7b3576a.glb",
+    "run": "hf_20261120_120342_f52d17fc-e9d3-44ad-a439-3a06383fa5dd.glb"
+   },
+   "fall": ["down"]
+  },
+  "thamer": {
+   "src": "hf_20261120_114935_26d8a441-e5f6-401d-8e2b-efd9a1e5ea32.glb",
+   "kind": "humanoid",
+   "pipe": "p1",
+   "texFilter": { "median": 3, "kernel": "mitchell" },
+   "height": 1.74,
+   "baseClip": "walkold",
+   "texSize": 512,
+   "clips": {
+    "walk": "hf_20261120_115905_bee300c2-da32-4d77-8c82-b7661c02e212.glb",
+    "idle": "hf_20261120_115902_645e8600-1253-4ba1-840a-c0b418ffd8bb.glb",
+    "talk": "hf_20261120_115903_cade21df-32bf-4a1e-b788-1d28a3a01f6e.glb",
+    "standup": "hf_20261120_115904_391ef5f1-6fbc-47d5-ad19-b55aea9197c9.glb"
+   }
+  },
+  "rifle": {
+   "src": "hf_20261120_114632_802a92a9-d02f-474b-afaf-891c83f788b9.glb",
+   "kind": "prop",
+   "align": "tip-up",
+   "fit": {
+    "axis": "y",
+    "meters": 1.55
+   },
+   "yaw": 0,
+   "texSize": 512
+  },
+  "sword": {
+   "src": "hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb",
+   "kind": "prop",
+   "align": "tip-up",
+   "fit": {
+    "axis": "y",
+    "meters": 0.95
+   },
+   "yaw": 0,
+   "texSize": 512
+  },
+  "jambiya": {
+   "src": "hf_20261120_114932_20acd001-5b7d-4651-9a73-6abbd080bd35.glb",
+   "kind": "prop",
+   "align": "tip-up",
+   "fit": {
+    "axis": "y",
+    "meters": 0.33
+   },
+   "yaw": 0,
+   "texSize": 512
+  },
+  "leader": {
+   "src": "hf_20261120_114933_71586ab9-d189-4581-b8e2-3517a68a0aa4.glb",
+   "kind": "humanoid",
+   "pipe": "p1",
+   "texFilter": { "median": 3, "kernel": "mitchell" },
+   "height": 1.8,
+   "baseClip": "walk",
+   "texSize": 512,
+   "clips": {
+    "idle": "hf_20261120_120606_62f5f007-f490-4c89-b5c7-a738da86554a.glb",
+    "stance": "hf_20261120_120607_994cf2be-6344-427e-9fa9-4bc71bbb4c87.glb",
+    "slash": "hf_20261120_120608_9429c5e5-f77f-4ffc-a6a9-ed7f5ee93704.glb",
+    "slash2": "hf_20261120_120609_d6b16e0c-86b2-4f6e-b9a1-101a78c6c608.glb",
+    "thrust": "hf_20261120_120623_997d6de0-4a09-4b54-b64c-097c2ba4f273.glb",
+    "parry": "hf_20261120_120624_aa2e409b-ef94-4fad-bc81-c54be7b3b2b8.glb",
+    "hit": "hf_20261120_120626_8462d209-a64e-4430-bab1-63430ebd9a98.glb",
+    "down": "hf_20261120_120627_9571698a-9372-46c5-86d5-38638b0cb456.glb",
+    "run": "hf_20261120_120628_3ce914b0-6641-491a-a75f-7862dfcf7da7.glb"
+   },
+   "fall": ["down"]
   }
  },
  "textures": {},
@@ -265,6 +366,97 @@
    "type": "sfx",
    "mono": true,
    "loop": true
+  },
+  "sfx_whoosh": {
+   "src": "hf_20261120_115117_608b22cf-d93b-47fb-9079-5cabf1065dde.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_reload": {
+   "src": "hf_20261120_115117_e9539d94-13e0-4082-9ec5-4afdd8712209.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_bodyfall": {
+   "src": "hf_20261120_115117_c1d4c4c7-ca00-4f84-9aa9-994ad0e510db.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_heartbeat": {
+   "src": "hf_20261120_115117_b7c6735f-1fe8-4ed6-ab36-496c89f3d2d5.mp3",
+   "type": "sfx",
+   "mono": true,
+   "loop": true
+  },
+  "sfx_clash": {
+   "src": "hf_20261120_115202_88554426-c24d-4d40-acb6-cafda6259a96.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_musket": {
+   "src": "hf_20261120_115202_2b0c1548-13ae-40ff-8a7f-7e5b17152103.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_camels_panic": {
+   "src": "hf_20261120_115214_d2b73dd0-ff1a-49f8-b841-09ab30570a23.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_whiz": {
+   "src": "hf_20261120_115213_6f5bfcad-9a19-4bc7-9ca1-374eae0f3dab.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_wolf_close": {
+   "src": "hf_20261120_115214_458c0edf-6249-463b-8923-95dd94558805.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_whoosh2": {
+   "src": "hf_20261120_115259_1239b281-3b22-4091-a242-766aea6572bc.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_scrape": {
+   "src": "hf_20261120_115254_d84f0727-cc70-4d54-a3d7-ce2a4f960762.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_grunt": {
+   "src": "hf_20261120_115256_5702bd38-6b34-461f-a0aa-96105bd5ac31.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_bell": {
+   "src": "hf_20261120_115309_5899f2c6-d9d3-47f7-b7f1-9f1aeb0021dc.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "sfx_staff": {
+   "src": "hf_20261120_115309_db16abd0-79c3-401f-9073-0a78c85b9a74.mp3",
+   "type": "sfx",
+   "mono": true
+  },
+  "music_battle": {
+   "src": "hf_20261120_115120_e1f672a8-ce8e-4b9a-a970-2bd3138a80f4.m4a",
+   "type": "music",
+   "loop": true
+  },
+  "music_coldopen": {
+   "src": "hf_20261120_115120_3c1fca20-aeb5-4c50-92e1-201d36123d35.m4a",
+   "type": "music",
+   "loop": true
+  },
+  "music_victory": {
+   "src": "hf_20261120_115121_969eef0d-5b59-4611-ab54-840ede135e30.m4a",
+   "type": "music",
+   "loop": false
+  },
+  "music_chase": {
+   "src": "hf_20261120_115201_ac361f62-f72d-4255-9a8d-f8544df0d047.m4a",
+   "type": "music",
+   "loop": true
   }
  },
  "groups": {
@@ -306,11 +498,17 @@
     "campfire",
     "acacia",
     "waterskins",
-    "camelsit"
+    "camelsit",
+    "wolf"
    ],
    "textures": [],
    "audio": [
-    "music_march"
+    "music_march",
+    "music_chase",
+    "sfx_bell",
+    "sfx_wolf_close",
+    "sfx_whoosh",
+    "sfx_staff"
    ]
   },
   "ch2": {
@@ -341,11 +539,15 @@
     "acacia",
     "waterskins",
     "camelsit",
-    "campfire"
+    "campfire",
+    "jambiya"
    ],
    "textures": [],
    "audio": [
-    "music_night"
+    "music_night",
+    "sfx_wolf_close",
+    "sfx_whoosh",
+    "sfx_whoosh2"
    ]
   },
   "ch4": {
@@ -386,6 +588,65 @@
    "audio": [
     "music_night",
     "music_haya"
+   ]
+  },
+  "combat": {
+   "models": [
+    "mani",
+    "misfer",
+    "fuhaid",
+    "moudi",
+    "camel",
+    "wolf",
+    "acacia",
+    "waterskins",
+    "camelsit",
+    "campfire",
+    "raider",
+    "leader",
+    "sword",
+    "rifle",
+    "jambiya"
+   ],
+   "textures": [],
+   "audio": [
+    "music_battle",
+    "music_victory",
+    "music_chase",
+    "sfx_whoosh",
+    "sfx_whoosh2",
+    "sfx_clash",
+    "sfx_scrape",
+    "sfx_grunt",
+    "sfx_bodyfall",
+    "sfx_musket",
+    "sfx_reload",
+    "sfx_whiz",
+    "sfx_camels_panic",
+    "sfx_bell",
+    "sfx_staff",
+    "sfx_heartbeat"
+   ]
+  },
+  "coldopen": {
+   "models": [
+    "mani",
+    "misfer",
+    "jaber",
+    "thamer",
+    "camel",
+    "acacia",
+    "well",
+    "tent",
+    "camelsit",
+    "campfire"
+   ],
+   "textures": [],
+   "audio": [
+    "music_coldopen",
+    "sfx_heartbeat",
+    "sfx_musket",
+    "sfx_whiz"
    ]
   }
  }

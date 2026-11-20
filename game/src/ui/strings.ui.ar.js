@@ -62,6 +62,8 @@ export const UI_STRINGS = {
   'ui.loadRetry': 'أعد المحاولة',
   'ui.loadSkip': 'تابع بشخصيات بديلة',
   'ui.loadStandIn': 'بعض الشخصيات بديلة حتى يعود الاتصال.',
+  // --- p1_ui ---
+  'ui.tapContinue': 'المس للمتابعة',
 };
 
 /** one short line of Bedouin wisdom on the loading screen */

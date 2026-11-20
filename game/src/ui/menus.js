@@ -13,7 +13,9 @@ export function createMenus(G, root, ctx) {
   let pauseOpen = false, settingsFrom = 'title';
 
   function layer(id, cls) { const m = h('div', 'menu hidden ' + (cls || ''), root); m.dataset.id = id; m.addEventListener('pointerdown', e => e.stopPropagation()); screens[id] = m; return m; }
-  function open(id) { const m = screens[id]; m.classList.remove('hidden'); void m.offsetWidth; m.classList.add('on'); }
+  function open(id) { const m = screens[id]; m.classList.remove('hidden'); void m.offsetWidth; m.classList.add('on'); const b = m.querySelector('.body'); if (b) cue(b); }
+  /** p1_ui UX-03: a panel body that still has content below its fold says so (a fade at its bottom edge) */
+  function cue(body) { body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2); }
   function close(id) { const m = screens[id]; m.classList.remove('on'); m.classList.add('hidden'); }
   const btn = (parent, label, fn, cls) => {
     const b = h('button', 'opt ' + (cls || ''), parent, label);
@@ -23,15 +25,16 @@ export function createMenus(G, root, ctx) {
   function panel(m, title, wide) {
     const p = h('div', 'panel' + (wide ? ' wide' : ''), m); h('div', 'sadu t', p);
     if (title) h('h2', '', p, title);
-    const body = h('div', 'body', p); h('div', 'sadu b', p); dragScroll(body); return { p, body };
+    const body = h('div', 'body', p); h('div', 'sadu b', p); dragScroll(body); body.addEventListener('scroll', () => cue(body)); return { p, body };
   }
   /** Rotated stage (phone held upright): the browser does not pan a rotated scroller, so touch drag-scroll is done here (CSS turns native panning off there).
-   *  Capture phase: a drag may start on a button. A drag longer than 8 px swallows the click that would follow it. Sliders keep their own drag. */
+   *  Capture phase: a drag may start on a button. A drag longer than 8 px swallows the click that would follow it. A slider (.sl) keeps a
+   *  sideways drag; a vertical one scrolls (the slider itself never moves on it — p1_ui UX-04). */
   function dragScroll(body) {
-    let id = null, py = 0, sy = 0, sx = 0, dragged = false, rng = null, rngVal = '';
+    let id = null, py = 0, sy = 0, sx = 0, dragged = false, rng = null;
     body.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' || !G.stage.rotated || id !== null) return;
-      rng = e.target.closest ? e.target.closest('input[type=range]') : null; rngVal = rng ? rng.value : '';
+      rng = e.target.closest ? e.target.closest('.sl') : null;
       if (!rng && e.target.closest && e.target.closest('input')) return;
       id = e.pointerId; dragged = false; G.stage.toLocal(e.clientX, e.clientY, _sp); py = sy = _sp.y; sx = _sp.x;
     }, true);
@@ -40,9 +43,8 @@ export function createMenus(G, root, ctx) {
       G.stage.toLocal(e.clientX, e.clientY, _sp);
       if (!dragged) {
         const ay = Math.abs(_sp.y - sy), ax = Math.abs(_sp.x - sx);
-        if (rng) { if (ax > 6 && ax >= ay) { id = null; return; } if (ay < 10 || ay < ax * 2) return; }   // on a slider: sideways = adjust it, clearly vertical = scroll
+        if (rng) { if (ax > 6 && ax > ay) { id = null; return; } if (ay < 8 || ay < ax) return; }   // on a slider: sideways = adjust it, vertical = scroll
         else if (ay < 8) return;
-        if (rng && rng.value !== rngVal) { rng.value = rngVal; rng.dispatchEvent(new Event('input', { bubbles: true })); }
       }
       dragged = true; if (rng) { e.preventDefault(); e.stopPropagation(); } body.scrollTop -= _sp.y - py; py = _sp.y;
     }, true);
@@ -58,13 +60,13 @@ export function createMenus(G, root, ctx) {
   const tBtns = h('div', 'btns', title);
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
-  const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col', cfP.body);
+  const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col pair', cfP.body);
   cfRep.style.cssText = cfKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
   btn(cfCol, t('ui.newJourney.keep'), () => { close('confirm'); open('title'); }, 'primary');   // the safe choice is the obvious one
   btn(cfCol, t('ui.newJourney.go'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: false }); });
   // ---------------------------------------------------------------- replay a chapter (confirm before it replaces the checkpoint)
   const confC = layer('confirmCh', 'dim'); const ccP = panel(confC, t('ui.replay.title'));
-  const ccRep = h('p', 'cf', ccP.body), ccKeep = h('p', 'cf', ccP.body, t('ui.newJourney.unlocked')); const ccCol = h('div', 'col', ccP.body);
+  const ccRep = h('p', 'cf', ccP.body), ccKeep = h('p', 'cf', ccP.body, t('ui.newJourney.unlocked')); const ccCol = h('div', 'col pair', ccP.body);
   ccRep.style.cssText = ccKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
   let ccPending = 0;
   btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters'); }, 'primary');
@@ -83,7 +85,8 @@ export function createMenus(G, root, ctx) {
   backBtn(chP.p, () => { close('chapters'); open(chapFrom); });
   const chGrid = h('div', 'chs', chP.body); let chapFrom = 'title';
   // ---------------------------------------------------------------- settings
-  const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'));
+  // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
+  const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true); const grid = h('div', 'setgrid', sP.body);
   backBtn(sP.p, () => { close('settings'); open(settingsFrom); });
   const refreshers = [];
   const S = () => G.save.settings;
@@ -94,24 +97,54 @@ export function createMenus(G, root, ctx) {
     if (commit) G.save.commit();
     G.events.emit('settings:changed', S());
   }
-  function seg(label, key, choices) {
-    const row = h('div', 'row', sP.body), lab = h('span', 'rlb', row, label); const sg = h('div', 'seg', row), bs = [];
+  function seg(label, key, choices, full) {
+    const row = h('div', 'row' + (full ? ' full' : ''), grid), lab = h('span', 'rlb', row, label); const sg = h('div', 'seg', row), bs = [];
     lab.id = 'set-' + key + '-l'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-labelledby', lab.id);
     for (const [v, text] of choices) { const b = h('button', '', sg, text); onPress(b, () => { apply(key, v); ctx.vib(8); refresh(); }); bs.push([v, b]); }
     const refresh = () => { for (const [v, b] of bs) { b.classList.toggle('on', v === S()[key]); b.setAttribute('aria-pressed', String(v === S()[key])); } }; refreshers.push(refresh);
   }
+  /** element rect in stage px (the rotated stage is drawn turned 90°) */
+  function rectS(el) { const q = el.getBoundingClientRect(); if (!G.stage.rotated) return { l: q.left, r: q.right }; return { l: q.top, r: q.bottom }; }
+  /** p1_ui UX-04: the native range stays the control for keys and screen readers, but touch never reaches it (it seeks on touch-down and
+   *  kept the jumped value): its wrapper turns a sideways drag or a tap into a value; a swipe that starts on it but goes up or down scrolls
+   *  the list and leaves the value alone. RTL: the low end is on the right. */
   function range(label, key, min, max, step, fmt) {
-    const row = h('div', 'row', sP.body), lab = h('label', '', row, label); const w = h('div', 'rng', row), val = h('b', '', w);
-    const inp = h('input', '', w); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step;
+    const row = h('div', 'row sld', grid), lab = h('label', 'rlb', row, label); const w = h('div', 'rng', row), val = h('b', '', w);
+    const sl = h('div', 'sl', w), inp = h('input', '', sl); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step;
     inp.id = 'set-' + key; lab.htmlFor = inp.id; val.setAttribute('aria-hidden', 'true');   // name = the visible label; spoken value = aria-valuetext
     const show = v => { val.textContent = fmt(v); inp.setAttribute('aria-valuetext', val.textContent); };
     inp.addEventListener('input', () => { apply(key, +inp.value, false); show(+inp.value); });
     inp.addEventListener('change', () => G.save.commit());
-    inp.addEventListener('pointerdown', e => e.stopPropagation());
+    let pid = null, sx = 0, sy = 0, mode = 0, t0 = 0;                    // mode 0 undecided · 1 dragging · −1 the list scrolls
+    const setV = v => {
+      v = +(Math.round((Math.min(max, Math.max(min, v)) - min) / step) * step + min).toFixed(3);
+      if (+inp.value !== v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    };
+    const at = (cx, cy) => { const r = rectS(inp), l = r.l + 10, rr = r.r - 10; G.stage.toLocal(cx, cy, _sp); return min + (max - min) * (rr - _sp.x) / Math.max(1, rr - l); };
+    sl.addEventListener('pointerdown', e => {
+      e.stopPropagation(); if (pid !== null) return;
+      pid = e.pointerId; t0 = e.timeStamp; G.stage.toLocal(e.clientX, e.clientY, _sp); sx = _sp.x; sy = _sp.y; mode = e.pointerType === 'mouse' ? 1 : 0;
+      if (mode === 1) { try { sl.setPointerCapture(pid); } catch { /* */ } inp.focus({ preventScroll: true }); setV(at(e.clientX, e.clientY)); }
+    });
+    sl.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid || mode < 0) return;
+      if (mode === 0) {
+        G.stage.toLocal(e.clientX, e.clientY, _sp); const ax = Math.abs(_sp.x - sx), ay = Math.abs(_sp.y - sy);
+        if (ax > 6 && ax > ay) { mode = 1; try { sl.setPointerCapture(pid); } catch { /* */ } } else { if (ay > 8) mode = -1; return; }
+      }
+      e.preventDefault(); e.stopPropagation(); setV(at(e.clientX, e.clientY));
+    });
+    const end = e => {
+      if (e.pointerId !== pid) return;
+      if (mode === 0 && e.type === 'pointerup' && e.timeStamp - t0 < 450) setV(at(e.clientX, e.clientY));   // a tap
+      if (mode >= 0 && e.type === 'pointerup') inp.dispatchEvent(new Event('change', { bubbles: true }));
+      pid = null; mode = 0;
+    };
+    sl.addEventListener('pointerup', end); sl.addEventListener('pointercancel', end);
     refreshers.push(() => { inp.value = S()[key]; show(S()[key]); });
   }
   const pct = v => arDigits(Math.round(v * 100)) + '٪', mult = v => '×' + arDigits(v.toFixed(1)).replace('.', '٫');
-  seg(t('ui.set.quality'), 'quality', [['auto', t('ui.set.auto')], ['low', t('ui.set.low')], ['medium', t('ui.set.medium')], ['high', t('ui.set.high')]]);
+  seg(t('ui.set.quality'), 'quality', [['auto', t('ui.set.auto')], ['low', t('ui.set.low')], ['medium', t('ui.set.medium')], ['high', t('ui.set.high')]], true);
   range(t('ui.set.master'), 'master', 0, 1, 0.05, pct); range(t('ui.set.music'), 'music', 0, 1, 0.05, pct); range(t('ui.set.sfx'), 'sfx', 0, 1, 0.05, pct);
   range(t('ui.set.sens'), 'sens', 0.5, 2, 0.1, mult);
   seg(t('ui.set.invert'), 'invertY', [[false, t('ui.off')], [true, t('ui.on')]]);
@@ -119,14 +152,15 @@ export function createMenus(G, root, ctx) {
   seg(t('ui.set.text'), 'textScale', [[1, t('ui.set.textS')], [1.15, t('ui.set.textM')], [1.3, t('ui.set.textL')]]);
   seg(t('ui.set.haptics'), 'haptics', [[true, t('ui.on')], [false, t('ui.off')]]);
   // ---------------------------------------------------------------- pause
-  const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col', pP.body);
+  const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
   btn(pCol, t('ui.restartBeat'), () => { menus.showPause(false); G.sys.director.restartBeat(); });
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
   btn(pCol, t('ui.mainMenu'), () => { menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle(); });
   // ---------------------------------------------------------------- ending
   const end = layer('ending', 'ending'); const eP = panel(end, t('ui.theEnd'), false);
-  const recap = h('ul', 'recap', eP.body); h('div', 'credits', eP.body, t('ui.credits')); const eCol = h('div', 'col', eP.body);
+  // p1_ui UX-03: the two buttons are a footer outside the scrolling recap — always whole on screen
+  const recap = h('ul', 'recap', eP.body); h('div', 'credits', eP.body, t('ui.credits')); const eCol = h('div', 'col foot'); eP.p.insertBefore(eCol, eP.p.lastChild);
   btn(eCol, t('ui.playAgain'), () => { menus.hideAll(); G.save.reset(); G.events.emit('ui:start', { continue: false }); }, 'primary');
   btn(eCol, t('ui.chapters'), () => openChapters('ending'));
 
@@ -178,7 +212,20 @@ export function createMenus(G, root, ctx) {
       menus.hideAll(); open('ending');
     },
     hideAll() { pauseOpen = false; for (const k in screens) close(k); },
+    /** one step back (the system back gesture, p1_ui UX-13): settings / chapters / a confirm → the screen it came from, pause →
+     *  resume. @returns {boolean} false when no sub-screen is open (title, ending, play) */
+    back() {
+      const on = id => screens[id].classList.contains('on');
+      if (on('settings')) { close('settings'); open(settingsFrom); return true; }
+      if (on('chapters')) { close('chapters'); open(chapFrom); return true; }
+      if (on('confirm')) { close('confirm'); open('title'); return true; }
+      if (on('confirmCh')) { close('confirmCh'); open('chapters'); return true; }
+      if (pauseOpen) { menus.showPause(false); return true; }
+      return false;
+    },
   };
   G.events.on('game:end', e => menus.showEnding(e));
+  G.events.on('resize', () => { for (const k in screens) if (screens[k].classList.contains('on')) { const b = screens[k].querySelector('.body'); if (b) cue(b); } });
+  G.events.on('settings:changed', () => { if (screens.settings.classList.contains('on')) cue(sP.body); });
   return menus;
 }
