@@ -355,3 +355,12 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - website_status: production deployed at https://haybat-alsahra-1899.higgsfield.app (sandbox commit 937acae, zip sha 8d33d0b06aae5cbd;
   local main 208842d content). Anonymous requests get 401 (Higgsfield sign-in), as before. deploy_website now returns an output-schema
   error but does trigger the build (queued ≈ 20 min, then deployed).
+
+## 2026-11-20 23:05 UTC — resumed after the second 5-hour limit (hit ≈ 19:10, reset 21:00)
+- Main with the combat core verified in rv_p2a: unit 22/22, api [], kernel, verify_checks all green, accept_combat.cjs 15/15,
+  accept_p1_* all pass, runAll ×2 end (medium peak 215k), realtime ch1–5, prod 1203 KB (gzip-9 351.6 kB = 343 KiB — at the 350 KB
+  boot budget: plan a lazy chapter-chunk split after the opening and raid merges), smoke clean (portrait passed on a re-run).
+- p2_opening resumed (wxstgl2x5): cold open + new ch1 written, checks mostly green, finishing regressions. Lead decision: a dense ch1
+  of ≈ 3.5 min is accepted (O-08 bound 3–9 min; dead time ≤ 90 s stays).
+- p2_raid resumed (w7py3mqa6): wadi built in L2, raid.js r_alarm…r_return written (first bot run: all beats, hands over to ch4,
+  errors []); next: tune the duel/waves, checks R-01..R-08, screenshots, regressions.
