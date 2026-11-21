@@ -396,3 +396,6 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   always unlocked (deployed v2 saves mid-ch1). 2777a53. Zip sha 2eeb0577e61ffb43 → sandbox commit 97c30cb → pushed → deploy queued.
 - Next: pacing group (P2-PACING: road events ch2/ch4, felt thirst, ch5 ending pace, Thamer's model, c5_signal 256.7k tris),
   lazy chapter chunks (boot gzip), then phase 3 (remaining playtest notes).
+
+## 2026-11-21 07:17 UTC — PHASE 2 DEPLOYED
+- website_status: production deployed at https://haybat-alsahra-1899.higgsfield.app (sandbox commit 97c30cb, main 2777a53).

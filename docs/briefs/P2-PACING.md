@@ -61,6 +61,19 @@ Workspace: `/home/user/lw/p2_pacing` (run everything from `<ws>/game`), a copy o
   keep what it verifies, list it).
 - `node tools/build.mjs` (production): no `new Function`, no `eval(`.
 
+## Also (last item, after the pacing work): boot size
+The production bundle is ≈ 374 KB gzip (budget 350 KB). Split the chapters into lazy chunks (esbuild `splitting: true`, ESM dynamic
+`import()` per chapter module, loaded by the director while the level loads — `chapters/index.js` keeps the static metadata the
+registry needs: id, index, level, assets, stub, survival; tests and harness scenes that import chapter modules must keep working).
+Measure boot gzip before/after; prove the whole story, chapter select, cold starts of every chapter and `?ch=n` still work, and the
+production bundle still has no `new Function`/`eval(`. If splitting is not clean in this codebase, report why and the best alternative.
+
+## State of main you start from
+Phase 2 is merged and deployed: the cold open (ch0), new ch1, the combat core, «الفزعة» (raid.js), ch3's upgraded wolf fight. The
+playtest driver with event logging is in `.cache/playtest/driver.cjs` (copied into your workspace); `tools/deadtime.cjs` measures its
+logs. Measured dead time before your work (player driver): ch2 146 s (march → ration), ch4 175 s (after the stranger choice to the
+end), ch5 156 s (after the stare to the end), ch3 82 s (fire + polaris before the first wolf). c5_walk's cold-open echo is done.
+
 ## Rules
 - You own: `ch2.js`, `ch2-lib.js`, `ch4.js`, `ch4-fx.js`, the story side of `ch3.js` (not the wolf fight code), `ch5.js` (except
   `c5_walk`'s cold-open echo, owned by p2_opening), `survival.js` (thirst effects), `harness/accept_pacing.js`, `tools/accept_pacing.cjs`.
