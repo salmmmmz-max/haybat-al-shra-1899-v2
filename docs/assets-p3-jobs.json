@@ -1,0 +1,85 @@
+{
+ "_note": "Phase 3a (prettier desert + painterly-realistic look) Higgsfield job log. gpt_image_2_6 1k quality medium = 1 cr each (estimate tool was broken; price read from transactions). Tripo H3.1 image-to-3D = 9 cr each; WITHOUT face_limit it returns ~1.46M tris / 2048 tex (~46 MB) -> decimate in the pipeline (meshopt simplify after weld; well 10k and rocks 3k look identical to the source in renders). CDN prefix = assets.sources.json 'cdn'. Spent: 15 images + 3 models = 42 cr.",
+ "textures_ground": {
+  "sand_fine": {
+   "src": "hf_20261121_152725_e8997286-f92f-4ef0-8507-c6573ea625fe.png",
+   "use": "wind-rippled sand, tileable (checked 2x2), very orange: use as luminance detail"
+  },
+  "sand_soft": {
+   "src": "hf_20261121_152836_07680b69-1df9-460c-80ca-c0ae0db46290.png",
+   "use": "smooth dune slope sand, tileable"
+  },
+  "gravel": {
+   "src": "hf_20261121_152837_c9d17400-afdc-4e58-9deb-4a2523ca981d.png",
+   "use": "desert pavement pebbles, tileable"
+  },
+  "clay": {
+   "src": "hf_20261121_152908_993121cc-c843-4712-a92b-4b99cc8d64e6.png",
+   "use": "cracked clay flat (well, wadi beds, pen), tileable"
+  },
+  "rockface": {
+   "src": "hf_20261121_152908_09645783-b298-4788-9741-8c20e7351299.png",
+   "use": "layered sandstone for rocks (triplanar); edges may show a faint seam"
+  }
+ },
+ "sprites": {
+  "spr_grass": {
+   "src": "hf_20261121_152837_c930513f-32a8-4e97-8eea-e3cced64a7c2.png",
+   "use": "thumam grass tuft, RGBA, base bottom-centre"
+  },
+  "spr_arta": {
+   "src": "hf_20261121_152908_588b8b6c-0e03-4bdf-a684-35a67aa92250.png",
+   "use": "arta shrub, RGBA"
+  },
+  "spr_thorn": {
+   "src": "hf_20261121_152949_fdc5d0fe-239d-468f-9098-34fb2d8f8bb9.png",
+   "use": "dry thorn bush, RGBA"
+  },
+  "spr_rimth": {
+   "src": "hf_20261121_152949_e0e0cb8b-f2ee-4f14-919f-b414c4a4535c.png",
+   "use": "low rimth saltbush, RGBA"
+  },
+  "spr_talh": {
+   "src": "hf_20261121_152949_c0c7b84a-b978-4878-8142-8c1bdabfe2fd.png",
+   "use": "lone talh acacia (mid/far distance), RGBA"
+  },
+  "horizon": {
+   "src": "hf_20261121_152950_0696c92b-a51d-4a20-b6fa-acd3e62623e9.png",
+   "use": "1344x576 panoramic far mesas/dunes strip, transparent sky, tiles horizontally"
+  }
+ },
+ "unused": {
+  "clouds": {
+   "src": "hf_20261121_152837_72ca11b5-972c-469d-ba55-0bf01751b437.png",
+   "why": "reads as brush strokes/birds; do clouds procedurally"
+  }
+ },
+ "concepts3d": {
+  "well2": "f5a61194-606c-49ed-9069-32149af04538",
+  "rock_boulder": "31484ea3-26ff-45fe-899e-cda1b63ad014",
+  "rock_slabs": "dc073acd-aa3f-4ab6-b2e8-8e7b70b11698"
+ },
+ "models3d": {
+  "well2": {
+   "job": "a1bf9dc8-8c70-491c-b8b6-56d49b57654b",
+   "src": "hf_20261121_153248_a1bf9dc8-8c70-491c-b8b6-56d49b57654b.glb",
+   "raw_tris": 1466054,
+   "decimate_to": 10000,
+   "fit": "x ~3 m like the old well",
+   "notes": "no bucket; pulley + rope into the shaft; trough on one side"
+  },
+  "rock_boulder": {
+   "job": "c219db8e-6466-410d-92c6-a86d6af6ce5a",
+   "src": "hf_20261121_153250_c219db8e-6466-410d-92c6-a86d6af6ce5a.glb",
+   "raw_tris": 1452108,
+   "decimate_to": 3000
+  },
+  "rock_slabs": {
+   "job": "5d0fb8ea-5103-487d-8ce8-20504d7881b0",
+   "src": "hf_20261121_153252_5d0fb8ea-5103-487d-8ce8-20504d7881b0.glb",
+   "raw_tris": 1460844,
+   "decimate_to": 3000
+  }
+ },
+ "decimation_recipe": "gltf-transform: weld() then simplify({ simplifier: MeshoptSimplifier, ratio: target/before, error: 0.01, lockBorder: false }), dedup(), prune() -- then the normal p1 optimize (texSize 1024, webp) and LOD1"
+}
