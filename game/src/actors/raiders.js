@@ -145,7 +145,7 @@ export function createRaiders(G) {
       },
       yield() { if (F.state === 'yielded') return; if (F.state !== 'down') { actor.play('sit', { fade: 0.9 }); } F.downT = Math.max(F.downT, 99); doYield(F); },
       flee(from, dist = 30) {
-        hideTele(F); F.out = true; F.state = 'flee'; F.aim = null;
+        hideTele(F); freeSlot(F); F.out = true; F.state = 'flee'; F.aim = null;
         const p = pointOf(from && from.root ? from.root : from || G.actors.player.pos), fx = p.x, fz = p.z;
         let dx = F.pos.x - fx, dz = F.pos.z - fz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         const x = F.pos.x + dx * dist, z = F.pos.z + dz * dist;
@@ -158,6 +158,7 @@ export function createRaiders(G) {
       // ---- fight brain API (combat.js)
       engage(ctx) {
         F.engaged = ctx; F.out = F.state === 'down' || F.state === 'yielded' || F.state === 'flee'; if (F.out) return;
+        if (!F.slot) takeSlot(F);                                              // p2_raid: a slot freed by an earlier foe who is out
         F.poise = ctx.poiseOf ? ctx.poiseOf(F) : F.maxPoise; F.maxPoise = F.poise;
         F.state = 'approach'; F.t = 0; F.ang = Math.atan2(F.pos.x - ctx.target().x, F.pos.z - ctx.target().z);
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
@@ -214,9 +215,34 @@ export function createRaiders(G) {
     if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
   }
   function hideTele(F) { if (!F.slot) return; F.slot.cres.visible = false; F.slot.glint.visible = false; F.slot.cres.material.uniforms.uFill.value = 0; }
+  /** p2_raid: a foe who is out (yielded / fled) gives his telegraph slot back, an engaging foe without one takes a free one — the
+   *  pool of MAXF serves a whole chapter of waves (1 + 2 + 3 raiders and the leader), not only the first four spawned */
+  function freeSlot(F) {
+    const s = F.slot; if (!s) return;
+    hideTele(F); if (s.glint.parent) s.glint.parent.remove(s.glint);
+    s.used = false; F.slot = null;
+  }
+  function takeSlot(F) {
+    const s = pool.find(p => !p.used); if (!s) return;
+    s.used = true; F.slot = s;
+    if (F.wObj) { F.wObj.add(s.glint); s.glint.position.set(0, TIP[F.weapon] || 0.9, 0); }
+  }
+
+  /** p2_raid: the generated 'down' clip dips the head, a hand or the toes under the sand during the fall (the pipeline only fixed
+   *  the hips): while a foe falls and sits up, his root is lifted just enough that no joint is under the ground (spine / hips joints
+   *  sit ≈ 0.1 m inside the body, the others ≈ 0.05 m) — on the wadi's sloped sand too (the terrain under each joint) */
+  const CORE = /Spine|Hips/;
+  function groundFall(F) {
+    const r = F.actor.root; if (r.parent !== G.scene) return;
+    if (!F.bones) { F.bones = []; r.traverse(o => { if (o.isBone) F.bones.push(o); }); }
+    const T = G.world.terrain, base = T.heightAt(r.position.x, r.position.z); let lift = 0;
+    r.position.y = base; r.updateMatrixWorld(true);
+    for (let i = 0; i < F.bones.length; i++) { const b = F.bones[i]; b.getWorldPosition(_w); const need = T.heightAt(_w.x, _w.z) + (CORE.test(b.name) ? 0.1 : 0.05) - _w.y; if (need > lift) lift = need; }
+    r.position.y = base + lift; F.lifted = lift > 0;
+  }
 
   function doYield(F) {
-    F.out = true; F.state = 'yielded'; hideTele(F);
+    F.out = true; F.state = 'yielded'; hideTele(F); freeSlot(F); F.yieldT = G.time.now;
     F.actor.play('sit', { fade: 1.1 }); F.actor.lookAt(G.actors.player.actor || G.actors.player.pos);
     if (F.wObj) F.wObj.visible = false;                                       // the blade is laid down
     ev('combat:yield', { foe: F });
@@ -454,9 +480,12 @@ export function createRaiders(G) {
     update(dt) {
       for (let i = 0; i < all.length; i++) {
         const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
+        if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
         if (d > 0) tickFoe(F, d);
         F.actor.update(d);
+        if (F.state === 'down' || (F.state === 'yielded' && G.time.now - F.yieldT < 1.5)) groundFall(F);   // p2_raid
+        else if (F.lifted) { F.lifted = false; F.actor.root.position.y = G.world.terrain.heightAt(F.pos.x, F.pos.z); }
         if (F.weapon === 'rifle') fitRifle(F);
       }
     },

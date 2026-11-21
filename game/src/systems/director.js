@@ -24,7 +24,7 @@ import { pointOf, dist2 } from '../core/math.js';
 import { CHAPTERS, nextChapter, storyPos, LAST_CHAPTER, displayNum } from '../chapters/index.js';
 
 export { BeatAbort };
-export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0 };
+export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0, raid: null };   // raid: 'spare' | 'ransom' (الفزعة)
 const LOCK_TAGS = ['dialogue', 'cine', 'card', 'fail', 'steady', 'scripted', 'director'];
 
 export function createDirector(G) {

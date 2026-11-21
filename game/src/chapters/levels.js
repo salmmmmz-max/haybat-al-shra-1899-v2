@@ -38,18 +38,27 @@ export const LEVELS = {
     bounds: { x: 45, z: 95, r: 250 },
   },
 
-  /** L2 «الجال» — ch2: the march south to the shade rock, the storm; ch3: the night camp at the rock. */
+  /** L2 «الجال» — ch2: the march south to the shade rock, the storm; ch3: the night camp at the rock; the raid: the wadi east. */
   jal: {
     id: 'L2', seed: 2202,
     terrain: { duneAmp: 10, duneScale: 150, windDeg: 85,
-      flats: [{ x: 0, z: -290, r: 16, fall: 30 }, { x: 0, z: -8, r: 36, fall: 42 }, { x: 88, z: -20, r: 9, fall: 18 }],
-      soft: [{ x: -30, z: -150, r: 28 }, { x: 38, z: -132, r: 24 }], gravel: [{ x: 0, z: -4, r: 46 }], ridges: [] },
+      flats: [{ x: 0, z: -290, r: 16, fall: 30 }, { x: 0, z: -8, r: 36, fall: 42 }, { x: 88, z: -20, r: 9, fall: 18 },
+        { x: 195, z: -121, r: 9, fall: 10, raid: true }],   // p2_raid: the wadi floor (local: nothing within 19 m of it is ch2/ch3)
+      soft: [{ x: -30, z: -150, r: 28 }, { x: 38, z: -132, r: 24 }], gravel: [{ x: 0, z: -4, r: 46 }],
+      // p2_raid «الفزعة»: the gully runs north between two rock ridges, 170 m east of the camp (ridges add height only within w of
+      // their line: ch2's march and ch3's fire are 90+ m away — R-08 rebuilds L2 without the `raid` features and compares)
+      ridges: [{ x1: 176, z1: -88, x2: 178, z2: -160, h: 9, w: 20, raid: true }, { x1: 214, z1: -84, x2: 212, z2: -160, h: 10, w: 20, raid: true }] },
     sky: 'noon', wind: { deg: 90, strength: 0.35 }, dust: 0.35,
     pois: {
       start: { x: 0, z: -290 }, cairn: { x: -16, z: -216 }, fork: { x: 4, z: -168 }, firm: { x: 6, z: -140 }, afterFork: { x: 4, z: -108 }, qata: { x: 0, z: -80 },
       rock: { x: 0, z: 10 }, camp: { x: 0, z: -12 }, fire: { x: 0, z: -16 }, ring: { x: -8, z: -8 },   // kneeling camels ring west of the fire
       lastSeen: { x: 12, z: -14 }, gap1: { x: 34, z: -16 }, gap2: { x: 62, z: -22 }, bush: { x: 88, z: -20 },   // فهيد's way east in the storm
       north: { x: 0, z: -40 },                           // the dark side the wolves come from
+      // p2_raid «الفزعة» (raid.js): the chase east from the camp, the warning shot under the west ridge's tip, the rifle on the east
+      // ridge's shoulder, the fight on the wadi floor (the herd held at its north end), the way home
+      raidEdge: { x: 9, z: -15 }, chase1: { x: 50, z: -30 }, chase2: { x: 98, z: -52 }, chase3: { x: 142, z: -70 }, chase4: { x: 170, z: -64 },
+      ridgeShooter: { x: 175, z: -93 }, wadiMouth: { x: 197, z: -86 }, spur: { x: 210, z: -100 }, rifleSpot: { x: 211.5, z: -122 },
+      rockFace: { x: 182, z: -139 }, wadiFoot: { x: 196, z: -108 }, wadi: { x: 195, z: -121 }, herdHold: { x: 195, z: -141 }, homeEdge: { x: 46, z: -22 },
     },
     props: [{ model: 'acacia', at: 'rock', dx: -20, dz: -6, scale: 0.9 }, { model: 'waterskins', at: 'camp', dx: 7, dz: 6, yaw: 1 },
       { model: 'campfire', at: 'fire' }],                 // p1_flow C3-06: every fire has its logs, stones and collider (as L1)

@@ -293,7 +293,10 @@ export default {
         C.follow(true);
         G.actors.cam.frame(w.man);
         goal(d, 'c4_stranger.obj', { at: w.man });
-        d.spawn(async d2 => { await d2.wait(G.state.fastText ? 0.1 : 1.5); d2.bark('c4_stranger.bark.1'); await d2.wait(G.state.fastText ? 0.1 : 4.2); d2.bark('c4_stranger.bark.2'); });
+        d.spawn(async d2 => {
+          await d2.wait(G.state.fastText ? 0.1 : 1.5); d2.bark('c4_stranger.bark.1'); await d2.wait(G.state.fastText ? 0.1 : 4.2); d2.bark('c4_stranger.bark.2');
+          if (d.flags.raid) { await d2.wait(G.state.fastText ? 0.1 : 5.5); d2.bark('r_echo.' + d.flags.raid); }   // phase 2: مسفر remembers the فزعة (spare / ransom)
+        });
 
         await use(G, d, { id: 'c4_inspect', at: w.man, label: 'c4_stranger.label.inspect', radius: 4, mountedOk: true });
         d.objectiveDone();

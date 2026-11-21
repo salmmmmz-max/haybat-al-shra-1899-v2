@@ -458,7 +458,7 @@ export default {
           thamer.actor.faceTo(pl.pos.x, pl.pos.z, 4);
         };
         BOT.at = null; goal(d, 'c5_words.obj');               // (no walking target across the fire)
-        let effect = 0;
+        let effect = d.flags.haybah | 0;                   // phase 2: the فزعة's spared leader (+1) counts toward the verdict
         // ---- exchange 1
         await d.talk('c5_words.r1.q');
         B();
