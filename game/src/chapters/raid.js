@@ -3,7 +3,7 @@
  * L2 at first light after the wolf night: raiders drive off part of the herd — الوضحا among them — and Dhari leads the فزعة.
  * Beats: r_alarm (Mani's sword) · r_pursuit (gallop, the warning shot) · r_rifle (the matchlock from the east ridge) · r_wadi (three
  * waves on the wadi floor) · r_duel (the raid leader yields «في وجهك», the choice) · r_return (الوضحا's bell; Mani hears it first).
- * Flag set: `raid` = 'spare' | 'ransom' (spare → haybah + 1), read in r_return. Bedouin custom: nobody is killed, no blood — a
+ * Flag set: `raid` = 'spare' | 'ransom' (spare counts +1 in ch5's verdict), read in r_return. Bedouin custom: nobody is killed, no blood — a
  * knocked-down raider yields and sits, the leader yields by custom, the rifle fires warning shots only. Mani never fights.
  * Places: levels.js L2 pois (raidEdge, chase1-4, ridgeShooter, wadiMouth, spur, rifleSpot, rockFace, wadiFoot, wadi, herdHold,
  * homeEdge); the camp is ch3's (the fire, the ring). Rocks / pebbles of the wadi are placed in setup (only this chapter has them).
@@ -470,13 +470,7 @@ export default {
         // the shot: hold to steady (الثبات), release to fire — one ball, 6 s to reload; warning shots only (the rock above them)
         goal(G, d, 'r_rifle.obj', { at: () => target });
         prompt(G, 'combat.teach.rifle'); d.onEnd(() => prompt(G, null));
-        // over his right shoulder: the view follows a point 0.55 m to Dhari's right, so the aim (the screen centre) sits beside his
-        // head and the rock face is seen, not hidden behind him (the follow camera centres its target)
-        const shoulder = { pos: new THREE.Vector3() }, _sr = { x: 0, y: 0, z: 0 };
-        const atShoulder = () => { right(cam.yaw, _sr); shoulder.pos.set(pl.pos.x + _sr.x * 0.55, pl.pos.y, pl.pos.z + _sr.z * 0.55); };
-        atShoulder(); cam.follow(shoulder); d.onEnd(() => cam.follow());
-        d.spawn(d2 => d2.task(() => { atShoulder(); return undefined; }));
-        let res = await C.rifle({ target, tolerance: 4, steady: 1.2 });
+        let res = await C.rifle({ target, tolerance: 4, steady: 1.2 });                         // (aimed over his right shoulder)
         prompt(G, null);
         if (G.state.raidBotMiss > 0 && res === 'miss') G.state.raidBotMiss--;
         if (res !== 'hit') {
@@ -486,7 +480,6 @@ export default {
         }
         d.objectiveDone();
         S.rifle = res;
-        cam.follow();
         if (res === 'hit') {
           toast(G, 'r_rifle.toast.hit', 4);
           for (const D of S.drivers) bg(D.flee({ x: D.pos.x, z: D.pos.z + 12 }, 36));          // they run north up the gully, the herd halts
@@ -534,7 +527,7 @@ export default {
             await d.cine([{ pos: p3(G, g.W.x + 4.2, 1.7, g.W.z + 4.6), look: p3(G, g.W.x - 0.4, 1.3, g.W.z - 1.8), dur: 1.2, cut: true }]);
             await d.talk('r_wadi.block');
             cam.release({ duration: 0.6 });
-          } else toast(G, w === 2 ? 'r_wadi.toast.two' : 'r_wadi.toast.three', 3);
+          } else if (w > 1) toast(G, w === 2 ? 'r_wadi.toast.two' : 'r_wadi.toast.three', 3);   // review: a wave-1 retry has no «ثلاثة!»
           const spec = WAVES[w - 1], log = help === 0 && spec.T ? tune(C.TIMING, spec.T) : null;
           if (log) d.onEnd(() => untune(log));
           goal(G, d, 'r_wadi.fight.obj', { at: () => { for (const F of foes) if (!F.out) return F.actor.root; return { x: g.W.x, z: g.W.z }; }, mark: 'never' });
@@ -625,7 +618,7 @@ export default {
         shots.cancel();
         const v = await d.choice('r_duel.ask', [{ key: 'r_duel.choice.spare', value: 'spare', confirm: true }, { key: 'r_duel.choice.ransom', value: 'ransom', confirm: true }]);
         d.flag('raid', v);
-        if (v === 'spare') d.flag('haybah', Math.min(4, (d.flags.haybah | 0) + 1));
+        // review: no haybah write here — ch5's c5_words derives the verdict from `raid` (a replay must not add +1 again)
         await d.talk(v === 'spare' ? 'r_duel.spare' : 'r_duel.ransom');
         cam.release({ duration: 0.8 });
         // they go up the gully on foot, empty-handed (spared: he rides his own camel; ransom: it stays with the herd)

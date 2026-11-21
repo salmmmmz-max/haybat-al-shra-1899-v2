@@ -20,7 +20,8 @@
  *   The fight belongs to the scope that started it: a beat end tears it down (fight.done then rejects with BeatAbort).
  *
  *   G.sys.combat.rifle({ target, tolerance = 4°, steady = 1.2 }) → Promise<'hit'|'miss'>
- *     the matchlock in both hands ('aim' held), a narrow view eased NEAR the target (the last degrees are the player's); hold the
+ *     the matchlock in both hands ('aim' held), a narrow view over his right shoulder (TIMING.rifle.shoulder: the reticle sits beside
+ *     his head, never on it) eased NEAR the target (the last degrees are the player's); hold the
  *     context button to steady (steady.hold, «اثبُت» — the الثبات verb), release to fire once steady: muzzle flash, smoke, recoil
  *     shake, 'rifle:fire' {hit, x, z}; then the 'reload' clip + 'rifle:reload' — the next rifle() waits until 6 s after the shot.
  *     hit = the view within `tolerance` of the target at the release. Warning shots only: the ball strikes rock / sand there.
@@ -97,7 +98,8 @@ export const TIMING = {
   moraleTele: 0.2,        // two foes down → the rest wind up this much slower
   knockdowns: 3,          // Dhari's falls in one fight → defeat
   hitStop: { hit: 3, counter: 4, taken: 3, parry: 2 },
-  rifle: { reload: 6, fov: 34, offset: 7 },   // reload s · aim FOV · the view is eased this many degrees off the target
+  rifle: { reload: 6, fov: 34, offset: 7, shoulder: 0.55 },   // reload s · aim FOV · the view is eased this many degrees off the target ·
+                          // the aim is taken over his right shoulder: the view follows a point this many metres to his right
 };
 
 const helpMap = new Map();                     // fight id → help level (session)
@@ -529,6 +531,7 @@ export function createCombat(G) {
       const st = G.sys.steady, prog = st && st.activeRequest ? st.progress : (R.steady ? 1 : 0);
       if (!R.fired && cam) { const amp = 0.0045 * (1 - prog); cam.yaw += Math.sin(R.t * 1.9) * amp * dt * 8; cam.pitch += Math.sin(R.t * 2.7 + 1) * amp * dt * 5; }
       Pl.drive(0, 0, R.fired ? Pl.yaw : dampAngle(Pl.yaw, cam ? cam.yaw : Pl.yaw, 10, dt), dt);
+      atShoulder(Pl, cam);
       a.update(dt);
       fitRifle(Pl);
       return true;
@@ -547,6 +550,10 @@ export function createCombat(G) {
     obj.quaternion.copy(RQ); _v.set(0, -0.40, 0).applyQuaternion(RQ); obj.position.copy(_v);
   }
   const RZ = new THREE.Vector3(), RX = new THREE.Vector3(), RM = new THREE.Matrix4(), RQ = new THREE.Quaternion(), RQI = new THREE.Quaternion(), RQK = new THREE.Quaternion(), RXA = new THREE.Vector3(1, 0, 0);
+  // over his right shoulder: the follow camera centres its target, so while aiming it follows a point TIMING.rifle.shoulder m to his
+  // right — the reticle (the screen centre) sits beside his head and the target is seen, never hidden behind him
+  const SHOULDER = { pos: new THREE.Vector3() }, _sr = { x: 0, y: 0, z: 0 };
+  function atShoulder(Pl, cam) { right(cam ? cam.yaw : Pl.yaw, _sr); const k = TIMING.rifle.shoulder; SHOULDER.pos.set(Pl.pos.x + _sr.x * k, Pl.pos.y, Pl.pos.z + _sr.z * k); }
   async function rifle({ target, tolerance = 4, steady = 1.2 } = {}) {
     const sc = G.scope, Pl = pl(), cam = G.actors.cam;
     await sc.until(() => !rifleState && G.time.now >= rifleReadyT);        // the reload: no second shot before 6 s
@@ -560,7 +567,7 @@ export function createCombat(G) {
     const restore = () => {
       if (rifleState === R) rifleState = null;
       if (Pl.combat === rifleHook) Pl.combat = null;
-      if (cam) { if (cam.setFov) cam.setFov(null, 0.5); if (cam.setDistance) cam.setDistance(null); }
+      if (cam) { if (cam.setFov) cam.setFov(null, 0.5); if (cam.setDistance) cam.setDistance(null); if (cam.follow) cam.follow(); }
       if (ui.mode === 'rifle') { ui.mode = null; ui.hold = null; }
     };
     sc.onEnd(restore);
@@ -568,6 +575,7 @@ export function createCombat(G) {
       // ease the view NEAR the target (TIMING.rifle.offset° to one side): the last degrees are the player's aim
       if (cam) {
         if (cam.setFov) cam.setFov(TIMING.rifle.fov, 0.5); if (cam.setDistance) cam.setDistance(2.3);
+        if (cam.follow) { atShoulder(Pl, cam); cam.follow(SHOULDER); }
         const tp = pointOf(target), px = tp.x, py = tp.y, pz = tp.z, dx = px - Pl.pos.x, dz = pz - Pl.pos.z, side = G.rng.next() < 0.5 ? -1 : 1;
         const off = TIMING.rifle.offset * DEG * side, yy = yawOf(dx, dz) + off, dist = Math.hypot(dx, dz);
         if (cam.frame) swallow(cam.frame({ x: Pl.pos.x + Math.sin(yy) * dist, y: py, z: Pl.pos.z + Math.cos(yy) * dist }, { duration: 0.6 }));
@@ -598,7 +606,7 @@ export function createCombat(G) {
         try { await sc.sleep(G.state.fastText ? 0.05 : 3.2); }
         finally { if (rifleState === R) { restore(); Pl.actor.play('idle', { fade: 0.5 }); Pl.equip(prevItem === 'rifle' ? 'rifle' : prevItem); } }
       })());
-      if (cam) { if (cam.setFov) cam.setFov(null, 0.6); if (cam.setDistance) cam.setDistance(null); }
+      if (cam) { if (cam.setFov) cam.setFov(null, 0.6); if (cam.setDistance) cam.setDistance(null); if (cam.follow) cam.follow(); }
       ui.mode = null;
       return hit ? 'hit' : 'miss';
     } finally {
@@ -624,7 +632,9 @@ export function createCombat(G) {
       }
       return undefined;
     });
-    const clear = () => { if (qteState === Q) { qteState = null; ui.qte = null; if (ui.mode === 'qte') { ui.mode = null; ui.strike = null; } else if (prevMode === 'melee') ui.strike = 'combat.btn.strike'; } };
+    // the button goes back to what owns it NOW (a fight's «اضرب» or nothing), whatever ui.mode says: an abort's teardown may have
+    // nulled ui.mode before this runs (a microtask), and a stale verb would keep touch.js sending 'strike' instead of 'interact'
+    const clear = () => { if (qteState === Q) { qteState = null; ui.qte = null; if (ui.mode === 'qte') ui.mode = null; ui.strike = fight ? 'combat.btn.strike' : null; } };
     done.then(clear, clear);
     return done;
   }
@@ -643,7 +653,12 @@ export function createCombat(G) {
     /** tests / chapter retries */
     setHelp(id, n) { if (n) helpMap.set(id, n); else helpMap.delete(id); },
     start, rifle, qte,
-    onBeatEnd() { if (fight) finish('ended', true); if (qteState) { qteState.result = false; } rifleState = null; ui.mode = null; ui.hold = null; },
+    onBeatEnd() {
+      if (fight) finish('ended', true);
+      if (qteState) { qteState.result = false; qteState = null; ui.qte = null; }      // a restart / quit mid-QTE: the button is free at once
+      if (!fight) ui.strike = null;
+      rifleState = null; ui.mode = null; ui.hold = null;
+    },
     onLevelUnload() { C.onBeatEnd(); rifleReadyT = -99; },
     update(dt) {
       const f = fight;

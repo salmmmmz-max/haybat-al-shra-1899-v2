@@ -12,10 +12,13 @@
  *        prints are marked within 6 m only (none beyond, none without the eye after the afterglow); the race can be won (on her line
  *        at a run he reaches the sheltered prints before the front) and the wind can win without a fail (the trail is lost, the
  *        signs give it back, the beat goes on to the ledge)
- *   O-05 the ridge wolf: two good swings (duel, or the fallback wave) drive it off; a swing during a feint does not count
+ *   O-05 the ridge wolf (wolves.duel): two good swings at the leap (its last 0.6 s) drive it off; a swing during a feint does not
+ *        count; the wolf turns on him from where it circled her (its body never jumps: ≤ 0.6 m per tick) and is on screen when it leaps
  *   O-06 the calm: the ring visibly slips back when she pulls (≥ 2 drops) and still finishes for a steady player
  *   O-07 the bucket: during the pull the Sheikh's hands, the rope and the bucket are in frame together and not hidden
  *   O-08 (in-page part) the whole story from the start visits the cold open, then every ch1 beat in order (bot.runAll)
+ *   O-09 «استراحة» over the freeze frame holds it (world at scale 0, chapter 1 not started behind the menu; closing keeps it frozen)
+ *   O-10 a restart / quit during the bucket pull leaves no rope or bucket up (the next try starts clean), no unhandled rejection
  */
 import * as THREE from 'three';
 import { FIRST_CHAPTER } from '../src/chapters/index.js';
@@ -187,31 +190,52 @@ async function check(G, params) {
 
   // ------------------------------------------------------------------------------------------------ O-05 the ridge wolf
   if (want('O-05')) {
-    await start(1, 'c1_ridge', { fast: false });
-    let lunge = -1, feintTele = false, inFeintSwings = 0, repelled = 0, feints = 0, bites = 0, t = 0, awaitLunge = false, feintCounted = false;
-    const offs = [
-      G.events.on('wolf:telegraph', e => { if (e && (e.feint || (e.wolf && e.wolf.feint))) feintTele = true; }),   // (fallback: e.feint · duel: its wolf)
-      G.events.on('wolf:feint', () => { feints++; }),
-      G.events.on('wolf:lunge', e => { if (!(e && e.feint)) { lunge = t; awaitLunge = false; } }),
-      G.events.on('wolf:repelled', () => { repelled++; if (awaitLunge) feintCounted = true; }),
-      G.events.on('wolf:bite', () => { bites++; }),
-    ];
-    const state = () => beatDef() && beatDef().state;
-    const path = state() && state().path;
-    await runUntil(() => G.state.beat !== 'c1_ridge' || (state() && state().res), 90, player({
-      press: () => {
-        if (G.state.mode !== 'play') return null;
-        if (feintTele) { feintTele = false; inFeintSwings++; awaitLunge = true; return ['interact']; }   // a swing into the feint
-        if (lunge >= 0 && t - lunge > 0.15) { lunge = -1; return ['interact']; }                        // a swing at the leap
-        return null;
-      },
-    }), () => { t += DT; });
-    const res = state() && state().res;
-    await runUntil(() => G.state.beat !== 'c1_ridge', 10, player());
-    offs.forEach(f => f());
-    const pass = !!res && res.result === 'driven' && (res.swings === 2 || res.repelled >= 2) && G.state.beat === 'c1_calm' && !feintCounted;
-    rec('O-05', pass, { path: path || (res && res.feints !== undefined && res.bites !== undefined ? 'fallback' : 'duel'), result: res && res.result, swings: res && (res.swings !== undefined ? res.swings : res.repelled),
-      repelledEvents: repelled, feints, swingsIntoFeints: inFeintSwings, feintSwingCounted: feintCounted, bites, nextBeat: G.state.beat });
+    // the real beat, cold, real time; a player who swings into every feint and at every leap (0.15 s in). The duel's feints are
+    // random (0.4, never the first attack): the beat is replayed (the seeded draws go on) until a feint has been swung into — at
+    // most 10 runs (a run without a feint is 0.6 likely: 0.6^10 < 1 %); every run must be won by exactly two good swings
+    const runs = [];
+    let wolfBody = null;
+    for (let k = 0; k < 10 && !runs.some(r => r.swingsIntoFeints > 0); k++) {
+      await start(1, 'c1_ridge', { fast: false });
+      wolfBody = G.scene.getObjectByName('ridgeWolf');            // the ridge wolf's body (ch1 makes it at level setup)
+      let lunge = -1, feintTele = false, inFeintSwings = 0, repelled = 0, feints = 0, bites = 0, t = 0, awaitLunge = false, feintCounted = false;
+      let leaps = 0, leapsOnScreen = 0;
+      const offs = [
+        G.events.on('wolf:telegraph', e => { if (e && e.feint) feintTele = true; }),
+        G.events.on('wolf:feint', () => { feints++; }),
+        G.events.on('wolf:lunge', e => { if (!(e && e.feint)) { lunge = t; awaitLunge = false; leaps++; if (wolfBody && inFrame(G.camera, { x: wolfBody.position.x, y: wolfBody.position.y + 0.5, z: wolfBody.position.z }, 0.9)) leapsOnScreen++; } }),
+        G.events.on('wolf:repelled', () => { repelled++; if (awaitLunge) feintCounted = true; }),
+        G.events.on('wolf:bite', () => { bites++; }),
+      ];
+      const state = () => beatDef() && beatDef().state;
+      await runUntil(() => !!state() && state().res === null, 3, player());   // (the beat's run clears the last result)
+      // where its body is every tick: it must never jump (the duel starts where it circled her)
+      let prevW = null, maxStep = 0, duelStartStep = null;
+      const watch = () => {
+        t += DT;
+        if (!wolfBody || !wolfBody.visible) { prevW = null; return; }
+        const q = wolfBody.position;
+        if (prevW) { const st = Math.hypot(q.x - prevW.x, q.z - prevW.z); maxStep = Math.max(maxStep, st); if (duelStartStep === null && G.actors.wolves.fighting) duelStartStep = st; }
+        prevW = { x: q.x, z: q.z };
+      };
+      await runUntil(() => G.state.beat !== 'c1_ridge' || (state() && state().res), 90, player({
+        press: () => {
+          if (G.state.mode !== 'play') return null;
+          if (feintTele) { feintTele = false; inFeintSwings++; awaitLunge = true; return ['interact']; }   // a swing into the feint
+          if (lunge >= 0 && t - lunge > 0.15) { lunge = -1; return ['interact']; }                        // a swing at the leap
+          return null;
+        },
+      }), watch);
+      const res = state() && state().res;
+      await runUntil(() => G.state.beat !== 'c1_ridge', 10, player());
+      offs.forEach(f => f());
+      runs.push({ result: res && res.result, swings: res && res.swings, whiffs: res && res.whiffs, repelledEvents: repelled, feints, swingsIntoFeints: inFeintSwings,
+        feintSwingCounted: feintCounted, bites, leaps, leapsOnScreen, wolfMaxStepPerTick: r2(maxStep), wolfStepAtDuelStart: duelStartStep === null ? null : r2(duelStartStep),
+        nextBeat: G.state.beat });
+    }
+    const runOk = r => r.result === 'driven' && r.swings === 2 && r.nextBeat === 'c1_calm' && !r.feintSwingCounted && r.wolfMaxStepPerTick <= 0.6 &&
+      r.wolfStepAtDuelStart !== null && r.leaps > 0 && r.leapsOnScreen === r.leaps;
+    rec('O-05', !!wolfBody && runs.every(runOk) && runs.some(r => r.swingsIntoFeints > 0 && r.whiffs > 0), { runs });
   }
 
   // ------------------------------------------------------------------------------------------------ O-06 the calm wobbles
@@ -241,6 +265,7 @@ async function check(G, params) {
     const st = () => (G.state.beat === 'c1_mud' && beatDef() ? beatDef().state : null);
     const mani = () => G.actors.npcs.get('mani');
     const ray = new THREE.Raycaster(), tmp = new THREE.Vector3(), hR = new THREE.Vector3(), hL = new THREE.Vector3(), b = new THREE.Vector3();
+    ray.camera = G.camera;                                           // (sprites in the scene — the combat core's glints — need it)
     let frames = 0, good = 0, worst = null;
     const visible = (p, own) => {                                    // nothing solid between the lens and the point
       tmp.copy(p).sub(G.camera.position); const dist = tmp.length(); tmp.normalize();
@@ -273,6 +298,61 @@ async function check(G, params) {
     const i0 = beats.indexOf('c0_walk'), order = C1.map(b => beats.indexOf(b));
     const inOrder = i0 === 0 && order.every((x, k) => x > i0 && (k === 0 || x > order[k - 1]));
     rec('O-08', inOrder && r.errors.length === 0, { firstBeats: beats.slice(0, 10), coldOpenFirst: i0 === 0, ch1InOrder: inOrder, errors: r.errors, steps: r.steps, reached: r.chapter + ':' + r.beat });
+  }
+
+  // ------------------------------------------------------------------------------------------------ O-09 pause during the freeze
+  if (want('O-09')) {
+    // «استراحة» opened over the freeze frame (the way ui.js opens it): the still holds while the menu is up (the world stays at time
+    // scale 0, chapter 1 does not start behind the menu); closing the menu does not run the frozen world; then the freeze plays out
+    await start(6, 'c0_walk', { fast: false });
+    const st = () => (G.state.chapter === 6 && beatDef() ? beatDef().state : null);
+    let ch1 = false; const off = G.events.on('beat:start', e => { if (e && e.chapter === 1) ch1 = true; });
+    const fire = { x: 0, z: 242 };
+    const froze = await runUntil(() => st() && st().freezeAt !== null && G.time.scale === 0, 120, player({ move: () => walkToward(fire, 1) }));
+    const phase0 = st() && st().phase;
+    G.setPaused(true); G.ui.menus.showPause(true);
+    let running = 0, n = 0;
+    await runUntil(() => false, 9, () => G.input.feed({ move: { x: 0, y: 0 }, hold: [] }), () => { n++; if (G.time.scale !== 0) running++; });
+    const during = { ticks: n, ticksWorldRan: running, chapter: G.state.chapter, ch1Started: ch1, phase: st() && st().phase };
+    G.ui.menus.showPause(false); await tick();
+    const afterClose = { scale: G.time.scale, phase: st() && st().phase };
+    let titleSeen = false;
+    const done = await runUntil(() => ch1, 60, player(), () => { if (st() && st().phase === 'title') titleSeen = true; });
+    off();
+    const pass = froze && during.ticksWorldRan === 0 && during.chapter === 6 && !during.ch1Started && afterClose.scale === 0 && titleSeen && done;
+    rec('O-09', pass, { freezeReached: froze, phaseAtPause: phase0, menuOpen9s: during, afterClose, titleSeenAfter: titleSeen, chapter1After: done });
+  }
+
+  // ------------------------------------------------------------------------------------------------ O-10 abort during the pull
+  if (want('O-10')) {
+    // a restart or a quit while the Sheikh pulls the bucket: the rope and the bucket are gone (not left hanging into the next try)
+    const out = {}, unhandled = [];
+    const onRej = e => unhandled.push(String(e && e.reason && (e.reason.message || e.reason)).slice(0, 120));   // an abort leaves no promise unhandled
+    window.addEventListener('unhandledrejection', onRej);
+    for (const how of ['restart', 'quit']) {
+      await start(1, 'c1_mud', { fast: false });
+      const st = () => (G.state.beat === 'c1_mud' && beatDef() ? beatDef().state : null);
+      const pulling = await runUntil(() => st() && st().pulling, 120, player({ move: follow }));
+      const shownInPull = await runUntil(() => !!(st() && st().bucket && st().bucket.visible), 1, player());   // the rig follows his hands
+      await runUntil(() => false, 0.5, player());                                                             // mid-pull
+      const bk = st() && st().bucket;
+      let seen = 0, n = 0;
+      const cur = () => (st() && st().bucket) || bk;                   // (the same level-lifetime rig unless the level was rebuilt)
+      if (how === 'restart') {
+        let back = false; const off = G.events.on('beat:start', e => { if (e && e.beat === 'c1_mud') back = true; });
+        G.sys.director.restartBeat();
+        await runUntil(() => back && G.state.mode !== 'loading', 60, null);
+        off();
+        await runUntil(() => !!(st() && st().pulling), 1.5, player(), () => { n++; if (cur().visible) seen++; });   // until the next pull
+      } else {
+        G.sys.director.stop();
+        await runUntil(() => false, 1.5, null, () => { n++; if (cur().visible) seen++; });
+      }
+      out[how] = { pulling, shownInPull, ticksAfter: n, ticksBucketShown: seen };
+    }
+    await sleep(50); window.removeEventListener('unhandledrejection', onRej);
+    const pass = ['restart', 'quit'].every(k => out[k].pulling && out[k].shownInPull && out[k].ticksAfter > 30 && out[k].ticksBucketShown === 0) && unhandled.length === 0;
+    rec('O-10', pass, { ...out, unhandledRejections: unhandled });
   }
 
   G.sys.director.stop();

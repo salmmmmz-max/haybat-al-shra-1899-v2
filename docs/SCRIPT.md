@@ -1,6 +1,7 @@
 # SCRIPT — «هيبة الصحراء — ١٨٩٩» · السيناريو والنصّ الكامل
 
 > The complete Arabic screenplay and story text of the five chapters.
+> **History (phase 2):** this is the phase-1 screenplay — the cold open «الافتتاحية», the new chapter 1 «الوضحا» (it replaced Ch1 «الأثر» below) and «الفزعة» have no screenplay here: their text is only in `game/src/content/story.ar.js` (keys `c0_*`, `c1_*`, `r_*`), and the counts below are those of phase 1.
 > **Data:** `game/src/content/story.ar.js` → `STORY.names / cards / talk / text`. This file and the data file are generated from one source, so the index in §2 is exact: **16 cards · 114 talk blocks (352 lines, 29 of them barks) · 282 text keys**.
 > Read with `docs/DESIGN.md` (v2 — beats, flags, numbers) and `docs/GLOSSARY.md` (vocabulary, customs, do / don't).
 > Register: speech is Najdi / Bedouin dialect; cards, narrator lines, objectives, explicit hints (hint2), labels and prompts are simple فصحى.

@@ -239,6 +239,7 @@ export function createDirector(G) {
     cur = { ch, n, i, beat, scope: sc };
     G.state.chapter = n; G.state.beat = beat.id;
     const sd = G.save.data; sd.chapter = n; sd.beat = beat.id; sd.done = false;   // a journey with a checkpoint exists again
+    sd.unlocked = Math.max(sd.unlocked || 1, storyPos(n) + 1);   // review: the chapter being played is always open in chapter select (deployed v2 saves mid-ch1)
     try {
       if (cold) {
         teardown(); G.setPaused(false); setFade(1);

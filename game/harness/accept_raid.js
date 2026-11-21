@@ -5,7 +5,8 @@
  * &only=R-01,R-05 runs a subset. tools/accept_raid.cjs runs this page and adds R-02 (dead time: a human-like driver + tools/deadtime.cjs).
  * Every item encodes what the chapter SHOWED (beats visited, events, foe states, strike windows, flags, renderer numbers):
  *   R-01 flow: every r_* beat in order for both choices, errors []; runAll from ch3 passes c3 → raid → c4 → end
- *   R-03 waves: 1 → 2 → 3 foes, never two strike windows at once, a fallen foe never fights again, ≤ 3 active foes in view
+ *   R-03 waves: 1 → 2 → 3 foes, never two strike windows at once, a fallen foe never fights again, ≤ 3 active foes in view,
+ *        every wind-up shows its glint + crescent — from r_wadi cold and after r_rifle's two misses (hidden drivers)
  *   R-04 rifle: a hit scatters the drivers (they flee) and halts the herd; two misses still go on (no dead end), 6 s reload
  *   R-05 duel: the leader feints and charges; poise break → «في وجهك» → the choice → the flag saved → read in r_return
  *   R-06 difficulty: fencer wins every fight without help; masher loses wave 3 / the duel at least once at help 0, then wins
@@ -101,35 +102,49 @@ async function check(G, params) {
   }
 
   // ------------------------------------------------------------------------------------------------ R-03 waves
+  /** twice: from r_wadi cold, and through r_rifle's two-miss path (the hidden drivers must not keep telegraph slots from wave 3);
+   *  every strike that starts a wind-up must have shown its glint AND crescent through ≥ 80 % of that wind-up */
   async function R03() {
-    cleanSave(); resetHelp(); G.state.raidBot = 'fencer'; J.enabled = true;
-    const waves = [], windows = [], fell = new Set(), returned = [], telegraphFrom = new Set();
-    let maxView = 0, maxEngaged = 0;
+    const a = await R03run('r_wadi', 0), b = await R03run('r_rifle', 2);
+    return { pass: a.pass && b.pass, detail: { fromWadi: a, afterTwoMisses: b } };
+  }
+  async function R03run(from, miss) {
+    cleanSave(); resetHelp(); G.state.raidBot = 'fencer'; G.state.raidBotMiss = miss; J.enabled = true;
+    const waves = [], windows = [], fell = new Set(), returned = [], telegraphFrom = new Set(), wind = new Map(), blind = [];
+    let maxView = 0, maxEngaged = 0, strikes = 0;
     const offs = [
       on('combat:start', e => { if (C.active) waves.push({ id: e.id, foes: C.active.foes.length, ids: C.active.foes.map(F => F.id) }); }),
-      on('combat:strike', e => { windows.push({ foe: e.foe.id, a: G.time.now, b: G.time.now + C.TIMING.active }); if (fell.has(e.foe.id)) returned.push(e.foe.id); }),
-      on('combat:telegraph', e => { telegraphFrom.add(e.foe.id); if (fell.has(e.foe.id)) returned.push(e.foe.id); }),
+      on('combat:strike', e => {
+        windows.push({ foe: e.foe.id, a: G.time.now, b: G.time.now + C.TIMING.active }); if (fell.has(e.foe.id)) returned.push(e.foe.id);
+        if (e.kind === 'slash2') return;                                  // the double's second blow: no wind-up of its own
+        strikes++; const W = wind.get(e.foe); wind.delete(e.foe);
+        if (!W || W.ticks === 0 || W.shown / W.ticks < 0.8) blind.push({ foe: e.foe.id, kind: e.kind, windupTicks: W ? W.ticks : 0, shown: W ? W.shown : 0, wave: waves.length });
+      }),
+      on('combat:telegraph', e => { telegraphFrom.add(e.foe.id); wind.set(e.foe, { ticks: 0, shown: 0 }); if (fell.has(e.foe.id)) returned.push(e.foe.id); }),
       on('combat:down', e => fell.add(e.foe.id)),
     ];
     const cam = G.camera, v = cam.position.clone();
     const unprobe = probe(() => {
+      for (const [F, W] of wind) if (F.state === 'windup') { W.ticks++; if (F.slot && F.slot.glint.visible && F.slot.cres.visible) W.shown++; }
       const f = C.active; if (!f) return;
       let n = 0, e = 0;
       for (const F of f.foes) if (!F.out && F.visible) e++;
       for (const F of R.all) { if (F.out || !F.visible) continue; v.copy(F.pos).setY(F.pos.y + 1.0).project(cam); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) n++; }
       if (n > maxView) maxView = n; if (e > maxEngaged) maxEngaged = e;
     });
-    const r = await H.bot.run(7, 'r_wadi', { until: 'r_duel', maxSteps: 60000 });
-    unprobe(); offs.forEach(o => o()); J.enabled = false;
+    const r = await H.bot.run(7, from, { until: 'r_duel', maxSteps: 90000 });
+    unprobe(); offs.forEach(o => o()); J.enabled = false; G.state.raidBotMiss = 0;
     let overlaps = 0;
     for (let i = 0; i < windows.length; i++) for (let j = i + 1; j < windows.length; j++) { const A = windows[i], B = windows[j]; if (A.foe !== B.foe && A.a < B.b && B.a < A.b) overlaps++; }
     // every wave raider is out: knocked down (he sits up and yields ≈ 1.7 s later — fast text may end the beat first) or run off
     // after Dhari's three perfect parries in a row (the combat core's morale rule: «الهيبة» without words)
     const sat = R.all.filter(F => /^w\d$/.test(F.id)).map(F => F.state), fled = sat.filter(s => s === 'flee').length;
     const counts = waves.map(w => w.foes);
+    const drivers = ['driverA', 'driverB'].map(id => { const F = R.get(id); return F ? { visible: F.visible, slot: !!F.slot } : null; });
     const pass = counts.join() === '1,2,3' && overlaps === 0 && returned.length === 0 && fell.size + fled === 6 && sat.length === 6 && sat.every(s => s === 'yielded' || s === 'down' || s === 'flee') &&
-      maxView <= 3 && maxEngaged <= 3 && r.errors.length === 0 && r.log.some(s => s.endsWith(':r_duel'));
-    return { pass, detail: { foesPerWave: counts, strikeWindows: windows.length, overlaps, knockedDown: fell.size, ranOff: fled, foughtAgainAfterOut: returned, statesAfter: sat, maxActiveFoesInView: maxView, maxEngaged, log: r.log, errors: r.errors } };
+      maxView <= 3 && maxEngaged <= 3 && strikes >= 6 && blind.length === 0 && r.errors.length === 0 && r.log.some(s => s.endsWith(':r_duel'));
+    return { pass, from, rifleMisses: miss, foesPerWave: counts, strikeWindows: windows.length, overlaps, strikesWithWindup: strikes, strikesWithoutGlintOrCrescent: blind,
+      knockedDown: fell.size, ranOff: fled, foughtAgainAfterOut: returned, statesAfter: sat, drivers, maxActiveFoesInView: maxView, maxEngaged, log: r.log, errors: r.errors };
   }
 
   // ------------------------------------------------------------------------------------------------ R-04 rifle
@@ -176,7 +191,7 @@ async function check(G, params) {
       const iY = talks.indexOf('r_duel.yield'), choice = choices.find(c => /^r_duel\.choice\./.test(c.key));
       const feinted = kinds.includes('hitch') || feints.length > 0, charged = kinds.includes('charge');
       const pass = feinted && charged && downs.includes('leader') && iY >= 0 && choice && choice.value === v && r.flags.raid === v && G.save.data.flags.raid === v &&
-        (v !== 'spare' || r.flags.haybah === 1) && talks.includes('r_return.' + v) && r.errors.length === 0;
+        (r.flags.haybah | 0) === 0 && talks.includes('r_return.' + v) && r.errors.length === 0;
       ok = ok && pass;
       out[v] = { pass, leaderAttacks: kinds, circleFeints: feints.length, feinted, charged, leaderDown: downs.includes('leader'), yieldLine: iY >= 0, choice: choice && choice.key,
         flag: r.flags.raid, saved: G.save.data.flags.raid, haybah: r.flags.haybah, readLater: talks.includes('r_return.' + v), errors: r.errors };

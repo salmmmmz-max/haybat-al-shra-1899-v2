@@ -9,7 +9,7 @@
  *              at a run he reaches the sheltered prints first); the eye brightens the NEAR prints; the fork — her deep paired prints
  *              vs a wolf's single line (it dies on the gravel: the time lost lets the wind win; the grandfather's line); if the wind
  *              wins, a fresh dropping and a broken twig give the line back (slower, never a fail)
- *   c1_ridge   the first fight: the staff against a lone wolf (wolves.duel when the combat core is merged; else wolves.wave + a swing)
+ *   c1_ridge   the first fight: the staff against a lone wolf (wolves.duel: it turns on him from where it circled her; swing at the leap)
  *   c1_calm    الثبات with real wobble: she pulls, the view is yanked off her and the ring slips back; she kneels; mount
  *   c1_ride    riding home at a trot (camera low and fast); the crest reveals the four tents; فهيد runs out
  *   c1_mud     the Sheikh pulls the bucket (his hands, the rope and the bucket in one frame): black mud; the green on her muzzle;
@@ -40,7 +40,6 @@ const player = G => G.actors.player;
 const pdist = (G, p) => { const q = player(G).pos, t = pointOf(p); return Math.hypot(q.x - t.x, q.z - t.z); };
 const hAt = (G, x, z) => G.world.terrain.heightAt(x, z);
 const P3 = (G, x, z, h) => [x, hAt(G, x, z) + h, z];
-const isFn = f => typeof f === 'function' && f._stub !== true;
 /** Catmull-Rom through points, ~`step` m between samples (authored, hand-weighted tracks) */
 function spline(pts, step = 3) {
   const out = [], n = pts.length;
@@ -220,7 +219,7 @@ function stage(G, L, id, resumed) {
   if (i <= 0) music(G, null, 1); else if (i <= 3) music(G, 'music_chase', i === 1 ? 1.2 : 2.5); else if (i === 4) music(G, null, 2); else music(G, 'music_march', 2.5);
   if (pl.equip) pl.equip(i >= 1 && i <= 4 ? 'staff' : null);   // he snatches his herding stick as he runs (c1_chase) — the ridge fight is with it
   if (drift) drift.set(null, false);
-  if (rig) rig.hide();
+  rigState.on = false; if (rig) rig.hide();
   if (wolfBody) wolfBody.setVisible(false);
 
   // tracks the beat needs (owned by the beat)
@@ -517,6 +516,7 @@ const BEATS = {
   // ---------------------------------------------------------------------------------------------- 4 the wolf on the ledge
   async c1_ridge(G, L, d) {
     const p = places(L), pl = player(G), w = wadhaOf(G), Wv = G.actors.wolves, fast = !!G.state.fastText, cam = G.actors.cam;
+    ridgeState.res = null;
     if (w.setVisible) w.setVisible(true);
     w.place(p.ledge.x, p.ledge.z, yawTo(p.ledge, pl.pos)); if (w.pose) free(w.pose('raiseHead', { duration: 0.4 }));
     if (w.lookAt) w.lookAt(null);
@@ -558,24 +558,21 @@ const BEATS = {
     prompt(G, 'c1_ridge.prompt.swing');
     d.spawn(async d2 => { await d2.until(() => pl.swinging, { timeout: 12 }); await d2.wait(2); prompt(G, null); });
     pace(G, 'combat', 'c1_fight');
-    let res;
-    ridgeState.res = null; ridgeState.path = isFn(Wv.duel) ? 'duel' : 'fallback';
-    if (isFn(Wv.duel)) {
-      // the combat core (p2_combat): a lone wolf on the ledge, two good swings drive it off; feints do not count
-      if (body) body.setVisible(true);
-      res = await d.wrap(Wv.duel({ wolf: body || { x: wc.x, z: wc.z }, swings: 2, feints: 0.4 }));
-    } else {
-      if (body) cam.softLock(body.root);                           // the view stays on the threat (the swing auto-aims within ±60°)
-      d.onEnd(() => cam.softLock(null));
-      res = await fallbackDuel(G, d, body, wc);
-      cam.softLock(null);
-    }
+    // the combat core (wolves.duel): the wolf turns on him from where it circled her and closes in; a swing in its leap's last
+    // 0.6 s counts (two drive it off); a swing in its crouch or a feint is a whiff that locks the staff; a leap that lands pins
+    // him (tap the glint). The view stays on the threat: the swing auto-aims only within ±60° of it.
+    if (body) { cam.softLock(body.head || body.root); d.onEnd(() => cam.softLock(null)); }
+    const offs = [G.events.on('wolf:whiff', e => { if (e && e.feint) toast(G, 'c1_ridge.toast.feint', 3.0); }),   // he swung at a feint
+      G.events.on('wolf:bite', () => toast(G, 'c1_ridge.toast.bite', 3.0))];
+    d.onEnd(() => offs.forEach(f => f()));
+    const res = await d.wrap(Wv.duel({ wolf: body || { x: wc.x, z: wc.z }, swings: 2, feints: 0.4 }));
+    cam.softLock(null);
     ridgeState.res = res;
     prompt(G, null); aimDone(d);
     pace(G, 'combat', 'c1_driven');
     G.audio.sfx('sfx_howl', { at: { x: p.ledge.x + 30, z: p.ledge.z - 20 }, volume: 0.5 });
     d.bark('c1_ridge.bark.2');
-    void fast; void cam;
+    void fast;
     await pause(G, d, 1.2);
   },
 
@@ -743,6 +740,7 @@ const BEATS = {
       return hands;
     };
     rigState.on = true; rigState.k = 0;
+    d.onEnd(() => { rigState.on = false; if (rig) rig.hide(); });   // an abort mid-pull (restart / quit) must not leave the rope up
     try {
       mani.play('pull', { fade: 0.25 });
       G.audio.sfx('sfx_pulley', { at: well });
@@ -751,10 +749,10 @@ const BEATS = {
       const ux = well.x - mp.x, uz = well.z - mp.z, ul = Math.hypot(ux, uz) || 1, fx2 = ux / ul, fz2 = uz / ul;
       const cx = mp.x - fx2 * 0.9 - fz2 * 2.6, cz = mp.z - fz2 * 0.9 + fx2 * 2.6;
       const LP = [0, 0, 0], lookPull = () => { const g = grip(); LP[0] = lerp(g.x, well.x, 0.42); LP[1] = lerp(g.y, rig ? rig.mouthY + 0.2 : g.y, 0.55); LP[2] = lerp(g.z, well.z, 0.42); return LP; };
-      const shot = d.cine([
+      const shot = free(d.cine([                                    // (free: an abort during the tween below must not leave it unhandled)
         { pos: [cx, hAt(G, cx, cz) + 2.4, cz], look: lookPull, dur: 0.02, cut: true, fov: 48 },
         { pos: [cx + fx2 * 0.25, hAt(G, cx, cz) + 2.3, cz + fz2 * 0.25], look: lookPull, dur: fast ? 0.05 : 3.6 },
-      ]);
+      ]));
       pullShot.on = true; d.onEnd(() => { pullShot.on = false; });
       await d.tween(fast ? 0.05 : 3.4, k => { rigState.k = k; });
       await shot; pullShot.on = false;
@@ -787,10 +785,10 @@ const BEATS = {
     pl.teleport(R.dhari.x, R.dhari.z, yawTo(R.dhari, p.fire)); pl.setScripted(true); if (pl.pose) pl.pose('sit');
     if (cam.snap) cam.snap();
     const fp = p.fire;
-    const ring = d.cine([
+    const ring = free(d.cine([                                      // (free: an abort during the fade must not leave it unhandled)
       { pos: P3(G, fp.x + 5.2, fp.z + 4.6, 2.3), look: P3(G, fp.x, fp.z - 1.2, 0.9), dur: 0.02, cut: true, fov: 46 },
       { pos: P3(G, fp.x + 4.4, fp.z + 4.0, 2.1), look: P3(G, fp.x - 0.3, fp.z - 1.4, 0.9), dur: fast ? 0.05 : 3.0 },
-    ]);
+    ]));
     await d.fade(false, fast ? 0.05 : 0.8);
     await ring;
     cam.release({ duration: 0.4 });
@@ -805,74 +803,11 @@ const BEATS = {
 /** c1_mud: the rope and bucket follow the Sheikh's hands while the pull runs (rigState.k: 0 → 1) */
 const rigState = { on: false, k: 0 };
 /** what the acceptance checks read (beatDef.state): the ridge fight's result, the pull's rope / bucket */
-const ridgeState = { res: null, path: '' };
+const ridgeState = { res: null };
 const mudState = { get pulling() { return pullShot.on; }, get bucket() { return rig ? rig.bucket : null; }, get top() { return rig ? rig.top : null; } };
 /** O-07 reads this: true while the pull is filmed (the Sheikh's hands, the rope and the bucket must share the frame) */
 export const pullShot = { on: false };
 const _g = new THREE.Vector3(), _t2 = new THREE.Vector3();
-
-/**
- * Until the combat core is merged (wolves.duel): the old wave with a lone wolf and the plain swing. The pack's silhouette and eyes
- * (night meshes) are hidden in daylight; the ridge wolf's own body is drawn where the lone pack wolf is (the lent "skin" during a
- * lunge). Two good swings drive it off; a feint (a crouch and a hop back) before the second lunge — a swing then does not count
- * (wave() only counts swings made after its own telegraph). The lead removes this after the combat merge.
- */
-async function fallbackDuel(G, d, body, wc) {
-  const Wv = G.actors.wolves, pl = player(G), fast = !!G.state.fastText;
-  const res = { result: null, swings: 0, feints: 0, bites: 0 };
-  const sil = G.scene.getObjectByName('wolfSil'), eyes = G.scene.getObjectByName('wolfEyes');
-  const yaw0 = yawOf(wc.x - pl.pos.x, wc.z - pl.pos.z);
-  Wv.spawnPack({ cx: pl.pos.x, cz: pl.pos.z, radius: 4.8, arc: { centerYaw: yaw0, width: 0.5 } });
-  Wv.pack.forEach((w, i) => { if (i > 0) w.hidden = true; });
-  const lone = Wv.pack[0];
-  if (lone) { lone.ang = yaw0; lone.r = lone.baseR = 4.8; }
-  d.onEnd(() => { if (sil) sil.visible = true; if (eyes) eyes.visible = true; });
-  // the ridge wolf's body stands in for the proxy (and hides while the skin lunges)
-  d.task(dt => {
-    if (sil) sil.visible = false; if (eyes) eyes.visible = false;
-    if (!body || !lone) return undefined;
-    if (lone.full) { body.setVisible(false); return undefined; }
-    body.setVisible(true); body.place(lone.x, lone.z); body.face(yawOf(pl.pos.x - lone.x, pl.pos.z - lone.z), 6);
-    body.setSpeed(lone.vel || 0); body.update(dt);
-    return undefined;
-  });
-  // the swing (until the combat core gives the staff its own verb)
-  d.own(G.sys.interact.add({ id: 'c1_swing', at: () => (lone ? { x: lone.x, y: hAt(G, lone.x, lone.z) + 0.6, z: lone.z } : wc), label: 'verb.swing', radius: 9, onUse: () => { free(pl.swing()); } }));
-  const offBite = G.events.on('wolf:bite', () => { res.bites++; toast(G, 'c1_ridge.toast.bite', 3.0); if (pl.knockdown) free(pl.knockdown(1.1, { slide: 0.5 })); });
-  d.onEnd(offBite);
-  let tries = 0;
-  while (res.swings < 2 && tries < 8) {
-    tries++;
-    if (res.swings === 1 && res.feints === 0 && body && lone) {
-      // a feint: crouch, snarl, half a hop toward him and back — then the real lunge
-      res.feints++;
-      G.events.emit('wolf:telegraph', { wolf: lone, x: lone.x, z: lone.z, in: 0.9, feint: true });
-      if (body.pose) free(body.pose('crouch', { duration: 0.4 }));
-      G.audio.sfx('sfx_snarl', { at: lone, volume: 0.9 });
-      await d.wait(fast ? 0.05 : 0.8);
-      G.events.emit('wolf:feint', { wolf: lone, x: lone.x, z: lone.z });
-      toast(G, 'c1_ridge.toast.feint', 3.0);
-      const x0 = lone.x, z0 = lone.z, dx = pl.pos.x - x0, dz = pl.pos.z - z0, l = Math.hypot(dx, dz) || 1;
-      await d.tween(fast ? 0.05 : 0.5, k => { const s2 = Math.sin(Math.PI * k) * 1.1; lone.x = x0 + dx / l * s2; lone.z = z0 + dz / l * s2; });
-      if (body.pose) free(body.pose('neutral', { duration: 0.3 }));
-      await d.wait(fast ? 0.05 : 0.9);
-    }
-    const r = await d.wrap(Wv.wave({ target: pl.pos, lunges: 1, gap: 1.6 }));
-    res.swings += r.repelled;
-  }
-  res.result = 'driven';
-  G.events.emit('wolf:driven', { wolf: lone });
-  // driven off: it runs from the ledge
-  if (body && lone) {
-    const away = yawOf(lone.x - pl.pos.x, lone.z - pl.pos.z), fx = lone.x, fz = lone.z;
-    if (body.pose) free(body.pose('cower', { duration: 0.3 }));
-    G.audio.sfx('sfx_snarl', { at: lone, volume: 0.7, rate: 1.3 });
-    await d.tween(fast ? 0.05 : 1.4, k => { const x = fx + Math.sin(away) * 16 * k, z = fz + Math.cos(away) * 16 * k; lone.x = x; lone.z = z; lone.yaw = away; });
-  }
-  Wv.clear();
-  if (body) body.setVisible(false);
-  return res;
-}
 
 // ------------------------------------------------------------------------------------------------ beat bots
 const BOTS = {
@@ -894,19 +829,28 @@ const BOTS = {
     if (dist > 2.0) { if (G.state.fastText && dist > 6) { warpBot(G); return true; } bot.steer(botAim, dist > 5 ? 1 : 0.55); return true; }
     return false;
   },
-  /** stand and swing at the leap (never at the crouch / the feint): the press goes in on the tick after 'wolf:lunge' */
+  /** stand his ground and swing at the leap, a reaction after it starts (0.18 s in real time; never at the crouch or a feint: a
+   *  whiff locks the staff), the view on the wolf as a thumb would put it; pinned (a leap landed): tap the glint */
   c1_ridge(G) {
     if (G.state.mode !== 'play') return false;
-    const want = lungeAt > 0 && G.time.now - lungeAt > (G.state.fastText ? 0 : 0.18) && G.time.now - lungeAt < 0.55;
-    G.input.feed({ move: { x: 0, y: 0 }, hold: [], press: want ? ['interact'] : [] });
-    if (want) lungeAt = -1;
+    const W = G.actors.wolves, q = G.sys.combat.ui.qte, w = W.next, pl = player(G);
+    let press = [];
+    if (q) { if (q.phase === 'glint') press = ['strike']; }
+    else if (W.debug.lunging > 0) {
+      if (ridgeBot.leap < 0) ridgeBot.leap = W.clock;
+      if (!ridgeBot.swung && W.clock - ridgeBot.leap >= (G.state.fastText ? 0 : 0.18)) {
+        ridgeBot.swung = true; press = ['interact'];
+        if (w && w.pos) G.actors.cam.yaw = yawOf(w.pos.x - pl.pos.x, w.pos.z - pl.pos.z);
+      }
+    } else { ridgeBot.leap = -1; ridgeBot.swung = false; }
+    G.input.feed({ move: { x: 0, y: 0 }, hold: [], press });
     return true;
   },
   c1_calm: warpBot,
   c1_ride: warpBot,
   c1_mud: warpBot,
 };
-let lungeAt = -1;
+const ridgeBot = { leap: -1, swung: false };
 
 export default {
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined,
@@ -941,7 +885,6 @@ export default {
     };
     if (!G.loop.systems.some(s => s.sys && s.sys.__c1)) { loopObj.__c1 = true; G.loop.add(loopObj, 53); }
     else { const s = G.loop.systems.find(q => q.sys && q.sys.__c1); s.sys.update = loopObj.update; }
-    L.own(G.events.on('wolf:lunge', () => { lungeAt = G.time.now; }));
   },
   beats: ORDER.map(id => ({
     id, startBlack: id === 'c1_scream',

@@ -45,10 +45,11 @@ Left thumb = move. Right thumb = look + ONE of {context button, eye button}. **N
 | verb | input | introduced | develops into |
 |---|---|---|---|
 | Move / look | stick + drag | ch1 | riding (one-thumb: the camera follows the heading) |
-| Context button (shows the verb) | tap / hold | ch1 pull the bucket (hold 1.5 s) | talk, inspect, mount at prompts, swing the brand (tap), light the signal (hold 1.5 s) |
+| Context button (shows the verb) | tap / hold | ch1 inspect the snapped hobble (hold 1 s) | talk, inspect, mount at prompts, swing the staff / brand at a wolf (tap: ch1 ridge, ch3), light the signal (hold 1.5 s) |
 | **الفراسة** (hold the eye) | hold | ch1 tracks | ch2 prints + a voice in the storm → ch3 the sky → ch4 combined signs (exam) |
 | **الثبات** (hold the context button on a prompt) | hold | ch1 calming الوضحا (safe) | ch2 bracing gusts → ch3 the alpha stare → ch5 the walk and the stare (exam) |
-| Choose | tap (hold 0.5 s when it sets a flag) | ch2 the sip | ch4 the stranger, ch5 the words |
+| Choose | tap (hold 0.5 s when it sets a flag) | ch2 the sip | the raid leader's fate, ch4 the stranger, ch5 the words |
+| Fight (sword) | «اضرب» tap (combo ×3) · «صدّ» hold (pressed in the last 0.18 s = parry) · flick = dodge | «الفزعة» wave 1 (one prompt per move) | waves 2–3, the duel |
 
 Context priority when several apply (S5): الثبات prompt > swing (brand in hand) > mount > talk > inspect. The button shows the verb; a small Sadu diamond marks the world target.
 Mounting/dismounting happens only at scripted prompts, the Bedouin way: she kneels → he sits → she rises (~3 s). No free dismount; signs can be inspected from the saddle (S6).
@@ -68,26 +69,41 @@ Mastery rule: one new pattern at a time; each chapter ends with an exam of what 
 - Hints: "no progress" = path distance to the next objective node has not dropped ≥ 8 m and no clue/interaction completed. Timers 25 / 50 s in ch1–ch2, 45 / 90 s in ch3–ch5, 12 s for the very first objective; star beats 20 / 40 s. Tapping the objective text repeats the current hint. The goal mark on the horizon strip appears only as the last hint step.
 - Level: 1024 × 1024 m terrain, playable radius ~420 m; a soft boundary turns the player back (ch1–ch2 the Sheikh's call; ch3 darkness and a howl 30 m from the fire; ch4 الوضحا balks; ch5 a sentry's whistle).
 - Dialogue: blocking dialogue only when safe, ≤ 6 lines per block; in-play lines are non-blocking toasts ≤ 45 characters, ≥ 3.5 s, never inside a test window. Choices lock input 0.7 s when they appear; flag-setting choices confirm with a 0.5 s hold and are followed by a 2 s consequence shot.
-- HUD is progressive: the eye button appears in c1_firasa, the قربة in ch2, the horizon strip (sun bearing, الجدي, سهيل — only what Dhari has learned) in ch3. Every audio cue has a visual twin (many phones are muted).
+- HUD is progressive: the eye button appears in c1_trail, the قربة in ch2, the horizon strip (sun bearing, الجدي, سهيل — only what Dhari has learned) in ch3. Every audio cue has a visual twin (many phones are muted).
 
 ## 5. Chapters
 
 World axes: +X east, +Z south, Y up. North = −Z. The journey goes south.
-Three terrains: **L1 «المراح»** (ch1), **L2 «الجال»** (ch2 + ch3), **L3 «أم الحيا»** (ch4 + ch5). A chapter = a level + beats; a checkpoint is saved at every beat start, so long stretches are split into two beats.
+Three terrains: **L1 «المراح»** (ch1), **L2 «الجال»** (ch2 + ch3 + «الفزعة»), **L3 «أم الحيا»** (the cold open + ch4 + ch5). A chapter = a level + beats; a checkpoint is saved at every beat start, so long stretches are split into two beats.
 
-### Ch1 «الأثر» — L1, dawn → morning. Camp by the dying well. (~5:00)
-Teaches: move, look, the context button, الفراسة (tracks), الثبات (calm approach), riding.
-1. `c1_intro` — ≤ 12 s, skippable after 2 s: black, wind; card «الربع الخالي — صيف ١٨٩٩م»; the camera glides over dunes at dawn and lands behind Dhari (no fade). Sheikh VO line.
-2. `c1_wake` — control. Dhari faces the well; the Sheikh stands 20 m ahead, backlit by the sunrise. Prompt 1 = move; prompt 2 = look, only after 3 m. فهيد and الحوار cross his path (the calf bleats for its mother).
-3. `c1_well` — Dhari pulls the bucket himself (hold 1.5 s): mud. ≤ 6 lines. مسفر arrives: الوضحا is missing. A flight of قطا crosses the well without landing («أهدى من القطا» — seeds ch4).
-4. `c1_firasa` — the pen, ≤ 15 m from the well. The Sheikh states the rule first («الجرّة الجديدة حدّها قاطع…»). The eye button appears. Two track sets ≤ 10 m from the gate: old and fresh. Inspect (kneel) the fresh one. Wrong pick → he explains, then the player inspects the right one.
-5. `c1_trail` — follow the fresh trail ~85 m over a dune ridge to a gravel flat where it breaks.
-6. `c1_gravel` — two clue nodes (broken ghada twig, fresh dung) ≤ 30 m from the break and within 60° of the last heading restore the trail; ~85 m more. Optional: inspect a wolf print crossing the trail (`sawWolfPrint`; the Sheikh's remembered line).
-7. `c1_calm` — الوضحا by a patch of green. Running inside 30 m raises her head (snort + one warning line); running inside 18 m makes her bolt 25 m (twice at most, then she only shies 6 m). At 5 m the الثبات prompt: 3 s — head lowers → ears forward → she steps in, kneels. Mount.
-8. `c1_ride` — a 170 m shortcut over one ridge that reveals the camp in morning light. Trot prompt after 5 s. On arrival الحوار runs to her.
-9. `c1_decision` — the Sheikh smells the green on her muzzle: rain fell far south. «نرحل الليلة… لعِدّ أم الحيا». Chapter card.
+Lengths in the headings: the human-like playtest driver (`.cache/playtest/driver.cjs`, styles `player` / `impatient`, 2026-11-21 integration run).
 
-### Ch2 «المسير» — L2, harsh noon → sandstorm → dusk. (~5:40)
+**Running order** (phase 2, `chapters/index.js`). Chapter NUMBERS are fixed ids (save, `startChapter(n)`, `bot.run(n)`, `?ch=n`); the story plays `ORDER = [6, 1, 2, 3, 7, 4, 5]`. Title cards show the live story number (`displayNum`; the cold open has none); `save.data.unlocked` counts story positions (save v2).
+
+| story | number | chapter | level | card |
+|---|---|---|---|---|
+| 0 | 6 | «الافتتاحية» — the cold open | L3, night | — |
+| 1 | 1 | «الوضحا» | L1 | الفصل الأول |
+| 2 | 2 | «المسير» | L2 | الثاني |
+| 3 | 3 | «ليلة سهيل» | L2 | الثالث |
+| 4 | 7 | «الفزعة» | L2 | الرابع |
+| 5 | 4 | «حقّ الملح» | L3 | الخامس |
+| 6 | 5 | «الهيبة» | L3 | السادس |
+
+### Cold open «الافتتاحية» — chapter 6, L3 at night, the crest above ربع ثامر's camp (c5_walk's place). ≤ 90 s, cannot fail. (driver: 0.7 min player / 0.5 impatient)
+One beat, `c0_walk` (no teaching): black, wind, a heartbeat; card «الربع الخالي — صيف ١٨٩٩م»; low behind Dhari, the fires below; the six men of `c5_walk` (`walk-lib.js` `MEN`) rise in turn and train their rifles on him (the first aimed rifle ≈ 7 s after «ابدأ الرحلة»; a shot down a barrel). One prompt — walk: 1.5 m/s toward the fire, stopping only waits (the prompt returns after 6 s still); two shots kick sand by him (6 m / 15 m down, or 6 s / 15 s). At 30 m (or 35 s) «وقّف!» → freeze frame (`G.time.scale = 0`, the colour drains through `G.shade.uFirasa`) → the title «هيبة الصحراء» → black → «قبل ثلاث ليالٍ…» → chapter 1. Skippable from 3 s during the opening shots (the «تجاوز» chip). Echo: in `c5_walk` the frozen spot (16 m down) is reached and passed (a dip to grey, a heartbeat).
+
+### Ch1 «الوضحا» — L1, dawn → morning. An incident at the dying well. (driver: 3.3 min player / 2.8 impatient; longest gap 25 s)
+Teaches, inside the incident, one pattern at a time: move, the context button, look, run, الفراسة (tracks), the first fight (staff), الثبات (calming), riding.
+1. `c1_scream` — card «الوضحا»; فهيد runs from the pen: «يا ضاري! الوضحا قطعت قيدها!». Control: to the pen; inspect the snapped hobble (hold 1 s — the first context verb), wolf prints round it. فهيد points: she is on the crest (her bell) — look (framed for him after 7 s).
+2. `c1_chase` — run (stick to the rim): she keeps ahead along the crest, waiting while he is far, bolting on (5.4 m/s) when he closes in; she drops over the crest; the wind rises (a gust); her prints run down the far slope.
+3. `c1_trail` — her trail (~210 m) erodes from the far end (`tracks.erode`: from 40 m short of the ledge — the sheltered stretch — after 3 s, 0.48 m/s; sand streams at the front; a gust every 11 s). The eye is taught here: it brightens the NEAR prints (≤ 6 m). On the way: where she spun round, the wolf's line stalking her. The fork: her deep paired prints vs a wolf's single line — the wolf's dies on the gravel (time lost; the grandfather's remembered line). A race he can win: within 18 m of the sheltered prints before the front reaches him; if the wind wins, a fresh dropping and a broken twig (hold 0.9 s each) give the line back — slower, never a fail. Optional: read the wolf's print at the fork (`sawWolfPrint`; the wind waits meanwhile). Near the ledge: her bell and a snarl.
+4. `c1_ridge` — the first fight: a lone wolf circles her against the rocks, then turns on him (`wolves.duel({ wolf: body, swings: 2, feints: 0.4 })`): from where it circled it closes in, circles at ≈ 4.4 m, crouches (telegraph 1.0 s) and leaps (0.6 s). «لوّح» (the context button; the staff) in the leap's last 0.6 s repels it; a swing in the crouch or a feint is a whiff that locks the staff (0.8 s, or until that leap lands). Feints never come first. A leap that lands pins him: tap at the glint (a kick) or he is bitten and knocked down; each bite helps (telegraph +0.2 s, feints −0.1). Two good swings drive it off. The view stays locked on the wolf.
+5. `c1_calm` — she is still panicking: الثبات hold 4.5 s on her head with real wobble — she pulls at 22 / 50 / 78 % (the target yanked aside 0.45 s, the ring slips back, the camera jolts); stages: her head lowers, she looks at him; she steps in and kneels; mount (context).
+6. `c1_ride` — home at a trot (prompt after 4 s; trotting brings the camera in to 5.6 m, FOV 62); the crest reveals the four tents in the morning light; فهيد and the calf run out.
+7. `c1_mud` — at the well (after 25 s the scene comes to him) the Sheikh pulls the bucket — his hands, the rope over the crossbar and the bucket in one frame: black mud. A flight of قطا crosses the well without landing (seeds ch2 / ch4); the green on her muzzle; the council at the fire (Mani, مسفر, موضي, فهيد seated): «شدّوا. نرحل الليلة». Card «الرحيل».
+
+### Ch2 «المسير» — L2, harsh noon → sandstorm → dusk. (driver: 4.2 min player)
 Teaches: leading, the sip, the storm; exam = bringing فهيد back.
 1. `c2_march` — riding at the head of the caravan, 280 m to the shade rock «الجال», lead pace fixed at 2.4 m/s (no trot while leading). Thirst starts at 55. Three authored events ~70 m apart: a رجم landmark (seeds ch4), a soft-sand fork (firm corridor ≥ 14 m wide: crunchy footfall, small dust, steady bob; soft: muffled, big puffs, the line stretches, مسفر calls out; الفراسة shows the corridor edges), a قطا flight (one line).
 2. `c2_ration` — midday shade. The single sip: [اشرب] (performs hold-to-drink) / [أعطه فهيد] / [أعطه جدّك] → `ration` ∈ {self, child, elder}. A 2 s shot of whoever drinks. The Sheikh notices («اللي يعطي وهو عطشان… هذا اللي يِنْتَبَع»).
@@ -96,7 +112,7 @@ Teaches: leading, the sip, the storm; exam = bringing فهيد back.
 5. `c2_return` — BACK, 80 m, headwind (speed ×0.8). Verb: الثبات. 5 scripted gusts 9–12 s apart; bracing shields فهيد (he grabs Dhari's sash). He walks Dhari's recorded path 1.5 m behind, الحوار behind him. Guidance: the Sheikh's rhythmic call + a fire glow; visibility opens 12 → 25 m over the last 30 m. Lost: 30 s the call grows and the ripple becomes an arrow; 60 s الحوار bleats; 90 s a visible glow. A giver crosses thirst 30 here.
 6. `c2_dusk` — the storm passes; golden light. «اللي يرجع عشان واحد… يتبعونه الكل». A giver is handed a sip now (hold-to-drink). Card.
 
-### Ch3 «ليلة سهيل» — L2 at night → first light. The camp at الجال. (~5:00)
+### Ch3 «ليلة سهيل» — L2 at night → first light. The camp at الجال. (driver: 3.8 min player / 3.5 impatient)
 Teaches: the sky, the brand; exam = the alpha stare.
 1. `c3_fire` — campfire. فهيد sits by Dhari; one line from whoever received the water. The Sheikh asks Dhari to describe the stars and reveals his failing sight.
 2. `c3_polaris` — sky mode. Real sky, lat 20°N, `LST 18.0`: **بنات نعش** low in the north-west, then **الجدي** 19.5° up. 7° cone, 0.8 s dwell, magnetism inside 12°; lines draw with one plucked note per star. Ground-based hints («ناظر مغيب الشمس وخذ يمينه…»). «الجدي ما يتحرك… خلّه على كتفك تعرف دربك».
@@ -104,7 +120,16 @@ Teaches: the sky, the brand; exam = the alpha stare.
 4. `c3_alpha` — الأمعط steps into the light (named by the Sheikh if `sawWolfPrint`). Hold الثبات 6 s; feints at 2.2 s and 4.4 s reuse the lunge telegraph — releasing to swing IS the flinch. Camera pushes in (FOV 55 → 48°). Flinch → he lunges, Dhari staggers, retry with the assist.
 5. `c3_suhail` — time-lapse: the sky wheels to `LST 3.3`. Low in the south-south-east (7° up) a yellow star has just risen: **سهيل**. The bright white star high in the south-east is NOT it — resting the gaze there triggers hint 2 at once. «طلع سهيل… ومن تبع سهيل ما ضاع عن أم الحيا». The horizon strip gains the سهيل mark. Card.
 
-### Ch4 «حق الملح» — L3, morning → dusk → night. (~5:30)
+### «الفزعة» — chapter 7, L2 at first light after the wolf night: the wadi east of الجال. (driver: 4.6 min player / 4.0 impatient; the brief's target was 7–9 min)
+Raiders (غزو) drive off part of the herd — الوضحا among them; Dhari leads the فزعة with مسفر. Custom: camels are the prize, nobody is killed, no blood — a knocked-down raider yields and sits, the leader yields «في وجهك», the rifle fires warning shots only; Mani (half-blind) never fights. A lost fight restarts its beat with help (`combat.start`: telegraph +0.2 s, foe poise −20 %, one attacker at a time).
+1. `r_alarm` — camels bellowing, the dust plume east; Mani hands him his sword: «سيفي ما خان يد صاحبه… لا تخونه» (take it: context); mount.
+2. `r_pursuit` — gallop after the dust, fresh churned tracks; مسفر rides abreast and barks; a raider on a ridge fires a warning shot — duck (`steady.brace`), danger, never a fail; into the wadi, up the east ridge.
+3. `r_rifle` — مسفر hands over the matchlock: `combat.rifle({ target, tolerance: 4°, steady: 1.2 })` at the rock face above the drivers, aimed over his right shoulder — hold to steady (الثبات), release to fire. A hit scatters the drivers and halts the herd; a miss: one more try after the 6 s reload; two misses: they go anyway, slower.
+4. `r_wadi` — on foot, sword in hand, three waves: 1 raider (the tutorial fight: strike → guard on the first telegraph → dodge after the first parry), 2, then 3 (one `feinter`; tougher at help 0). A breath, a line and the herd between waves.
+5. `r_duel` — the raid leader steps out; the others sit and watch. One-on-one: faster wind-ups, he catches open blows, feints, thrusts; under 60 % poise he steps back, shouts and CHARGES (then faster). Poise broken → he drops his blade: «أنا في وجهك يا ولد مانع» → choice (hold 0.5 s): spare him (`raid = 'spare'`, `haybah` + 1) / take his camel as the price (`raid = 'ransom'`, custom).
+6. `r_return` — mount الوضحا, her bell; the herd home at its pace; Mani hears the bells before he sees them; a short reaction scene; card. Echoes: مسفر remembers the فزعة on ch4's march; the spare counts toward ch5's verdict.
+
+### Ch4 «حق الملح» — L3, morning → dusk → night. (driver: 3.6 min player)
 Teaches: the hard choice; exam = finding the well alone.
 1. `c4_stranger` — thirst 36, one sip left. A dead camel and a man in its shade: جابر of ربع ثامر (old blood between the clans). [اسقِه من ماينا] / [امضِ — ماينا ما يكفي عيالنا] → `gaveWater`. Refused → the Sheikh dismounts and gives his own share: «الماء يرجع… والوجه ما يرجع يا ضاري». جابر lives either way and tells them: ربع ثامر hold أم الحيا; their sheikh swore to water no stranger this year.
 2. `c4_collapse` — the Sheikh weakens (if refused: *because* he gave his share — مسفر says so). The caravan halts under an acacia. «رح لحالك. القطا يرد الماء مع المغيب… اتبع القطا».
@@ -112,11 +137,11 @@ Teaches: the hard choice; exam = finding the well alone.
 4. `c4_search2` — cairn 2 → 3 → 4 (~240 m). A false trail branches east at cairn 2 (≤ 100 m) and ends at camel bones («درب موت»); from the bones the true cairn is in sight. Night falls at ~60 %; الأمعط's far howl once; the strip shows the سهيل mark; الجدي is over the shoulder.
 5. `c4_ridge` — firelight glows on the haze from 150 m; a crest above a basin with trees, a fire, armed men around the well. Card (cliffhanger).
 
-### Ch5 «الهيبة» — L3, night → dawn. The well. (~5:45)
+### Ch5 «الهيبة» — L3, night → dawn. The well. (driver: 3.9 min player)
 Exam of الثبات and of the player's choices.
 1. `c5_scout` — on the ridge. الفراسة counts six riflemen (numerals ١…٦; those found stay faintly outlined and their shots telegraph 0.4 s earlier). Hang the rifle on the saddle (hold 1 s) → `leftRifle` — coming unarmed = seeking الدخالة.
 2. `c5_walk` — 55 m down to the fire. Speed is locked at 1.5 m/s for any stick ≥ 0.2. Flinch = stopping > 0.5 s, heading > 35° off for > 0.4 s, or lifting the thumb in the 0.8 s after a shot. «قف! من أنت؟» — shot 1 at 20 m (3 m ahead-left), shot 2 at 38 m (0.6 m from the feet, 0.5 s shake); in the last 6 m the men rise and nothing happens. Flinch → they jeer «هذا ما هو ولد مانع» → retry from the ridge foot.
-3. `c5_words` — Sheikh ثامر. Two exchanges, three answers each. Truth, lineage and الدخالة raise `haybah`; evasion and bravado lower it (0–4). After each answer the circle reacts (a murmur or a short laugh; he leans back or forward).
+3. `c5_words` — Sheikh ثامر. Two exchanges, three answers each. The verdict starts at 1 if the raid leader was spared (`raid = 'spare'`), else 0 (never from the old `haybah`: a replay of ch5 would count it twice); truth, lineage and الدخالة raise it, evasion and bravado lower it → `haybah` (0–4). After each answer the circle reacts (a murmur or a short laugh; he leans back or forward).
 4. `c5_stare` — he steps close, hand on his dagger. Hold الثبات for 8 − 0.6 × `haybah` s (min 5): he steps in → hand on the dagger → (haybah ≤ 1) an inch of blade. Flinch → retry this beat only, with the assist.
 5. `c5_verdict` — `gaveWater`: جابر rides in alone, sent ahead by the Sheikh: «هذا اللي سقاني من آخر ماه يا عم!» → «اللي يسقي ولدنا من آخر مايه ما يُرد عن مانا». Else: on composure alone: «فيك من مانع… وِرْد».
 6. `c5_signal` — carry a brand ≤ 60 m up the ridge (running allowed, no fail) and hold 1.5 s to light the signal pile — the gesture that drew mud in ch1 now draws fire. Cinematic: the fire seen from afar; time-lapse to dawn; the caravan descends; people and camels drink. (If refused: جابر's testimony about the Sheikh comes now and the two old men reconcile.)
@@ -125,12 +150,12 @@ Exam of الثبات and of the player's choices.
 
 ## 6. Flags and echoes
 
-`ration` ∈ {self, child, elder} · `gaveWater` ∈ {true, false} · `sawWolfPrint` · `leftRifle` · `haybah` 0–4. Chapter select uses the saved flags, else defaults (`ration = self`, `gaveWater = false`).
+`ration` ∈ {self, child, elder} · `gaveWater` ∈ {true, false} · `sawWolfPrint` · `leftRifle` · `haybah` 0–4 · `raid` ∈ {spare, ransom} (null until «الفزعة»). Chapter select uses the saved flags, else defaults (`ration = self`, `gaveWater = false`).
 No bad ending — only a harder walk, a longer stare and sterner words.
 
 | player action | immediate effect | later echo |
 |---|---|---|
-| pulls the bucket (ch1) | mud on the rope; the Sheikh is silent | c5_signal uses the same hold |
+| the bucket (ch1): the Sheikh pulls, Dhari watches | black mud; the green on her muzzle | c5_signal: Dhari's own hold draws fire |
 | calms الوضحا | three-stage reaction | she kneels at once in c2_wall; never bolts again |
 | reads firm sand (ch2) | sound, dust, pace | مسفر's line at الجال; thirst when the sip comes |
 | the sip | consequence shot + the قربة | storm effects; a line at the fire; the Sheikh's last line |

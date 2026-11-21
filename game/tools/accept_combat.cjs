@@ -3,7 +3,7 @@
  * Acceptance checks p2_combat with a real phone context (Playwright, software GL). Needs a dev harness build:
  *   node tools/build.mjs --dev --harness && node tools/accept_combat.cjs [--only K-04,K-12] [--skip-inpage] [--verbose]
  * Prints ONE JSON line { items: { … } } on stdout; exit 0 only if every item passes. Diagnostics → stderr.
- *   K-01 … K-12  the in-page checks (harness/accept_combat.js, run here in a 844×390 touch context, quality medium)
+ *   K-01 … K-13  the in-page checks (harness/accept_combat.js, run here in a 844×390 touch context, quality medium)
  *   K-04_touch   trusted touch (CDP), landscape 844×390 and the rotated stage (390×844): a flick on the look side dodges in its
  *                direction; a slow drag looks and never dodges; a tap on «اضرب» strikes and never moves the camera; its key hint reads J
  *   K-11_ua      navigator.vibrate stubbed in two contexts: called on an Android user agent after a hit, never on iOS
@@ -52,7 +52,7 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
   try {
     // ---------------------------------------------------------------------------------------- the in-page checks
     if (!argv.includes('--skip-inpage')) {
-      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12'].filter(want);
+      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13'].filter(want);
       if (ids.length) {
         const page = await open({ viewport: { width: 844, height: 390 } }, `/harness/harness.html?m=accept_combat&test=1&q=medium&only=${ids.join(',')}`);
         const r = await page.evaluate(() => window.__harness.api.run());

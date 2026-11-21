@@ -414,7 +414,8 @@ export default {
           thamer.actor.faceTo(pl.pos.x, pl.pos.z, 4);
         };
         BOT.at = null; goal(d, 'c5_words.obj');               // (no walking target across the fire)
-        let effect = d.flags.haybah | 0;                   // phase 2: the فزعة's spared leader (+1) counts toward the verdict
+        let effect = d.flags.raid === 'spare' ? 1 : 0;     // phase 2: the فزعة's spared leader (+1) counts toward the verdict (from `raid`,
+                                                           // not `haybah`: that keeps the last verdict, a ch5 replay would count it twice)
         // ---- exchange 1
         await d.talk('c5_words.r1.q');
         B();
@@ -584,7 +585,7 @@ export default {
           if (j && !fl.gaveWater) { j.place(cx.x, cx.z - 22, 0); j.play('idle'); free(j.goTo(-4.5, 249, { speed: 1.9, stop: 0.6 })); }
           await d2.wait(1);
         });
-        const dcard = d.card('c5_dawn', { seconds: 5 });
+        const dcard = free(d.card('c5_dawn', { seconds: 5 }));       // (free: an abort during the cine below must not leave it unhandled)
         await d.cine([
           { pos: P3(G, -26, 150, 5.5), look: P3(G, 0, 190, 3), dur: 3, cut: true },
           { pos: P3(G, -24, 181, 5.5), look: P3(G, 0, 232, 1), dur: 3 },          // over the crest (a straight line from the plain to the basin would run through the ridge)

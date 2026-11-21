@@ -110,9 +110,8 @@ export function createRaiders(G) {
   function make(id, o) {
     const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
     const actor = createHumanoid(G, model, { name: id, tint: o.tint });
-    const slot = pool.find(p => !p.used) || null; if (slot) slot.used = true;
     const F = {
-      id, model, style, actor, pos: actor.root.position, slot,
+      id, model, style, actor, pos: actor.root.position, slot: null,     // the telegraph slot is taken at the wind-up (takeSlot)
       weapon: null, wObj: null, poise: 0, maxPoise: o.poise || (model === 'leader' ? 160 : 100),
       state: 'idle', out: false, engaged: null, visible: true,
       // brain state
@@ -124,7 +123,7 @@ export function createRaiders(G) {
       face(yaw) { actor.face(yaw, 8); },
       faceTo(x, z) { actor.faceTo(x, z, 8); },
       lookAt(t) { actor.lookAt(t); },
-      setVisible(b) { F.visible = !!b; actor.setVisible(!!b); if (!b) hideTele(F); },
+      setVisible(b) { F.visible = !!b; actor.setVisible(!!b); if (!b) freeSlot(F); },
       tip(out) { if (!F.wObj) return out.copy(F.pos).setY(F.pos.y + 1.4); F.wObj.updateWorldMatrix(true, false); return out.set(0, TIP[F.weapon] || 0.9, 0).applyMatrix4(F.wObj.matrixWorld); },
       goTo(x, z, { speed = 1.4, stop = 0.4 } = {}) {
         if (F.job) F.job.state = 2;
@@ -158,14 +157,13 @@ export function createRaiders(G) {
       // ---- fight brain API (combat.js)
       engage(ctx) {
         F.engaged = ctx; F.out = F.state === 'down' || F.state === 'yielded' || F.state === 'flee'; if (F.out) return;
-        if (!F.slot) takeSlot(F);                                              // p2_raid: a slot freed by an earlier foe who is out
         F.poise = ctx.poiseOf ? ctx.poiseOf(F) : F.maxPoise; F.maxPoise = F.poise;
         F.state = 'approach'; F.t = 0; F.ang = Math.atan2(F.pos.x - ctx.target().x, F.pos.z - ctx.target().z);
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
         F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
         actor.overlay(null); actor.play('stance', { fade: 0.3 });
       },
-      disengage() { F.engaged = null; hideTele(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
+      disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
       get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
       attack(pattern) {
         if (F.out || !F.engaged) return false;
@@ -215,8 +213,9 @@ export function createRaiders(G) {
     if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
   }
   function hideTele(F) { if (!F.slot) return; F.slot.cres.visible = false; F.slot.glint.visible = false; F.slot.cres.material.uniforms.uFill.value = 0; }
-  /** p2_raid: a foe who is out (yielded / fled) gives his telegraph slot back, an engaging foe without one takes a free one — the
-   *  pool of MAXF serves a whole chapter of waves (1 + 2 + 3 raiders and the leader), not only the first four spawned */
+  /** p2_raid: only a foe who winds up holds a telegraph slot (taken at the wind-up); one who is out (yielded / fled), hidden or
+   *  disengaged gives it back — the pool of MAXF serves a whole chapter of waves (1 + 2 + 3 raiders and the leader), and the
+   *  hidden r_rifle drivers (the two-miss path) never keep one from wave 3 */
   function freeSlot(F) {
     const s = F.slot; if (!s) return;
     hideTele(F); if (s.glint.parent) s.glint.parent.remove(s.glint);
@@ -272,6 +271,7 @@ export function createRaiders(G) {
       F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / raiseT });
       F.raiseEnd = raiseT;
     }
+    if (!F.slot) takeSlot(F);
     if (F.slot) { F.slot.glint.visible = true; F.slot.cres.visible = true; }
     F.impactAt = G.time.now + F.tele;
     // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
@@ -472,7 +472,7 @@ export function createRaiders(G) {
     remove(id) {
       const F = foes.get(id); if (!F) return;
       if (F.job) F.job.state = 2;
-      hideTele(F); if (F.slot) { F.slot.used = false; if (F.slot.glint.parent) F.slot.glint.parent.remove(F.slot.glint); }
+      freeSlot(F);
       F.actor.dispose(); foes.delete(id); const i = all.indexOf(F); if (i >= 0) all.splice(i, 1);
     },
     clear() { for (const id of Array.from(foes.keys())) R.remove(id); },

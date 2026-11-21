@@ -26,7 +26,8 @@ const FREEZE_GREY = 1.35, DRAIN = 1.1, TITLE = 3.8, BLACK = 0.9;
  * system runs while the world is paused and plays the frozen moment on the paused clock: the colour drains through G.shade.uFirasa
  * (raised past the eye's own 35 % until the night is almost grey, DRAIN s), the title «هيبة الصحراء» over the still (TITLE s, a tap
  * skips it after 0.8 s), black (BLACK s) — then the clock runs again. Added once per game at level setup (main.js does the same
- * for the title backdrop).
+ * for the title backdrop). The pause menu holds it (nothing advances while it is open) and closing the menu keeps the world at
+ * scale 0 while the freeze is on.
  */
 const freezer = {
   runWhenPaused: true, on: false, done: false, k: 0, ph: 0, t1: 0, G: null,
@@ -34,7 +35,9 @@ const freezer = {
   stop(G) { if (!this.on) return; this.on = false; G.time.scale = 1; G.ui.cards.hide(); G.input.unlock('card'); },
   update(dt) {
     if (!this.on) return;
-    const G = this.G; this.k += dt;
+    const G = this.G;
+    if (G.ui.menus && G.ui.menus.pauseOpen) return;                   // the pause menu holds the still (and its clock) where it is
+    this.k += dt;
     G.shade.uFirasa.value = FREEZE_GREY * Math.min(1, this.k / DRAIN);   // held: firasa.update does not run while paused
     if (this.ph === 0 && this.k >= DRAIN + 0.2) {
       this.ph = 1; this.t1 = this.k; state.phase = 'title';
@@ -240,7 +243,10 @@ export default {
     const w = at(L, 'well');
     G.world.props.fire(w.x - 20, w.z + 8, { size: 0.7, lit: true, logs: true });
     freezer.G = G; aimer.G = G; aimer.on = false;
-    if (!G.loop.systems.some(s => s.sys === freezer)) G.loop.add(freezer, 97);
+    if (!G.loop.systems.some(s => s.sys === freezer)) {
+      G.loop.add(freezer, 97);
+      G.events.on('pause', e => { if (freezer.on && e && !e.paused) G.time.scale = 0; });   // closing the pause menu must not run the frozen world
+    }
     if (!G.loop.systems.some(s => s.sys === aimer)) G.loop.add(aimer, 31);       // after the npcs' animation (30)
   },
   beats: [{

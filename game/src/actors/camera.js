@@ -486,7 +486,9 @@ export function createCam(G) {
     get talking() { return talk.active; },
     /** true while the sky camera is on (star search / payoff) */
     get sky() { return sky; },
-    follow(t = G.actors.player) { target = t; mode = 'follow'; },
+    // a new follow target while a blend-out runs (a dialogue just closed) ends the blend at once: its glide was checked against the
+    // old rig and would now pass through the hero's head (the matchlock's aim right after «r_rifle.look») — a cut instead
+    follow(t = G.actors.player) { if (t !== target) bDur = 0; target = t; mode = 'follow'; },
     setDistance(d) { distOverride = d === null || d === undefined ? null : d; },
     setFov(deg, s = 0.5) { fovTarget = deg || null; fovRate = 4 / Math.max(0.05, s); },
     forward(out) { return cam.getWorldDirection(out); },

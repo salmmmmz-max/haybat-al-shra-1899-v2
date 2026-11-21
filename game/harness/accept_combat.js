@@ -1,5 +1,5 @@
 /**
- * Acceptance checks — group p2_combat (K-01 … K-12), in-page, deterministic (sim time stepped at 1/60 s, seeded rng).
+ * Acceptance checks — group p2_combat (K-01 … K-13), in-page, deterministic (sim time stepped at 1/60 s, seeded rng).
  *   node tools/shot.cjs "/harness/harness.html?m=accept_combat&test=1&q=medium" --quiet \
  *     --until "window.__harness && (window.__harness.ready || window.__harness.error)" --print "await window.__harness.api.run()"
  * &only=K-01,K-03 runs a subset. Every item encodes what the fight SHOWED (clips that played, glint on screen, time scale,
@@ -309,11 +309,14 @@ export async function run(G, params) {
         G.input.feed({ move: { x: 0, y: 0 }, hold: ['interact'] }); await step(1);
       }
     }
-    async function shoot(off) {
+    let headX = null;                                                   // |screen x| (NDC) of Dhari's head while aiming: the reticle is
+    async function shoot(off) {                                         // the screen centre — over his shoulder, never on his head
       let res = null; const p = C.rifle({ target, tolerance: 4, steady: 1.2 }); p.then(r => { res = r; }, () => {});
       await step(40);                                                   // the view eases near the target
       await aim(off); for (let i = 0; i < 80; i++) { G.input.feed({ hold: ['interact'] }); await step(1); }   // steady
-      await aim(off); idle();                                            // release = fire
+      await aim(off);
+      if (headX === null) { const hv = new THREE.Vector3(); const hs = pl.actor.socket && pl.actor.socket('head'); if (hs) hs.getWorldPosition(hv); else hv.set(pl.pos.x, pl.pos.y + 1.6, pl.pos.z); headX = r2(Math.abs(hv.project(G.camera).x)); }
+      idle();                                                            // release = fire
       for (let i = 0; i < 90 && res === null; i++) await step(1);
       return res;
     }
@@ -327,8 +330,8 @@ export async function run(G, params) {
     await aim(10 * Math.PI / 180); for (let i = 0; i < 90; i++) { G.input.feed({ hold: ['interact'] }); await step(1); }
     await aim(10 * Math.PI / 180); idle(); await step(30);
     o();
-    const ok = a === 'hit' && firedEarly === 0 && secRes === 'miss' && fires.length >= 2 && fires[1].t - fires[0].t >= 6;
-    return { pass: ok, detail: { onTarget: a, secondShotBefore6s: firedEarly, offTarget: secRes, fires: fires.map(f => ({ t: r2(f.t - fires[0].t), hit: f.hit, errDeg: f.err })) } };
+    const ok = a === 'hit' && firedEarly === 0 && secRes === 'miss' && fires.length >= 2 && fires[1].t - fires[0].t >= 6 && headX !== null && headX >= 0.2;
+    return { pass: ok, detail: { onTarget: a, secondShotBefore6s: firedEarly, offTarget: secRes, headOffCentre: headX, fires: fires.map(f => ({ t: r2(f.t - fires[0].t), hit: f.hit, errDeg: f.err })) } };
   }
 
   // ------------------------------------------------------------------------------------------------ K-08
@@ -508,7 +511,39 @@ export async function run(G, params) {
     return { pass: ok, detail: { stage: [st.w, st.h], strike: L.strike, guard: L.guard, sizes: [r2(size(L.strike)), r2(size(L.guard))], keys } };
   }
 
-  const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12 };
+  // ------------------------------------------------------------------------------------------------ K-13
+  /** a restart / quit during a wolf-grapple QTE frees the context button: the real teardown order (beat scope abort, then the
+   *  director's teardown, then the QTE's own cleanup as a microtask), then a hold-use entry is held through the TOUCH button
+   *  (pointer events on .tb.ctx) — it must send 'interact' and fire, not 'strike' (the c3_wolves «خذ جمرة» soft-lock) */
+  async function K13() {
+    const out = {};
+    for (const how of ['restart', 'quit']) {
+      await fresh(); pl.equip('torch', { lit: true });
+      const sc = G.rootScope.child('k13'); G.scope = sc;
+      W.spawnPack({ cx: 0, cz: 4, radius: 9, arc: { centerYaw: Math.PI, width: 200 } });
+      W.wave({ target: pl, lunges: 1, gap: 2, feints: 0, grapple: 'jambiya' }).then(() => {}, () => {});
+      let n = 0; while (!C.ui.qte && n++ < 60 * 30) { idle(); await step(1); }
+      const during = { qte: !!C.ui.qte, strike: C.ui.strike };
+      sc.abort(); G.scope = G.rootScope;
+      if (how === 'quit') G.sys.director.stop(); else { for (const m of [C, W, G.sys.interact]) m.onBeatEnd(); }
+      await step(3);
+      const after = { strike: C.ui.strike, qte: !!C.ui.qte, owns: C.ownsButton };
+      W.clear(); pl.setScripted(false); pl.teleport(0, 4, Math.PI); pl.equip(null); idle(); await step(30);
+      let used = 0; const h = G.sys.interact.add({ id: 'k13', at: { x: 0, z: 3 }, radius: 2.8, label: 'c3_wolves.label.take', hold: 0.6, onUse: () => { used++; } });
+      await step(5);
+      const b = document.querySelector('.tb.ctx'), r = b.getBoundingClientRect(), xy = { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      const pe = type => b.dispatchEvent(new PointerEvent(type, { pointerId: 71, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, ...xy }));
+      pe('pointerdown'); await step(2);
+      const held = { interact: G.input.held('interact'), strike: G.input.held('strike') };
+      await step(60); pe('pointerup'); await step(5);
+      h.remove();
+      out[how] = { during, after, held, used };
+    }
+    const ok = ['restart', 'quit'].every(k => { const o = out[k]; return o.during.qte && o.during.strike && o.after.strike === null && !o.after.qte && !o.after.owns && o.held.interact && !o.held.strike && o.used === 1; });
+    return { pass: ok, detail: out };
+  }
+
+  const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13 };
   return {
     fencer, masher, botFight, fresh, step,
     async run() {

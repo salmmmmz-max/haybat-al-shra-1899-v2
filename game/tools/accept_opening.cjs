@@ -3,7 +3,7 @@
  * Acceptance checks of build group "p2_opening" — the cold open and chapter 1 «الوضحا» (brief P2-OPENING, items O-01 … O-08).
  *   node tools/accept_opening.cjs [--only O-01,O-03] [--nobuild] [--keep]
  * 1. builds the dev harness (and a private tagged one for the playtest driver) unless --nobuild;
- * 2. runs the in-page checks (harness/accept_opening.js: O-01, O-02, O-04, O-05, O-06, O-07 and the story-order part of O-08);
+ * 2. runs the in-page checks (harness/accept_opening.js: O-01, O-02, O-04, O-05, O-06, O-07, O-09, O-10 and the story-order part of O-08);
  * 3. runs the human-like playtest driver on chapter 1 in the `player` and `impatient` styles (no screenshots) and measures the
  *    longest stretch without an event with tools/deadtime.cjs (O-03 ≤ 90 s) and the chapter's length with the player style
  *    (O-08: 3–9 min — the lead accepted a dense ≈ 3.5 min chapter 1 on 2026-11-20: excitement beats length; the dead-time rule
@@ -25,7 +25,7 @@ if (!A.includes('--nobuild')) {
 }
 
 // ---- in-page items
-const inpage = ['O-01', 'O-02', 'O-04', 'O-05', 'O-06', 'O-07', 'O-08'].filter(want);
+const inpage = ['O-01', 'O-02', 'O-04', 'O-05', 'O-06', 'O-07', 'O-08', 'O-09', 'O-10'].filter(want);
 let inO8 = null;
 if (inpage.length) {
   let out = '';

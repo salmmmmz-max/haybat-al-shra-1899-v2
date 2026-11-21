@@ -10,7 +10,9 @@
  *              knockdown and 'wolf:bite'.
  *   duel({ wolf: {x, z} | body, swings = 2, feints = 0.4, grapple = 'kick', tele = 1.0 }) → Promise<{ result: 'driven', swings, whiffs,
  *     feints, grapples, bites }>     ch1: a lone wolf circles Dhari (staff); two good swings and it is driven off. Each failure
- *     (a bite) gives help: telegraph +0.2 s, feints −0.1.
+ *     (a bite) gives help: telegraph +0.2 s, feints −0.1. A passed body starts where it stands, facing as it was (no jump) and
+ *     closes in at a lope (≤ 3.5 m/s); its first crouch waits until it is within ≈ 5.6 m. The swing auto-aims at it only within
+ *     ±60° of the view: keep the camera on it (ch1 soft-locks the view on the wolf).
  * THE SWING RULE (C3-03): a lunge is repelled only by a swing in its last WINDOW = 0.6 s before it lands (toward it, within REACH of
  * the leap). A swing while a wolf crouches or feints and none is in its window is a WHIFF: in a feint the brand / staff is locked
  * for WHIFF = 0.8 s (player.lockSwing; presses meanwhile are dropped); too early in a real wolf's crouch it stays locked until that
@@ -428,9 +430,11 @@ export function createWolves(G) {
       const pl = G.actors.player;
       let body = wolf && wolf.root ? wolf : null;
       if (!body) { W.prepare(); body = duelBody; }
-      const p0 = wolf && !wolf.root ? wolf : { x: pl.pos.x + Math.sin(pl.yaw) * 5, z: pl.pos.z + Math.cos(pl.yaw) * 5 };
-      const w = mk(9, 0, 4.5); w.duel = true; w.full = true; w.ctrl = true; w.x = p0.x; w.z = p0.z; w.yaw = yawOf(pl.pos.x - w.x, pl.pos.z - w.z);
-      body.setVisible(true); body.place(w.x, w.z, w.yaw);
+      // a passed body turns on him from where it stands, facing as it was (no jump, no snap); a point is where the wolf appears
+      const p0 = body === wolf ? wolf.pos : wolf || { x: pl.pos.x + Math.sin(pl.yaw) * 5, z: pl.pos.z + Math.cos(pl.yaw) * 5 };
+      const w = mk(9, 0, 4.5); w.duel = true; w.full = true; w.ctrl = true; w.x = w.px = p0.x; w.z = w.pz = p0.z;
+      w.yaw = body === wolf ? wolf.yaw : yawOf(pl.pos.x - w.x, pl.pos.z - w.z);
+      body.setVisible(true); body.place(w.x, w.z, w.yaw); if (body.lookAt) body.lookAt(pl.pos);   // (its eyes stay on him)
       W.threat = true; W.next = w; duelW = w; duelB = body;
       let fails = 0, orbit = G.rng.next() < 0.5 ? 1 : -1;
       running.add(res);
@@ -438,10 +442,13 @@ export function createWolves(G) {
         let t = 0; const r = 4.4;
         return G.scope.task(dt => {
           const d = jdt(dt); t += d;
-          const p = pl.pos, a = Math.atan2(w.x - p.x, w.z - p.z) + orbit * 0.45 * d, rr = damp(Math.hypot(w.x - p.x, w.z - p.z), r, 1.5, d);
+          // from afar it closes in at a lope (≤ 3.5 m/s in, ≈ 2 m/s round: never a dash across the sand) and faces its way in;
+          // the first crouch waits until it is in range (≤ r + 1.2 m, at most 6 s more)
+          const p = pl.pos, dist = Math.hypot(w.x - p.x, w.z - p.z), k = Math.min(1, r / Math.max(dist, 1e-3));
+          const a = Math.atan2(w.x - p.x, w.z - p.z) + orbit * 0.45 * k * d, rr = dist - clamp(dist - damp(dist, r, 1.5, d), -3.5 * d, 3.5 * d);
           w.x = p.x + Math.sin(a) * rr; w.z = p.z + Math.cos(a) * rr;
-          const face = yawOf(p.x - w.x, p.z - w.z) + orbit * 0.9; turn(w, face, 5, d);
-          return t >= sec ? true : undefined;
+          const face = yawOf(p.x - w.x, p.z - w.z) + orbit * 0.9 * k; turn(w, face, 5, d);
+          return t >= sec && (rr < r + 1.2 || t >= sec + 6 || G.state.fastText) ? true : undefined;
         });
       };
       try {
@@ -490,7 +497,7 @@ export function createWolves(G) {
         const away = yawOf(w.x - pl.pos.x, w.z - pl.pos.z), fx = w.x, fz = w.z;
         await stween(D(1.4), (k, raw, fd) => { w.x = fx + Math.sin(away) * 14 * k; w.z = fz + Math.cos(away) * 14 * k; turn(w, away, 12, fd); });   // wheels, then bolts
       } finally {
-        running.delete(res); body.setVisible(false); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
+        running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
         lunging.length = 0; feinting.length = 0; crouching.length = 0;
       }
       return res;
@@ -579,7 +586,8 @@ export function createWolves(G) {
     onLevelUnload() { W.clear(); running.clear(); if (duelBody) { duelBody.dispose(); duelBody = null; } },
     update(dt) {
       wt += jdt(dt);
-      if (duelW && duelB) { const w = duelW; w.pos.x = w.x; w.pos.z = w.z; const mv = Math.hypot(w.x - w.px, w.z - w.pz); w.px = w.x; w.pz = w.z; w.vel = damp(w.vel, dt > 0 ? mv / Math.max(1e-4, jdt(dt) || dt) : 0, 8, dt); w.flare = damp(w.flare, w.flareT || 0, 6, dt);
+      if (duelW && duelB) { const w = duelW; w.pos.x = w.x; w.pos.z = w.z; w.pos.y = G.world.terrain.heightAt(w.x, w.z) + w.lift;   // (the swing marker sits on it)
+        const mv = Math.hypot(w.x - w.px, w.z - w.pz); w.px = w.x; w.pz = w.z; w.vel = damp(w.vel, dt > 0 ? mv / Math.max(1e-4, jdt(dt) || dt) : 0, 8, dt); w.flare = damp(w.flare, w.flareT || 0, 6, dt);
         duelB.place(w.x, w.z, w.yaw); duelB.root.position.y += w.lift; duelB.root.rotation.z = w.roll; duelB.setSpeed(w.vel > 0.3 ? w.vel : 0); duelB.update(jdt(dt)); }
       if (!pack.length && !alphaW) return;
       for (let i = 0; i < pack.length; i++) updateWolf(pack[i], dt);
