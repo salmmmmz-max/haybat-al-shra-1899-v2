@@ -364,3 +364,16 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   of ≈ 3.5 min is accepted (O-08 bound 3–9 min; dead time ≤ 90 s stays).
 - p2_raid resumed (w7py3mqa6): wadi built in L2, raid.js r_alarm…r_return written (first bot run: all beats, hands over to ch4,
   errors []); next: tune the duel/waves, checks R-01..R-08, screenshots, regressions.
+
+## 2026-11-21 ~00:45 UTC — phase 2 fully merged in main (6625dca); integration + review running
+- p2_raid merged (b0db2f8): R-01..R-08 pass; lead merge edits: FLAG_DEFAULTS raid:null, ch5 c5_words starts from haybah (the
+  spare's +1 counts), ch4 c4_stranger: مسفر's echo bark of the فزعة. Duel tuned as the climax (masher loses at help 0 15/20, always
+  wins with help; fencer flawless). Raid ≈ 4.4 min with the flawless bot (est. 6.5–8 min for a human).
+- p2_opening merged (6625dca): O-01..O-08 pass; cold open 44 s (rifle aimed at 7 s, first shot 19 s, «وقّف!» 34.5 s); ch1 3.3 min,
+  41 events, longest gap 26 s (old: 3 events, 90 s); wind race now winnable. deadtime tools: deadtime.cjs (driver logs, from
+  p2_opening) + deadtime-raid.cjs (accept_raid). Main's .cache/playtest/driver.cjs = the opening's improved driver (events, --noshots).
+- Whole story (cold open → ch1 → ch2 → ch3 → raid → ch4 → ch5): runAll mode end, errors [], 41 beats, peak 218k tris.
+- Running: phase2-integration-review (w23j75c5f, run wf_b5253d23-465): integration engineer in /home/user/lw/p2_integ (ridge wolf on
+  the real wolves.duel + remove the fallback, rifle aim offset, docs, all checks, whole-story drivers) in parallel with a 4-lens
+  review of 208842d..HEAD (combat core, opening+ch1, raid, registry/save) with 2 skeptics per finding.
+- Then: lead fixes confirmed findings → lazy chapter chunks if the boot gzip is over budget → deploy phase 2 → pacing group.
