@@ -408,3 +408,9 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   chunks/builds.json in the local checkout — always pack from this checkout); jambiya model/belt; stale mirage lines; ch3 dimming;
   Thamer stand-up; storm haze. Suites green (accept_input F13 / K-12_layout / R-07 are load-flaky on this machine, pass alone).
 - Zip sha 22fa2267d4502327 → sandbox 0ceecd1 (14 chunk files tracked; sandbox .gitignore does not ignore chunks) → pushed → deploy pending.
+
+## 2026-11-21 ~15:05 UTC — PHASE 2b DEPLOYED
+- website_status: production deployed (sandbox 0ceecd1, main e35116d): pacing (road events, felt thirst, jambiya, moonless night,
+  Thamer's model, ending pace, music), lazy chapter chunks with retry/reload, review fixes. Anonymous → 401 as before.
+- Remaining (phase 3, task #18): the playtest notes not yet covered (docs/PLAYTEST-NOTES.ar.md), the 59 suggested additions, the
+  art-direction pass (ASSETS.md "in-between" style), C3-09 wolves line-up, ch1/raid length vs. the original targets, real-phone checks.
