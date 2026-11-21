@@ -21,7 +21,7 @@
  */
 import { createScope, BeatAbort } from '../core/scope.js';
 import { pointOf, dist2 } from '../core/math.js';
-import { CHAPTERS, nextChapter, storyPos, LAST_CHAPTER, displayNum } from '../chapters/index.js';
+import { CHAPTERS, loadChapter, nextChapter, storyPos, LAST_CHAPTER, displayNum } from '../chapters/index.js';
 
 export { BeatAbort };
 export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0, raid: null };   // raid: 'spare' | 'ransom' (الفزعة)
@@ -280,6 +280,8 @@ export function createDirector(G) {
     const ch = CHAPTERS[n - 1];
     if (!ch) { finish(); return; }
     G.state.chapter = n;
+    const code = loadChapter(n);                         // p2_pacing: the chapter's code (a lazy chunk) arrives while the level loads
+    code.catch(() => {});
     try {
       const key = ch.id;
       if (standInStale) loadedKey = null;               // rebuild even the cached level: the real model is here now
@@ -308,6 +310,7 @@ export function createDirector(G) {
         G.world.level.unload();
         L = await G.world.level.load(ch.level);
         if (my !== token) return;
+        await code; if (my !== token) return;
         if (ch.sky) G.world.sky.setPreset(ch.sky, { duration: 0 });
         if (ch.lst !== undefined && G.world.sky.stars) G.world.sky.stars.setLST(ch.lst, { duration: 0 });
         loadedKey = key;
@@ -318,8 +321,9 @@ export function createDirector(G) {
         if (my !== token) return;
         G.ui.loading.set(1); G.ui.loading.show(false);
         // next chapter's files download in the background
-        const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null; if (next) G.assets.loadGroup(next.assets || next.id).catch(() => {});   // story order (chapters/index.js ORDER)
+        const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null; if (next) { G.assets.loadGroup(next.assets || next.id).catch(() => {}); loadChapter(nn).catch(() => {}); }   // story order (chapters/index.js ORDER)
       }
+      await code; if (my !== token) return;
       let i = beatId ? ch.beats.findIndex(b => b.id === beatId) : 0;
       if (i < 0) i = 0;
       const sd = G.save.data; const sv = ch.survival || { thirst: 100, sips: 0, drain: false };

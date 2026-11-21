@@ -111,6 +111,9 @@ export function humanoidMeasure(G, id) {
   return M;
 }
 
+/** p2_pacing: distance (m, before the quality scale 0.5 / 0.7 / 1) beyond which a character draws its LOD2 (≈ 2.4k triangles) */
+export const FAR_LOD = 50;
+
 export function createHumanoid(G, modelId, opts = {}) {
   const root = new THREE.Group(); root.name = opts.name || modelId;
   const inst = G.assets.instance(modelId);
@@ -118,7 +121,7 @@ export function createHumanoid(G, modelId, opts = {}) {
   const scale = opts.scale || 1;
   const height = (meta.height || 1.75) * scale;
   const M = inst ? humanoidMeasure(G, modelId) : null;
-  let mixer = null, placeholder = null, lodReg = null, blob = null;
+  let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
   const raw = {};            // clip name -> { clip, L, U, O, dur }
   const lodAt = { x: 0, z: 0 };
@@ -146,7 +149,13 @@ export function createHumanoid(G, modelId, opts = {}) {
     const lodGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId) : null;
     if (lodGeo && meshes.length === 1 && G.lod) {
       const full = meshes[0].geometry;
-      lodReg = G.lod.add({ at: lodAt, near: 18, pinned: !!opts.pinLod, set(level) { meshes[0].geometry = level ? lodGeo : full; } });   // F04: the hero passes pinLod
+      // p2_pacing (T-09, c5_signal 256k): a third, far level — LOD2 beyond FAR_LOD m (× the quality's LOD scale; the hero, who is
+      // pinned, only beyond 70 m: a cinematic cut far from him). A wide shot no longer carries every distant man at 12–23k triangles.
+      const lod2 = G.assets.lodGeometry(modelId, 2), pinned = !!opts.pinLod;
+      let svc = -1;
+      const apply = () => { const g = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full; if (meshes[0].geometry !== g) meshes[0].geometry = g; };
+      lodReg = G.lod.add({ at: lodAt, near: 18, pinned, set(level) { svc = level; apply(); } });   // F04: the hero passes pinLod
+      farLod = { apply, pinned };
     }
   } else {
     // stand-in: capsule body + head, procedural bob
@@ -366,7 +375,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     get seated() { return seated; },
     get overlayClip() { return ovName; },
     /** 0 = full mesh, 1 = LOD1, -1 = no LOD registered */
-    get lodLevel() { return lodReg ? lodReg.level : -1; },
+    get lodLevel() { return lodReg ? (far && farLod ? 2 : lodReg.level) : -1; },
     /** F21 foot placement on slopes (on by default; fades out while seated, posed, airborne or far away) */
     footIK: true,
     /** V01 astride riding pose while seated on a saddle (on by default) */
@@ -493,6 +502,11 @@ export function createHumanoid(G, modelId, opts = {}) {
       // half-rate animation for distant characters (not on the tick after a teleport: the new spot's seat / feet at once)
       let step = dt;
       const c = G.camera.position, jumped = dist2(lodAt.x, lodAt.z, lastX, lastZ) > 0.25;
+      if (farLod) {                                                    // p2_pacing: the far level (±15 % hysteresis like the LOD service)
+        const fd = farLod.pinned ? 70 : FAR_LOD * (G.quality ? G.quality.pick(0.5, 0.7, 1) : 1), d2 = dist2(c.x, c.z, lodAt.x, lodAt.z);
+        const nf = far ? d2 > fd * fd * 0.7225 : d2 > fd * fd * 1.3225;
+        if (nf !== far) { far = nf; farLod.apply(); }
+      }
       if (dist2(c.x, c.z, lodAt.x, lodAt.z) > 1600 && !jumped) { acc += dt; skip = !skip; if (skip) return; step = acc; acc = 0; } else acc = 0;
       lastX = lodAt.x; lastZ = lodAt.z;
 

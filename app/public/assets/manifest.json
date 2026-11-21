@@ -1258,7 +1258,8 @@
     "sfx_bell",
     "sfx_wolf_close",
     "sfx_whoosh",
-    "sfx_staff"
+    "sfx_staff",
+    "sfx_camels_panic"
    ]
   },
   "ch2": {
@@ -1275,7 +1276,8 @@
    ],
    "textures": [],
    "audio": [
-    "music_march"
+    "music_march",
+    "music_chase"
    ]
   },
   "ch3": {
@@ -1332,7 +1334,8 @@
     "well",
     "tent",
     "camelsit",
-    "campfire"
+    "campfire",
+    "thamer"
    ],
    "textures": [],
    "audio": [

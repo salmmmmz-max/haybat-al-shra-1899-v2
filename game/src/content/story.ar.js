@@ -122,6 +122,20 @@ export const STORY = {
     'c2_march.bark.1': [['mani', 'تشوف الرجم؟ حطّه اللي قبلنا يدلّ اللي بعدنا.']],
     'c2_march.bark.2': [['misfer', 'دَهَس يا ضاري! الركاب غاصت… خذ الجَلَد!']],
     'c2_march.bark.3': [['mani', 'قطا… وين وجهه؟ القطا ما يضيّع الما.']],
+    // p2_pacing — road events on the march (C2-14): the mirage, the horned viper, a dead caravan's bones
+    'c2_march.bark.mirage': [['fuhaid', 'ما! شف يا ضاري… غدير يلمع!']],
+    'c2_march.bark.mirage.seen': [['dhari', 'سراب يا فهيد… لا يغرّك.']],
+    'c2_march.bark.mirage.mani': [['mani', 'السراب يغرّ العطشان… والعين القارية ما تنغرّ.']],
+    'c2_march.bark.mirage.faded': [['misfer', 'سراب… كل ما قربت منه بعد عنك.']],
+    'c2_march.bark.viper': [['misfer', 'حيّة! حيّة قدّام الوضحا… شدّ رسنها!']],
+    'c2_march.bark.viper.ok': [['fuhaid', 'شفتها يا ضاري؟ لها قرون!']],
+    'c2_march.bark.viper.fail': [['misfer', 'الحمد لله على السلامة… بس الما راح.']],
+    'c2_march.bark.bones': [['misfer', 'عظام ركاب… ظعن ما وصل الما.']],
+    'c2_march.bones': [
+      ['dhari', 'وش هذي يا جدّي؟ عظام ركاب… وقِرب يابسة.'],
+      ['mani', 'ظعن قبلنا… شربوا ماهم بأول الدرب وما قاسوه.'],
+      ['mani', 'اللي ما يقيس ماه… يقيسه الدرب. يالله، الجال قريب.'],
+    ],
     // ── c2_ration
     'c2_ration.arrive.firm': [['misfer', 'ما غاصت ولا ذلول اليوم… دربك عدل يا ضاري.']],
     'c2_ration.arrive.soft': [['misfer', 'الركاب أكلها الدَّهَس اليوم… والعطش زاد على الكل.']],
@@ -173,10 +187,24 @@ export const STORY = {
     // ── c2_return
     'c2_return.bark.1': [['fuhaid', 'ماسك حزامك يا ضاري… ما أفكّه!']],
     'c2_return.bark.2': [['mani', 'على صوتي يا ضاري… على صوتي!']],
+    // p2_pacing — C2-21: the calls are spoken lines with a name plate (and the calf / the drum as their sound); C2-13: thirst is felt
+    'c2_return.bark.3': [['mani', 'هووو… هنا النار يا ضاري!']],
+    'c2_return.bark.lips': [['fuhaid', 'ضاري… شفايفك يبست!']],
+    'c2_storm.bark.call': [['dhari', 'فهييييد! صوّت لي يا فهيد!']],
+    'c2_storm.bark.answer': [['fuhaid', 'ضاري! أنا هنا… ضاري!']],
+    'c2_storm.bark.answer.hoarse': [['fuhaid', 'ضا… ري…! أنا… هنا!']],
     // ── c2_dusk
     'c2_dusk.back': [
       ['moudi', 'فهيد! يا ضناي… الحمد لله، الحمد لله.'],
       ['fuhaid', 'يُمّه! ضاري جاني بوسط العجاج… وثبت للهوا وأنا وراه!'],
+      ['moudi', 'بيّض الله وجهك يا وليدي… عساك سالم.'],
+      ['misfer', 'ركد الهوا وانجلى العجاج… والركاب كلها سالمة يا عم.'],
+      ['mani', 'اللي يرجع لاجل واحد… يتبعونه الكل.'],
+    ],
+    // p2_pacing C2-20: the story hears how the storm went (no gust braced on the way back)
+    'c2_dusk.back.fell': [
+      ['moudi', 'فهيد! يا ضناي… الحمد لله، الحمد لله.'],
+      ['fuhaid', 'يُمّه! ضاري جاني بوسط العجاج… طاح وقام، وأنا ماسك حزامه!'],
       ['moudi', 'بيّض الله وجهك يا وليدي… عساك سالم.'],
       ['misfer', 'ركد الهوا وانجلى العجاج… والركاب كلها سالمة يا عم.'],
       ['mani', 'اللي يرجع لاجل واحد… يتبعونه الكل.'],
@@ -229,7 +257,14 @@ export const STORY = {
       ['dhari', 'وش تبي مني يا جدّي؟ آمر.'],
       ['mani', 'أنت عيوني يا ضاري… لين نرد أم الحيا. تشوف أنت، وأفهم أنا.'],
       ['dhari', 'أبشر… عيوني عيونك، والسرّ بصدري.'],
-      ['mani', 'عفيه. يالله… نبدا من السما. دوّر لي بنات نعش.'],
+    ],
+    // p2_pacing: after the confession the grandfather gives him his jambiya (the wolf's close quarters read the flag)
+    'c3_fire.jambiya': [
+      ['mani', 'عفيه… صرت رجّال يا ضاري.'],
+      ['narrator', 'فكّ الشيخ جنبيّته من حزامه… ومدّها لحفيده.'],
+      ['mani', 'هذي لك. جنبيّة أبوي… ما سُلّت إلا بحق، ولا رُدّت إلا بحق.'],
+      ['dhari', 'طال عمرك… ما تفارق حزامي.'],
+      ['mani', 'يالله… نبدا من السما. دوّر لي بنات نعش.'],
     ],
     // ── c3_polaris
     'c3_polaris.dipper': [
@@ -462,6 +497,11 @@ export const STORY = {
     // ── c4_search
     'c4_search.bark.1': [['dhari', 'قطا… وجهه جنوب. أهدى من القطا ما به.']],
     'c4_search.bark.2': [['dhari', 'رجم… حطّه اللي قبلنا يدلّ اللي بعدنا.']],
+    // p2_pacing — road events on the way to أم الحيا (C4-07): a heat mirage, the vultures over the bones; the refuser hears his grandfather
+    'c4_search.bark.mirage': [['dhari', 'ما!… لا. لا تصدّق عيونك يا ضاري.']],
+    'c4_search.bark.mirage.seen': [['dhari', 'سراب… العطشان يشوف الما بكل مكان.']],
+    'c4_search.bark.word': [['dhari', 'الما يرجع… والوجه ما يرجع. قالها جدّي.']],
+    'c4_search2.bark.vultures': [['dhari', 'رخم يحوم شرق… والرخم ما يحوم إلا على ميت.']],
     // ── c4_search2
     'c4_search2.bones': [
       ['dhari', 'عظام ركاب… ماتت هنا عطش. هذا درب موت.'],
@@ -673,6 +713,8 @@ export const STORY = {
     'thirst.toast.40': 'جفّ ريقك… والماء أمانة.',
     'thirst.toast.30': 'اشتدّ العطش… وغامت الأرض في عينيك.',
     'thirst.toast.15': 'خارت قواك… لم يبقَ في رجليك ركض.',
+    'thirst.toast.mirage': 'لمعة ماء تتراقص في الأفق…',                       // p2_pacing: the heat-haze mirage (survival.js, below 20)
+    'thirst.toast.mirage.gone': 'سراب… والعطش يُري العين ما تشتهي.',
     'fail.thirst.giver': 'أظلمت الدنيا في عينيك… ثم برد الماء على شفتيك. سقاك أهلك ممّا بقي لهم.',
     'fail.thirst.self': 'غلبك العطش فسقطت… سقاك جدّك من نصيبه وقال: الركض يشرب الما يا وليدي.',
     'fail.thirst.alone': 'هويتَ عن ظهر الوضحا… فناخت تُظِلّك حتى أفقت عند آخر رجم.',
@@ -771,6 +813,12 @@ export const STORY = {
     'c2_march.hint2': 'سِر في الممرّ الصلب بين الكثبان؛ عين الفراسة تُظهر حدوده.',
     'c2_march.toast.fork': 'الشيخ: الدرب انفرق… وش تشوف يا ضاري؟',
     'c2_march.toast.firm': 'أرض جَلَد… واستراحت الركاب.',
+    'c2_march.prompt.mirage': 'لمعة ماء في الأفق… افتح عين الفراسة وتحقّق',
+    'c2_march.label.rein': 'شُدّ الرسن',
+    'c2_march.prompt.viper': 'أفعى على الدرب! اضغط مطوّلًا على «شُدّ الرسن»',
+    'c2_march.toast.viper.ok': 'ثبّتَّ الوضحا… ومرّت الأفعى في الرمل.',
+    'c2_march.toast.viper.fail': 'جفلت الوضحا… وانسكب من القربة.',
+    'c2_march.label.bones': 'تفقّد العظام',
     // ── c2_ration
     'c2_ration.obj': 'استرح في ظلّ الجال',
     'c2_ration.label.kneel': 'نوِّخ الوضحا',
@@ -781,6 +829,9 @@ export const STORY = {
     'c2_ration.choice.child': 'أعطِ نصيبك فهيدًا',
     'c2_ration.choice.elder': 'أعطِ نصيبك جدّك',
     'c2_ration.prompt.drink': 'اضغط مطوّلًا على القربة لتشرب',
+    'c2_ration.sit.obj': 'اجلس مع أهلك حول النار',
+    'c2_ration.sit.hint1': 'الشيخ: تعال يا ضاري… اقعد بيننا.',
+    'c2_ration.sit.hint2': 'امشِ إلى حلقة أهلك حول الموقد في ظلّ الجال.',
     // ── c2_wall
     'c2_wall.obj': 'نوِّخ الوضحا في حلقة الركاب',
     'c2_wall.label.kneel': 'نوِّخ الوضحا',
@@ -802,6 +853,7 @@ export const STORY = {
     'c2_storm.toast.call': 'فهيد! صوّت لي يا فهيد!',
     'c2_storm.toast.answer': 'ضاري! أنا هنا… ضاري!',
     'c2_storm.toast.answer.hoarse': 'ضا… ري…! أنا… هنا!',
+    'c2_storm.toast.hoarse': 'صوته مبحوح… والريح أعلى منه.',
     'c2_storm.lost1': 'النداء يعلو… اتبع جهة الصوت.',
     'c2_storm.lost2': 'الحوار يحنّ… اتبع صوته.',
     'c2_storm.lost3': 'وهج يلوح في العجاج… اقصده.',
@@ -837,6 +889,7 @@ export const STORY = {
     'c3_polaris.jady.obj': 'اتبع النعش إلى الجدي',
     'c3_polaris.jady.hint1': 'الشيخ: خذ نجمتين النعش البعيدات عن البنات ومدّ بينهن خيط… يوصّلك للجدي.',
     'c3_polaris.jady.hint2': 'مُدّ الخطّ من طرف المغرفة نحو اليمين وإلى أعلى قليلًا: نجم وحيد.',
+    'c3_fire.toast.jambiya': 'جنبيّة جدّك على حزامك… لساعة الشدّة.',
     'c3_polaris.toast.strip': 'حفظتَ موضع الجدي… وصار علامة على شريط الأفق.',
     // ── c3_wolves
     'c3_wolves.obj': 'خذ شهابًا من النار',
@@ -959,6 +1012,8 @@ export const STORY = {
     'c4_search.toast.dry': 'القربة فارغة… أعطيتَ آخرها.',
     'c4_search.prompt.drink': 'في القربة شربة أخيرة… اضغط عليها مطوّلًا إن شئت',
     'c4_search.toast.sip': 'آخر شربة… وجدّي ما ذاق مثلها.',
+    'c4_search.prompt.mirage': 'لمعة ماء على الرمل… افتح عين الفراسة وتحقّق',
+    'c4_search.toast.mirage.faded': 'كلما دنوتَ منه ابتعد… سراب.',
     // ── c4_search2
     'c4_search2.obj': 'واصل من رجمٍ إلى رجم قبل الظلام',
     'c4_search2.label.cairn': 'افحص الرجم',

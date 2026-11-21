@@ -9,17 +9,23 @@ import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, music, pause } from './kit.js';
 import { circler, ribbon, hookLines } from './ch4-fx.js';
 import { yawOf, smoothstep, clamp } from '../core/math.js';
+import { wearJambiya } from './jambiya.js';
 
 const BEATS = ['c4_stranger', 'c4_collapse', 'c4_search', 'c4_search2', 'c4_ridge'];
 const SKY = { c4_stranger: 'morning', c4_collapse: 'noon', c4_search: 'dusk', c4_search2: 'dusk', c4_ridge: 'night' };
 const SKY_FADE = { c4_search: 5 };                                    // seconds of visible sky change when the beat is entered in sequence
-const COOL = { c4_stranger: 0, c4_collapse: 0, c4_search: -0.08, c4_search2: -0.1, c4_ridge: -0.16 };   // thirst relief (golden hour, night)
+// thirst relief (golden hour, night). p2_pacing C4-07: thirst presses on the right path too — the relief is small until the fire is in
+// sight (it cancelled most of the riding drain: the giver lost 5 points over the whole search), and the night relief waits for the glow
+const COOL = { c4_stranger: 0, c4_collapse: 0, c4_search: -0.04, c4_search2: -0.05, c4_ridge: -0.16 };
+const GIVER_SEARCH = 20;                                              // the giver starts the search this dry (C4-07: ≈ 18–20)
+/** p2_pacing: an authored moment for tools/deadtime.cjs — emitted only WITH the moment on screen */
+const pace = (G, kind, id) => G.events.emit('pace', { kind, id });
 const TINTS = [0xc9a877, 0xb08a5a, 0x9c7748];
 const SUHAIL_BEARING = 154, JADY_BEARING = 0;
 const CAIRN_H = 3.4;
 
 /** per-session progress inside a beat: a retry after a thirst fall wakes the hero at the last cairn reached */
-const S = { beat: null, reached: 0, alone: false, title: false, mount: null, bg: [], sun: null, bones: false, early: false };
+const S = { beat: null, reached: 0, alone: false, title: false, mount: null, bg: [], sun: null, bones: false, early: false, dry: false, mirage: null };
 let W = null;                                                         // places (derived from the level's pois)
 
 // ------------------------------------------------------------------------------------------------ places
@@ -96,6 +102,7 @@ const CAST = { mani: 'mani', misfer: 'misfer', moudi: 'moudi', fuhaid: 'fuhaid',
 function stage(G, L, id, resumed, force = false) {
   const w = places(G, L), pl = G.actors.player, sv = G.sys.survival, sky = G.world.sky, N = G.actors.npcs, C = G.actors.caravan, fl = G.state.flags;
   const i = BEATS.indexOf(id);
+  wearJambiya(G, !!fl.jambiya);                                         // p2_pacing: the grandfather's jambiya stays at his belt
   if (!(resumed && S.beat === id)) { S.beat = id; S.reached = 0; S.alone = false; }   // a retry (cold start of the same beat) keeps S.reached
   S.mount = null; S.bones = false;
   sky.setPreset(id === 'c4_search2' && resumed && S.reached >= 3 ? 'night' : SKY[id], { duration: resumed ? 0 : S.early && id === 'c4_ridge' ? 4 : (SKY_FADE[id] || 0) });   // a retry after night had fallen wakes in the night (an early reveal darkens under the cine)
@@ -256,6 +263,7 @@ async function visitCairn(G, L, d, i, o) {
   G.actors.cam.frame(p);
   await use(G, d, { id: 'cairn' + i, at: p, label: o.label, radius: 3.2, mountedOk: true });
   d.objectiveDone(); gl.set(0); gl.remove();
+  pace(G, 'discovery', 'c4_cairn' + i);                               // p2_pacing: a cairn read off the land is a find
   S.reached = i;
   await pause(G, d, 0.5);
 }
@@ -266,7 +274,7 @@ export default {
   survival: { thirst: 36, sips: 1, drain: true },
   setup(G, L) {
     const w = places(G, L);
-    S.beat = null; S.reached = 0; S.alone = false; S.title = false; S.mount = null; S.sun = null; S.early = false;
+    S.beat = null; S.reached = 0; S.alone = false; S.title = false; S.mount = null; S.sun = null; S.early = false; S.dry = false; S.mirage = null;
     G.world.props.deadCamel(w.man.x, w.man.z, 0.6);
     for (let i = 1; i <= 4; i++) G.world.props.cairn(w.cairn[i].x, w.cairn[i].z, { h: CAIRN_H });
     G.world.props.bones(w.bones.x, w.bones.z);
@@ -311,6 +319,7 @@ export default {
         { const wp = spot(G, hand, c, 1.0, 6.0); bg(wad.goTo(wp[0], wp[2], { speed: 1.8, stop: 0.6 })); }   // الوضحا steps aside: she stood in every close shot
         /** C4-04: his face (the head bone's own facing, occlusion-tested — not the lying body's yaw); the old framing if nothing is clear */
         const faceCut = () => { const f = G.actors.cam.faceShot(man.actor, { px: 34, ny: 0.22 }); if (f) G.actors.cam.cut(f.pos, f.look, f.fov); else cut(G, facing(0.8, 1.9, 1.0), eye(0.35)); };
+        music(G, null, 2);                                              // p2_pacing C4-21: the march stops at the dying man — wind only
         hookLines(G, d, {
           'c4_stranger.find:1': () => cut(G, shotAt(4.2, -3.2, 1.9), flat(G, w.man, 0.9)),
           'c4_stranger.find:3': faceCut,
@@ -319,7 +328,8 @@ export default {
         await d.talk('c4_stranger.find');
         release(G);
 
-        // ---- the choice
+        // ---- the choice (the low rababa drone under it)
+        music(G, 'music_night', 2.5);
         const give = await d.choice('c4_stranger.ask', [
           { key: 'c4_stranger.choice.give', value: true, confirm: true },
           { key: 'c4_stranger.choice.refuse', value: false, confirm: true },
@@ -374,6 +384,7 @@ export default {
         // ---- the news, the salt
         await d.talk('c4_stranger.news');
         await d.talk('c4_stranger.salt');
+        music(G, 'music_march', 4);                                      // «حق الملح محفوظ» — the road again
         N.get('jaber').ride(C.members[4]);
         pl.setScripted(false);
         if (!pl.mounted) { await pl.moveTo(wad.pos.x, wad.pos.z, { speed: 2.6, stop: 1.8 }); await pl.mount(wad); }
@@ -418,8 +429,14 @@ export default {
         };
         const A = w.acacia, ms = spots.mani, gid = `c4_collapse.${gave ? 'gave' : 'refused'}`;
         hookLines(G, d, {
-          [`${gid}:0`]: () => { cut(G, [A.x - 5, gy(G, A.x - 5, A.z + 1) + 2.8, A.z + 1], [mani.pos.x, mani.pos.y + 2.4, mani.pos.z]); bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; })); },
-          [`${gid}:1`]: () => { mani.actor.root.rotation.z = 0; settle(); G.actors.cam.shake(0.06, 0.4); cut(G, [A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8]); },
+          [`${gid}:0`]: () => {
+            cut(G, [A.x - 5, gy(G, A.x - 5, A.z + 1) + 2.8, A.z + 1], [mani.pos.x, mani.pos.y + 2.4, mani.pos.z]); bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; }));
+            music(G, null, 1.2); pace(G, 'surprise', 'c4_fall');            // p2_pacing C4-21: the grandfather sways in the saddle — the music drops away
+          },
+          [`${gid}:1`]: () => {
+            mani.actor.root.rotation.z = 0; settle(); G.actors.cam.shake(0.06, 0.4); cut(G, [A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8]);
+            G.audio.sfx('sfx_camel', { at: { x: A.x + 8, z: A.z + 2 }, volume: 0.7, rate: 0.78 });   // a camel bellows as he goes down
+          },
           [`${gid}:2`]: () => release(G),                              // P1-01: the family's words — the dialogue camera films each speaker
           'c4_collapse.send:0': () => { settleNow(); cut(G, [ms.x + 2.4, gy(G, ms.x + 2.4, ms.z - 1.6) + 1.2, ms.z - 1.6], [ms.x, gy(G, ms.x, ms.z) - 0.2, ms.z]); },
           'c4_collapse.send:5': () => release(G),
@@ -482,6 +499,25 @@ export default {
         d.own(G.events.on('survival:level', e => { if (e && e.step === 30) toastDry(); }));
         d.own(G.events.on('survival:drink', () => { if (!fl.gaveWater) toast(G, 'c4_search.toast.sip', 3.8); }));
         if (fl.gaveWater) d.spawn(async d2 => { let held = 0; await d2.task(dt => { if (G.input.held('drink') && sv.sips <= 0) { held += dt; if (held > 0.6) { toastDry(); held = -20; } } else if (held > 0) held = 0; return undefined; }); });
+        // p2_pacing C4-07: the giver rides out on an empty skin and a dry throat (≈ 20) — the search is the harder walk the design asks for;
+        // the refuser who drinks hears his grandfather («الما يرجع… والوجه ما يرجع»)
+        if (fl.gaveWater && !S.dry && S.reached === 0) { S.dry = true; if (sv.thirst > GIVER_SEARCH) sv.thirst = GIVER_SEARCH; }
+        if (!fl.gaveWater) d.own(G.events.on('survival:drink', () => d.spawn(async d2 => { await d2.wait(4.2); d.bark('c4_search.bark.word', 4); })));
+        // a heat mirage on the way to the second cairn (everyone; below 20 the haze brings more — survival.js): the eye sees through it
+        d.spawn(async d2 => {
+          if (S.mirage) return;                                          // once per chapter run (not again on a retry)
+          await d2.until(() => S.reached >= 1);
+          await d2.wait(G.state.fastText ? 0.1 : 7);
+          const wad = G.actors.camels.get('wadha'), y = wad ? wad.yaw : pl.yaw;
+          const atM = { x: pl.pos.x + Math.sin(y) * 36 + Math.cos(y) * 14, z: pl.pos.z + Math.cos(y) * 36 - Math.sin(y) * 14 };   // ≈ 39 m: within the eye's range
+          S.mirage = 'show';
+          const r = sv.mirage(atM, { id: 'c4_mirage', life: 24 });
+          pace(G, 'surprise', 'c4_mirage');
+          d.bark('c4_search.bark.mirage', 3.6);
+          d2.spawn(async d3 => { await d3.wait(1.5); prompt(G, 'c4_search.prompt.mirage'); await d3.wait(6); prompt(G, null); });
+          S.mirage = await r; prompt(G, null);
+          if (S.mirage === 'dispelled') d.bark('c4_search.bark.mirage.seen', 3.8); else toast(G, 'c4_search.toast.mirage.faded', 3.8);
+        });
 
         flightLoop(G, L, d, true, 6);
         // C4-02: the qata fly to the real water — a rider who follows them over the dune gets the crest reveal there and then
@@ -540,15 +576,20 @@ export default {
         let bonesSeen = false;
         d.spawn(async d2 => {
           await use(G, d2, { id: 'bones', at: w.bones, label: 'c4_search2.label.bones', radius: 3.4, mountedOk: true });
-          bonesSeen = true; S.bones = true; await d2.talk('c4_search2.bones');
+          bonesSeen = true; S.bones = true; pace(G, 'discovery', 'c4_bones'); await d2.talk('c4_search2.bones');
         });
+        // p2_pacing: the vultures over the bones are pointed out (and the eye picks them out against the dusk)
+        if (S.reached < 3) {
+          G.sys.firasa.addClue({ id: 'c4_vultures', at: { x: w.bones.x, y: T.heightAt(w.bones.x, w.bones.z) + 17, z: w.bones.z }, type: 'creature', radius: 140, ping: false, height: 0 });
+          d.spawn(async d2 => { await d2.wait(G.state.fastText ? 0.1 : 6); d.bark('c4_search2.bark.vultures', 4.2); });
+        }
 
         // ---- the sky: night falls at ~60 % of the way
         let night = false;
         const nightfall = (instant) => {                               // instant: a retry that wakes him after night had already fallen
           if (night) return; night = true;
           G.world.sky.setPreset('night', { duration: G.state.fastText || instant ? 0 : 16 });
-          sv.rate('c4_cool', -0.16);
+          sv.rate('c4_cool', -0.05);                                     // C4-07: the night cools only a little until the glow shows
           if (!instant) toast(G, 'c4_search2.toast.night', 4.2);
           if (S.sun) { S.sun.remove(); S.sun = null; }
           O.mark('jady', { bearingFn: () => JADY_BEARING, icon: 'jady' }); O.mark('suhail', { bearingFn: () => SUHAIL_BEARING, icon: 'suhail' });
@@ -560,13 +601,19 @@ export default {
         // ---- the far howl, once, between cairn 3 and 4
         d.spawn(async d2 => {
           await d2.until(() => S.reached >= 3 && progress() >= 0.78);
-          const p = pl.pos; G.audio.sfx('sfx_howl', { at: { x: p.x + 160, z: p.z - 40 } });
+          const p = pl.pos; G.audio.sfx('sfx_howl', { at: { x: p.x + 160, z: p.z - 40 } }); pace(G, 'danger', 'c4_howl');
           await d2.wait(G.state.fastText ? 0.2 : 4.5); d2.bark('c4_search2.bark.2');
         });
         // ---- the firelight on the haze, from 190 m
         const hz = G.world.props.glow({ x: w.fire.x, y: T.heightAt(w.fire.x, w.fire.z) + 16, z: w.fire.z + 6 }, { color: 0xff9a40, size: 70 });
         d.own(hz);
-        d.spawn(async d2 => { await d2.task(() => { const dd = Math.hypot(pl.pos.x - w.fire.x, pl.pos.z - w.fire.z); hz.set(0.85 * smoothstep(200, 105, dd) * (G.world.sky.uniforms.uNight ? Math.max(0.35, G.world.sky.uniforms.uNight.value) : 1)); return undefined; }); });
+        let cooled = false;
+        d.spawn(async d2 => { await d2.task(() => {
+          const dd = Math.hypot(pl.pos.x - w.fire.x, pl.pos.z - w.fire.z), k = smoothstep(200, 105, dd);
+          hz.set(0.85 * k * (G.world.sky.uniforms.uNight ? Math.max(0.35, G.world.sky.uniforms.uNight.value) : 1));
+          if (!cooled && night && k > 0.3) { cooled = true; sv.rate('c4_cool', -0.16); }   // the glow in sight: the night's cool reaches him
+          return undefined;
+        }); });
 
         flightLoop(G, L, d, false, 14);
         const cairns = d.spawn(async d2 => {
@@ -609,6 +656,7 @@ export default {
         d.objectiveDone();
 
         // ---- the crest: the basin, the trees, the well — and the men
+        pace(G, 'surprise', 'c4_crest');
         const p = pl.pos, y = pl.yaw, fx = Math.sin(y), fz = Math.cos(y);
         const look = [f.x, T.heightAt(f.x, f.z) + 1.5, f.z];
         await d.cine([

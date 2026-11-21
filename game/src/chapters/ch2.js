@@ -8,13 +8,18 @@
  */
 import { LEVELS } from './levels.js';
 import { toast, prompt, hud, use, pause, yawTo } from './kit.js';
-import { dist, clamp01, DEG } from '../core/math.js';
+import { dist, clamp01, DEG, bearingDeg } from '../core/math.js';
 import {
   S, pts, stage, npc, cam, seatOf, swallow, above, sip, gustBrace, faceShots, lostWatch, callRipple, RING_R, goal, warpBot,
+  ROAD, makeViper,
 } from './ch2-lib.js';
 
 const EAST = 90 * DEG, WEST = -90 * DEG;
 const NAMES = ['mani', 'moudi', 'misfer', 'fuhaid'];
+/** p2_pacing: an authored moment the dead-time tool counts (only ever emitted WITH the moment on screen) */
+const pace = (G, kind, id) => G.events.emit('pace', { kind, id });
+/** C2-16: Dhari's own place in the circle (south of the fire, facing it) */
+const SEAT_D = [0.3, 3.1];
 
 /** bot helper: walk a route; hold the button for a gust brace; open the eye now and then */
 function routeBot(G, bot, wps, state) {
@@ -41,6 +46,76 @@ function fuhaidPath(P) {
   return { points: pts_, gaps: [[g1[0], g1[1]], [g2[0], g2[1]]], g1: [g1[2], g1[3]], g2: [g2[2], g2[3]], length: s };
 }
 
+/**
+ * p2_pacing C2-14 — the march's road events, by how far south the lead has come (one every 40–60 s at the lead pace):
+ *   1 · a mirage on the horizon (a pool of sky; the eye dispels it — firasa stays useful; ride at it and it is gone)
+ *   2 · a horned viper on the path: الوضحا shies — hold «شُدّ الرسن» (steady.brace); a miss costs water, not the beat
+ *   3 · a dead caravan's bones beside the way: the string balks; inspect from the saddle — a line, a seed of fear
+ * The march theme rests between the mirage and the viper (P1-12). `st` = the beat's state (the checks read it).
+ */
+function roadEvents(G, L, d, st) {
+  const pl = G.actors.player, wadha = cam(G, 'wadha'), sv = G.sys.survival, C = G.actors.caravan;
+  const log = id => st.events.push({ id, t: +G.time.now.toFixed(1), z: +pl.pos.z.toFixed(1) });
+  // 1 · the mirage
+  d.spawn(async d2 => {
+    if (pl.pos.z > ROAD.mirageZ + 25) return;
+    await d2.until(() => pl.pos.z > ROAD.mirageZ);
+    // ahead and off to the side: inside the follow camera's view (it looks down over the string) and clear of the prompt pill
+    const yaw = wadha ? wadha.yaw : 0, at = { x: pl.pos.x + Math.sin(yaw) * 36 - Math.cos(yaw) * 21, z: pl.pos.z + Math.cos(yaw) * 36 + Math.sin(yaw) * 21 };   // ≈ 42 m: within the eye's range
+    const res = sv.mirage(at, { id: 'c2_mirage', life: 22 });
+    log('mirage'); pace(G, 'surprise', 'c2_mirage');
+    G.audio.music(null, { fade: 4 });                                        // the theme rests: wind, the bells, the boy's shout
+    d.bark('c2_march.bark.mirage', 3.6);
+    d2.spawn(async d3 => { await d3.wait(1.4); prompt(G, 'c2_march.prompt.mirage'); await d3.wait(6); prompt(G, null); });
+    st.mirage = await res; prompt(G, null);
+    if (st.mirage === 'dispelled') { d.bark('c2_march.bark.mirage.seen', 3.6); await d2.wait(3.9); d.bark('c2_march.bark.mirage.mani', 4); }
+    else d.bark('c2_march.bark.mirage.faded', 3.6);
+  });
+  // 2 · the horned viper
+  d.spawn(async d2 => {
+    if (pl.pos.z > ROAD.viperZ + 20) return;
+    await d2.until(() => pl.pos.z > ROAD.viperZ && G.state.mode === 'play' && !G.sys.steady.activeRequest);
+    const V = S.viper, yaw = wadha ? wadha.yaw : 0, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const vx = pl.pos.x + fx * 6.5 + fz * 3.4, vz = pl.pos.z + fz * 6.5 - fx * 3.4;   // across her path, from her right (clear of her neck in the shot)
+    if (V) { V.show(vx, vz, yaw - Math.PI / 2); d.onEnd(() => V.hide()); }
+    let t = 0; const slither = d2.spawn(d3 => d3.task(dt => { t += dt; if (V) V.step(t); return undefined; }));
+    log('viper');
+    d.bark('c2_march.bark.viper', 3.4); prompt(G, 'c2_march.prompt.viper');
+    G.ui.hud.glint(bearingDeg(Math.atan2(vx - pl.pos.x, vz - pl.pos.z)));
+    G.audio.sfx('sfx_camel', { at: wadha ? wadha.pos : pl.pos, volume: 0.8, rate: 1.15 });
+    const win = G.sys.steady.brace({ warn: 1.8, impactAt: 1.8 });
+    const req = G.sys.steady.activeRequest; if (req && req.kind === 'brace') req.labelKey = 'c2_march.label.rein';
+    const ok = await d2.wrap(win);
+    prompt(G, null); st.viper = ok ? 'held' : 'shied';
+    if (ok) { toast(G, 'c2_march.toast.viper.ok', 3.6); await d2.wait(2.2); d.bark('c2_march.bark.viper.ok', 3.4); }
+    else {                                                                   // she shies off the line; the skin sloshes over
+      G.audio.sfx('sfx_camel', { at: wadha ? wadha.pos : pl.pos, volume: 1, rate: 0.9 });
+      if (pl.push) pl.push(-fz * 3.2, fx * 3.2);
+      G.actors.cam.shake(0.18, 0.5);
+      sv.set({ thirst: Math.max(5, sv.thirst - 6) });
+      toast(G, 'c2_march.toast.viper.fail', 3.8); await d2.wait(3.9); d.bark('c2_march.bark.viper.fail', 3.6);
+    }
+    await d2.wait(3); slither.cancel(); if (V) V.hide();
+    G.audio.music('music_march', { fade: 4 });                              // the march takes up its theme again
+  });
+  // 3 · the bones of a caravan that did not arrive
+  d.spawn(async d2 => {
+    const B = ROAD.bones;
+    if (pl.pos.z > B.z + 6) return;
+    G.sys.firasa.addClue({ id: 'c2_bones', at: B, type: 'sign', radius: 40, ping: false });
+    await d2.until(() => pl.pos.z > ROAD.bonesZ || dist(pl.pos.x, pl.pos.z, B.x, B.z) < 16);
+    log('bones'); st.bones = 'seen'; pace(G, 'surprise', 'c2_bones');
+    const c = C.members[1] || C.members[0];
+    G.audio.sfx('sfx_camel', { at: c ? c.pos : B, volume: 0.9, rate: 0.85 });
+    if (c && c.pose) c.pose('raiseHead', { duration: 1.2 });
+    d.bark('c2_march.bark.bones', 3.6);
+    await use(G, d2, { id: 'c2_bones', at: B, label: 'c2_march.label.bones', radius: 6.5, mountedOk: true });
+    st.bones = 'inspected'; pace(G, 'discovery', 'c2_bones');
+    if (G.actors.cam.frame) G.actors.cam.frame(B, { duration: 0.6 });
+    await d2.talk('c2_march.bones');
+  });
+}
+
 export default {
   id: 'ch2', index: 2, assets: 'ch2', level: LEVELS.jal, sky: 'noon', lst: undefined,
   survival: { thirst: 55, sips: 1, drain: true },
@@ -51,6 +126,15 @@ export default {
     props.rockOutcrop(P.rock.x, P.rock.z, { r: 9.5, h: 7.5, seed: 3 });     // the shade rock «الجال»
     props.cairn(P.cairn.x, P.cairn.z, { h: 2.6 });                          // the رجم of event 1 (seeds the ch4 cairns)
     props.spawn('acacia', { x: P.bush.x + 1.6, z: P.bush.z - 0.4, scale: 0.6 });   // the ghada bush فهيد hides behind
+    // p2_pacing road events: a dead caravan's bones beside the way, the horned viper (hidden until its moment)
+    props.bones(ROAD.bones.x, ROAD.bones.z); props.bones(ROAD.bones.x + 2.6, ROAD.bones.z + 1.8);
+    S.viper = makeViper(G, L); S.shields = null;
+    if (G.assets.loadAudio) G.assets.loadAudio('music_chase').catch(() => {});   // c2_return's escape (also in the ch2 group of assets.sources.json)
+    // the heat-haze mirage (survival.js, thirst < 20) is named when it shows and when it goes
+    L.own(G.events.on('survival:mirage', e => {
+      if (!e || e.id !== 'haze' || G.state.mode !== 'play') return;
+      if (e.state === 'show') toast(G, 'thirst.toast.mirage', 3.8); else if (e.state === 'dispelled') toast(G, 'thirst.toast.mirage.gone', 3.8);
+    }));
     const T = G.story.text; if (T['steady.brace'] === undefined) T['steady.brace'] = T['c2_wall.label.brace'];   // steady.js labels the brace button 'steady.brace' (not in the UI strings)
     L.own(G.events.on('state:mode', e => { if (e && e.mode === 'title') S.first = true; }));   // a new run from the title shows the card again
     L.own(G.events.on('chapter:end', () => { S.first = true; }));
@@ -63,7 +147,8 @@ export default {
     // ------------------------------------------------------------------------------------------------ 1 · march
     {
       id: 'c2_march',
-      enter(G, L, ctx) { stage(G, L, 'c2_march', ctx.resumed); },
+      state: { events: [], mirage: null, viper: null, bones: false },     // read by the acceptance checks (T-06)
+      enter(G, L, ctx) { stage(G, L, 'c2_march', ctx.resumed); this.state.events = []; this.state.mirage = this.state.viper = null; this.state.bones = false; },
       async run(G, L, d) {
         const P = pts(L), pl = G.actors.player, wadha = cam(G, 'wadha'), C = G.actors.caravan, T = G.world.terrain;
         await d.wrap(S.ready);
@@ -87,7 +172,7 @@ export default {
           await d2.until(() => away() > 20);
           hud(G, { eye: true, water: true, strip: false }); prompt(G, 'c2_march.prompt.water'); await d2.wait(5); prompt(G, null);
         });
-        // the three authored events, ~70 m apart
+        // the three authored sights, ~70 m apart
         d.spawn(async d2 => {
           await d2.near(P.cairn, 42); d.bark('c2_march.bark.1');
           await d2.near(P.fork, 46); toast(G, 'c2_march.toast.fork', 4);
@@ -95,6 +180,8 @@ export default {
           const f = G.world.props.flock({ from: { x: pl.pos.x + 8, z: pl.pos.z - 70 }, to: { x: pl.pos.x - 10, z: pl.pos.z + 160 }, count: 16, height: 17, speed: 15 });
           if (f) { d.own(f); G.audio.sfx('sfx_qata', { at: { x: pl.pos.x, z: pl.pos.z - 20 } }); d.bark('c2_march.bark.3'); await f.pass(); }
         });
+        // p2_pacing C2-14: the ride is no longer a locked 2 minutes of three toasts — a road event every 40–60 s
+        roadEvents(G, L, d, this.state);
         // soft sand: the line stretches, مسفر calls out; time in soft sand decides his remark at the shade
         d.spawn(async d2 => {
           let run = 0, cool = 0, barked = false, was = false;
@@ -145,11 +232,27 @@ export default {
           if (G.state.fastText) { n.place(q.x, q.z, yaw); n.play('sit'); seated++; }
           else d.spawn(async d2 => { await n.goTo(q.x, q.z, { speed: 2.6, stop: 0.3 }); await d2.wait(0.8); n.place(q.x, q.z, yaw); n.play('sit'); seated++; });   // the npc's own stand-still easing would otherwise re-play the walk/idle clip over the sit
         }
-        goal(d, 'c2_ration.obj', { at: P.fire });                              // the view eases onto the circle round the fire
-        await d.near(P.fire, 5.5);
-        await d.until(() => seated >= NAMES.length, { timeout: 14 });          // «once everyone is seated»
+        // p2_pacing C2-16: a goal of its own (not «rest in the shade» again); Dhari sits the moment he reaches the circle and the
+        // share starts at once — whoever is still walking takes his seat under the first line's cut
+        const seatD = { x: P.fire.x + SEAT_D[0], z: P.fire.z + SEAT_D[1] };
+        goal(d, 'c2_ration.sit.obj', { at: seatD });                            // the view eases onto the circle round the fire
+        await d.near(seatD, 2.2);
         d.objectiveDone();
+        pl.setScripted(true); pl.teleport(seatD.x, seatD.z, yawTo(seatD, P.fire)); pl.pose('sit', { fade: 0.4 });
+        d.onEnd(() => { pl.pose(null, { fade: 0.3 }); pl.setScripted(false); });
+        // (a walker's stand-still easing would play idle over an immediate 'sit': the sit lands once he has stopped, under the line)
+        const seatAll = () => {
+          for (const id of NAMES) {
+            const n = npc(G, id), q = seatOf(L, id);
+            if (!n || (n.actor && n.actor.clip === 'sit')) continue;
+            n.stop(); n.place(q.x, q.z, yawTo(q, P.fire));
+            d.spawn(async d2 => { await d2.wait(G.state.fastText ? 0.05 : 0.7); n.place(q.x, q.z, yawTo(q, P.fire)); n.play('sit'); });
+          }
+        };
+        const offSeat = G.events.on('dialogue:open', e => { if (e && e.id === 'c2_ration.share') seatAll(); }); d.onEnd(offSeat);
+        await pause(G, d, 0.6);
         await d.talk('c2_ration.share');
+        seatAll();
 
         // 3 · the single sip
         const v = await d.choice('c2_ration.ask', [
@@ -172,6 +275,7 @@ export default {
         await d.talk('c2_ration.' + v);
         if (!freed) G.actors.cam.release({ duration: 1 });
         await pause(G, d, 1);
+        pl.pose(null, { fade: 0.4 }); pl.setScripted(false);                   // he gets up: the sky is turning
       },
       bot: G => warpBot(G),
     },
@@ -186,6 +290,23 @@ export default {
         // the sky yellows while he speaks; everyone is on their feet
         swallow(sky.setPreset('storm', { duration: 16 })); W.setWind(90, 0.6); W.storm(0.7, { duration: 16 }); W.setDust(0.7, { duration: 16 });
         NAMES.forEach(id => { const n = npc(G, id); if (n) n.play('idle'); });
+        // p2_pacing C2-20: «والحريم والجهّال بذَرا الركاب!» — when مسفر calls it, موضي goes down low where she is (her back to the wind)
+        // and فهيد runs into the lee of the ring (she stays put: the dialogue camera's framing of her next lines is the tested one)
+        const offLee = G.events.on('dialogue:line', e => {
+          if (!e || e.id !== 'c2_wall.sky' || e.i !== 3) return;
+          const mo = npc(G, 'moudi');
+          if (mo) d.spawn(async d2 => { mo.stop(); await d2.wait(G.state.fastText ? 0.05 : 0.6); mo.play('sit'); });
+          for (const [id, dx, dz, clip] of [['fuhaid', 2.3, 0.4, 'kneel']]) {
+            const n = npc(G, id); if (!n) continue;
+            const q = { x: P.ring.x + dx, z: P.ring.z + dz };
+            d.spawn(async d2 => {                                     // (the ring's colliders can keep her a little short of the spot: 4 s at most)
+              await d2.first({ at: n.goTo(q.x, q.z, { speed: 3.6, stop: 0.6 }), t: d2.wait(4.5) });
+              n.stop(); await d2.wait(G.state.fastText ? 0.05 : 0.9);   // (his stand-still easing plays idle until he has stopped)
+              n.place(q.x, q.z, EAST); n.play(clip);
+            });
+          }
+        });
+        d.onEnd(offLee);
         await d.talk('c2_wall.sky');
 
         // 1 · the camels rise and fight the rope; الوضحا kneels at once (echo of ch1)
@@ -229,6 +350,7 @@ export default {
           { pos: above(G, last.x - 14, 2.6, last.z - 12), look: () => fu.actor.pos, dur: 3.6 },
         ]);
         G.actors.cam.release({ duration: 1 });
+        { const mo = npc(G, 'moudi'); if (mo) mo.play('idle'); }              // «وين فهيد؟» — his mother is on her feet
         await d.talk('c2_wall.fuhaid');
 
         // 4 · hold two seconds on his small figure and the first prints before the dust takes him
@@ -266,7 +388,7 @@ export default {
         const trk = G.sys.tracks.add({ id: 'fuhaid', points: path.points, kind: 'child', fresh: 1, gaps: path.gaps, reveal: 14 });
         const progress = () => trk.progressOf(pl.pos) * trk.length;
         goal(d, 'c2_storm.obj', { at: bush });
-        toast(G, 'c2_storm.toast.call', 3.8);
+        d.bark('c2_storm.bark.call', 3.8);                                      // p2_pacing C2-21: a spoken call with its name plate
 
         const call = { gap: false, arrow: false, range: self ? 60 : 90 };
         callRipple(G, d, bush, call);
@@ -280,8 +402,12 @@ export default {
             call.gap = g > 0;
             if (g && g !== cur) {
               cur = g;
-              toast(G, 'c2_storm.toast.call', 3.6);
-              d.spawn(async d3 => { await d3.wait(1.8); toast(G, self ? 'c2_storm.toast.answer.hoarse' : 'c2_storm.toast.answer', 3.8); });
+              d.bark('c2_storm.bark.call', 3.6);
+              d.spawn(async d3 => {                                             // his answer, from where he is: the calf cries with him
+                await d3.wait(1.8); d.bark(self ? 'c2_storm.bark.answer.hoarse' : 'c2_storm.bark.answer', 3.8);
+                G.audio.sfx('sfx_calf', { at: bush, volume: self ? 0.5 : 0.9, rate: 1.1 });
+                if (self && g === 1) { await d3.wait(4); toast(G, 'c2_storm.toast.hoarse', 3.8); }   // C2-13: a self-drinker hears him weaker
+              });
               if (first) { first = false; prompt(G, 'c2_storm.prompt.voice'); d.spawn(async d3 => { await d3.wait(7); prompt(G, null); }); }
             } else if (!g && cur) cur = 0;
             beep -= dt;
@@ -358,12 +484,21 @@ export default {
         // the giver's thirst line (crossing 30 here, or already below it)
         if (giver) {
           let shown = false;
-          const once = () => { if (!shown) { shown = true; toast(G, 'c2_return.toast.thirst', 4); } };
+          const once = () => { if (!shown) { shown = true; d.bark('c2_return.bark.lips', 3.8); d.spawn(async d2 => { await d2.wait(4.2); toast(G, 'c2_return.toast.thirst', 4); }); } };   // C2-13: فهيد sees it
           d.onEnd(G.events.on('survival:level', e => { if (e.step === 30) once(); }));
           d.spawn(async d2 => { await d2.wait(14); if (G.sys.survival.thirst <= 30) once(); });
         }
+        // the Sheikh's rhythmic call (C2-21): three drum beats from the camp every ~11 s between the gusts — the twin of the ripple
+        d.spawn(async d2 => {
+          for (let k = 0; ; k++) {
+            await d2.wait(G.state.fastText ? 0.2 : 11);
+            if (G.sys.steady.activeRequest) continue;
+            for (let b = 0; b < 3; b++) { G.audio.sfx('sfx_drum', { at: home, volume: 0.55, rate: b === 2 ? 0.82 : 1 }); await d2.wait(0.42); }
+            if (k === 3) d.bark('c2_return.bark.3', 3.6);
+          }
+        });
         // five scripted gusts, 9–12 s apart, by distance; bracing shields فهيد
-        let shields = 0;
+        let shields = 0; S.shields = 0;
         d.spawn(async d2 => {
           let last = -99;
           for (let k = 0; k < 5; k++) {
@@ -371,9 +506,10 @@ export default {
             if (toHome() < 8) return;
             const ok = await gustBrace(G, d2, { warn: 2.5, missKey: 'c2_return.fail.knock', shield: fu });
             last = G.time.now;
+            if (ok) S.shields++;
             if (ok && shields < 2) { shields++; toast(G, 'c2_return.toast.shield', 3.8); }
             if (ok && k === 0) { await d2.wait(2.5); d.bark('c2_return.bark.1'); }
-            if (k === 1) { await d2.wait(3); d.bark('c2_return.bark.2'); G.audio.sfx('sfx_drum', { at: home, volume: 0.5 }); }
+            if (k === 1) { await d2.wait(3); d.bark('c2_return.bark.2'); }
           }
         });
         await d.near(home, 5);
@@ -406,7 +542,8 @@ export default {
         d.objectiveDone();
         mo.actor.faceTo(pl.pos.x, pl.pos.z, 6);
         swallow(fu.goTo(P.moudi.x + 0.9, P.moudi.z + 0.4, { speed: 3.6, stop: 0.5 }));
-        await d.talk('c2_dusk.back');
+        await d.talk(S.shields === 0 ? 'c2_dusk.back.fell' : 'c2_dusk.back');   // p2_pacing C2-20: he fell at every gust on the way back
+        if (giver && G.sys.survival.thirst < 30) d.bark('c2_return.bark.lips', 3.6);
         if (giver) {
           if (G.sys.survival.sips < 1) G.sys.survival.set({ sips: 1 });
           await d.talk('c2_dusk.sip');

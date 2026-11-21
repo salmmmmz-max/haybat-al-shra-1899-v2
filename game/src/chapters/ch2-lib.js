@@ -2,11 +2,13 @@
  * Chapter 2 helpers: named places, absolute staging of every beat, the camp, the gust / sip / lost-guidance routines.
  * Everything here is beat-safe (promises through `d`, handles owned by the beat).
  */
+import * as THREE from 'three';
 import { at, yawTo, toast, prompt, hud, music, goal as kitGoal } from './kit.js';
 import { yawOf, bearingDeg, dist, DEG, pointOf } from '../core/math.js';
 
 /** module state (reset when the level (re)loads — see ch2.js setup) */
-export const S = { G: null, sipping: false, first: true, softTime: 0, ready: Promise.resolve(), lastBounds: -99, lastThirst: -99 };
+export const S = { G: null, sipping: false, first: true, softTime: 0, ready: Promise.resolve(), lastBounds: -99, lastThirst: -99,
+  viper: null, shields: null };                // p2_pacing: the road viper (made at level load) · gusts braced on the way back (null = unknown: a cold start)
 
 export const PACK_TINTS = [0xc9a877, 0xb08a5a, 0x9c7748, 0xc9a877];
 export const WADHA_TINT = 0xf3ead6, CALF_TINT = 0xe4d3b0;
@@ -92,11 +94,13 @@ export function placeCamp(G, L, { people = 'seated' } = {}) {
 
 /** per-beat world state (absolute); `resumed` = cold start */
 const CFG = {
+  // p2_pacing P1-12 / C2-21: the march theme no longer loops over the whole chapter — the shade, the wall and the storm are wind and
+  // silence, the escape home through the storm has the chase motif, the dusk the march once more
   c2_march:  { sky: 'noon',  storm: 0, wind: [90, 0.35], dust: 0.35, music: 'music_march', water: false, range: 45, fire: false },
-  c2_ration: { sky: 'noon',  storm: 0, wind: [90, 0.35], dust: 0.35, music: 'music_march', water: true,  range: 45, fire: false },
-  c2_wall:   { sky: 'noon',  storm: 0, wind: [90, 0.4],  dust: 0.4,  music: 'music_march', water: true,  range: 45, fire: false },
+  c2_ration: { sky: 'noon',  storm: 0, wind: [90, 0.35], dust: 0.35, music: null,          water: true,  range: 45, fire: false },
+  c2_wall:   { sky: 'noon',  storm: 0, wind: [90, 0.4],  dust: 0.4,  music: null,          water: true,  range: 45, fire: false },
   c2_storm:  { sky: 'storm', storm: 1, wind: [90, 0.9],  dust: 0.8,  music: null,          water: true,  range: 14, fire: false },
-  c2_return: { sky: 'storm', storm: 1, wind: [90, 0.9],  dust: 0.8,  music: null,          water: true,  range: 14, fire: true },
+  c2_return: { sky: 'storm', storm: 1, wind: [90, 0.9],  dust: 0.8,  music: 'music_chase', water: true,  range: 14, fire: true },
   c2_dusk:   { sky: 'dusk',  storm: 0, wind: [90, 0.2],  dust: 0.2,  music: 'music_march', water: true,  range: 45, fire: true },
 };
 
@@ -282,4 +286,53 @@ export function warpBot(G, dt = 1 / 60) {
   else hold = ph < 1.8 ? ['interact'] : ph >= 2.0 && ph < 3.2 ? ['firasa'] : [];
   G.input.feed({ move: req ? { x: 0, y: 0 } : move, hold });
   return true;
+}
+
+// ------------------------------------------------------------------------------------------------ p2_pacing: road events
+/** the march's road events (C2-14), by how far south the lead has come (z of the hero): the mirage, the viper, the bones */
+export const ROAD = { mirageZ: -215, viperZ: -120, bonesZ: -66, bones: { x: 9, z: -50 } };
+
+/**
+ * The horned viper (أم قرين): a small sand-coloured snake with dark saddles and two horns, made ONCE at level load (one mesh,
+ * one material; hidden until the road event). `show(x, z, yaw)` puts it on the sand, `step(t)` slithers it, `hide()`.
+ */
+export function makeViper(G, L) {
+  const pts = [];
+  for (let i = 0; i <= 16; i++) { const u = i / 16; pts.push(new THREE.Vector3(Math.sin(u * Math.PI * 2.2) * 0.13, 0, (u - 0.5) * 1.15)); }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.TubeGeometry(curve, 48, 0.05, 6, false);
+  const pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), cA = new THREE.Color(0x9a7a4c), cB = new THREE.Color(0x2a1d12), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const u = Math.floor(i / 7) / 48;                                         // (radialSegments + 1) vertices per ring
+    const taper = u < 0.12 ? 0.35 + u / 0.12 * 0.65 : u > 0.9 ? 1.25 : 1;   // thin tail, broad head
+    const p = curve.getPointAt(Math.min(1, u));
+    pos.setX(i, p.x + (pos.getX(i) - p.x) * taper); pos.setY(i, 0.05 + (pos.getY(i) - p.y) * taper * 0.75); pos.setZ(i, p.z + (pos.getZ(i) - p.z) * taper);
+    c.copy(cA).lerp(cB, Math.sin(u * 46) > 0.55 ? 0.75 : 0.1); col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  if (G.shade && G.shade.patch) G.shade.patch(mat);
+  const body = new THREE.Mesh(geo, mat);
+  const head = curve.getPointAt(1);
+  const hornGeo = new THREE.ConeGeometry(0.014, 0.05, 4);
+  for (const sx of [-0.03, 0.03]) { const h = new THREE.Mesh(hornGeo, mat); h.position.set(head.x + sx, 0.1, head.z - 0.02); body.add(h); }
+  const g = new THREE.Group(); g.add(body); g.scale.setScalar(2.1); g.visible = false; g.name = 'viper';
+  G.scene.add(g);
+  // a warm danger glint under it while الوضحا shies (a phone must read it at a glance; made here with the mesh, lit only then)
+  const warn = G.world.props.glow(g, { color: 0xff6a30, size: 0.9, pulse: true }); if (warn) { warn.set(0); }
+  L.own({ remove() { G.scene.remove(g); geo.dispose(); hornGeo.dispose(); mat.dispose(); } });
+  const T = G.world.terrain;
+  let x0 = 0, z0 = 0, yaw0 = 0;
+  return {
+    root: g,
+    show(x, z, yaw) { x0 = x; z0 = z; yaw0 = yaw; g.visible = true; if (warn) warn.set(0.85); this.step(0); },
+    /** t seconds into its crossing: it slides along its heading with an S wiggle */
+    step(t) {
+      const fx = Math.sin(yaw0), fz = Math.cos(yaw0), k = Math.min(t, 4) * 0.55;
+      const x = x0 + fx * k, z = z0 + fz * k;
+      g.position.set(x, T.heightAt(x, z) + 0.01, z); g.rotation.y = yaw0 + Math.sin(t * 9) * 0.22;
+    },
+    hide() { g.visible = false; if (warn) warn.set(0); },
+    warn(a) { if (warn) warn.set(a); },
+  };
 }

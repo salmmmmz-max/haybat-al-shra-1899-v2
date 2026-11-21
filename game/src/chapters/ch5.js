@@ -8,6 +8,7 @@ import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, steadyLadder, music, pause } from './kit.js';
 import { clamp, yawOf, bearingDeg, pointOf } from '../core/math.js';
 import { MEN, THAMER_TINT, WALK_SPEED, hAt, nearHero, isStub, rifleMesh, rifleman, fireShot, ECHO_ALONG, walkEcho } from './walk-lib.js';   // p2_opening: shared with the cold open
+import { wearJambiya } from './jambiya.js';
 
 // ---------------------------------------------------------------------------------------------------- places
 const ORDER = ['c5_scout', 'c5_walk', 'c5_words', 'c5_stare', 'c5_verdict', 'c5_signal', 'c5_staff', 'c5_end'];
@@ -20,6 +21,10 @@ const WELL_FRONT = { x: 6.8, z: 251.6 };
 let seen = new Set();            // riflemen counted by الفراسة in c5_scout (outlined later, shots telegraph earlier)
 let staffGiven = false, camHoldFor = null;
 let pileH = null, hungRifle = null, groundRifle = null, staffProp = null, daggerObj = null, titleShown = false, scoutPhase = '';
+/** p2_pacing C5-10: ثامر is his own man (model 'thamer': grey beard, bisht; clips walk idle talk standup, synth sit ride) — the model he
+ *  was cast with (until it has loaded he stands in as the tinted جابر, then the next beat start recasts him) */
+let thamerModel = null;
+const pace = (G, kind, id) => G.events.emit('pace', { kind, id });   // tools/deadtime.cjs: only ever WITH the moment
 
 // ---------------------------------------------------------------------------------------------------- helpers
 
@@ -164,7 +169,10 @@ function people(G, L, idx, flags) {
   else if (idx === 4) { tp = STARE_CLOSE; tclip = 'idle'; }
   else if (idx === 5) { tp = { x: 1.6, z: 244.4 }; tclip = 'idle'; }
   else if (idx >= 6) { tp = { x: -1.5, z: 250 }; tclip = 'idle'; }
-  const thamer = cast(G, 'thamer', 'jaber', tp, yawTo(tp, idx >= 6 ? at(L, 'well') : (idx >= 3 && idx <= 4 ? hero : { x: 0, z: 200 })), { tint: THAMER_TINT, clip: tclip });
+  const want = G.assets.model('thamer') ? 'thamer' : 'jaber';
+  if (thamerModel && thamerModel !== want) N.remove('thamer');
+  thamerModel = want;
+  const thamer = cast(G, 'thamer', want, tp, yawTo(tp, idx >= 6 ? at(L, 'well') : (idx >= 3 && idx <= 4 ? hero : { x: 0, z: 200 })), want === 'thamer' ? { clip: tclip } : { tint: THAMER_TINT, clip: tclip });
   daggerTo(G, thamer, idx === 4 ? 'hand' : 'sheath', idx === 4 && flags.haybah <= 1 ? 0.0001 : 0);
   // --- jaber: with ثامر once he has testified (gave) / at the well in the morning ---
   if (idx >= 5 && (flags.gaveWater || idx >= 6)) {
@@ -190,6 +198,7 @@ function people(G, L, idx, flags) {
 
 function stage(G, L, id, resumed) {
   const idx = ORDER.indexOf(id), flags = G.state.flags, pl = player(G), W = G.world;
+  wearJambiya(G, !!flags.jambiya);                                      // p2_pacing: the grandfather's jambiya at his belt
   // sky, weather, fires
   W.sky.setPreset(idx >= 7 ? 'sunrise_rain' : idx >= 6 ? 'dawn' : 'night', { duration: 0 });
   W.weather.setWind(240, id === 'c5_walk' ? 0.12 : 0.3);
@@ -236,6 +245,8 @@ export default {
   id: 'ch5', index: 5, assets: 'ch5', level: LEVELS.haya, sky: 'night', lst: undefined, survival: { thirst: 100, sips: 0, drain: false },
 
   setup(G, L) {
+    thamerModel = null;
+    if (!G.assets.model('thamer') && G.assets.loadModel) G.assets.loadModel('thamer').catch(() => {});   // (also in the ch5 group of assets.sources.json)
     BOT.at = null; staffGiven = false; camHoldFor = null; seen = new Set(); titleShown = false; scoutPhase = ''; daggerObj = null; hungRifle = groundRifle = staffProp = null;
     const pile = at(L, 'pile');
     pileH = G.world.props.signalPile(pile.x, pile.z); pileH.setLit(false);
@@ -438,8 +449,10 @@ export default {
         await lean(r2 === 'a' ? 1 : r2 === 'b' ? -1 : 0);
         d.objectiveDone();
         await pause(G, d, 1.0);
-        // ---- words are not enough: he rises and comes around the fire
-        await d.talk('c5_words.rise');
+        // ---- words are not enough: he rises and comes around the fire (C5-10: his own stand-up, on «قام الشيخ ثامر»)
+        const offRise = G.events.on('dialogue:line', e => { if (e && e.id === 'c5_words.rise' && e.i === 1 && thamerModel === 'thamer') thamer.play('standup'); });
+        try { await d.talk('c5_words.rise'); } finally { if (offRise) offRise(); }
+        if (thamerModel === 'thamer') await pause(G, d, 0.9);              // the stand-up finishes before he walks
         thamer.play('idle');
         daggerTo(G, thamer, 'sheath');
         await walkTo(d, thamer, STARE_FROM, 1.5, pl.pos);
@@ -508,6 +521,7 @@ export default {
           const jab = cast(G, 'jaber', 'jaber', start, 0, { clip: 'sit' });
           jab.ride(jc);
           const ride = d.spawn(async d2 => { await jc.goTo(stop.x, stop.z, { speed: 4, stop: 1.2 }); });
+          pace(G, 'surprise', 'c5_witness');                             // a rider out of the dark: the man he watered
           await d.talk('c5_verdict.gave');
           await ride.done;
           jab.unride(); free(jc.pose('kneel', { duration: 1 }));
@@ -545,11 +559,12 @@ export default {
         await use(G, d, { id: 'light', at: pile, radius: 3.6, label: 'c5_signal.label.light', hold: 1.5, once: true, height: 1.2 });
         prompt(G, null); d.objectiveDone();
         pileH.setLit(true); if (pileH.setBeacon) pileH.setBeacon(520);
+        pace(G, 'surprise', 'c5_beacon');                                  // the pile catches and the beacon stands up into the night
         const bigGlow = W.props.glow({ x: pile.x, y: hAt(G, pile.x, pile.z) + 12, z: pile.z }, { color: 0xffa648, size: 14 }); bigGlow.set(0.25);
         d.own(bigGlow);
         music(G, 'music_haya', 3);
         d.bark('c5_signal.bark.1');
-        await pause(G, d, 3.2);
+        await pause(G, d, 2.4);                                            // p2_pacing: tightened (was 3.2)
         // ---- cinematic: the halted caravan sees the fire; dawn; the descent; the trough
         const camp = { x: 76, z: -26 };            // the halted caravan on a high plateau with a clear line to the ridge fire (firelight on the haze)
         const crew = { mani: { x: camp.x + 0.2, z: camp.z + 2.2 }, misfer: { x: camp.x - 2.8, z: camp.z + 1.4 }, moudi: { x: camp.x + 2.6, z: camp.z + 0.8 }, fuhaid: { x: camp.x + 4.4, z: camp.z + 1.9 } };
@@ -566,7 +581,7 @@ export default {
         ]);
         bigGlow.set(0.9);
         await d.cine([{ pos: camPos, look: farLook, dur: 0.1, cut: true }]);
-        const far = d.card('c5_far', { seconds: 4.2 });
+        const far = d.card('c5_far', { seconds: 3.6 });
         await far;
         // C5-23: the fire has been shown — each speaker of the halted caravan gets his face (occlusion-tested), not a silhouette under the panel
         const faceOn = e => { const n = e && e.id === 'c5_signal.far' && G.actors.npcs.get(e.who), f = n && cam.faceShot(n.actor, { px: 30, ny: 0.22 }); if (f) cam.cut(f.pos, f.look, f.fov); };
@@ -585,7 +600,7 @@ export default {
           if (j && !fl.gaveWater) { j.place(cx.x, cx.z - 22, 0); j.play('idle'); free(j.goTo(-4.5, 249, { speed: 1.9, stop: 0.6 })); }
           await d2.wait(1);
         });
-        const dcard = free(d.card('c5_dawn', { seconds: 5 }));       // (free: an abort during the cine below must not leave it unhandled)
+        const dcard = free(d.card('c5_dawn', { seconds: 4.2 }));       // (free: an abort during the cine below must not leave it unhandled)
         await d.cine([
           { pos: P3(G, -26, 150, 5.5), look: P3(G, 0, 190, 3), dur: 3, cut: true },
           { pos: P3(G, -24, 181, 5.5), look: P3(G, 0, 232, 1), dur: 3 },          // over the crest (a straight line from the plain to the basin would run through the ridge)
@@ -636,6 +651,7 @@ export default {
         G.audio.sfx('sfx_pulley');
         await cam.cine(cam.pullShot(well, { dur: 1.2 }));   // P1-17 / و٤: the pull side on (hands, rope, the well mouth), then the dialogue camera
         G.audio.sfx('sfx_water', { at: well });
+        pace(G, 'discovery', 'c5_water');                                  // the bucket comes up full — the first water since the dying well
         cam.release({ duration: 0.8 });
         await d.talk('c5_staff.water');
         if (pl.actor) pl.actor.play('idle');
@@ -650,7 +666,7 @@ export default {
         await d.talk('c5_staff.haybah');
         await d.talk(fl.gaveWater ? 'c5_staff.gave' : 'c5_staff.refused');
         // ---- thunder from the south; the first drops
-        G.audio.sfx('sfx_thunder'); cam.shake(0.12, 1.2);
+        G.audio.sfx('sfx_thunder'); cam.shake(0.12, 1.2); pace(G, 'surprise', 'c5_thunder');
         W.weather.rain(0.5, { duration: G.state.fastText ? 0.05 : 10 });
         Promise.resolve(W.sky.setPreset('sunrise_rain', { duration: G.state.fastText ? 0.05 : 8 })).catch(() => {});
         await d.talk('c5_staff.rain');

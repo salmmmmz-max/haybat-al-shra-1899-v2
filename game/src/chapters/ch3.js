@@ -9,10 +9,25 @@ import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { cast, camel, toast, prompt, hud, goal as kitGoal, use, music, pause } from './kit.js';
 import { bearingDeg, yawOf, wrapPi, DEG } from '../core/math.js';
+import { wearJambiya } from './jambiya.js';
 
 const NIGHT_LST = 18.0, DAWN_LST = 3.3;
 const BOUNDS = 30;                                       // darkness + a howl 30 m from the fire (c3.bounds)
-const V = new THREE.Vector3(), AV = new THREE.Vector3();
+const V = new THREE.Vector3(), AV = new THREE.Vector3(), HV = new THREE.Vector3();
+/** p2_pacing C3-08: a moonless night — the key and sky light at these fractions of the 'night' preset (the fire's light rules) */
+const DARK_KEY = 0.22, DARK_AMB = 0.42;
+let darkSys = null;
+/** ONE late system (added once): after the sky has pushed its preset each tick, it dims the key / ambient lights and the shared sky
+ *  uniforms while chapter 3's night is on (gated by chapter + preset: L2 is shared with ch2 and «الفزعة», which never see it) */
+function moonless(G) {
+  if (darkSys || !G.loop || !G.loop.add) return;
+  const sky = G.world.sky, U = sky.uniforms;
+  darkSys = G.loop.add({ lateUpdate() {
+    if (G.state.chapter !== 3 || sky.preset !== 'night') return;
+    sky.sunLight.intensity *= DARK_KEY; sky.hemi.intensity *= DARK_AMB;
+    U.uSunColor.value.multiplyScalar(DARK_KEY); U.uAmbSky.value.multiplyScalar(DARK_AMB); U.uAmbGround.value.multiplyScalar(DARK_AMB);
+  } }, 63);
+}
 
 // ------------------------------------------------------------------------------------------------ helpers
 /** per-run state shared between enter / run / bot (the chapter module is a singleton) */
@@ -25,6 +40,8 @@ function goal(G, d, key, opts = {}) {
   if (c && opts.at && !c.at) c.at = opts.at;
 }
 const bg = p => { if (p && p.catch) p.catch(() => {}); return p; };          // fire-and-forget promises never throw into the console
+/** p2_pacing: an authored moment for tools/deadtime.cjs — emitted only WITH the moment (a star found, the howl) */
+const pace = (G, kind, id) => G.events.emit('pace', { kind, id });
 const gy = (G, x, z) => G.world.terrain.heightAt(x, z);
 const p3 = (G, x, dy, z) => [x, gy(G, x, z) + dy, z];
 const yawBetween = (a, b) => yawOf(b.x - a.x, b.z - a.z);
@@ -142,6 +159,46 @@ function addMark(G, id, star, icon) {
 }
 function dropMark(id) { if (S.marks[id]) { S.marks[id].remove(); S.marks[id] = null; } }
 
+/**
+ * p2_pacing — the gift, staged in three shots inside one short block: his hands holding it out (the narrator's line), Dhari's belt
+ * as it goes on (his answer), the grandfather's face for the turn to the stars. Sets the flag `jambiya` (saved with the checkpoint).
+ */
+async function jambiyaGift(G, d, mani, pl) {
+  const cam = G.actors.cam;
+  let held = null;
+  const handShot = () => {
+    if (!mani || !mani.actor) return;
+    // on his open right hand (the seated pose rests it on the knee), held out to Dhari: blade toward the old man, hilt to the boy;
+    // filmed over Dhari's shoulder (the fire is in front of the Sheikh)
+    const p = mani.pos, q = pl.pos, h = mani.actor.socket ? mani.actor.socket('handR') : null;
+    if (h) h.getWorldPosition(HV); else HV.set(p.x + (q.x - p.x) * 0.2, p.y + 0.25, p.z + (q.z - p.z) * 0.2);
+    const real = G.assets.instance('jambiya');
+    if (real) {
+      held = new THREE.Group(); held.position.set(HV.x, HV.y + 0.07, HV.z); held.rotation.y = yawOf(p.x - q.x, p.z - q.z);
+      real.rotation.x = Math.PI / 2; real.position.z = -0.14; held.add(real); G.scene.add(held);
+    }
+    const hx = HV.x, hy = HV.y, hz = HV.z;
+    cam.cut([q.x + (p.x - q.x) * 0.36 + 0.35, p.y + 0.8, q.z + (p.z - q.z) * 0.36], [hx + (p.x - hx) * 0.3, hy - 0.1, hz + (p.z - hz) * 0.3]);   // the hand rides above the panel
+  };
+  const beltShot = () => {
+    if (held && held.parent) held.parent.remove(held);
+    const o = wearJambiya(G, true);
+    d.flag('jambiya', true);
+    const p = pl.pos, y = pl.yaw, fx = Math.sin(y), fz = Math.cos(y);
+    (o || pl.actor.root).getWorldPosition(HV);
+    cam.cut([p.x + fx * 1.15 + fz * 0.45, HV.y + 0.42, p.z + fz * 1.15 - fx * 0.45], [HV.x, HV.y + 0.05, HV.z]);
+  };
+  const off = G.events.on('dialogue:line', e => {
+    if (!e || e.id !== 'c3_fire.jambiya') return;
+    if (e.i === 1) handShot(); else if (e.i === 3) beltShot(); else if (e.i === 4) cam.release({ duration: 0.8 });
+  });
+  d.onEnd(() => { if (off) off(); if (held && held.parent) held.parent.remove(held); });
+  try { await d.talk('c3_fire.jambiya'); } finally { if (off) off(); }
+  if (!d.flags.jambiya) { if (held && held.parent) held.parent.remove(held); wearJambiya(G, true); d.flag('jambiya', true); }   // a skipped block still gives it
+  if (held && held.parent) held.parent.remove(held);
+  toast(G, 'c3_fire.toast.jambiya', 4);
+}
+
 // ------------------------------------------------------------------------------------------------ staging
 const ORDER = ['c3_fire', 'c3_polaris', 'c3_wolves', 'c3_alpha', 'c3_suhail'];
 
@@ -149,6 +206,8 @@ const ORDER = ['c3_fire', 'c3_polaris', 'c3_wolves', 'c3_alpha', 'c3_suhail'];
 function stage(G, L, id, resumed) {
   const g = geo(L), W = G.world, A = G.actors, F = g.F, idx = ORDER.indexOf(id);
   S.resumed = resumed; S.phase = ''; S.tele = null; S.teles.length = 0;
+  moonless(G);
+  wearJambiya(G, !!G.state.flags.jambiya);              // p2_pacing: the grandfather's gift stays at his belt (checkpoints, retries)
   // night: moonless, still
   W.sky.setPreset('night', { duration: 0 });
   W.sky.stars.setLST(NIGHT_LST, { duration: 0 });
@@ -225,6 +284,7 @@ export default {
         guard(G, L, d);
         if (G.audio.duck) { G.audio.duck(-9, 120); d.onEnd(() => G.audio.duck(0, 0)); }          // wind ducked: the fire crackles alone
         if (S.resumed) await d.card('c3');
+        if (d.flags.jambiya) { d.flag('jambiya', false); wearJambiya(G, false); }   // the gift is this beat's (a replay from the chapter list)
         goal(G, d, 'c3_fire.obj', { at: g.seatD });
         await use(G, d, { id: 'sit', at: g.seatD, label: 'c3_fire.label.sit', radius: 2.6 });
         d.objectiveDone();
@@ -269,6 +329,9 @@ export default {
         if (mani && mani.actor.lookAt) mani.actor.lookAt(null);
         await d.talk('c3_fire.eyes');
 
+        // p2_pacing: «صرت رجّال… هذي لك» — the grandfather's jambiya goes from his belt to Dhari's (the wolf fight reads the flag)
+        await jambiyaGift(G, d, mani, pl);
+
         // he asks for the stars: up, and the horizon strip appears
         d.letterbox(false);
         cam.release({ duration: 1.4 });
@@ -301,14 +364,14 @@ export default {
         goal(G, d, 'c3_polaris.obj', { bearingFn: () => starBearing(G, 'megrez'), hintAfter: [20, 40] });
         await findStar(G, d, { star: 'megrez', lines: 'banat_nash', dwellPrompt: 'c3_polaris.prompt.dwell' });
         found1 = true;
-        d.objectiveDone();
+        d.objectiveDone(); pace(G, 'discovery', 'c3_banat_nash');
         await drawLines(G, d, 'banat_nash', 1.6);
         await payoffTalk(G, d, 'c3_polaris.dipper', 4, true);   // (back in the sky view: the next search starts from it)
 
         // 2. الجدي — follow the pointers
         goal(G, d, 'c3_polaris.jady.obj', { bearingFn: () => starBearing(G, 'polaris'), hintAfter: [20, 40] });
         await findStar(G, d, { star: 'polaris', lines: 'pointer' });
-        d.objectiveDone();
+        d.objectiveDone(); pace(G, 'discovery', 'c3_jady');
         stars.highlight('banat_nash', 1);
         await drawLines(G, d, 'pointer', 1.0);
         await payoffTalk(G, d, 'c3_polaris.jady', 2);
@@ -345,7 +408,7 @@ export default {
         // the howl, the pack gathers at the rim (eye pairs), the Sheikh says what to do
         S.phase = 'howl';
         G.audio.sfx('sfx_howl', { at: { x: F.x, z: F.z - 40 } });
-        W.spawnPack(packOpts(g));
+        W.spawnPack(packOpts(g)); pace(G, 'danger', 'c3_howl');
         await pause(G, d, 1.0);
         await d.talk('c3_wolves.howl');
 
@@ -548,7 +611,7 @@ export default {
         try { await G.sys.stars.find({ star: 'canopus', seconds: 0.8, tolerance: 7, magnet: 12, decoys: [{ star: 'sirius', onGaze: decoy }] }); } catch (e) { heroHidden(G, d, false); throw e; }
         cam.skyMode(true);                                 // C3-01: سهيل stays on screen through his lines
         S.aim = null;
-        d.objectiveDone();
+        d.objectiveDone(); pace(G, 'discovery', 'c3_suhail');
         stars.highlight('canopus', 1);
         await payoffTalk(G, d, 'c3_suhail.found', 4);
         addMark(G, 'suhail', 'canopus', 'suhail');

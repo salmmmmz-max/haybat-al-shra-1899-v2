@@ -8,16 +8,44 @@
  *   (placeholders) are skipped by all of these, so a build with stubs plays and numbers exactly the written chapters.
  * `save.data.unlocked` counts story POSITIONS (save v2): unlocked = 3 → ORDER[0..2] are open.
  */
-import ch1 from './ch1.js';
-import ch2 from './ch2.js';
-import ch3 from './ch3.js';
-import ch4 from './ch4.js';
-import ch5 from './ch5.js';
-import ch0 from './ch0.js';
-import raid from './raid.js';
+import { LEVELS } from './levels.js';
 
+/**
+ * p2_pacing (boot size): the chapter CODE is loaded on demand — `loadChapter(n)` (an ESM dynamic import per chapter module: a lazy
+ * chunk in the production build, esbuild `splitting`; inlined in the harness / unit tests). The registry keeps only the static
+ * metadata the director, chapter select and the tests need before a chapter's code is here: id, index, level, assets, sky, lst,
+ * survival, stub. `loadChapter` merges the module's definition INTO the same object, so after it resolves `CHAPTERS[n - 1]` is the
+ * full chapter (setup, beats). The director loads it while the level loads; the next chapter's code is fetched with its assets.
+ * tests/unit/chapters.test.js checks that every module agrees with its metadata.
+ */
+const S0 = { thirst: 100, sips: 0, drain: false };
 /** @type {any[]} */
-export const CHAPTERS = [ch1, ch2, ch3, ch4, ch5, ch0, raid];
+export const CHAPTERS = [
+  { id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined, survival: S0 },
+  { id: 'ch2', index: 2, assets: 'ch2', level: LEVELS.jal, sky: 'noon', lst: undefined, survival: { thirst: 55, sips: 1, drain: true } },
+  { id: 'ch3', index: 3, assets: 'ch3', level: LEVELS.jal, sky: 'night', lst: 18.0, survival: S0 },
+  { id: 'ch4', index: 4, assets: 'ch4', level: LEVELS.haya, sky: 'morning', lst: undefined, survival: { thirst: 36, sips: 1, drain: true } },
+  { id: 'ch5', index: 5, assets: 'ch5', level: LEVELS.haya, sky: 'night', lst: undefined, survival: S0 },
+  { id: 'ch0', index: 6, assets: 'coldopen', level: LEVELS.haya, sky: 'night', lst: undefined, survival: S0 },
+  { id: 'raid', index: 7, assets: 'combat', level: LEVELS.jal, sky: 'dawn', lst: undefined, survival: S0 },
+];
+const IMPORT = [() => import('./ch1.js'), () => import('./ch2.js'), () => import('./ch3.js'), () => import('./ch4.js'), () => import('./ch5.js'),
+  () => import('./ch0.js'), () => import('./raid.js')];
+const loading = new Map();
+/** the full chapter definition of number n (loads its code once; a failed fetch is retried on the next call) */
+export function loadChapter(n) {
+  const meta = CHAPTERS[n - 1];
+  if (!meta) return Promise.resolve(null);
+  if (meta.beats) return Promise.resolve(meta);
+  if (!loading.has(n)) {
+    loading.set(n, IMPORT[n - 1]().then(m => { Object.assign(meta, m.default); return meta; }, e => { loading.delete(n); throw e; }));
+  }
+  return loading.get(n);
+}
+/** every chapter's code (dev tools, tests) */
+export const loadAllChapters = () => Promise.all(CHAPTERS.map((c, i) => loadChapter(i + 1)));
+// unsplit bundles (the harness, node tests) have every chapter in the bundle: make them complete at once, as before the split
+if (typeof __SPLIT__ === 'undefined' || !__SPLIT__) loadAllChapters().catch(e => console.error('[chapters] load failed', e));
 export const ORDER = [6, 1, 2, 3, 7, 4, 5];              // the full story order; save positions (`unlocked`) count in it
 export const COLD_OPEN = 6;
 /** a chapter def with `stub: true` (a scaffold placeholder not written yet) is skipped everywhere: never played, never listed */

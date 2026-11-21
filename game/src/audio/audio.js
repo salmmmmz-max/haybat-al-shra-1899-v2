@@ -204,9 +204,9 @@ export function createAudio(G) {
   const dying = [];
 
   // ---------------------------------------------------------------------------------------------------- procedural
-  function burst(type, freq, q, dur, gainValue, pan, attack = 0.005) {
+  function burst(type, freq, q, dur, gainValue, pan, attack = 0.005, delay = 0) {
     if (!live() || voices >= MAX_VOICES || gainValue < 0.003) return;
-    const t = now();
+    const t = now() + delay;
     const src = ctx.createBufferSource(); src.buffer = noise;
     const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = out(1, pan);
@@ -233,6 +233,8 @@ export function createAudio(G) {
   }
   function thump(volume = 1) { tone(70, 0.22, 0.5 * volume, 'sine', 38); burst('lowpass', 300, 0.5, 0.18, 0.25 * volume); }
   function exhale(volume = 1) { burst('bandpass', 950, 0.7, 0.55, 0.11 * volume, 0, 0.09); }
+  /** p2_pacing: one heavy, dry breath (thirst < 30): a rasping intake, then a long low exhale */
+  function breath(volume = 1) { burst('bandpass', 1500, 1.1, 0.62, 0.07 * volume, 0, 0.32); burst('bandpass', 620, 0.8, 0.9, 0.12 * volume, 0, 0.12, 0.78); }
   function note(i, volume = 1) {
     if (!live()) return;
     const k = ((i % 16) + 16) % 16, f = SCALE[k % 8] * (k >= 8 ? 2 : 1);
@@ -411,6 +413,7 @@ export function createAudio(G) {
   on('survival:level', e => { if (e.step === 40) exhale(0.8); else if (e.step === 30) { exhale(1); } else if (e.step === 15) { thirstBeat = true; if (!steadyOn) A.heartbeat(72); } });
   on('survival:changed', () => { const s = G.sys && G.sys.survival; if (thirstBeat && s && s.thirst > 15) { thirstBeat = false; if (!steadyOn) A.heartbeat(0); } });
   on('survival:collapse', () => { thump(1); sfx('sfx_drum', { volume: 0.6, rate: 0.7 }); });
+  on('survival:breath', e => breath(e && e.thirst < 20 ? 1.15 : 0.9));                 // p2_pacing: thirst bites (survival.js)
   on('firasa:seen', () => note(noteIx++ % 8, 0.7));
   on('firasa:ping', e => {
     const yaw = (G.actors.cam && G.actors.cam.yaw) || 0, b = ((e.bearing || 0) * Math.PI) / 180;

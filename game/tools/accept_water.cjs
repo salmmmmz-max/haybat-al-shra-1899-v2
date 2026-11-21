@@ -48,7 +48,7 @@ function install() {
     },
     snap() {
       const sv = G.sys.survival, pl = G.actors.player;
-      return { thirst: +sv.thirst.toFixed(2), sips: sv.sips, locked: sv.drinkLocked, thirstLimits: pl.limits.filter(l => l.tag === 'thirst').length, flags: { ...G.state.flags }, beat: G.state.beat, mode: G.state.mode, t: +G.time.now.toFixed(2) };
+      return { thirst: +sv.thirst.toFixed(2), sips: sv.sips, locked: sv.drinkLocked, thirstLimits: pl.limits.filter(l => l.tag === 'thirst').length, noRun: pl.limits.some(l => l.tag === 'thirst' && l.run === false), flags: { ...G.state.flags }, beat: G.state.beat, mode: G.state.mode, t: +G.time.now.toFixed(2) };
     },
     watchDenied() { W.denied = 0; G.events.on('survival:denied', () => { W.denied++; }); },
     toasts() { return [...document.querySelectorAll('.toast.on, .toasts .toast')].map(e => e.textContent).filter(Boolean).join(' | '); },
@@ -112,16 +112,18 @@ async function holdDrink(page, steps) {
         const r2 = await page.evaluate(async () => {
           const W = window.__W, G = W.G, sv = G.sys.survival, o = {};
           o.afterDrink = W.snap(); await W.adv(60); o.settled = W.snap(); o.freeSpeed = await W.runSpeed();
-          sv.set({ thirst: 10 }); await W.adv(30); o.again = W.snap().thirstLimits;
-          sv.set({ thirst: 17 }); await W.adv(30); o.at17 = W.snap().thirstLimits;      // hysteresis: still limited below 20
-          sv.set({ thirst: 21 }); await W.adv(30); o.at21 = W.snap().thirstLimits;
+          // p2_pacing: below 30 a 'thirst' limit also caps the run on foot (thirst bites) — the no-RUN rule is what has the 15/20
+          // hysteresis, so it is read from the limit itself; still ONE handle at most
+          sv.set({ thirst: 10 }); await W.adv(30); o.again = W.snap().noRun; o.againN = W.snap().thirstLimits;
+          sv.set({ thirst: 17 }); await W.adv(30); o.at17 = W.snap().noRun;      // hysteresis: still no run below 20
+          sv.set({ thirst: 21 }); await W.adv(30); o.at21 = W.snap().noRun; o.at21N = W.snap().thirstLimits;
           sv.set({ thirst: 5 }); await W.adv(1200); o.longParched = W.snap().thirstLimits;   // never piles up
           return o;
         });
         const d = { ...r, ...r2 };
         const pass = d.parched.thirstLimits === 1 && d.stillParched === 1 && d.afterBeatEnd === 1 && d.parchedSpeed < d.walk * 0.8
           && d.afterDrink.thirst > 40 && d.settled.thirstLimits === 0 && d.freeSpeed > d.parchedSpeed * 1.3
-          && d.again === 1 && d.at17 === 1 && d.at21 === 0 && d.longParched === 1;
+          && d.again === true && d.againN === 1 && d.at17 === true && d.at21 === false && d.at21N <= 1 && d.longParched === 1;
         put('F07', pass, { limitsParched: d.parched.thirstLimits, limitsAfterMore: d.stillParched, limitsAfterBeatEnd: d.afterBeatEnd, speedHealthy: d.walk, speedParched: d.parchedSpeed, thirstAfterDrink: d.afterDrink.thirst, limitsAfterDrink: d.settled.thirstLimits, speedAfterDrink: d.freeSpeed, hysteresis: [d.again, d.at17, d.at21], limitsAfter20sParched: d.longParched });
       }
       if (want('F23')) {

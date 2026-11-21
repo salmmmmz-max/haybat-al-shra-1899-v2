@@ -50,11 +50,17 @@ const common = {
   legalComments: 'none',
 };
 
+// p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter); the old
+// chunks are removed first. The harness stays one file (__SPLIT__ false: every chapter is in it at once).
 const builds = tag ? [] : [{
   ...common,
+  define: { ...common.define, __SPLIT__: 'true' },
+  splitting: true,
+  chunkNames: 'chunks/[name]-[hash]',
   entryPoints: { game: path.join(GAME, 'src/main.js') },
   outdir: PUB,
 }];
+if (!tag) fs.rmSync(path.join(PUB, 'chunks'), { recursive: true, force: true });
 if (tag || args.has('--harness') || args.has('--watch')) {
   // auto-registry: every harness/<name>.js (except main.js) becomes a selectable module (?m=<name>)
   const hdir = path.join(GAME, 'harness');
@@ -68,6 +74,7 @@ if (tag || args.has('--harness') || args.has('--watch')) {
     sourcemap: 'inline',
     entryPoints: { harness: path.join(GAME, 'harness/main.js') },
     alias: { 'hs-registry': path.join(HDIR, '_registry.js') },
+    define: { ...common.define, __SPLIT__: 'false' },
     outdir: HDIR,
   });
 }
