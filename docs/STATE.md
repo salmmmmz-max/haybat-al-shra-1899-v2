@@ -399,3 +399,12 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 
 ## 2026-11-21 07:17 UTC — PHASE 2 DEPLOYED
 - website_status: production deployed at https://haybat-alsahra-1899.higgsfield.app (sandbox commit 97c30cb, main 2777a53).
+
+## 2026-11-21 ~14:45 UTC — PHASE 2b (pacing) released to the sandbox repo (deploy pending)
+- p2_pacing merged (ba0e865): dead time ch2 146→46 s, ch3 82→54 s, ch4 175→50 s, ch5 156→66 s (player driver); felt thirst; jambiya
+  gift; moonless night; Thamer's model; c5_signal 257k→172k tris (humanoid LOD2); lazy chapter chunks, boot gzip 374→333 KB.
+- Review (2 lenses, skeptics): 8 confirmed → fixed by p2_fix2 (e35116d), each with a failing-then-passing check: chunk-fetch failure →
+  Retry + one guarded reload (accept_chunks.cjs on the production build); builds keep the last two releases' chunks (pack.sh --release,
+  chunks/builds.json in the local checkout — always pack from this checkout); jambiya model/belt; stale mirage lines; ch3 dimming;
+  Thamer stand-up; storm haze. Suites green (accept_input F13 / K-12_layout / R-07 are load-flaky on this machine, pass alone).
+- Zip sha 22fa2267d4502327 → sandbox 0ceecd1 (14 chunk files tracked; sandbox .gitignore does not ignore chunks) → pushed → deploy pending.
