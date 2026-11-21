@@ -66,7 +66,7 @@ async function pauseToTitle(page) {
 // ------------------------------------------------------------------------------------------------ F01
 async function F01() {
   const page = await newPage(); const out = [];
-  for (const [ch, beat] of [[1, 'c1_well'], [3, 'c3_wolves']]) {
+  for (const [ch, beat] of [[1, 'c1_chase'], [3, 'c3_wolves']]) {
     await startAt(page, ch, beat); await waitPlay(page, beat); await sleep(2500);
     const before = await levelSnap(page);
     await pauseToTitle(page);
@@ -88,6 +88,7 @@ async function F15() {
   await tap(page, '.menu[data-id="title"]', 'ابدأ الرحلة');
   await page.waitForFunction(() => window.__G.state.mode !== 'title', null, { timeout: 30000 });
   const noProgressStarted = true;
+  const first = await page.evaluate(() => window.__G.state.chapter);   // p2_opening: a new journey opens on the first LIVE chapter (the cold open, 6)
   await page.ctx.close();
 
   const p = await newPage();
@@ -105,13 +106,16 @@ async function F15() {
   if (!dlg.on) { rec('F15', false, JSON.stringify({ confirmShown: false, modeAfterTap: dlg.mode, chapterAfterTap: dlg.chapter, diskAfterTap: disk1 && { chapter: disk1.chapter, beat: disk1.beat, unlocked: disk1.unlocked }, note: 'start replaced the journey immediately' })); await p.ctx.close(); return; }
   await tap(p, '.menu[data-id="title"]', 'ابدأ الرحلة');
   await tap(p, '.menu[data-id="confirm"]', 'ابدأ من جديد');
-  await p.waitForFunction(() => window.__G.state.chapter === 1, null, { timeout: 30000 });
+  await p.waitForFunction(c => window.__G.state.chapter === c, first, { timeout: 30000 });
+  // p2_opening: the first live chapter (the cold open, L3) loads its level first — its checkpoint reaches the disk when its first
+  // beat starts (the old chapter 1 shared the title's level, so 0.5 s was enough): wait for that write, then read the disk
+  await p.waitForFunction(([k, c]) => { try { const d = JSON.parse(localStorage.getItem(k)); return !!d && d.chapter === c && !!d.beat; } catch { return false; } }, [SAVE_KEY, first], { timeout: 90000 }).catch(() => {});
   await sleep(500);
   const after = await raw(p);
   const pass = noProgressStarted && dlg.on && dlg.mode === 'title' && dlg.chapter === 3 && disk1.chapter === 3 && disk1.beat === 'c3_wolves'
     && dlg.text.includes(dlg.t1) && dlg.text.includes(dlg.unl) && kept.title && !kept.confirm && kept.chapter === 3
-    && after.chapter === 1 && after.beat !== 'c3_wolves' && after.unlocked === 6;   // save v2: the v1 seed's unlocked 4 (chapters 1–4) = 6 story positions
-  rec('F15', pass, JSON.stringify({ freshButtons: b0, buttons: b1, confirm: { on: dlg.on, mode: dlg.mode, chapterBefore: dlg.chapter, diskBefore: disk1 && disk1.chapter, text: dlg.text.slice(0, 120) }, back: kept, after: after && { chapter: after.chapter, beat: after.beat, unlocked: after.unlocked } }));
+    && after.chapter === first && after.beat !== 'c3_wolves' && after.unlocked === 6;   // save v2: the v1 seed's unlocked 4 (chapters 1–4) = 6 story positions
+  rec('F15', pass, JSON.stringify({ firstChapter: first, freshButtons: b0, buttons: b1, confirm: { on: dlg.on, mode: dlg.mode, chapterBefore: dlg.chapter, diskBefore: disk1 && disk1.chapter, text: dlg.text.slice(0, 120) }, back: kept, after: after && { chapter: after.chapter, beat: after.beat, unlocked: after.unlocked } }));
   await p.ctx.close();
 }
 
@@ -172,7 +176,7 @@ async function F19() {
   const out = {};
   // A: network down while entering the chapter → message + retry (not a full bar); network back → retry gives the real hero
   let page = await newPage(PHONE, { pre: blockHero });
-  await startAt(page, 1, 'c1_well');
+  await startAt(page, 1, 'c1_chase');
   const prob = await page.waitForFunction(() => { const p = document.querySelector('.loading .prob'); return (p && !p.classList.contains('hidden')) || window.__G.state.mode === 'play'; }, null, { timeout: 150000 }).then(() => page.evaluate(() => { const p = document.querySelector('.loading .prob'); return !!p && !p.classList.contains('hidden'); }), () => false);
   out.problemShown = prob; dbg('F19 A: problem', prob);
   if (!prob) { await sleep(1500); out.noProblem = await heroState(page); out.noProblem.loadingBarHidden = await page.evaluate(() => document.querySelector('.loading').classList.contains('hidden')); }
@@ -185,7 +189,7 @@ async function F19() {
     dbg('F19 A: online again');
     await page.unroute(/\/models\/dhari\.(glb|lod1\.bin)/);
     await tap(page, '.loading .prob', 'أعد المحاولة');
-    await waitPlay(page, 'c1_well'); await sleep(800); dbg('F19 A: playing');
+    await waitPlay(page, 'c1_chase'); await sleep(800); dbg('F19 A: playing');
     out.A3 = await heroState(page);
   }
   dbg('F19 A done');
@@ -195,12 +199,12 @@ async function F19() {
 
   // B: go on with the stand-in; network returns later → «as soon as it arrives» the stand-in is rebuilt (at the latest at the next beat start)
   page = await newPage(PHONE, { pre: blockHero });
-  await startAt(page, 1, 'c1_well');
+  await startAt(page, 1, 'c1_chase');
   const prob2 = prob && await page.waitForFunction(() => { const p = document.querySelector('.loading .prob'); return p && !p.classList.contains('hidden'); }, null, { timeout: 150000 }).then(() => true, () => false);
   if (prob2) {
     dbg('F19 B: skip');
     await tap(page, '.loading .prob', 'تابع بشخصيات بديلة');
-    await waitPlay(page, 'c1_well'); await sleep(1500);
+    await waitPlay(page, 'c1_chase'); await sleep(1500);
     out.B1 = await heroState(page);
     out.B1.toast = await page.evaluate(() => [...document.querySelectorAll('.toast.on')].map(e => e.textContent).join('|'));
     dbg('F19 B: standin playing');
@@ -209,7 +213,7 @@ async function F19() {
     out.B2 = await heroState(page); out.B2.recovered = await page.evaluate(() => window.__rec);
     dbg('F19 B: recovered; restartBeat');
     await page.evaluate(() => { window.__G.sys.director.restartBeat(); });                                       // a beat start
-    await waitPlay(page, 'c1_well'); await sleep(1500);
+    await waitPlay(page, 'c1_chase'); await sleep(1500);
     out.B3 = await heroState(page);
   }
   const passB = prob2 && out.B1.skinned === 0 && /بديلة/.test(out.B1.toast) && out.B2.model && out.B2.recovered >= 1 && out.B3.skinned > 0 && out.B3.failed.length === 0;
@@ -220,7 +224,7 @@ async function F19() {
 // ------------------------------------------------------------------------------------------------ F24
 async function F24() {
   const page = await newPage();
-  await startAt(page, 1, 'c1_well'); await waitPlay(page, 'c1_well'); await sleep(1500);
+  await startAt(page, 1, 'c1_chase'); await waitPlay(page, 'c1_chase'); await sleep(1500);
   await page.evaluate(() => { const G = window.__G; window.__fails = 0; window.__cardsShown = 0; G.events.on('beat:fail', () => { window.__fails++; }); const sh = G.ui.cards.show; G.ui.cards.show = function (c) { window.__cardsShown++; return sh.call(this, c); }; });
   // fail, then quit to the title and continue while the fail transition is still running (it is frozen by the pause)
   await page.evaluate(() => { window.__G.sys.director.failAndRestart('fail.thirst.self').catch(() => {}); });
@@ -228,7 +232,7 @@ async function F24() {
   await tap(page, '.menu[data-id="pause"]', 'القائمة الرئيسية');
   await page.waitForFunction(() => window.__G.state.mode === 'title', null, { timeout: 20000 });
   await tap(page, '.menu[data-id="title"]', 'أكمل الرحلة');
-  await waitPlay(page, 'c1_well');
+  await waitPlay(page, 'c1_chase');
   await page.evaluate(() => { window.__cardsAtPlay = window.__cardsShown; });
   const seen = [];                                                   // sampled over 6 s of SIM time (the headless renderer runs slowly)
   const simT0 = await page.evaluate(() => window.__G.time.now); const tw = Date.now();

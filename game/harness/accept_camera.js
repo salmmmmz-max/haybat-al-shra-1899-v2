@@ -161,7 +161,7 @@ export async function run(G, P) {
       const p = PL().pos, cp = G.camera.position;
       return { pitchDeg: +(C().pitch / DEG).toFixed(1), camAboveEye: +(cp.y - (p.y + 1.45)).toFixed(2), dist: +Math.hypot(cp.x - p.x, cp.y - (p.y + 1.45), cp.z - p.z).toFixed(2), heroY: +p.y.toFixed(1) };
     };
-    // ch1 well-front spot (c1_well) and ch5 well-front spot (c5_staff)
+    // ch1 well-front spot (the ch1 well; c1_well was the old beat) and ch5 well-front spot (c5_staff)
     out.camp = await measure('camp', 'well', { x: 3.4, z: 3.0, yaw: Math.PI / 2 });
     out.haya = await measure('haya', 'well', { x: 6.8, z: 251.6, yaw: 0 });
     for (const k of ['camp', 'haya']) { const m = out[k]; if (!(m.pitchDeg >= 3 && m.pitchDeg <= 16 && m.camAboveEye >= 0 && m.camAboveEye <= 1.2 && m.dist <= 4.3)) pass = false; }

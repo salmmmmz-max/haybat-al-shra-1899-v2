@@ -4,6 +4,7 @@
  *  node tools/shot.cjs "/harness/harness.html?m=accept_review&test=1" --quiet --until "window.__harness && (window.__harness.ready || window.__harness.error)" --print "await window.__harness.api.run()" */
 import * as THREE from 'three';
 import { humanoidMeasure } from '../src/actors/humanoid.js';
+import { FIRST_CHAPTER } from '../src/chapters/index.js';   // p2_opening: the first tile is the first LIVE chapter (the cold open)
 export const assets = ['dhari', 'camel', 'jaber'];
 export async function run(G) {
   const items = {}, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -33,7 +34,7 @@ export async function run(G) {
       const backToChapters = vis('chapters') && started === null;
       click(tiles[0]); await wait(50);
       click(byText(document.querySelector('.menu[data-id="confirmCh"]'), G.t('ui.replay.go'))); await wait(50);
-      items.F2 = { pass: askOpen && saveKept && backToChapters && started && started.chapter === 1, detail: { askOpen, saveKept, backToChapters, started } };
+      items.F2 = { pass: askOpen && saveKept && backToChapters && started && started.chapter === FIRST_CHAPTER, detail: { askOpen, saveKept, backToChapters, started, firstTile: FIRST_CHAPTER } };
       off(); G.ui.menus.hideAll(); Object.assign(sd, keep); G.setMode('play');
       // I2 — pause: a tap (pointerdown + click) pauses once; a bare click (screen reader) and Enter also pause
       const pb = document.querySelector('.tb.pause'); let taps = 0; const tap0 = G.input.tap; G.input.tap = a => { if (a === 'pause') taps++; };

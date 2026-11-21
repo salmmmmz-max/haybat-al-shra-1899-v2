@@ -7,20 +7,10 @@ import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, steadyLadder, music, pause } from './kit.js';
 import { clamp, yawOf, bearingDeg, pointOf } from '../core/math.js';
+import { MEN, THAMER_TINT, WALK_SPEED, hAt, nearHero, isStub, rifleMesh, rifleman, fireShot, ECHO_ALONG, walkEcho } from './walk-lib.js';   // p2_opening: shared with the cold open
 
 // ---------------------------------------------------------------------------------------------------- places
 const ORDER = ['c5_scout', 'c5_walk', 'c5_words', 'c5_stare', 'c5_verdict', 'c5_signal', 'c5_staff', 'c5_end'];
-const THAMER_TINT = 0x8a7a70, MEN_TINTS = [0x8a7a70, 0x7c6e66, 0x95857a, 0x7a6a60, 0x8f7f72, 0x84756a];
-const WALK_SPEED = 1.5;
-// the six riflemen: x, z (absolute, L3), post while the hero scouts / walks, who fires
-const MEN = [
-  { id: 'rf1', x: 15, z: 222, stand: true, shoots: 1 },
-  { id: 'rf2', x: -15, z: 232, stand: true, shoots: 2 },
-  { id: 'rf3', x: -9, z: 251, stand: false },
-  { id: 'rf4', x: 10, z: 250, stand: false },
-  { id: 'rf5', x: -14, z: 243, stand: false },
-  { id: 'rf6', x: 14, z: 241, stand: false },
-];
 const STARE_FROM = { x: 2.8, z: 241 }, STARE_NEAR = { x: 1.5, z: 239.4 }, STARE_CLOSE = { x: 0.8, z: 238.9 };
 const HERO_AT_FIRE = { x: 0, z: 237.6, yaw: 0 };
 const RETRY_ALONG = 11;          // p1_flow C5-06: a walk retry starts here (m past the foot), just before the first shot — not at the foot
@@ -61,16 +51,12 @@ function aimAt(G, p, gain = 6) {
   G.input.feed({ look: { x: lx, y: ly } });
   return Math.hypot(dy, dp);
 }
-const hAt = (G, x, z) => G.world.terrain.heightAt(x, z);
 const P3 = (G, x, z, h = 0) => [x, hAt(G, x, z) + h, z];
-const isStub = f => !f || f._stub === true;
 /** a promise nobody awaits must not surface BeatAbort as an unhandled rejection when the beat ends */
 const free = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const ar = a => (Array.isArray(a) ? a : [a]);
 const player = G => G.actors.player;
 const hdist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** a point `ahead` m in front of the hero and `right` m to his right (C5-05: impacts placed relative to him when they land) */
-const nearHero = (pl, ahead, right) => ({ x: pl.pos.x + Math.sin(pl.yaw) * ahead - Math.cos(pl.yaw) * right, z: pl.pos.z + Math.cos(pl.yaw) * ahead + Math.sin(pl.yaw) * right });
 /** C5-03: the hero stands at HERO_AT_FIRE, facing the fire, and the stick does not move him (the beat end releases it) */
 function lockAtFire(G) {
   const pl = player(G); pl.setScripted(true);
@@ -108,8 +94,6 @@ function daggerTo(G, thamer, where, blade = 0) {
   daggerObj.userData.blade.scale.z = Math.max(0.0001, blade);
 }
 
-/** a rifle prop (props.make('rifle') is a vertical mesh, barrel up) */
-function rifleMesh(G) { return G.world.props.make('rifle'); }
 function hangRifle(G, wadha) {
   if (hungRifle) { if (hungRifle.parent) hungRifle.parent.remove(hungRifle); hungRifle = null; }
   if (!wadha || !wadha.saddle) return;
@@ -172,11 +156,7 @@ function people(G, L, idx, flags) {
     else if (idx <= 4) { clip = 'idle'; face = idx === 2 ? hero : fire; }
     else if (idx === 5) { clip = 'idle'; face = fire; }
     else { p = { x: m.x * 0.8 + 3, z: m.z + 3 }; face = at(L, 'well'); }
-    const n = cast(G, m.id, 'jaber', p, yawTo(p, face), { tint: MEN_TINTS[i], clip });
-    n.lookAtPlayer(false);
-    const a = n.actor;
-    if (!a.userData) a.userData = {};
-    if (!a.userData.rifle && a.socket && !isStub(a.socket)) { const r = rifleMesh(G); r.scale.setScalar(0.9); a.socket('handR').add(r); a.userData.rifle = r; }
+    rifleman(G, i, p, face, clip);
   });
   // --- Sheikh ثامر ---
   let tp = th, tclip = 'sit';
@@ -249,33 +229,7 @@ function stage(G, L, id, resumed) {
   if (G.actors.cam.frame && id === 'c5_scout') G.actors.cam.frame(fireP(L));
 }
 
-// ---------------------------------------------------------------------------------------------------- shots
-async function muzzleFlash(G, d, p, color = 0xffd070, size = 1.8, s = 0.14) {
-  const g = G.world.props.glow(p, { color, size }); g.set(1);
-  d.own(g); await d.wait(s); g.set(0); g.remove();
-}
-
-/** one sentry shot; `impact` = {x,z} or () => {x,z}; `lead` seconds of readable telegraph (the shooter raises the rifle, the edge glints) */
-async function fireShot(G, d, L, man, impact, lead, w) {
-  const pl = player(G), n = G.actors.npcs.get(man.id);
-  const mx = man.x, mz = man.z, my = hAt(G, mx, mz) + 1.45;
-  const where = () => (typeof impact === 'function' ? impact() : impact);
-  { const a = where(); if (n) { n.actor.faceTo(a.x, a.z, 10); n.actor.play('aim'); } }
-  G.ui.hud.glint(bearingDeg(yawOf(mx - pl.pos.x, mz - pl.pos.z)));
-  const g = G.world.props.glow({ x: mx, y: my, z: mz }, { color: 0xffe1a0, size: 0.5, pulse: true }); g.set(0.8); d.own(g);
-  await d.wait(lead);
-  g.remove();
-  // p1_flow C5-05: the round lands where he is NOW — he walked on 0.9–2.6 m during the telegraph, so «الثانية ما تخطيك» struck behind him
-  const hit = where();
-  G.events.emit('shot:impact', { x: hit.x, z: hit.z, shooter: man.id });
-  G.audio.sfx('sfx_shot', { at: { x: mx, z: mz } });
-  G.actors.cam.shake(man.shoots === 2 ? 0.5 : 0.22, man.shoots === 2 ? 0.5 : 0.3);
-  if (w) w.shot();
-  d.spawn(async d2 => { await muzzleFlash(G, d2, { x: mx, y: my, z: mz }, 0xffd070, 2.2, 0.14); });
-  d.spawn(async d2 => { await muzzleFlash(G, d2, { x: hit.x, y: hAt(G, hit.x, hit.z) + 0.2, z: hit.z }, 0xc9a877, 1.1, 0.5); });
-  await d.wait(0.35);
-  if (n) n.actor.play('idle');
-}
+// (the shots — fireShot, muzzleFlash — live in walk-lib.js, shared with the cold open)
 
 // ---------------------------------------------------------------------------------------------------- chapter
 export default {
@@ -399,6 +353,8 @@ export default {
           toast(G, 'c5_walk.toast.assist', 4.5);
         }
         const along = () => Math.hypot(pl.pos.x - foot.x, pl.pos.z - foot.z);
+        // p2_opening: the cold open's frozen frame was taken here — reached and passed (a dip to grey and back, a heartbeat)
+        d.spawn(async d2 => { if (along() > ECHO_ALONG) return; await d2.until(() => along() > ECHO_ALONG); await walkEcho(G, d2); });
         const watcher = d.spawn(async d2 => {
           if (along() <= 6) { await d2.until(() => along() > 6); d2.bark('c5_walk.bark.1'); }   // (a retry starts past it: RETRY_ALONG)
           prompt(G, null);

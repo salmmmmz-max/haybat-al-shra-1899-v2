@@ -19,7 +19,7 @@ export const assets = [];
 const DEG = Math.PI / 180;
 const SETTLE = 1.3;                       // s after a line appears before it is measured
 // emotional lines that must be closer (head ≥ CLOSE_PX)
-const CLOSE_LINES = ['c1_firasa.right:3', 'c1_decision.eyes:2', 'c2_wall.fuhaid:4', 'c2_storm.found:0', 'c2_dusk.back:0', 'c2_dusk.sip:0', 'c3_alpha.win:4'];
+const CLOSE_LINES = ['c1_mud.eyes:2', 'c2_wall.fuhaid:4', 'c2_storm.found:0', 'c2_dusk.back:0', 'c2_dusk.sip:0', 'c3_alpha.win:4'];
 const NEAR_PX = 22, FAR_PX = 11, CLOSE_PX = 34, FAR_M = 9;
 // the star lessons: the Sheikh's lines that explain the star are a voice over the sky (the star must be on screen — C3-01 checks
 // them); his closing remark of each payoff goes to his face (C3-10 — P1-01 checks it, C3-01 skips it and Dhari's reply after it)
@@ -168,8 +168,8 @@ export async function run(G, P) {
   // ------------------------------------------------------------------------------------------ P1-01 (+C2-03 C3-10 C4-04 C5-09 C5-23)
   // every dialogue scene of the story; the bot walks/warps there, dialogues play at reading pace
   const TALK_RUNS = [
-    { ch: 1, beat: 'c1_wake', until: 'c1_trail' },
-    { ch: 1, beat: 'c1_decision' },
+    { ch: 1, beat: 'c1_scream', until: 'c1_trail' },              // p2_opening: ch1 «الوضحا» (was c1_wake…c1_firasa, c1_decision)
+    { ch: 1, beat: 'c1_mud' },
     { ch: 2, beat: 'c2_march', until: 'c2_wall', choices: { c2_ration: 'elder' } },
     { ch: 2, beat: 'c2_ration', until: 'c2_wall', choices: { c2_ration: 'child' } },
     { ch: 2, beat: 'c2_wall', until: 'c2_return', choices: {} },
@@ -400,7 +400,7 @@ export async function run(G, P) {
   /** P1-11: riding in to the Sheikh and the dismount are never filmed through the acacia canopy */
   async function p111() {
     const S = []; let started = false, t0 = 0;
-    await play({ ch: 1, beat: 'c1_decision', maxSteps: 60 * 50, botOff: () => true, perTick: async step => {
+    await play({ ch: 1, beat: 'c1_mud', maxSteps: 60 * 50, botOff: () => true, perTick: async step => {   // p2_opening: was c1_decision
       const pl = PL(), mani = npcOf('mani');
       if (!started && G.state.mode === 'play' && pl.mounted && pl.mode === 'mounted') { started = true; t0 = G.time.now; pl.teleport(11, 28, Math.atan2(mani.pos.x - 11, mani.pos.z - 28)); G.actors.cam.snap(); }
       if (!started) return;
@@ -481,16 +481,17 @@ export async function run(G, P) {
     const where = {}; bad.forEach(s => { where[s.phase] = (where[s.phase] || 0) + 1; });
     return { ok: S.length >= 6 && pulls.length >= 3 && bad.length === 0, txt: `${label}: ${S.length} samples (${pulls.length} in the pull): lens inside the well ${S.filter(s => s.inside).length}, well faded ${S.filter(s => s.op < 0.95).length} (min opacity ${Math.min(1, ...S.map(s => s.op))}), lens < 1.6 m from his head ${S.filter(s => s.headDist < 1.6).length} (min ${Math.min(99, ...S.map(s => s.headDist))} m), pull frames without hands+well mouth ${pulls.filter(s => !(s.hands && s.mouth)).length}${bad.length ? '; bad by phase ' + JSON.stringify(where) : ''}` };
   }
+  // p2_opening: chapter 1 no longer has a player pull at the well (the Sheikh pulls in a cinematic — accept_opening O-07 films it);
+  // the player's pull at a well is c5_staff's: P1-17 and و٤ keep checking it there, from three sides
   async function p117() {
-    const east = await wellRun(1, 'c1_well', { x: 9.5, z: 5.9, yaw: Math.PI / 2 }, 'c1 east side, view looking east');
-    const west = await wellRun(1, 'c1_well', { x: 5.6, z: 5.2, yaw: Math.PI / 2 }, 'c1 camp side');
+    const east = await wellRun(5, 'c5_staff', { x: 9.6, z: 253.4, yaw: -Math.PI / 2 }, 'c5 east side, view looking west');
+    const west = await wellRun(5, 'c5_staff', { x: 6.8, z: 251.6, yaw: 0 }, 'c5 well front');
     return { pass: east.ok && west.ok, detail: east.txt + ' ‖ ' + west.txt };
   }
   async function w4() {
-    const a = await wellRun(1, 'c1_well', { x: 7.2, z: 3.6, yaw: 0.3 }, 'c1 close, south-west');
     const b = await wellRun(5, 'c5_staff', { x: 6.8, z: 251.6, yaw: 0 }, 'c5 well front');
     const c = await wellRun(5, 'c5_staff', { x: 8.6, z: 256.0, yaw: 0 }, 'c5 far side, view looking south');
-    return { pass: a.ok && b.ok && c.ok, detail: [a.txt, b.txt, c.txt].join(' ‖ ') };
+    return { pass: b.ok && c.ok, detail: [b.txt, c.txt].join(' ‖ ') };
   }
 
   // ------------------------------------------------------------------------------------------ items

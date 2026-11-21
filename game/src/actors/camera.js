@@ -83,7 +83,7 @@ function faceDir(actor, out) {
 const shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
 
 // dialogue lines that carry the story: a closer, slower framing (block id : line index; the text lives in story.ar.js)
-const CLOSE = new Set(['c1_firasa.right:3', 'c1_decision.eyes:2', 'c2_wall.fuhaid:4', 'c2_storm.found:0', 'c2_dusk.back:0', 'c2_dusk.sip:0',
+const CLOSE = new Set(['c1_mud.eyes:2', 'c2_wall.fuhaid:4', 'c2_storm.found:0', 'c2_dusk.back:0', 'c2_dusk.sip:0',
   'c2_ration.self:2', 'c2_ration.child:3', 'c2_ration.elder:4', 'c3_alpha.win:4']);
 const HEAD_M = 0.23;                       // chin → crown, the size the shot solver frames
 const ORBITS = [0, 0.26, 0.44, 0.62, 0.8];  // soft-lock orbits tried around the hero (rad, each side)

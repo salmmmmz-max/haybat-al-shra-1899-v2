@@ -39,11 +39,11 @@ async function openPage(kind) {
   return page;
 }
 
-/** chapter 1 / c1_wake: wait for 'play' (or walk the bot to the grandfather's 'dialogue'), then run the loop in real time */
+/** chapter 1 / c1_scream (p2_opening; was c1_wake): wait for 'play' (or walk the bot to the first 'dialogue': the hobble), then run the loop in real time */
 async function startPlay(page, toDialogue) {
   const r = await page.evaluate(async toDlg => {
     const G = __hs.G; G.state.fastText = false; G.loop.render = false; G.ui.menus.hideAll();
-    await __hs.chapter(1, 'c1_wake');
+    await __hs.chapter(1, 'c1_scream');
     let i = 0;
     for (; i < 8000; i++) {
       if (G.state.mode === 'loading') await new Promise(r => setTimeout(r, 25));

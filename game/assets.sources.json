@@ -508,7 +508,8 @@
     "sfx_bell",
     "sfx_wolf_close",
     "sfx_whoosh",
-    "sfx_staff"
+    "sfx_staff",
+    "sfx_camels_panic"
    ]
   },
   "ch2": {

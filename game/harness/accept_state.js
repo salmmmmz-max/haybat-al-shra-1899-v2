@@ -43,8 +43,8 @@ async function check(G) {
       G.assets.manifest.groups.accept_tmp = { models: ['dhari'], textures: [], audio: [] };
       // 1 · the level is entered while the hero's model cannot be fetched (fast runs go on with the stand-in)
       G.sys.director.stop(); G.world.level.unload();
-      hs.chapter(1, 'c1_well');
-      await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_well'); await hs.step(30);
+      hs.chapter(1, 'c1_chase');
+      await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_chase'); await hs.step(30);
       out.standIn = { skinned: skinned(), model: !!G.assets.model('dhari'), failed: G.assets.failed.map(f => `${f.kind}:${f.id}:${f.tries}`), standIns: G.assets.standIns, commonLoaded: G.assets.groupLoaded('common') };
       // 2 · retry rules: backoff is honoured, `force` bypasses it, a group with a failed model is never "loaded" and never reports 100 %
       let maxP = 0; const prog = p => { maxP = Math.max(maxP, p); };
@@ -140,13 +140,13 @@ async function check(G) {
 
   // ------------------------------------------------------------------------------------------ F01 (title backdrop unloads the level)
   {
-    hs.chapter(1, 'c1_well');
-    const ok1 = await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_well'); await hs.step(30);
+    hs.chapter(1, 'c1_chase');
+    const ok1 = await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_chase'); await hs.step(30);
     const before = { col: G.world.props.colliders.length, level: !!G.world.level.current, scene: G.scene.children.length };
     G.sys.director.stop(); G.setMode('title'); G.world.level.unload();      // = quit to the title; main.js titleScene unloads the level on entering 'title'
     const mid = { col: G.world.props.colliders.length, level: !!G.world.level.current };
-    G.sys.director.startChapter(1, 'c1_well');                              // = «أكمل الرحلة»
-    const ok2 = await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_well'); await hs.step(30);
+    G.sys.director.startChapter(1, 'c1_chase');                              // = «أكمل الرحلة»
+    const ok2 = await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_chase'); await hs.step(30);
     const after = { col: G.world.props.colliders.length, level: !!G.world.level.current, scene: G.scene.children.length, dirLevel: !!G.sys.director.level };
     rec('F01', ok1 && ok2 && before.col > 0 && mid.col === 0 && after.col === before.col && after.level && after.dirLevel && after.scene === before.scene, JSON.stringify({ before, unloaded: mid, after }));
   }
@@ -170,8 +170,8 @@ async function check(G) {
     await hs.step(1);                                                      // the transition is mid-flight
     G.sys.director.stop(); G.setMode('title');                             // quit
     out.atTitle = { fade: fadeOp(), cardUp: cardUp() };
-    G.sys.director.startChapter(1, 'c1_well');                             // continue (quickly)
-    await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_well');
+    G.sys.director.startChapter(1, 'c1_chase');                             // continue (quickly)
+    await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_chase');
     let cardSeen = false, maxFadeAfter = 0;
     for (let i = 0; i < 360; i++) { await hs.step(1); if (cardUp()) cardSeen = true; if (i > 150) maxFadeAfter = Math.max(maxFadeAfter, fadeOp()); }
     out.interrupted = { fails: count('beat:fail') - f1, cardShown: shown, cardSeenOverNewBeat: cardSeen, fadeLate: maxFadeAfter, mode: G.state.mode };
@@ -179,8 +179,8 @@ async function check(G) {
     shown = 0;
     G.sys.director.failAndRestart('fail.thirst.self').catch(() => {});
     await hs.step(2);
-    G.sys.director.startChapter(1, 'c1_well');
-    await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_well'); await hs.step(200);
+    G.sys.director.startChapter(1, 'c1_chase');
+    await settle(() => G.state.mode === 'play' && G.state.beat === 'c1_chase'); await hs.step(200);
     out.chapterJump = { cardShown: shown, cardUp: cardUp(), fade: fadeOp() };
     cards.show = show;
     rec('F24', out.control.fails === 1 && out.control.cardShown === 1 && out.control.restarted === 1 && !out.control.cardUpAfter && out.control.fade === 0

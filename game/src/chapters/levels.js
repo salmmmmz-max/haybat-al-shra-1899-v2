@@ -8,7 +8,7 @@ const CAMP_PROPS = [
 ];
 
 export const LEVELS = {
-  /** L1 «المراح» — ch1: the camp by the dying well, the trail south-east, the gravel flat, the green patch. */
+  /** L1 «المراح» — ch1: the camp by the dying well, the ridge she runs over, her trail south to the gravel flat and the rocky ledge. */
   camp: {
     id: 'L1', seed: 1101,
     terrain: { duneAmp: 7, duneScale: 110, windDeg: 250,
@@ -20,19 +20,24 @@ export const LEVELS = {
       oldEnd: { x: -44, z: 42 },                       // the old (decoy) trail runs west from the gate
       ridge: { x: 34, z: 56 }, break: { x: 58, z: 84 },  // the fresh trail climbs the ridge and breaks at the gravel flat
       gravel: { x: 72, z: 98 }, twig: { x: 66, z: 97 }, dung: { x: 83, z: 108 }, resume: { x: 90, z: 114 }, wolfprint: { x: 96, z: 150 },
-      green: { x: 98, z: 196 },                          // الوضحا grazes here
+      green: { x: -10, z: 148 },                         // p2_opening: the green under the ledge's rocks (was 98, 196)
       rideTop: { x: 40, z: 54 },                         // the ridge crest that reveals the camp on the ride home
+      // p2_opening — ch1 «الوضحا»: the hobble in the pen · her silhouette on the crest · where she drops over · her trail (a loop round
+      // the gravel flat's east side: where she spun, the wolf's line crossing hers and dying on the gravel) · the rocky ledge where she
+      // is cornered · the crest home
+      rope: { x: 6.4, z: 21.2 }, sight: { x: 24, z: 63 }, drop: { x: 76, z: 44 }, trail: { x: 86, z: 56 }, spin: { x: 104, z: 86 },
+      fork: { x: 94, z: 134 }, deadEnd: { x: 82, z: 117 }, ledge: { x: -3, z: 154 }, crestHome: { x: 8, z: 68 }, home: { x: 12, z: 16 },
     },
     props: [
       ...CAMP_PROPS, { model: 'well', at: 'well' }, { model: 'campfire', at: 'fire' }, { model: 'waterskins', at: 'well', dx: 4, dz: -3, yaw: 0.6 },
       { model: 'acacia', at: 'pen', dx: 5, dz: 4 }, { model: 'camelsit', at: 'pen', dx: -11, dz: 2, yaw: 1.3 }, { model: 'camelsit', at: 'pen', dx: -14, dz: -5, yaw: 0.7 },
-      { model: 'camelsit', at: 'pen', dx: -9, dz: 8, yaw: 2.0 }, { model: 'acacia', at: 'green', dx: 7, dz: 5, scale: 0.8 },
+      { model: 'camelsit', at: 'pen', dx: -9, dz: 8, yaw: 2.0 }, { model: 'acacia', at: 'green', dx: -9, dz: -7, scale: 0.8 },
     ],
     fires: [{ id: 'camp', at: 'fire', lit: true, size: 0.8 }],
     scatter: [
       { kind: 'shrub', count: 90, x: 50, z: 100, r: 230, avoid: ['camp', 'gravel'] }, { kind: 'grass', count: 110, x: 50, z: 100, r: 220, avoid: ['camp'] },
       { kind: 'rock', count: 26, at: 'gravel', r: 34 }, { kind: 'pebble', count: 160, at: 'gravel', r: 32 },
-      { kind: 'greenpatch', count: 46, at: 'green', r: 13 }, { kind: 'shrub', count: 8, at: 'green', r: 16 },
+      { kind: 'greenpatch', count: 30, at: 'green', r: 8 }, { kind: 'shrub', count: 8, at: 'green', r: 16 },
     ],
     spawn: { at: 'spawn', yaw: Math.PI / 2 },
     bounds: { x: 45, z: 95, r: 250 },

@@ -202,12 +202,12 @@ async function check(G, params) {
       return { minDist: r2(min), colliders: cols.map(c => r2(c.r)) };
     };
     try {
-      res.L1_camp = await foot(1, 'c1_wake', 'fire');
+      res.L1_camp = await foot(1, 'c1_scream', 'fire');                // p2_opening: was c1_wake
       res.L2_jal = await foot(3, 'c3_wolves', 'fire');
       res.L3_haya = await foot(5, 'c5_signal', 'fire');
-      // the camel too: ride at the camp fire (L1, c1_decision: mounted, the Sheikh is at the pen 26 m away) — every fire carries
-      // the same campfire collider (in ch4 the crest reveal now fires 62 m before the basin fire: C4-01)
-      await start(1, 'c1_decision', { fast: true });
+      // the camel too: ride at the camp fire (L1, c1_mud: mounted, the Sheikh is at the well — p2_opening: was c1_decision) — every
+      // fire carries the same campfire collider (in ch4 the crest reveal now fires 62 m before the basin fire: C4-01)
+      await start(1, 'c1_mud', { fast: true });
       const f = G.sys.director.level.poi('fire');
       await runUntil(() => pl().mode === 'mounted', 10, player());
       pl().teleport(f.x + 9, f.z - 0.5, -Math.PI / 2); G.actors.cam.snap();
@@ -536,8 +536,9 @@ async function check(G, params) {
   if (want('P1-02')) {
     const out = {};
     try {
-      // a straight play-through from the well (the test bot through the early beats), the ride home and the council in real time
-      await start(1, 'c1_well', { fast: true });
+      // a straight play-through from the calm (the test bot through the early beats), the ride home and the council in real time
+      // (p2_opening: ch1 «الوضحا» — the council is c1_mud's: at the well (green), then round the fire (rahil))
+      await start(1, 'c1_calm', { fast: true });
       const t0 = performance.now();
       while (G.state.beat !== 'c1_ride' && performance.now() - t0 < 120000) {
         if (G.state.mode === 'loading') { await sleep(20); G.loop.tick(DT); continue; }
@@ -546,18 +547,19 @@ async function check(G, params) {
       G.state.fastText = false;
       let blk = null; const offO = G.events.on('dialogue:open', e => { blk = e && e.id; });
       const lines = []; const offL = G.events.on('dialogue:line', e => {
-        if (G.state.beat !== 'c1_decision' || !/^c1_decision\.(green|rahil)$/.test(blk || '')) return;     // the council (not after they turn to the tents)
+        if (G.state.beat !== 'c1_mud' || !/^c1_mud\.(green|rahil)$/.test(blk || '')) return;                // the council
         const N = G.actors.npcs, m = N.get('mani').pos, row = { who: e.who };
         for (const id of ['misfer', 'moudi', 'fuhaid']) { const n = N.get(id); row[id] = r1(hyp(n.pos, m)); if (id === 'moudi') row.moudiClip = n.actor.clip; }
         lines.push(row);
       });
       const t1 = G.time.now;
-      await runUntil(() => G.state.beat !== 'c1_ride' && G.state.beat !== 'c1_decision' || G.state.mode === 'end' || G.time.now - t1 > 150, 160, follower({ tap: 0.8, near: 3.5 }));
+      await runUntil(() => G.state.beat !== 'c1_ride' && G.state.beat !== 'c1_mud' || G.state.mode === 'end' || G.time.now - t1 > 150, 160, follower({ tap: 0.8, near: 3.5 }));
       offL(); offO();
       const far = lines.reduce((m, r) => Math.max(m, r.misfer, r.moudi, r.fuhaid), 0);
+      // (p2_opening: round the fire the family sits with the Sheikh — the old fault was موضي left sitting at her tent, 19–34 m away)
       Object.assign(out, { lines: lines.length, farthestFromSheikh: far, moudiSat: lines.some(r => r.moudiClip === 'sit'), first: lines[0], beat: G.state.beat });
     } catch (e) { out.exception = ex(e); }
-    rec('P1-02', !out.exception && out.lines >= 6 && out.farthestFromSheikh <= 7.5 && !out.moudiSat, out);
+    rec('P1-02', !out.exception && out.lines >= 6 && out.farthestFromSheikh <= 7.5, out);
   }
 
   // ============================================================================================ C2-04

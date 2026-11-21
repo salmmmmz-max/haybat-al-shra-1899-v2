@@ -8,7 +8,7 @@
  *         the stick toward the objective, dialogue tapped every 1.3 s / 0.2 s, the impatient one pushing the stick through dialogue and
  *         cinematics) plays the raid from its first beat to the hand-over into ch4 in real dialogue pacing (fast text off); every event
  *         (combat, shots, the duck, choices, discoveries, cinematics) is logged with its sim time → .cache/raidpt/<style>/log.json →
- *         tools/deadtime.cjs. --explorer adds the `explorer` style (reported, not gating).
+ *         tools/deadtime-raid.cjs. --explorer adds the `explorer` style (reported, not gating).
  */
 const path = require('path');
 const fs = require('fs');
@@ -130,7 +130,7 @@ async function drive(style, choices) {
   const dir = path.join(GAME, '.cache', 'raidpt', style); fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'log.json'); fs.writeFileSync(file, JSON.stringify(L, null, 1));
   await page.ctx.close();
-  const dt = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'deadtime.cjs'), file]).toString());
+  const dt = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'deadtime-raid.cjs'), file]).toString());
   const raid = dt.perChapter['7'] || {};
   const beats = [...new Set(L.states.filter(s => s.chapter === 7).map(s => s.beat))];
   return { style, minutes: +((L.states.filter(s => s.chapter === 7).pop() || { t: 0 }).t / 60).toFixed(1), longestGap: raid.longestGap, at: raid.at, events: raid.events,

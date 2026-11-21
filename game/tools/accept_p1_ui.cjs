@@ -122,22 +122,24 @@ async function shot(page, name) { if (!shots) return; await ev(page, (G, P) => {
 // ================================================================================================ UX-01 / P1-04 · intro VO + skip label
 async function checkIntro(page) {
   const d = {};
-  const VO1 = 'الرملة ما تخفي شي', VO2 = 'واللي يعرف يقصّه', SKIP = 'تجاوز';
+  // p2_opening: chapter 1 opens on c1_scream (card, then فهيد running in shouting — his line is the cinematic's subtitle — with the
+  // «تجاوز» chip); the old intro glide's two VO lines became this one line (VO1 = VO2)
+  const VO1 = 'الوضحا قطعت قيدها', VO2 = VO1, SKIP = 'تجاوز';
   // 1) watch the whole glide: the two VO lines and «تجاوز» must be readable during the cinematic; nothing stale in play
-  await startBeat(page, 1, 'c1_intro', "G.state.beat === 'c1_intro'");
+  await startBeat(page, 1, 'c1_scream', "G.state.beat === 'c1_scream'");
   const samp = [];
   for (let i = 0; i < 90; i++) {
     samp.push(await ev(page, (G, P, a) => ({ t: +G.time.now.toFixed(2), mode: G.state.mode, beat: G.state.beat, vo1: +P.textVis(a.VO1).toFixed(2), vo2: +P.textVis(a.VO2).toFixed(2), skip: +P.textVis(a.SKIP).toFixed(2), card: !!document.querySelector('.card.on') }), { VO1, VO2, SKIP }));
     const last = samp[samp.length - 1];
-    if (last.beat === 'c1_wake' && last.mode === 'play' && samp.filter(s => s.beat === 'c1_wake' && s.mode === 'play').length > 12) break;
+    if (last.beat === 'c1_scream' && last.mode === 'play' && samp.filter(s => s.beat === 'c1_scream' && s.mode === 'play').length > 12) break;
     await sleep(200);
   }
-  const cine = samp.filter(s => s.mode === 'cine'), play = samp.filter(s => s.mode === 'play' && s.beat === 'c1_wake');
+  const cine = samp.filter(s => s.mode === 'cine'), play = samp.filter(s => s.mode === 'play' && s.beat === 'c1_scream');
   d.watch = { samples: samp.length, cineVo1: Math.max(0, ...cine.map(s => s.vo1)), cineVo2: Math.max(0, ...cine.map(s => s.vo2)), cineSkip: Math.max(0, ...cine.map(s => s.skip)),
     playVo: Math.max(0, ...play.map(s => Math.max(s.vo1, s.vo2))), playSkip: Math.max(0, ...play.map(s => s.skip)), firstPlayT: play.length ? play[0].t : null };
   const ok1 = d.watch.cineVo1 >= 0.6 && d.watch.cineVo2 >= 0.6 && d.watch.cineSkip >= 0.6 && d.watch.playVo < 0.05 && d.watch.playSkip < 0.05 && play.length > 0;
   // 2) tap through the glide: the VO stops, the chapter card comes without the play HUD over it, and nothing stale after
-  await startBeat(page, 1, 'c1_intro', "G.state.beat === 'c1_intro'");
+  await startBeat(page, 1, 'c1_scream', "G.state.beat === 'c1_scream'");
   const t0 = await ev(page, G => G.time.now);
   await page.waitForFunction(([v, t0]) => window.__p1.textVis(v) > 0.5 || window.__hs.G.time.now - t0 > 4.6, [VO1, t0], { timeout: 30000 }).catch(() => {});
   d.skipTapAt = r2((await ev(page, G => G.time.now)) - t0);
@@ -147,20 +149,20 @@ async function checkIntro(page) {
   for (let i = 0; i < 50; i++) {
     s2.push(await ev(page, (G, P, a) => ({ t: +G.time.now.toFixed(2), mode: G.state.mode, beat: G.state.beat, vo: +Math.max(P.textVis(a.VO1), P.textVis(a.VO2)).toFixed(2), card: !!document.querySelector('.card.on'),
       hud: +P.op(document.querySelector('.hud')).toFixed(2), touch: !document.querySelector('.touch').classList.contains('off') }), { VO1, VO2 }));
-    const l = s2[s2.length - 1]; if (l.beat === 'c1_wake' && l.mode === 'play' && s2.filter(s => s.beat === 'c1_wake').length > 8) break;
+    const l = s2[s2.length - 1]; if (l.beat === 'c1_scream' && l.mode === 'play' && s2.filter(s => s.beat === 'c1_scream' && s.mode === 'play').length > 8) break;
     await sleep(200);
   }
   const afterCine = s2.filter(s => s.mode !== 'cine');
   log("skip samples", JSON.stringify(s2.map(s => [s.t, s.mode, s.beat, s.vo, s.card ? 1 : 0, s.hud, s.touch ? 1 : 0])));
-  d.skip = { samples: s2.length, voAfterCine: Math.max(0, ...afterCine.map(s => s.vo)), cardWithHud: s2.filter(s => s.card && (s.hud > 0.05 || s.touch)).length, reachedWake: s2.some(s => s.beat === 'c1_wake') };
+  d.skip = { samples: s2.length, voAfterCine: Math.max(0, ...afterCine.map(s => s.vo)), cardWithHud: s2.filter(s => s.card && (s.hud > 0.05 || s.touch)).length, reachedWake: s2.some(s => s.beat === 'c1_scream' && s.mode === 'play') };
   const ok2 = d.skip.voAfterCine < 0.05 && d.skip.cardWithHud === 0 && d.skip.reachedWake;
   rec('UX-01', ok1 && ok2, d);
   items['P1-04'] = items['UX-01'];
 }
 
-// ------------------------------------------------------------------------------------------------ in-game helpers (c1_wake, play)
-/** fresh c1_wake in play mode (cold start), real-time pump running */
-async function wake(page) { await startBeat(page, 1, 'c1_wake'); await sleep(300); }
+// ------------------------------------------------------------------------------------------------ in-game helpers (c1_scream, play)
+/** fresh c1_scream in play mode (cold start; p2_opening: was c1_wake), real-time pump running */
+async function wake(page) { await startBeat(page, 1, 'c1_scream', "G.state.mode === 'play' && G.state.beat === 'c1_scream'"); await sleep(300); }
 /** run a director call in the current beat (promise kept on window, aborts swallowed) */
 const dcall = (page, js) => ev(page, (G, P, src) => {
   const d0 = G.sys.director.d; window.__dres = window.__dres || {};
@@ -174,16 +176,16 @@ const skipLines = async (page, n = 40, gap = 200) => { for (let i = 0; i < n; i+
 
 // ================================================================================================ bark overlap · C3-17 · C5-08
 async function checkToasts(page) {
-  const BARK = 'الحوار من الفجر يحنّ', REACT = 'وأنزل أحد الرماة بندقه';
+  const BARK = 'الحقها يا ضاري', REACT = 'وأنزل أحد الرماة بندقه';
   // --- bark overlap: a bark on screen when a dialogue opens, and a bark fired while a dialogue is open
   await wake(page);
-  await dcall(page, "d.bark('c1_wake.bark.2'); setTimeout(() => { window.__dres.t1 = d.talk('c1_wake.greet'); }, 500);");
+  await dcall(page, "d.bark('c1_scream.bark.2'); setTimeout(() => { window.__dres.t1 = d.talk('c1_mud.greet'); }, 500);");
   await sleep(560);
   const during1 = await sampleFor(page, 1500, `({ dlg: P.op(document.querySelector('.dlg')), bark: P.textVis(${JSON.stringify(BARK)}) })`);
   await skipLines(page); await sleep(300);
   const after1 = await sampleFor(page, 1200, `({ mode: G.state.mode, bark: P.textVis(${JSON.stringify(BARK)}) })`);
   await wake(page);
-  await dcall(page, "window.__dres.t2 = d.talk('c1_wake.greet'); setTimeout(() => d.bark('c1_wake.bark.2'), 600);");
+  await dcall(page, "window.__dres.t2 = d.talk('c1_mud.greet'); setTimeout(() => d.bark('c1_scream.bark.2'), 600);");
   await sleep(700);
   const during2 = await sampleFor(page, 1200, `({ dlg: P.op(document.querySelector('.dlg')), bark: P.textVis(${JSON.stringify(BARK)}) })`);
   await skipLines(page); await sleep(300);
@@ -196,7 +198,7 @@ async function checkToasts(page) {
 
   // --- C3-17: a toast must count down while a dialogue is open (and never come back after it)
   await wake(page);
-  await dcall(page, "G.ui.hud.toast(G.t('c5_words.r1.a.circle'), 4); window.__dres.t0 = G.time.now; setTimeout(() => { window.__dres.t3 = d.talk('c1_wake.greet'); }, 1000);");
+  await dcall(page, "G.ui.hud.toast(G.t('c5_words.r1.a.circle'), 4); window.__dres.t0 = G.time.now; setTimeout(() => { window.__dres.t3 = d.talk('c1_mud.greet'); }, 1000);");
   await sleep(1100);
   const inDlg = await sampleFor(page, 5200, `({ t: G.time.now - window.__dres.t0, mode: G.state.mode, v: P.textVis(${JSON.stringify(REACT)}) })`);
   await skipLines(page); await sleep(300);
@@ -208,7 +210,7 @@ async function checkToasts(page) {
 
   // --- C5-08: the circle's reaction (a 4 s toast) stays readable when the next dialogue opens 1.7 s later, clear of the panel
   await wake(page);
-  await dcall(page, "G.ui.hud.toast(G.t('c5_words.r1.a.circle'), 4); window.__dres.t0 = G.time.now; setTimeout(() => { window.__dres.t4 = d.talk('c1_wake.greet'); }, 1700);");
+  await dcall(page, "G.ui.hud.toast(G.t('c5_words.r1.a.circle'), 4); window.__dres.t0 = G.time.now; setTimeout(() => { window.__dres.t4 = d.talk('c1_mud.greet'); }, 1700);");
   await sleep(1750);
   const rx = await sampleFor(page, 3000, `(() => { const t = P.byText(${JSON.stringify(REACT)}).sort((p, q) => P.vis(q) - P.vis(p))[0], dl = document.querySelector('.dlg'); const a = t && P.srect(t), b = dl && P.srect(dl);
     return { t: G.time.now - window.__dres.t0, mode: G.state.mode, v: t ? P.vis(t) : 0, dlg: dl ? P.op(dl) : 0, ov: !!(a && b && P.op(dl) > 0.3 && t && P.vis(t) > 0.3 && P.ov(a, b)) }; })()`);
@@ -224,7 +226,7 @@ async function checkLetterbox(page) {
   await wake(page);
   await dcall(page, `const pl = G.actors.player, p = pl.pos; window.__dres.ct = (async () => {
     await d.cine([{ pos: [p.x + 3, p.y + 2.2, p.z - 3], look: [p.x, p.y + 1.4, p.z], dur: 0.8, cut: true }]);
-    await d.talk('c1_wake.greet'); })();`);
+    await d.talk('c1_mud.greet'); })();`);
   // real-time sampler: from the moment the panel starts to show, how long does the black bottom bar still sit under / over it?
   const s = await ev(page, (G, P) => new Promise(res => {
     const out = []; let t0 = null; const dl = document.querySelector('.dlg'), lb = document.querySelector('.lb.bot'), tx = document.querySelector('.dlg .text');
@@ -285,7 +287,7 @@ async function checkFail(page) {
   const gone = b.find(s => s.v < 0.05);
   const d = { words, needSec: r2(need), shownSec: r2(shown), continueHintAt: contAt, tapAt: 1.5, goneAfterTapSec: gone ? r2(gone.t - tIn - 1.5) : null };
   rec('UX-06', shown >= need - 0.35 && contAt !== null && contAt <= 1.6 && gone && gone.t - tIn <= 2.4, d);
-  await startBeat(page, 1, 'c1_wake');
+  await startBeat(page, 1, 'c1_scream', "G.state.mode === 'play' && G.state.beat === 'c1_scream'");
 }
 
 // ================================================================================================ C2-09 / C4-11 / UX-08 · choices say they need a hold
@@ -322,7 +324,9 @@ async function checkFirstTarget(page, tag) {
   const r = await ev(page, (G, P) => {
     const mani = G.actors.npcs.get('mani'), L = G.sys.director.level;
     const proj = (x, y, z) => { const v = G.camera.position.clone().set(x, y, z).project(G.camera); return { x: (v.x * 0.5 + 0.5) * G.stage.w, y: (-v.y * 0.5 + 0.5) * G.stage.h, front: v.z < 1 }; };
-    const m = mani.actor.root.position, w = L.poi('well');
+    // p2_opening: the first target is the hobble in the pen (c1_scream) — its marker (1.1 m up) and the rope on the ground; the
+    // Sheikh is no longer the first target (he stands at the well while فهيد calls Dhari to the pen)
+    const w = L.poi('rope'), m = { x: w.x, y: G.world.terrain.heightAt(w.x, w.z) + 1.1 - 1.62, z: w.z };
     const head = proj(m.x, m.y + 1.62, m.z), well = proj(w.x, G.world.terrain.heightAt(w.x, w.z) + 1.0, w.z);
     const pill = document.querySelector('.prompt-w.on'), obj = document.querySelector('.obj .o:not(.none)');
     const pr = pill && P.vis(pill) > 0.3 ? P.srect(pill) : null, orr = obj ? P.srect(obj) : null;
@@ -336,7 +340,7 @@ async function checkFirstTarget(page, tag) {
 async function checkHudCrowd(page, tag, ts) {
   await wake(page);
   await sleep(1500);                                              // the beat's run (and its own move prompt) starts after the 0.9 s fade-in
-  const KEYS = ['c1_wake.prompt.move', 'c1_wake.prompt.look', 'c1_well.prompt.hold', 'c2_march.prompt.lead', 'c2_wall.prompt.brace', 'c5_scout.prompt.count', 'c4_search.prompt.qata', 'c3_wolves.prompt.swing'];
+  const KEYS = ['c1_scream.prompt.move', 'c1_scream.prompt.look', 'c1_scream.prompt.hold', 'c2_march.prompt.lead', 'c2_wall.prompt.brace', 'c5_scout.prompt.count', 'c4_search.prompt.qata', 'c3_wolves.prompt.swing'];
   const NARR = ['c2_march.prompt.lead', 'c2_march.prompt.water', 'c2_storm.prompt.voice'];
   await ev(page, (G, P, ts) => {
     G.save.settings.textScale = ts; G.ui.root.style.setProperty('--ts', String(ts));
