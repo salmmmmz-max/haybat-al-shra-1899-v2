@@ -377,3 +377,12 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   the real wolves.duel + remove the fallback, rifle aim offset, docs, all checks, whole-story drivers) in parallel with a 4-lens
   review of 208842d..HEAD (combat core, opening+ch1, raid, registry/save) with 2 skeptics per finding.
 - Then: lead fixes confirmed findings → lazy chapter chunks if the boot gzip is over budget → deploy phase 2 → pacing group.
+
+## 2026-11-21 04:55 UTC — resumed after the third 5-hour limit (hit ≈ 03:10, reset 04:00)
+- Integration (p2_integ) done before the limit: ridge wolf on the real wolves.duel (camera lock, no jump, fallback deleted), rifle aim
+  shoulder offset in combat.rifle, docs (DESIGN §5 cold open/ch1/raid, CHAPTERS, SCRIPT note); regressions run 1 all green
+  (prod gzip 374 KB > 350 budget → lazy chunks); found O-07 raycaster crash (juice Sprite, no ray.camera).
+- Review (combat-core + opening-ch1 lenses done): confirmed — QTE stale strike after restart/quit (soft-lock at c3_wolves on touch),
+  hidden rifle drivers holding telegraph slots (wave 3 strikes without glint), ridge duel without camera lock (already fixed).
+  Unverified minors: cold-open freeze vs pause, c1_mud rig left on after abort, ch5 haybah double count on replay (lead edit → fix).
+  All handed to the integration engineer (NOTES lead update); raid + registry-save lenses re-running (resume wq3uyfc4n).
