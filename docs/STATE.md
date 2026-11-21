@@ -414,3 +414,8 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   Thamer's model, ending pace, music), lazy chapter chunks with retry/reload, review fixes. Anonymous → 401 as before.
 - Remaining (phase 3, task #18): the playtest notes not yet covered (docs/PLAYTEST-NOTES.ar.md), the 59 suggested additions, the
   art-direction pass (ASSETS.md "in-between" style), C3-09 wolves line-up, ch1/raid length vs. the original targets, real-phone checks.
+
+## Phase 3a — prettier desert + painterly-realistic look (started 2026-11-21 ~15:40 UTC)
+- Art generated (42 cr; balance ≈ 454): 4 ground textures + rockface, 5 plant sprites (alpha), horizon strip, new well (no pail) + 2 rocks (Tripo, decimate 1.46M→10k/3k in pipeline). Log: docs/assets-p3-jobs.json. Brief: docs/briefs/P3-DESERT.md.
+- Workspace /home/user/lw/p3_desert (--real-assets) from main 5b726b0. Workflow phase3a-desert run wf_bd9e96f7-ecb (task wsa22g6ll): build → review (code, look) → fix. Resume with resumeFromRunId if interrupted.
+- After: merge with tools/fixmerge.sh (copy assets + docs manually: app/public/assets changed), release checks, pack, deploy.
