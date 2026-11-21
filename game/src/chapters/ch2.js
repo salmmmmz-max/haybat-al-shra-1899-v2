@@ -67,7 +67,7 @@ function roadEvents(G, L, d, st) {
     G.audio.music(null, { fade: 4 });                                        // the theme rests: wind, the bells, the boy's shout
     d.bark('c2_march.bark.mirage', 3.6);
     d2.spawn(async d3 => { await d3.wait(1.4); prompt(G, 'c2_march.prompt.mirage'); await d3.wait(6); prompt(G, null); });
-    st.mirage = await res; prompt(G, null);
+    st.mirage = await d2.wrap(res); prompt(G, null);                       // p2_fix2 F5: an aborted branch (restart, quit) never resumes
     if (st.mirage === 'dispelled') { d.bark('c2_march.bark.mirage.seen', 3.6); await d2.wait(3.9); d.bark('c2_march.bark.mirage.mani', 4); }
     else d.bark('c2_march.bark.mirage.faded', 3.6);
   });

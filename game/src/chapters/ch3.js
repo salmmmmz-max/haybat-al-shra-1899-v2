@@ -18,14 +18,18 @@ const V = new THREE.Vector3(), AV = new THREE.Vector3(), HV = new THREE.Vector3(
 const DARK_KEY = 0.22, DARK_AMB = 0.42;
 let darkSys = null;
 /** ONE late system (added once): after the sky has pushed its preset each tick, it dims the key / ambient lights and the shared sky
- *  uniforms while chapter 3's night is on (gated by chapter + preset: L2 is shared with ch2 and «الفزعة», which never see it) */
+ *  uniforms in chapter 3 by how much night is on (L2 is shared with ch2 and «الفزعة», which never see it). p2_fix2 F6: scaled by the
+ *  sky's own uNight (1 at night) instead of gated on the preset NAME — the false dawn ('predawn', night 0.75, an 8 s blend) lifts it
+ *  with the sky's light rather than in one frame */
 function moonless(G) {
   if (darkSys || !G.loop || !G.loop.add) return;
   const sky = G.world.sky, U = sky.uniforms;
   darkSys = G.loop.add({ lateUpdate() {
-    if (G.state.chapter !== 3 || sky.preset !== 'night') return;
-    sky.sunLight.intensity *= DARK_KEY; sky.hemi.intensity *= DARK_AMB;
-    U.uSunColor.value.multiplyScalar(DARK_KEY); U.uAmbSky.value.multiplyScalar(DARK_AMB); U.uAmbGround.value.multiplyScalar(DARK_AMB);
+    const n = U.uNight.value;
+    if (G.state.chapter !== 3 || !(n > 0)) return;
+    const kk = 1 - (1 - DARK_KEY) * n, ka = 1 - (1 - DARK_AMB) * n;
+    sky.sunLight.intensity *= kk; sky.hemi.intensity *= ka;
+    U.uSunColor.value.multiplyScalar(kk); U.uAmbSky.value.multiplyScalar(ka); U.uAmbGround.value.multiplyScalar(ka);
   } }, 63);
 }
 

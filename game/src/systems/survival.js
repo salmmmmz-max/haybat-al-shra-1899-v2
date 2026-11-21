@@ -14,7 +14,7 @@
  *     holding the icon does nothing but raise survival:denied, whose toast explains why; drink() answers false;
  *   - the choice moves the sip to its recipient: «اشرب» → the hero drinks it (+35), «أعطِ فهيدًا / جدّك / جابرًا» → sips = 0 at once;
  *     a refusal (ch4) keeps the sip for the hero (c4_search). A later beat of the same chapter never gets a free sip back.
- * Pure helpers (unit tests): baseDrain, crossings, drinkStep.
+ * Pure helpers (unit tests): baseDrain, crossings, drinkStep, hazeInSight.
  *
  * p2_pacing — thirst bites (docs/EXCITEMENT.md §5, C2-13 / C4-07):
  *   below 30 (back at 33): on foot the hero runs slower (cap 3.8 m/s, ×0.92) — the same ONE limit handle as the no-run rule — and
@@ -23,6 +23,7 @@
  *   firasa clue — the eye dispels it — and it recedes / fades when he rides at it. Chapters stage scripted ones with
  *   `mirage(at, { id, life })` → Promise<'dispelled'|'faded'|'gone'>. Events 'survival:mirage' { state: 'show'|'dispelled'|'faded', id, x, z }.
  *   `mirageState` 'idle'|'show'|'fading' · `mirageAt` {x,z} (tests). ONE mesh + material, made here at construction.
+ *   p2_fix2 F8: the automatic haze is skipped where it could not be seen nor dispelled (hazeInSight: a storm, a short eye).
  *   A restart after a thirst collapse tops thirst up to at least 45 («سقاك أهلك ممّا بقي لهم», C2-20).
  */
 import * as THREE from 'three';
@@ -35,6 +36,10 @@ const NO_RUN_LIMIT = Object.freeze({ run: false });
 export const PARCHED = 30, PARCHED_OFF = 33, HAZE = 20, BREATH_EVERY = 2.6;
 const PARCHED_LIMIT = Object.freeze({ speed: 3.8, speedMul: 0.92 }), PARCHED_NO_RUN = Object.freeze({ speed: 3.8, speedMul: 0.92, run: false });
 const MIRAGE_COOL = [35, 50], MIRAGE_KEEP = 34;      // a mirage recedes: it keeps this far ahead of him («كل ما قربت منه بعد عنك»)
+export const HAZE_SIGHT = 60;                          // p2_fix2 F8: no heat haze when the air shows less than this (m: a sandstorm)
+/** Pure (p2_fix2 F8): can a heat-haze mirage (34–40 m ahead, kept ≥ MIRAGE_KEEP away) be seen and reached by the eye? Not in a
+ *  storm's murk (weather.visibility < HAZE_SIGHT) nor when the eye's range is shorter than the distance it keeps (ch2 storm: 14 m). */
+export const hazeInSight = (visibility, eyeRange) => !(visibility < HAZE_SIGHT) && !(eyeRange < MIRAGE_KEEP);
 
 /** Pure: base drain per second for a hero state. */
 export function baseDrain(mounted, speed, soft) {
@@ -176,7 +181,8 @@ export function createSurvival(G) {
       // heat haze: a mirage ahead now and then below 20
       MI.cool -= dt;
       const U = G.world.sky && G.world.sky.uniforms, dark = U && U.uNight && U.uNight.value > 0.3;   // heat haze is a daylight thing
-      if (MI.state === 'idle' && drain && !dark && thirst < HAZE && MI.cool <= 0 && G.sys.firasa && G.sys.firasa.allowed !== false) {
+      if (MI.state === 'idle' && drain && !dark && thirst < HAZE && MI.cool <= 0 && G.sys.firasa && G.sys.firasa.allowed !== false &&
+        hazeInSight(G.world.weather && G.world.weather.visibility, G.sys.firasa.range)) {
         const yaw = pl.mounted ? pl.mounted.yaw : pl.yaw, dd = 34 + G.vrng.next() * 6, side = (G.vrng.next() - 0.5) * 22;   // inside the eye's range (45 m)
         showMirage(pl.pos.x + Math.sin(yaw) * dd + Math.cos(yaw) * side, pl.pos.z + Math.cos(yaw) * dd - Math.sin(yaw) * side, 'haze', 26, false);
       }

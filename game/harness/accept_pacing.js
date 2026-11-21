@@ -18,6 +18,16 @@
  *        10 ticks), with the top contributors
  *   T-10 the playtest ids (in-page reproductions): C2-13 C2-16 C2-20 C2-21 C3-08 C4-07 C4-21 C5-10 P1-12 (C2-14, C4-09 and the dead
  *        time ids are the driver's: tools/accept_pacing.cjs)
+ * p2_fix2 (the review's confirmed findings; F1/F2, the chapter chunks, are tools/accept_chunks.cjs on the production build):
+ *   F3 a resumed ch4 / ch5 (the page never loaded 'jambiya' — F3 runs FIRST in the page): the real model on his belt, not the stand-in box
+ *   F4 the belt listener from boot: a resumed «الفزعة» with the gift shows it; the cold open / ch1 / ch2 replayed with a save that has
+ *      it (after a ch4 run in the session) show none
+ *   F5 a restart (ch2, pause «أعد المشهد») / a thirst failure (ch4) while the scripted mirage is up: the new attempt gets no stale
+ *      «سراب…» bark / toast and keeps its fresh state
+ *   F6 the false dawn at the end of c3_suhail (real time): no light jumps in one frame (key / sky light per-tick ratio ≤ 1.05)
+ *   F7 Thamer's stand-up (c5_words, real time): a slow reader (line up 8 s) sees no snap back to the crouch; a fast tapper sees the
+ *      whole rise (≥ 2.7 s of the clip, hips up) before he walks
+ *   F8 the ch2 sandstorm below 20 thirst (70 s): no heat-haze mirage nor its «لمعة ماء…» toast (it could not be seen nor dispelled)
  */
 import * as THREE from 'three';
 import { createHumanoid } from '../src/actors/humanoid.js';
@@ -76,6 +86,127 @@ async function check(G, params) {
   for (const n of ['pace', 'dialogue:open', 'dialogue:bark', 'survival:mirage', 'survival:breath', 'firasa:seen', 'steady:start', 'steady:end', 'objective:set', 'beat:start', 'choice:made', 'survival:collapse', 'beat:fail'])
     G.events.on(n, e => evs.push({ n, t: G.time.now, beat: G.state.beat, ch: G.state.chapter, id: e && (e.id || e.key || e.state), kind: e && e.kind, e: e && e.state ? { state: e.state, id: e.id } : undefined }));
   const since = t0 => evs.filter(e => e.t >= t0);
+
+  const still = () => G.input.feed({ move: { x: 0, y: 0 }, hold: [] });
+  const standIn = o => { let box = false; if (o) o.traverse(m => { if (m.isMesh && m.geometry && m.geometry.type === 'BoxGeometry') box = true; }); return box; };
+  const belt = () => { const o = jambiyaWorn(); return { worn: !!o, standIn: standIn(o), socket: o && o.parent ? o.parent.name : null }; };
+
+  // ------------------------------------------------------------------------------------------------ F3 resumed ch4/ch5: the real jambiya
+  if (want('F3')) {
+    const loadedBefore = !!G.assets.model('jambiya');                // a fresh page: only common + the chapter's group get loaded
+    wearJambiya(G, false);
+    await start(4, 'c4_search', { fast: true, flags: { jambiya: true, gaveWater: true } });
+    const atStart = belt();
+    const t0 = performance.now();                                    // the model may arrive in the background (a real fetch): wait, ticking
+    while (performance.now() - t0 < 20000 && !(jambiyaWorn() && !standIn(jambiyaWorn()))) { await sleep(50); await tick(still); }
+    const ch4 = { ...belt(), afterMs: Math.round(performance.now() - t0) };
+    await start(5, 'c5_scout', { fast: true, flags: { jambiya: true, gaveWater: true } });
+    await runUntil(() => false, 0.3, still);
+    const ch5 = belt();
+    rec('F3', !loadedBefore && ch4.worn && !ch4.standIn && /hips/i.test(ch4.socket || '') && ch5.worn && !ch5.standIn,
+      { modelLoadedBefore: loadedBefore, ch4AtStart: atStart, ch4, ch5, before: 'the 5×24×2.5 cm tan box for the whole session' });
+  }
+
+  // ------------------------------------------------------------------------------------------------ F4 the belt in every chapter after ch3
+  if (want('F4')) {
+    await start(7, null, { fast: true, flags: { jambiya: true } });  // «أكمل الرحلة» into a raid after the gift (a fresh session)
+    await runUntil(() => false, 0.3, still);
+    const raid = belt();
+    await start(4, 'c4_search', { fast: true, flags: { jambiya: true, gaveWater: true } });   // (a later chapter ran in this session)
+    await runUntil(() => false, 0.3, still);
+    const replay = {};
+    for (const [ch, b] of [[1, null], [6, null], [2, 'c2_march']]) {   // chapter select with the save's flags (jambiya: true)
+      await start(ch, b, { fast: true, flags: { jambiya: true } });
+      await runUntil(() => false, 0.3, still);
+      replay['ch' + ch] = { ...belt(), flag: !!G.state.flags.jambiya };
+    }
+    rec('F4', raid.worn && Object.values(replay).every(r => !r.worn), { resumedRaid: raid, replayBeforeTheGift: replay, before: 'raid: none; ch0–ch2 replays: worn' });
+  }
+
+  // ------------------------------------------------------------------------------------------------ F5 no stale mirage line after a restart
+  if (want('F5')) {
+    const toasts = [], realToast = G.ui.hud.toast;
+    G.ui.hud.toast = (m, ...r) => { toasts.push({ t: G.time.now, text: typeof m === 'string' ? m : m && m.text }); return realToast.call(G.ui.hud, m, ...r); };
+    // ch2: Pause → «أعد المشهد» while the march's mirage is up
+    await start(2, 'c2_march', { fast: false });
+    const shown2 = await runUntil(() => sv().mirageState === 'show', 200, botHands);
+    let restarted = false; const offR = G.events.on('beat:start', e => { if (e && e.beat === 'c2_march') restarted = true; });
+    const iR = evs.length; G.sys.director.restartBeat();             // (events from here on: the new attempt)
+    await runUntil(() => restarted && G.state.mode !== 'loading', 30, still); offR();
+    await runUntil(() => false, 4, still);
+    const st = (G.sys.director.chapters[1].beats[0].state) || {};
+    const stale2 = evs.slice(iR).filter(e => e.n === 'dialogue:bark' && /^c2_march\.bark\.mirage/.test(String(e.id))).map(e => e.id);
+    const ch2 = { mirageShown: shown2, staleBarks: stale2, stateMirage: st.mirage === undefined ? null : st.mirage };
+    // ch4: the thirst guard fails a giver while the search's mirage is up
+    await start(4, 'c4_search', { fast: true, flags: { gaveWater: true } });
+    const shown4 = await runUntil(() => sv().mirageState === 'show', 300, botHands);
+    let retried = false; const offF = G.events.on('beat:start', e => { if (e && e.beat === 'c4_search') retried = true; });
+    const iF = toasts.length; sv().thirst = 0;
+    await runUntil(() => retried && G.state.mode === 'play', 60, () => G.input.feed({ move: { x: 0, y: 0 }, hold: [], press: G.state.mode === 'dialogue' ? ['skip'] : [] })); offF();
+    await runUntil(() => false, 3, still);
+    const faded = G.t('c4_search.toast.mirage.faded');
+    const ch4 = { mirageShown: shown4, retried, staleToasts: toasts.slice(iF).filter(x => x.text === faded).length };
+    G.ui.hud.toast = realToast;
+    rec('F5', shown2 && ch2.staleBarks.length === 0 && ch2.stateMirage !== 'gone' && shown4 && retried && ch4.staleToasts === 0, { ch2, ch4, before: 'the faded bark / toast in the new attempt\'s fade-in; ch2 state.mirage = gone' });
+  }
+
+  // ------------------------------------------------------------------------------------------------ F6 the false dawn lifts the dark smoothly
+  if (want('F6')) {
+    await start(3, 'c3_suhail', { fast: false });
+    const sky = G.world.sky; let prev = null, maxK = 1, maxA = 1, night = null, at = null, n = 0;
+    const each = () => {
+      const k = sky.sunLight.intensity, a = sky.hemi.intensity;
+      if (prev && (sky.preset === 'predawn' || at !== null)) { maxK = Math.max(maxK, k / Math.max(1e-3, prev.k)); maxA = Math.max(maxA, a / Math.max(1e-3, prev.a)); }
+      if (sky.preset === 'predawn' && at === null) { at = r1(G.time.now); night = prev; }
+      prev = { k, a }; if (at !== null) n++;
+    };
+    await runUntil(() => n > 180, 240, botHands, each);              // through the switch and 3 s of the 8 s blend
+    const pass = at !== null && night && night.k <= 0.4 && maxK <= 1.05 && maxA <= 1.05;
+    rec('F6', pass, { predawnAt: at, nightBefore: night && { key: r2(night.k), sky: r2(night.a) }, after3s: prev && { key: r2(prev.k), sky: r2(prev.a) }, maxPerTickRatio: { key: r2(maxK), sky: r2(maxA) }, before: 'key 0.35 → 1.6, sky 0.53 → 1.25 in one frame (×4.6 / ×2.4)' });
+  }
+
+  // ------------------------------------------------------------------------------------------------ F7 Thamer stands up once, fully
+  if (want('F7')) {
+    const probe = async holdLine => {
+      await start(5, 'c5_words', { fast: false, flags: { gaveWater: true } });
+      let lineAt = null, upAt = null, leftAt = null, hips = null, yLeft = null; const S = [];       // S: [t since the stand-up, hips height]
+      const off = G.events.on('dialogue:line', e => { if (e && e.id === 'c5_words.rise' && e.i === 1) lineAt = G.time.now; });
+      const hipsY = n => { if (!hips) n.actor.root.traverse(o => { if (!hips && o.isBone && /hips/i.test(o.name)) hips = o; }); if (!hips) return null; n.actor.root.updateMatrixWorld(true); return hips.getWorldPosition(new THREE.Vector3()).y - n.actor.root.getWorldPosition(new THREE.Vector3()).y; };
+      const hands = () => { if (lineAt !== null && leftAt === null && G.time.now - lineAt < holdLine) still(); else botHands(); };
+      const each = () => {
+        const n = G.actors.npcs.get('thamer'); if (!n || lineAt === null || leftAt !== null) return;
+        const c = n.actor.clip, y = hipsY(n); if (y === null) return;
+        if (c === 'standup') { if (upAt === null) upAt = G.time.now; S.push([G.time.now - upAt, y]); }
+        else if (upAt !== null) { leftAt = G.time.now; yLeft = y; }
+      };
+      await runUntil(() => leftAt !== null || G.state.beat !== 'c5_words', 150, hands, each); off();
+      if (!S.length) return { held: holdLine, risePlayed: -1 };
+      let iM = 0; for (let i = 1; i < S.length; i++) if (S[i][1] > S[iM][1]) iM = i;
+      const hMax = S[iM][1], hLow = Math.min(...S.slice(1, iM + 1).map(x => x[1]).concat(hMax)), range = hMax - hLow;   // (sample 0: the seated pose)
+      const later = S.filter(x => x[0] > S[iM][0] + 0.3).map(x => x[1]), hAfter = later.length ? Math.min(...later) : hMax;
+      const trace = S.filter((x, i) => i % 30 === 0).map(x => [r1(x[0]), r2(x[1])]);
+      return { held: holdLine, risePlayed: r2(leftAt !== null ? leftAt - upAt : -1), hipsRise: r2(range), maxAt: r1(S[iM][0]), snapBack: range > 0.15 ? r2((hMax - hAfter) / range) : 0,
+        hLow: r2(hLow), hMax: r2(hMax), hipsWhenHeWalks: yLeft === null ? null : r2(yLeft), trace };
+    };
+    const slow = await probe(8), fast = await probe(0.2);
+    // the fast tapper's hips when he turns to walk, as a fraction of the full rise (the slow reader's crouch → standing)
+    const risen = fast.hipsWhenHeWalks === null || !(slow.hMax > slow.hLow) ? null : r2((fast.hipsWhenHeWalks - slow.hLow) / (slow.hMax - slow.hLow));
+    const pass = slow.hipsRise > 0.15 && slow.snapBack < 0.3 && fast.risePlayed >= 2.7 && risen !== null && risen >= 0.8;
+    rec('F7', pass, { slowReader: slow, fastTapper: { ...fast, risenWhenHeWalks: risen }, before: 'snapped back to the crouch every 6.2 s; a fast tap walked off 0.9 s into the rise' });
+  }
+
+  // ------------------------------------------------------------------------------------------------ F8 no haze in the sandstorm
+  if (want('F8')) {
+    await start(2, 'c2_storm', { fast: false, flags: { ration: 'child' } });
+    const toasts = [], realToast = G.ui.hud.toast;
+    G.ui.hud.toast = (m, ...r) => { toasts.push(typeof m === 'string' ? m : m && m.text); return realToast.call(G.ui.hud, m, ...r); };
+    const t0 = G.time.now; let k = 0;
+    await runUntil(() => G.state.beat !== 'c2_storm', 70, () => { if (k++ % 60 === 0) sv().set({ thirst: 18 }); still(); });
+    G.ui.hud.toast = realToast;
+    const hazes = since(t0).filter(e => e.n === 'survival:mirage' && e.e && e.e.id === 'haze' && e.e.state === 'show').length;
+    const toastN = toasts.filter(x => x === G.t('thirst.toast.mirage')).length;
+    rec('F8', G.state.beat === 'c2_storm' && hazes === 0 && toastN === 0, { beat: G.state.beat, seconds: r1(G.time.now - t0), visibility: r1(G.world.weather.visibility), eyeRange: G.sys.firasa.range, thirst: r1(sv().thirst), hazeShown: hazes, mirageToasts: toastN, before: 'a haze 34–40 m ahead every 35–50 s, unseen, toasted' });
+  }
 
   // ------------------------------------------------------------------------------------------------ T-05 thirst bites
   if (want('T-05')) {

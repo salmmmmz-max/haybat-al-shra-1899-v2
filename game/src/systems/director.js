@@ -22,10 +22,13 @@
 import { createScope, BeatAbort } from '../core/scope.js';
 import { pointOf, dist2 } from '../core/math.js';
 import { CHAPTERS, loadChapter, nextChapter, storyPos, LAST_CHAPTER, displayNum } from '../chapters/index.js';
+import { installJambiya } from '../chapters/jambiya.js';
 
 export { BeatAbort };
 export const FLAG_DEFAULTS = { ration: 'self', gaveWater: false, sawWolfPrint: false, leftRifle: false, haybah: 0, raid: null };   // raid: 'spare' | 'ransom' (الفزعة)
 const LOCK_TAGS = ['dialogue', 'cine', 'card', 'fail', 'steady', 'scripted', 'director'];
+const RELOAD_KEY = 'hs1899.codeReload';                 // p2_fix2 F1: set while the one reload after a lost chapter chunk is spent
+const session = () => { try { return window.sessionStorage; } catch (e) { return null; } };
 
 export function createDirector(G) {
   let token = 0;
@@ -48,6 +51,7 @@ export function createDirector(G) {
   // (p1_flow C4-06/P1-15/C5-17: the ONLY bounds listener — chapters add none; a beat may word it its own way with `<beat>.bounds`)
   G.events.on('player:bounds', () => { const b = `${G.state.beat}.bounds`, k = G.story.text && G.story.text[b] ? b : `c${G.state.chapter}.bounds`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
   G.events.on('survival:level', e => { const k = `thirst.toast.${e && e.step}`; if (G.state.mode === 'play' && G.story.text && G.story.text[k]) G.ui.hud.toast(G.t(k), 3.6); });
+  installJambiya(G);             // p2_fix2 F4: the grandfather's jambiya follows its flag in every chapter after ch3 (a resumed raid too)
   G.state.flags = Object.assign({}, FLAG_DEFAULTS, G.save.data.flags || {});
 
   const fast = () => !!G.state.fastText;
@@ -224,6 +228,31 @@ export function createDirector(G) {
     G.save.data.cp = { beat: beatId, thirst: sv.thirst, sips: sv.sips === Infinity ? -1 : sv.sips, flags: { ...G.state.flags } };
   }
 
+  /**
+   * p2_fix2 F1: the chapter's code (a lazy chunk) is required like its models. A failed fetch shows the same prompt (Retry; the
+   * connection coming back retries by itself) and asks loadChapter(n) again — never the rejection captured at the start. When a
+   * retry fails too (an engine that keeps the failed module record, as Chromium does, or a 404: a new deploy removed the chunks)
+   * the page reloads once (sessionStorage guard, cleared when a chapter's code arrives or the connection comes back, so it cannot
+   * loop): the save already points at the chapter, «أكمل الرحلة» resumes it. 'fatal' stays for real crashes.
+   * Called only while the code is missing (startChapter's `code()`): a chapter whose code is here awaits one resolved promise, as before.
+   * @returns {Promise<boolean>} true = the code is here (false: superseded, or the page is reloading)
+   */
+  async function chapterCode(n, my) {
+    for (let tries = 0; ; tries++) {
+      try { await loadChapter(n); return my === token; }
+      catch (e) { if (my !== token) return false; console.warn('[director] chapter code failed', e); }
+      const s = session();
+      if (tries > 0 && s && !s.getItem(RELOAD_KEY)) { s.setItem(RELOAD_KEY, '1'); location.reload(); return false; }
+      if (G.state.mode !== 'loading') { G.setMode('loading'); setFade(1); G.ui.loading.show(true); }   // (a cached level shows no loading screen)
+      await new Promise(res => {
+        const online = () => { const s2 = session(); if (s2) s2.removeItem(RELOAD_KEY); G.ui.loading.problem(null); res(); };
+        if (typeof window !== 'undefined') window.addEventListener('online', online, { once: true });
+        G.ui.loading.problem(G.t('ui.loadFail'), { retry: G.t('ui.loadRetry') }, () => { if (typeof window !== 'undefined') window.removeEventListener('online', online); res(); });
+      });
+      if (my !== token) return false;
+    }
+  }
+
   /** abort a fail transition that is still running: it must not touch the UI of whatever starts next */
   function cancelFail() {
     if (!failScope) return;
@@ -280,8 +309,8 @@ export function createDirector(G) {
     const ch = CHAPTERS[n - 1];
     if (!ch) { finish(); return; }
     G.state.chapter = n;
-    const code = loadChapter(n);                         // p2_pacing: the chapter's code (a lazy chunk) arrives while the level loads
-    code.catch(() => {});
+    loadChapter(n).catch(() => {});                      // p2_pacing: the chapter's code (a lazy chunk) arrives while the level loads
+    const code = () => (ch.beats ? Promise.resolve(true) : chapterCode(n, my));   // p2_fix2 F1: asked again when missing, never a stale promise
     try {
       const key = ch.id;
       if (standInStale) loadedKey = null;               // rebuild even the cached level: the real model is here now
@@ -310,7 +339,7 @@ export function createDirector(G) {
         G.world.level.unload();
         L = await G.world.level.load(ch.level);
         if (my !== token) return;
-        await code; if (my !== token) return;
+        if (!(await code()) || my !== token) return;
         if (ch.sky) G.world.sky.setPreset(ch.sky, { duration: 0 });
         if (ch.lst !== undefined && G.world.sky.stars) G.world.sky.stars.setLST(ch.lst, { duration: 0 });
         loadedKey = key;
@@ -323,7 +352,9 @@ export function createDirector(G) {
         // next chapter's files download in the background
         const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null; if (next) { G.assets.loadGroup(next.assets || next.id).catch(() => {}); loadChapter(nn).catch(() => {}); }   // story order (chapters/index.js ORDER)
       }
-      await code; if (my !== token) return;
+      if (!(await code()) || my !== token) return;
+      G.ui.loading.show(false);
+      { const s = session(); if (s) s.removeItem(RELOAD_KEY); }   // the code arrived: a later lost chunk may reload once again
       let i = beatId ? ch.beats.findIndex(b => b.id === beatId) : 0;
       if (i < 0) i = 0;
       const sd = G.save.data; const sv = ch.survival || { thirst: 100, sips: 0, drain: false };

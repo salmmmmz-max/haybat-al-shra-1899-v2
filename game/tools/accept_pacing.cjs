@@ -10,6 +10,8 @@
  *    the driver parts of T-06 (ch2 / ch4 road events: every gap between them ≤ 60 s, the player's pace) and T-10 (C2-14 the march,
  *    C4-09 no goal-less stretch after the fall, and the dead-time ids).
  *    --runs <dir>: measure existing driver runs (<dir>/ch<n>-<style>) instead of playing them again.
+ * p2_fix2: the in-page items F3 … F8 (the review's confirmed findings, harness/accept_pacing.js) run with them (F3 first); F1/F2
+ * (the chapter chunks) are tools/accept_chunks.cjs on the production build.
  * Prints { items: { id: { pass, detail } } } and exits 0 only when every item passes.
  */
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
@@ -33,7 +35,7 @@ if (!A.includes('--nobuild')) {
 }
 
 // ---- in-page items
-const inpage = ['T-05', 'T-06', 'T-07', 'T-08', 'T-09', 'T-10'].filter(want);
+const inpage = ['F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'T-05', 'T-06', 'T-07', 'T-08', 'T-09', 'T-10'].filter(want);   // F3 first (p2_fix2: a page that never loaded the jambiya)
 const inp = {};
 if (inpage.length) {
   let out = '';
@@ -108,7 +110,7 @@ if (want('T-06')) {
   const drvOk = ch2 && ch2.n >= 3 && ch2.max <= 60 && c4 && c4.max <= 60;
   rec('T-06', !!(pIn && pIn.pass) && drvOk, { inPage: pIn ? { pass: pIn.pass, detail: safe(pIn.detail) } : null, driverPlayer: { ch2, ch4: c4 && { gaps: c4.gaps, max: c4.max } }, maxGap: 60 });
 }
-for (const id of ['T-05', 'T-07', 'T-08', 'T-09']) if (want(id) && inp[id]) items[id] = inp[id];
+for (const id of ['F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'T-05', 'T-07', 'T-08', 'T-09']) if (want(id) && inp[id]) items[id] = inp[id];
 
 if (want('T-10')) {
   const pIn = inp['T-10'], ids = pIn ? safe(pIn.detail) : {};

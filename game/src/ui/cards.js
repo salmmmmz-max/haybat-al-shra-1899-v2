@@ -57,14 +57,14 @@ export function createLoading(G, root) {
       if (!b) loading.problem(null);
       el.classList.toggle('hidden', !b);
     },
-    /** problem(text, {retry, skip}, cb) → cb(true) on retry, cb(false) on go-on; problem(null) clears it */
+    /** problem(text, {retry, skip?}, cb) → cb(true) on retry, cb(false) on go-on (no skip label: no go-on button); problem(null) clears it */
     problem(text, labels, cb) {
       probBtns.textContent = ''; probCb = null;
       if (!text) { prob.classList.add('hidden'); bar.classList.remove('hidden'); wis.classList.remove('hidden'); return; }
       probCb = cb; probTx.textContent = text;
       const done = v => { const f = probCb; probCb = null; prob.classList.add('hidden'); bar.classList.remove('hidden'); wis.classList.remove('hidden'); if (f) f(v); };
       onPress(h('button', 'opt primary', probBtns, labels.retry), () => done(true));
-      onPress(h('button', 'opt', probBtns, labels.skip), () => done(false));
+      if (labels.skip) onPress(h('button', 'opt', probBtns, labels.skip), () => done(false));   // (a lost chapter chunk: retry only)
       bar.classList.add('hidden'); wis.classList.add('hidden'); prob.classList.remove('hidden');
     },
     set(p) { target = Math.max(target, Math.min(1, p)); },

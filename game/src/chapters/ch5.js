@@ -24,6 +24,7 @@ let pileH = null, hungRifle = null, groundRifle = null, staffProp = null, dagger
 /** p2_pacing C5-10: ثامر is his own man (model 'thamer': grey beard, bisht; clips walk idle talk standup, synth sit ride) — the model he
  *  was cast with (until it has loaded he stands in as the tinted جابر, then the next beat start recasts him) */
 let thamerModel = null;
+const THAMER_RISE = 2.8;          // p2_fix2 F7: s into thamer.glb 'standup' when his hips are up (low 0–1.4 s, rising 1.4–2.8 s; clip 6.2 s)
 const pace = (G, kind, id) => G.events.emit('pace', { kind, id });   // tools/deadtime.cjs: only ever WITH the moment
 
 // ---------------------------------------------------------------------------------------------------- helpers
@@ -450,9 +451,12 @@ export default {
         d.objectiveDone();
         await pause(G, d, 1.0);
         // ---- words are not enough: he rises and comes around the fire (C5-10: his own stand-up, on «قام الشيخ ثامر»)
-        const offRise = G.events.on('dialogue:line', e => { if (e && e.id === 'c5_words.rise' && e.i === 1 && thamerModel === 'thamer') thamer.play('standup'); });
+        // p2_fix2 F7: the clip (6.2 s) plays ONCE and holds its last, standing frame however long the line stays up; he walks only
+        // once the rise (hips up by 2.8 s of the clip) is done, however fast the line is tapped away
+        let riseAt = -1;
+        const offRise = G.events.on('dialogue:line', e => { if (e && e.id === 'c5_words.rise' && e.i === 1 && thamerModel === 'thamer') { thamer.play('standup', { loop: false }); riseAt = G.time.now; } });
         try { await d.talk('c5_words.rise'); } finally { if (offRise) offRise(); }
-        if (thamerModel === 'thamer') await pause(G, d, 0.9);              // the stand-up finishes before he walks
+        if (riseAt >= 0) await pause(G, d, Math.max(0.05, THAMER_RISE - (G.time.now - riseAt)));   // the stand-up finishes before he walks
         thamer.play('idle');
         daggerTo(G, thamer, 'sheath');
         await walkTo(d, thamer, STARE_FROM, 1.5, pl.pos);

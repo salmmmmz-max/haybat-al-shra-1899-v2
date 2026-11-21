@@ -5,6 +5,7 @@
  *   node tools/build.mjs --dev      unminified + inline sourcemap
  *   node tools/build.mjs --harness  also build the dev harness bundle into .cache/harness/
  *   node tools/build.mjs --watch    rebuild on change (dev)
+ *   node tools/build.mjs --release  production build of a release (tools/pack.sh): its chunks stay for the next two releases (keepChunks)
  */
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -50,8 +51,8 @@ const common = {
   legalComments: 'none',
 };
 
-// p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter); the old
-// chunks are removed first. The harness stays one file (__SPLIT__ false: every chapter is in it at once).
+// p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter). The harness
+// stays one file (__SPLIT__ false: every chapter is in it at once). Old chunks: see keepChunks (p2_fix2 F2).
 const builds = tag ? [] : [{
   ...common,
   define: { ...common.define, __SPLIT__: 'true' },
@@ -60,7 +61,6 @@ const builds = tag ? [] : [{
   entryPoints: { game: path.join(GAME, 'src/main.js') },
   outdir: PUB,
 }];
-if (!tag) fs.rmSync(path.join(PUB, 'chunks'), { recursive: true, force: true });
 if (tag || args.has('--harness') || args.has('--watch')) {
   // auto-registry: every harness/<name>.js (except main.js) becomes a selectable module (?m=<name>)
   const hdir = path.join(GAME, 'harness');
@@ -79,6 +79,27 @@ if (tag || args.has('--harness') || args.has('--watch')) {
   });
 }
 
+/**
+ * p2_fix2 F2: a tab still open from the last release imports ITS hashed chunks (a chapter it has not loaded yet) after the next
+ * deploy, so they must stay on the server. chunks/builds.json lists what each build wrote; a build keeps its own chunks and those of
+ * the two newest earlier RELEASE builds with other files (tools/pack.sh builds with --release; two, so a pack that was never deployed
+ * does not push the live release out) and prunes the rest (older releases, dev and test builds). The deploy zip carries them.
+ */
+function keepChunks(outputs) {
+  const dir = path.join(PUB, 'chunks'), logF = path.join(dir, 'builds.json');
+  const files = outputs.map(f => path.relative(dir, path.resolve(f))).filter(f => !f.startsWith('..')).sort();
+  let log = []; try { log = JSON.parse(fs.readFileSync(logF, 'utf8')); } catch { log = []; }
+  const prev = [];
+  for (const b of Array.isArray(log) ? log : []) {
+    if (prev.length < 2 && b && b.release && Array.isArray(b.files) && ![files, ...prev.map(x => x.files)].some(f => f.join() === b.files.join())) prev.push(b);
+  }
+  log = [{ stamp, release: args.has('--release'), files }, ...prev];
+  const keep = new Set(log.flatMap(b => b.files)); let pruned = 0;
+  for (const f of fs.readdirSync(dir)) if (f !== 'builds.json' && !keep.has(f)) { fs.rmSync(path.join(dir, f), { recursive: true, force: true }); pruned++; }
+  fs.writeFileSync(logF, JSON.stringify(log, null, 1) + '\n');
+  console.log(`  chunks: ${files.length} of this build + ${keep.size - files.length} of releases ${prev.map(b => b.stamp).join(', ') || '-'} kept, ${pruned} pruned`);
+}
+
 if (args.has('--watch')) {
   for (const b of builds) { const ctx = await esbuild.context(b); await ctx.watch(); }
   console.log('watching…');
@@ -86,6 +107,7 @@ if (args.has('--watch')) {
   for (const b of builds) {
     const r = await esbuild.build({ ...b, metafile: true });
     for (const [file, o] of Object.entries(r.metafile.outputs)) console.log(`  ${path.relative(GAME, file)}  ${(o.bytes / 1024).toFixed(0)} KB`);
+    if (b.splitting) keepChunks(Object.keys(r.metafile.outputs));
   }
   // stamp the page so browsers never mix old and new bundles
   const html = path.join(PUB, 'index.html');

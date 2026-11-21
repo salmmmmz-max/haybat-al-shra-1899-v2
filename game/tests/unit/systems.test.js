@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { baseDrain, crossings, drinkStep, RATES } from '../../src/systems/survival.js';
+import * as SURV from '../../src/systems/survival.js';
 import { stepHintClock, defaultHintAfter } from '../../src/systems/objectives.js';
 import { buildPolyline, projectOnPolyline } from '../../src/systems/tracks.js';
 import { stepFlinch, stepWalkFlinch, newFlinch, newWalkFlinch, stepRing } from '../../src/systems/steady.js';
@@ -87,4 +88,14 @@ test('rings', () => {
   assert.equal(stepRing(0.5, false, 2, 0.25), 0.25);
   assert.equal(stepDwell(0, true, 0.4, 0.8), 0.5);
   assert.equal(stepDwell(0.5, false, 0.1, 0.8), 0.25);
+});
+
+test('p2_fix2 F8: the heat haze only where the eye can see and reach it (no storm murk, an eye range ≥ the 34 m it keeps)', () => {
+  const ok = SURV.hazeInSight;
+  assert.equal(typeof ok, 'function');
+  assert.equal(ok(Infinity, 45), true);          // clear noon, the eye's usual 45 m (ch2 march / dusk, ch4)
+  assert.equal(ok(undefined, undefined), true);  // no weather / no eye info: as before
+  assert.equal(ok(300, 45), true);               // dust haze (visibility ≥ 90)
+  assert.equal(ok(18, 45), false);               // the sandstorm's 12–25 m
+  assert.equal(ok(Infinity, 14), false);         // c2_storm / c2_return: the eye reaches 14 m, the mirage stays ≥ 34 m away
 });

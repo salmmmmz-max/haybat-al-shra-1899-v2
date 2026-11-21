@@ -1314,7 +1314,8 @@
     "well",
     "tent",
     "camelsit",
-    "campfire"
+    "campfire",
+    "jambiya"
    ],
    "textures": [],
    "audio": [
@@ -1335,7 +1336,8 @@
     "tent",
     "camelsit",
     "campfire",
-    "thamer"
+    "thamer",
+    "jambiya"
    ],
    "textures": [],
    "audio": [

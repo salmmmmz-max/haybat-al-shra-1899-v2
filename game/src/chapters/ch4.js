@@ -515,7 +515,7 @@ export default {
           pace(G, 'surprise', 'c4_mirage');
           d.bark('c4_search.bark.mirage', 3.6);
           d2.spawn(async d3 => { await d3.wait(1.5); prompt(G, 'c4_search.prompt.mirage'); await d3.wait(6); prompt(G, null); });
-          S.mirage = await r; prompt(G, null);
+          S.mirage = await d2.wrap(r); prompt(G, null);                  // p2_fix2 F5: an aborted branch (thirst fail, restart) never resumes
           if (S.mirage === 'dispelled') d.bark('c4_search.bark.mirage.seen', 3.8); else toast(G, 'c4_search.toast.mirage.faded', 3.8);
         });
 
