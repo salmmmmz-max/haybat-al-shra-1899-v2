@@ -386,3 +386,13 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   hidden rifle drivers holding telegraph slots (wave 3 strikes without glint), ridge duel without camera lock (already fixed).
   Unverified minors: cold-open freeze vs pause, c1_mud rig left on after abort, ch5 haybah double count on replay (lead edit → fix).
   All handed to the integration engineer (NOTES lead update); raid + registry-save lenses re-running (resume wq3uyfc4n).
+
+## 2026-11-21 ~07:10 UTC — PHASE 2 released to the sandbox repo (deploy queued)
+- Integration + review complete (wf_b5253d23-465): all checks green on the final code — unit 22/22, verify_checks all, p1_* all,
+  accept_combat 13/13 + cjs 16/16 (new K-13), accept_opening 10/10 (new O-09, O-10), accept_raid 9/9, runAll ×2 medium end (41 beats),
+  real-time every chapter, prod 1277 KB / gzip 374 KB (over the 350 KB boot budget → lazy chunks next), smoke clean; whole-story
+  human-like playtest 11 runs, 0 anomalies, 0 errors. Dead time over 90 s remains in ch2 (146 s), ch4 (175 s), ch5 (156 s) → pacing group.
+- Lead fixes after the review: wave-1 retry toast; raid no longer writes haybah (ch5 derives it from `raid`); the chapter being played is
+  always unlocked (deployed v2 saves mid-ch1). 2777a53. Zip sha 2eeb0577e61ffb43 → sandbox commit 97c30cb → pushed → deploy queued.
+- Next: pacing group (P2-PACING: road events ch2/ch4, felt thirst, ch5 ending pace, Thamer's model, c5_signal 256.7k tris),
+  lazy chapter chunks (boot gzip), then phase 3 (remaining playtest notes).
