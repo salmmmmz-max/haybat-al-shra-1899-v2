@@ -419,3 +419,11 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Art generated (42 cr; balance ≈ 454): 4 ground textures + rockface, 5 plant sprites (alpha), horizon strip, new well (no pail) + 2 rocks (Tripo, decimate 1.46M→10k/3k in pipeline). Log: docs/assets-p3-jobs.json. Brief: docs/briefs/P3-DESERT.md.
 - Workspace /home/user/lw/p3_desert (--real-assets) from main 5b726b0. Workflow phase3a-desert run wf_bd9e96f7-ecb (task wsa22g6ll): build → review (code, look) → fix. Resume with resumeFromRunId if interrupted.
 - After: merge with tools/fixmerge.sh (copy assets + docs manually: app/public/assets changed), release checks, pack, deploy.
+
+## Phase 4 — study approved, implementation (2026-11-22)
+- Strategic study approved by the owner (docs/STUDY-2026-11.ar.md, artifact https://claude.ai/artifact/2H9q2MVTvMebYf78Qw15pe); decisions ق١–ق٧ all approved (60 fps default cap; combat-only dodge «تنحَّ»). No mid-range Android device: owner tests on iPhone 15 Pro Max. The game is private on Higgsfield because it is not published yet (owner's choice) — not a platform problem.
+- Revenue study done (artifact https://claude.ai/artifact/AcktG8ptocC7p1cUq3aCHY; scratchpad revenue/REVENUE.ar.md): recommended model (ب) chapters 1–2 free + one-time unlock ≈ 14.99 SAR; owner decisions pending (publish scope, model, payment path/identity, Higgsfield contest, cost of part one).
+- Phase 0 merged (9133e4b): gate_budget.cjs (+ release check, run by pack.sh), gate_fps.cjs (20/30/60/120 Hz), ?perf=1 panel, THIRD_PARTY_NOTICES + notices check, meshopt v0 pin + GLB test, docs/BUSINESS-RULES.md, docs/PERF-BASELINE.md.
+- Phase 1 running: workflow phase4-tracks run wf_22412e4c-cf1 (task w3kxqlsd9): p4_move, p4_stable (--real-assets), p4_combat — build → review → fix. Then merge (fixmerge per group, copy .sh/docs/assets manually), release review, pack, deploy.
+- p3a desert integration still paused (to be redone with the study's modified plan §8.1(أ) after phase 1).
+
