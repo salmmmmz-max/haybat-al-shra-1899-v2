@@ -1,0 +1,436 @@
+{
+  "summary": "Diagnose why the camel gait (free and ridden) looks unreal and why running/riding feel slow: an animator captures frame strips and writes a camel locomotion spec; a speed auditor measures real speeds, thresholds and every chapter dependency",
+  "agentCount": 2,
+  "logs": [],
+  "result": {
+    "anim": {
+      "current_implementation": "The camel and the wolf use the same body module: game/src/actors/quadruped.js (170 lines). The GLBs are static meshes (camel.glb: 1 mesh, no skin, no clips). A vertex-shader rig is injected through onBeforeCompile at <begin_vertex> (QUAD_VERT, lines 26-55). The CPU drives it in body.update (lines 136-164). One material is cloned per camel, so each camel costs 1 draw call and 0 skinned meshes.\n\nHow the shader works, per vertex, in body space (metres, +Z forward, +X = the animal's left):\n- Leg mask, line 28: legK = smoothstep(belly+0.12, belly-0.2, y) * step(tailZ, z). Vertices below 1.18 m are partly rotated and those below 0.86 m fully; the 0.86-1.18 band bends softly.\n  - Front vs hind is decided by z > (legZ0+legZ1)/2 = -0.175. Left vs right by the sign of x.\n- Per-leg phase, line 31: ph = fract(uQPhase + off[leg]). The camel uses off = [FL 0.06, FR 0.56, HL 0, HR 0.5] for BOTH the walk and the run sets (SPEC line 16). That is a pace with a 6 % front lag at every speed.\n- Lines 33-35:\n  - Stance (ph < duty): hip angle goes linearly from +A to -A.\n  - Swing: cosine ease from -A to +A, plus ONE knee flex = sin(pi*s)*flex, scaled by 1.3 for front legs and 0.7 for hind (frontFlex, line 19).\n- Lines 36-39: the knee flex rotates every vertex below about 0.66 m around (y = knee 0.56, z = leg z). The sign is the same for front and hind: the lower segment always goes to -Z (backward).\n- Lines 40-41: the whole leg rotates rigidly around (y = hip 1.3, z = leg z), weighted by legK.\n- Line 42: kneeling is a vertical squash of the legs to 22 % of their height plus a z shift. Lines 44-51: neck stretch, pitch and yaw. Line 53: a tail sine wiggle.\n\nWhat the CPU does each tick (lines 143-163):\n- speedCur is damped toward the set speed at 5/s.\n- runK = clamp((v-2.76)/(5.5-2.76)). A = lerp(0.45, 0.62) rad, duty = lerp(0.6, 0.45), flex = lerp(0.55, 0.95).\n- Phase rate, line 146: phase += dt*v*duty/(2*L*sin A). This is stride matching for a rigid pendulum with L = hip = 1.3 m.\n- Body drop, lines 150-154: the minimum over phase and phase+0.5 of L(1-cos a), then `if (drop === 1) drop = 0` (line 153).\n- Sway rigX ±3.5 cm (line 155).\n- Roll rotation.z = sin(2*pi*phase)*0.075 (line 156), applied to `rig`, whose origin is the root at terrain height.\n- Pitch ±0.012 rad (line 157). Head nod ±0.07 rad twice per stride (line 163).\n- pose() kneel/rise (lines 124-125) tweens the squash plus a symmetric tilt. The rider socket camel.saddle is a child of `rig` (lines 96-98).\n\nWho drives the body:\n- camels.js brainify: goTo default 2.4 m/s (line 44), follow 2.4 (49), flee 5.2 (52), face(yaw, 4) damped (81/84). Slope pitch is applied only when not ridden (103-107).\n- caravan.js: members move at vmax 2.9 m/s (1.7 on soft sand, line 144), face(yaw, 7) (154). setRig (40-45, 171-178) respawns a camel when it crosses 25 m, but createQuadruped ignores opts.rig, so 'static' is the same rig. The respawn resets the phase and the speed.\n- player.js mounted branch (403-437):\n  - Speed is binary: CAMEL_WALK 2.4 or CAMEL_TROT 5.5 (line 30, chosen at line 410).\n  - Steering is raw: yaw += -mx*75°/s (line 411).\n  - camel.place(x, z, yaw) + setSpeed(min(speed, gs)) every tick (433).\n- wolves.js drives the same body (setSpeed lines 591-600) with SPEC.wolf (lines 20-21).\n\nStructural limits:\n1. Each leg has 2 degrees of freedom (a rigid hip swing and one knee) and moves only in the sagittal plane. There is no elbow or stifle, no fetlock or pad, no abduction and no step-turning.\n2. The hind leg flexes in the same direction as the front leg.\n3. The SPEC joint heights do not match the mesh: the knee is set at 0.56 m but the carpus/hock bulge is at 0.72 m; the hip pivot is set at 1.3 m, while the real shoulder/hip joints sit about 1.45/1.6 m.\n4. There is no foot planting or IK. Ground contact is faked by one global body drop computed from two phases.\n5. There is a single parameter set lerped by speed. No walk, pace or gallop exist as separate gaits, and there is no hysteresis.\n6. Cadence is forced by rigid-pendulum geometry (A, L) instead of a cadence table.\n7. The legs ignore turning and slopes.\n8. Kneeling cannot fold the legs; it can only squash them.\n9. Roll pivots at ground level.",
+      "whats_wrong": [
+        {
+          "id": "W1",
+          "where": "free walk / ridden walk",
+          "problem": "The walk is not a camel walk. It is a near-pure pace (front lags hind by only 6 % of the stride) at 1.27 strides/s with 1.88 m strides, so it reads as a hurried mechanical amble. A camel's walk is a slow, swaying 4-beat lateral-sequence walk at about 0.75-0.8 strides/s.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/fwalk.png: the 12 frames (one stride in 0.79 s) show both legs of a side always moving as one stiff pair. Probe: speed 2.4 m/s, period 0.785 s.",
+          "cause": "quadruped.js:16: the offsets are identical for walk and run ([0.06,0.56,0,0.5]). quadruped.js:145: duty is 0.6. Walk speed is 2.4 m/s (camels.js:44 goTo default, player.js:30 CAMEL_WALK); for a 1.3 m leg that is Froude 0.45, a running speed. quadruped.js:146 then derives cadence from the rigid-pendulum geometry."
+        },
+        {
+          "id": "W2",
+          "where": "free walk / free trot / ridden walk / ridden trot",
+          "problem": "The legs move like stilts. Each leg is a straight pole rotated ±25.8° (walk) or ±35.5° (trot) about a pivot just above the belly, which gives an inverted-V scissor silhouette. There is no elbow or stifle articulation in stance, and the upper leg bends like rubber where the mask fades.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/legs_closeup.png: walk f0, f5, f10 show straight poles. /home/user/lw/p3_diag_anim/strips/rtrot.png: f3 and f9 show full splay.",
+          "cause": "quadruped.js:40-41: one rigid rotation about (y = uQ.y = hip 1.3, z = leg z). SPEC A = [0.45, 0.62] at quadruped.js:16. quadruped.js:28: legK fades between 0.86 and 1.18 m, so that band is only partly rotated."
+        },
+        {
+          "id": "W3",
+          "where": "free walk / free trot / ridden walk / ridden trot / turning (most visible from the rider camera behind)",
+          "problem": "The hind leg bends the wrong way: in swing the lower hind leg flicks BACKWARD like a front leg, a 'donkey kick'. In a real camel the hock flexes so the cannon swings FORWARD under the body, with the point of the hock to the rear.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/legs_closeup.png: trot f3-f4 and f9-f10 show the hind cannon horizontal and pointing back. /home/user/lw/p3_diag_anim/strips/rturn.png: rear-view frames f1-f3 show the hind hooves kicking up toward the camera.",
+          "cause": "quadruped.js:37-39: a single knee rotation `d = vec2(d.x*c1 - d.y*s1, d.x*s1 + d.y*c1)` with fk >= 0 moves the lower segment to -Z for every leg. The hind leg only gets a smaller factor (mix(2-uQFront, uQFront, front) = 0.7 at quadruped.js:35), never the opposite sign."
+        },
+        {
+          "id": "W4",
+          "where": "all gaits",
+          "problem": "The bend happens at the wrong height. The pivot is at 0.56 m, but the mesh's carpus/hock bulge is at 0.70-0.78 m, so the leg folds in the middle of the thin cannon, which has only 35-52 vertices per leg between 0.30 and 0.62 m. It looks like a broken shin, with the knee bulge riding on the upper leg.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/legs_closeup.png: the bend is visibly below the knee bulge. Mesh profile (strips/scripts/legs.py): widest point at y 0.70-0.75 (wx 0.13, dz 0.14-0.16).",
+          "cause": "SPEC.camel knee: 0.56 at quadruped.js:15 (uQ.w, used at lines 37-39). It does not match the mesh landmark at about 0.72 m."
+        },
+        {
+          "id": "W5",
+          "where": "all gaits",
+          "problem": "There is no fetlock or pad joint. The foot pad turns with the pendulum, tilting 26-35° during stance (toe digs in at the back, heel at the front). There is no roll-off at push-off and no curled foot in swing; the broad camel pad never stays flat on the sand.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/legs_closeup.png: walk f0 and f6, the rear stance foot is tilted with its toe in the sand.",
+          "cause": "The shader chain (quadruped.js:36-41) has no joint below the knee pivot."
+        },
+        {
+          "id": "W6",
+          "where": "free trot / ridden trot (any speed > 4.6 m/s) / wolf",
+          "problem": "The body pops 23-24 cm upward in one tick, twice per stride, and the rider pops with it. The wolf pops 16 cm.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/raw/probe_rtrot/log.json: rigY goes ... -0.15 -0.20 -0.01 -0.01 -0.23 ... (largest change per 1/60 s tick: 0.232 m). The same happens free: /home/user/lw/p3_diag_anim/strips/raw/probe_ftrot/log.json. Visible in /home/user/lw/p3_diag_anim/strips/rtrot.png between f2 and f3.",
+          "cause": "quadruped.js:153 `if (drop === 1) drop = 0;`. With duty 0.45 < 0.5 (quadruped.js:145) there are phases with no stance pair, so the drop jumps from L(1-cos 0.62) = 0.24 m to 0. Applied at quadruped.js:154."
+        },
+        {
+          "id": "W7",
+          "where": "free walk / free trot / ridden trot / wolf",
+          "problem": "Feet float and sink during stance.\n- Front stance feet range from -3.9 to +9.8 cm at walk and from -11 to +22 cm at trot.\n- At trot the swinging hind foot dips 7 cm into the ground.\n- Wolf FR/HR stance feet range from -15 to +14 cm.",
+          "evidence": "A CPU replica of the shader (/home/user/lw/p3_diag_anim/strips/scripts/footsim.py) prints stance foot height per leg. /home/user/lw/p3_diag_anim/strips/rtrot.png shows front feet hovering in f3 and f9.",
+          "cause": "quadruped.js:150-153: one global body drop computed only from phase and phase+0.5 (the hind pairs). The front legs' 0.06 lag and the swing-foot height are ignored, and there is no per-foot ground lock."
+        },
+        {
+          "id": "W8",
+          "where": "free trot / ridden trot",
+          "problem": "The fast gait uses walking (pole-vault) bob: the body is highest at mid-stance, with a 24 cm amplitude (18 % of leg length). A running pace is spring-mass: lowest at mid-stance, about 5-7 cm.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/raw/probe_ftrot/log.json: rigY range -0.231 to 0.003.",
+          "cause": "quadruped.js:150-154: the same vault formula at every speed, with A rising to 0.62 rad."
+        },
+        {
+          "id": "W9",
+          "where": "free trot / ridden trot",
+          "problem": "The swing is overdone. The front knee flexes 71° and the hind 38° (at the wrong height and direction), the front pad rises 44 cm, and the legs splay ±35.5° at 3.36 m strides. The legs flail instead of the camel's low, folded pacing stride.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/rtrot.png f3-f5. /home/user/lw/p3_diag_anim/strips/legs_closeup.png lower half. footsim: swing clearance 44 cm front, 28 cm hind.",
+          "cause": "SPEC flex [0.55, 0.95], A [0.45, 0.62], frontFlex 1.3 (quadruped.js:16, 19), applied at quadruped.js:35."
+        },
+        {
+          "id": "W10",
+          "where": "free walk / ridden walk / ridden trot",
+          "problem": "Roll pivots at ground level. ±0.075 rad (4.3°) moves the saddle and rider ±16 cm sideways (±12-14 cm net after the sway term) and the head ±17 cm, so the camel wobbles like a metronome. A real pace rocks the trunk around belly height, with the saddle moving about ±5-9 cm.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/rturn.png rear-view rows: rider and hump swing side to side. Probe: roll -0.075 to +0.075 in walk and trot.",
+          "cause": "quadruped.js:156 sets rig.rotation.z on `rig`, whose origin is the root at terrain height. rollPace 0.075 at quadruped.js:19. Sway is quadruped.js:155."
+        },
+        {
+          "id": "W11",
+          "where": "transitions",
+          "problem": "There are no real gaits. Amplitude, duty and flex are linearly blended by speed with no hysteresis, and the offsets never change. Because ridden speed is binary (2.4 or 5.5), every push of the stick is a 1.2 s morph from a stiff walk into the broken splay trot, and releasing below 0.9 morphs straight back.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/rwalk.png compared with /home/user/lw/p3_diag_anim/strips/rtrot.png.",
+          "cause": "quadruped.js:144-147 (one runK lerp). player.js:410 (binary target). player.js:419 (speed damp 2.5/s)."
+        },
+        {
+          "id": "W12",
+          "where": "turning (ridden)",
+          "problem": "When ridden, yaw changes at 75°/s with no damping and no leg response. At walk this is a 1.8 m turning radius for a 2.5 m camel. Stance feet skate sideways about 0.25 m (front) and 0.44 m (hind) per stance, the legs keep stepping straight ahead in the sagittal plane, and the body never leans into the turn.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/rturn.png: the body yaws 0.8 rad in 0.73 s (top-view rows) while the legs keep straight stepping. Slip is computed as yaw rate × foot lever: 1.31 rad/s × 0.4 / 0.72 m × 0.47 s stance.",
+          "cause": "player.js:411 `yaw += -mx * 75 * DEG * dt * (speed > 0.3 ? 1 : 0.55)`, then player.js:433 camel.place(..., yaw). quadruped.js:113: place() sets the rotation instantly. The shader (lines 31-41) has no turn or abduction term."
+        },
+        {
+          "id": "W13",
+          "where": "turning (ridden, standing)",
+          "problem": "With the stick sideways at speed 0, the camel spins in place at 41°/s on frozen statue legs; the hind feet slide 0.5 m/s.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/rspin.png. /home/user/lw/p3_diag_anim/strips/raw/rspin/log.json: yaw -2.88 → -3.94 rad over 1.47 s with speed 0 throughout.",
+          "cause": "player.js:411: the 0.55 factor still lets a standing camel turn. quadruped.js:144: amt = speed/0.5 = 0, so the legs do not move."
+        },
+        {
+          "id": "W14",
+          "where": "ridden walk / ridden trot on dunes",
+          "problem": "A ridden camel never pitches with the slope. It stays level, or keeps a stale pitch from where it was mounted, so the uphill legs dig into the sand and the downhill legs float.",
+          "evidence": "Code path. Not visible on the flat test ground.",
+          "cause": "camels.js:103-107: the slope pitch only runs `if (!c.ridden)`."
+        },
+        {
+          "id": "W15",
+          "where": "kneel-rise (also every mount and dismount)",
+          "problem": "Kneeling squashes the legs like a telescope instead of folding them. The belly stops 0.35-0.4 m above the ground on stubby legs, and front and hind go down together with no front-first staging. Rising pitches nose-UP (-0.139 rad), but real camels rise hind-first with a nose-down lurch.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/kneel.png f3-f8. /home/user/lw/p3_diag_anim/strips/raw/kneel/log.json: rigY falls to -0.80, pitch reaches +0.157 during the kneel and -0.139 during the rise.",
+          "cause": "quadruped.js:42: the squash `q.y = mix(q.y, belly-(belly-q.y)*0.22, uQSquash*legK)`. SPEC drop 0.8 (quadruped.js:16, applied at 154). quadruped.js:124-125: symmetric tilt with an inverted sign on rise. Mounting runs this every time (player.js:229, 242, 256, 266)."
+        },
+        {
+          "id": "W16",
+          "where": "wolf",
+          "problem": "The wolf shows the same rig faults, amplified.\n- Hip swing is ±49°, so the legs stretch nearly horizontal in flight (f9-f11) and bunch under the belly in stance (f2-f5).\n- The body drops 19 cm (34 % of the 0.56 m leg) and pops 16 cm in one tick.\n- The hind legs flex in the wrong direction.\n- The spine does not flex at the gallop.\n- Duty 0.45 is too high for a gallop.",
+          "evidence": "/home/user/lw/p3_diag_anim/strips/wolf.png. footsim: wolf run bob -0.19 m, 0.158 m per tick.",
+          "cause": "SPEC.wolf A [0.5, 0.85], flex [0.7, 1.2] (quadruped.js:20-21). Duty lerp to 0.45 (145). Drop and pop at 150-153. Same knee sign at 37-39."
+        },
+        {
+          "id": "W17",
+          "where": "caravan (distance)",
+          "problem": "Caravan camels are respawned whenever they cross 25 m, even though the 'static' rig does not exist. Each respawn gives a new random phase, the speed restarts from 0, and a new material is cloned: a visible hitch and wasted work.",
+          "evidence": "Code path.",
+          "cause": "caravan.js:40-45 and 171-178 call camels.spawn(..., rig). createQuadruped ignores opts.rig (quadruped.js:73ff)."
+        }
+      ],
+      "ridden_difference": "At constant speed on flat ground, the free and ridden bodies behave identically. The probes (rwalk vs fwalk, rtrot vs ftrot) give the same numbers:\n- Walk rigY -0.085..0 free vs -0.093..-0.005 ridden.\n- Roll ±0.075 in both.\n- Trot pops 0.232 m per tick in both.\n\nThe difference is entirely in what the rider code feeds the body, and what the rider camera sees:\n\n1. Speed selection, player.js:410: `if (my > 0.2) target = my > 0.9 ? (lmRun ? CAMEL_TROT : CAMEL_WALK) : CAMEL_WALK`, with CAMEL_WALK = 2.4 and CAMEL_TROT = 5.5 (player.js:30).\n   - The touch stick (touch.js:41-44: eff = (min(1, d/R) - DEAD)/(1 - DEAD)) passes 0.9 when the thumb is near the rim, which is how people normally push it.\n   - So riding mostly runs at 5.5 m/s, i.e. runK = 1: A 0.62 rad (±35.5°), duty 0.45, front knee 71°, hind 38° in the wrong direction, the 24 cm double pop (quadruped.js:153), and front feet floating 22 cm or sinking 11 cm.\n   - Free camels almost never reach these parameters: goTo and follow use 2.4 m/s (camels.js:44, 49) and the caravan caps at 2.9 m/s (caravan.js:144, runK 0.05). Only flee (5.2 m/s) does.\n   - So \"the gait changes when I ride\" is literal: the rider is the only one who regularly sees the trot parameter set, and that set is the most broken one.\n2. Transitions: each push ramps speed at damp 2.5/s (player.js:419), so the 2.4 → 5.5 morph through the blended parameters takes about 1.2 s. There is no hysteresis, so wobbling the thumb around 0.9 flips walk and trot back and forth.\n3. Steering: raw yaw at 75°/s (player.js:411), applied through camel.place(x, z, yaw) (player.js:433, quadruped.js:113 instant rotation).\n   - Free camels turn with damped face(yaw, 4) (camels.js:81, 84) and caravan members with face(yaw, 7) (caravan.js:154).\n   - Ridden: the stance feet skate 25-44 cm sideways per step, and at speed 0 the camel pirouettes at 41°/s on frozen legs (rspin log).\n4. Slope pitch is turned off while ridden (camels.js:103-107).\n5. What the player sees:\n   - The rider camera sits behind, so the backward-flicking hind cannons (W3) kick toward the lens.\n   - Dhari is parented to camel.saddle, a child of `rig` (quadruped.js:96-98; humanoid.js:472-476 plays a static 'sit' clip). He gets no counter-motion: his 2.13 m seat swings ±12-14 cm sideways from the ground-pivot roll (quadruped.js:155-156) and jumps 24 cm twice per stride at trot.\n   - The mount and dismount kneel/rise are the squash (player.js:229, 242, 256, 266).\n6. Speed feel (the owner's third point): on foot, walk is 2.0 and run 5.0 m/s; the ridden \"trot\" is 5.5 m/s (player.js:30).\n   - Riding at full speed is only 10 % faster than running on foot, and no gallop exists.\n   - Suggested targets: ridden walk 1.8 m/s, pace 4.5-5 m/s, gallop 10-11 m/s (twice the on-foot run) on hold-run, limited by stamina.",
+      "camel_locomotion_spec": "CONVENTIONS\n- Body space in metres, +Z forward, +X = the camel's left. Legs LF, RF, LH, RH.\n- Phase 0..1 per stride. Offsets are touchdown times. \"+\" joint angle = flexion from the rest pose.\n- Effective leg length on this mesh h ≈ 1.45 m (shoulder joint).\n- Froude number Fr = v²/(g·h). Expected transitions (dynamic similarity, Alexander & Jayes 1983): walk→pace at Fr ≈ 0.3-0.5 (v ≈ 2.1-2.6 m/s); pace→gallop at Fr ≈ 2.5-3 (v ≈ 6-6.5 m/s).\n\nDRIVE BY CADENCE, NOT BY PENDULUM GEOMETRY\n- phase += f(v)·dt. Stride length λ = v/f. Stance sweep of the pad relative to the body = λ·duty.\n- Each pad is PLANTED in world space from touchdown to lift-off (ground lock + IK). This removes slip at any speed or turn.\n- Swing target (neutral point) = the hip's position at the predicted touchdown + the rest-foot offset + 0.5·v·T_stance along the heading, rotated by the yaw predicted at touchdown.\n- Swing path: lift, carry, then reach forward with the knee/hock opening before contact. Contact speed ≈ 0.\n\nSPEEDS (real → game)\n- Walk: real 1.1-1.5 m/s (4-5.5 km/h; caravans about 4 km/h) → game free walk 1.4, ridden walk 1.8.\n- Pace: real 2.5-5.5 m/s (the riding gait) → game ridden \"run\" 4.5-5.\n- Gallop: real sustained about 11 m/s (40 km/h), bursts about 18 m/s (65 km/h) → game ridden gallop 10-11 (hold-run, stamina 6-8 s).\n- Ridden stick mapping, continuous:\n  - 0.2-0.9 → 1.0-2.0 m/s walk.\n  - > 0.9 → pace 4.5.\n  - run held or double-tap → gallop.\n  - Acceleration +1.5 m/s², deceleration -3 m/s².\n\n1) WALK: 4-beat lateral-sequence walk with lateral couplets\n- Footfall LH → LF → RH → RF. Offsets: LH 0.00, LF 0.15, RH 0.50, RF 0.65 (front lags hind by 12-20 %; the current 0.06 is a pace).\n- Duty 0.70 at 1.0 m/s → 0.62 at 2.0 m/s.\n- Stride frequency f = 0.55 + 0.15·v Hz: 1.4 m/s → 0.76 Hz, λ 1.84 m; 1.8 m/s → 0.82 Hz, λ 2.2 m.\n- Limb axis (joint → pad) from vertical: front +18° at touchdown → -22° at lift-off, pivoting at the shoulder joint (about 1.45 m); hind +14° → -24°, pivoting at the hip (about 1.6 m).\n- Front joints:\n  - Elbow: stance 0-5°; swing peak 25° at s = 0.35 (s = swing progress 0..1).\n  - Carpus (knee): stance locked (≤ 3° hyperextension); swing peak 50° at s = 0.4. The cannon swings BACK and the knee points forward; straight again by s = 0.85.\n  - Fetlock: stance dorsiflexion 15° at mid-stance → 30° at lift-off (pad flat, then rolls to the toe); swing flexion 25° at s = 0.3.\n- Hind joints:\n  - Stifle: stance 5-10°; swing 25° at s = 0.4.\n  - Hock: stance yields 5-10°; swing 35° at s = 0.4. The cannon swings FORWARD and the point of the hock goes to the rear.\n  - Fetlock: as front.\n- Pad lift: front 10-14 cm, hind 8-12 cm (camels shuffle low).\n- Body:\n  - Vertical 3-5 cm, 2 per stride, lowest just after each hind touchdown.\n  - Roll ±2-2.5°, once per stride, toward the swinging side, pivoting at about y 1.1 m (belly), not the ground. Saddle moves ≤ ±5 cm.\n  - Lateral translation ±3 cm toward the supporting side. Pitch ±1.5°, 2 per stride.\n- Neck and head: neck carried about 40° above horizontal. Nod ±3-4°, 2 per stride, head lowest about 10 % after each forefoot contact. Head yaw ±2° counter to the roll.\n- Tail: lateral ±5°, lagging the roll by 0.15 stride.\n\n2) PACE: 2-beat lateral couplets; short suspension above about 4 m/s\n- Offsets: LH 0.00, LF 0.04, RH 0.50, RF 0.54 (the hind lands 0-5 % before the front of the same side).\n- Duty 0.55 at 2.5 m/s → 0.45 at 4.5 → 0.40 at 6 m/s. Suspension = 0.5 - duty.\n- f = 1.30 + 0.04·v Hz: 3 m/s → 1.42 Hz, λ 2.1 m; 4.5 m/s → 1.48 Hz, λ 3.0 m; 6 m/s → 1.54 Hz, λ 3.9 m.\n- Limb axis: front +22° / -28°, hind +18° / -30°.\n- Front joints: elbow swing 35-40°; carpus swing 75-90° at s = 0.4 (pad tucked under the forearm, the classic pacing look); fetlock stance dorsiflexion 25-30°, swing 40°.\n- Hind joints: stifle swing 35°; hock swing 50° at s = 0.45 (cannon forward); fetlock as front.\n- Pad lift: front 22-30 cm, hind 16-22 cm.\n- Body (spring-mass, NOT vault):\n  - LOWEST at mid-stance of each lateral pair, highest in suspension.\n  - Vertical 5-7 cm, 2 per stride.\n  - Roll ±3.5-4.5°, once per stride, toward the swinging side, peaking at mid-stance, pivoting at about 1.1 m. This is the side-to-side rocking riders describe; saddle moves ±7-9 cm.\n  - Lateral translation ±4-5 cm toward the stance side. Pitch ±1°.\n- Neck lowered or extended 10-15° compared with the walk. Head kept level (±2°), lateral counter-sway ±3°. Tail lifted 10-20° and swings with the roll.\n\n3) GALLOP: asymmetric, with a flight phase (racing or fleeing only)\n- Transverse footfall for implementation: LH 0.00, RH 0.10, LF 0.38, RF 0.48 (mirror for the other lead). A rotary pattern (LH, RH, RF, LF) is acceptable; the sources found do not settle which one camels use.\n- Duty 0.30 at 7 m/s → 0.22 at 15 m/s. f 1.7-2.1 Hz (λ 5-6 m at 10-11 m/s).\n- Limb axis: front +35° / -30°, hind +30° / -40°. Carpus swing 100-120°, hock 70°. Pad lift 35-45 cm.\n- Body: pitch ±6-8° once per stride (nose down at front stance, up at hind push). Vertical 10-14 cm. Roll about ±1°. Spine flex ≤ ±4° (stiff hump back).\n- Neck nearly horizontal, pumping ±10-12° once per stride. Tail streams back.\n\nTRANSITIONS\n- Hysteresis: walk→pace at 2.2 m/s, back at 1.9; pace→gallop at 6.5, back at 5.5.\n- Blend offsets, duty and joint amplitudes over 0.5 s (about one stride) on ONE continuous phase accumulator.\n- Start from standing with the lateral pair that is furthest back in the rest pose (on this mesh, the left pair).\n- To stop, shorten the last stride and plant all four feet at their rest offsets within ≤ 0.6 s.\n\nTURNING\n- Yaw-rate limits: standing 35°/s (stepping turn), walk 50°/s, pace 40°/s, gallop 25°/s. Damp the yaw rate with λ = 4.\n- Pads stay planted so the body turns over them; swing targets are rotated by the predicted yaw.\n- Lean into the turn: roll_in = clamp(0.035·v·yawRate, ±6°).\n- Turn in place by pivoting on the hind feet: the hind legs mark time with 0.2 m steps while the front legs side-step 0.3-0.4 m (walk cycle at 0.8 Hz).\n- The neck leads the turn: head yaw = 0.5 s × yawRate (≤ 25°).\n\nKNEEL (couching), about 2.4 s\n1. 0-0.9 s: head low; both carpi fold to about 170° (forearm horizontal pointing back, cannon flat). The front drops about 0.75 m onto the carpal pads; body pitch 25-30° nose-down.\n2. 0.9-1.8 s: the hind folds (stifle about 120°, hock about 150°, cannon flat). The rump drops about 1.0 m onto the stifle pads; pitch returns to about +3°.\n3. 1.8-2.4 s: settles onto the sternal pad, sternum at about 0.25-0.3 m, shuffle 3-5 cm.\n\nRISE: hind first, about 2.0 s\n1. 0-0.8 s: the rump goes up while the front stays on its knees, giving a 30-35° nose-DOWN lurch.\n2. 0.8-1.6 s: one forefoot steps forward, then the other; the body levels.\n3. The rider leans back 15-20° during kneel stage 1 and rise stage 1.\n\nNUMBER STATUS\n- The gait facts are from the sources below: camels pace with lateral couplets, camelids walk with lateral-sequence lateral couplets and do not trot, the trunk oscillates sideways in a pace, plus the speed figures.\n- Most per-gait numbers (cadence, duty, joint angles, amplitudes) are my estimates, scaled from equine and camelid kinematics and dynamic similarity. Treat them as tuning starting points.\n- The full texts of the camel kinematics papers could not be opened: www.ncbi.nlm.nih.gov and www.frontiersin.org are blocked in this session and would need to be allowed.\n\nSOURCES\n- Britannica, \"pace\" (dromedary paces, both legs of one side together): https://britannica.com/science/pace-animal-locomotion\n- UMN gait atlas, pace (two-beat; the trunk oscillates side to side): https://vanat.ahc.umn.edu/gaits/pace.html ; rotary gallop: https://vanat.ahc.umn.edu/gaits/rotGallop.html\n- Cartmill et al. 2020 (camelids are lateral-couplets / lateral-sequence, 'LC-LS'): https://linglab.ucla.edu/s/A33-Cartmill-M-et-al-2020.pdf\n- Pfau, Hinton, Whitehead, Wiktorowicz-Conroy, Hutchinson 2011, \"Temporal gait parameters in the alpaca and the evolution of pacing and trotting locomotion in the Camelidae\" (lateral-sequence lateral-couplets walks; camelids do not trot): https://www.researchgate.net/publication/227698024\n- Dagg 1974, \"The locomotion of the camel (Camelus dromedarius)\", J. Zool. 174:67-78: https://www.researchgate.net/publication/230162715_The_locomotion_of_the_camel_Camelus_dromedarius\n- Alexander, Maloiy, Ker, Jayes, Warui 1982, \"The role of tendon elasticity in the locomotion of the camel\", J. Zool.: https://scilit.com/publications/462c0f87ea5d5c9d8615ae5625b4e819\n- Iglesias Pastrana et al. 2023/2024, Front. Vet. Sci., doi 10.3389/fvets.2023.1297430 (pace is the prevalent riding/racing gait; camels keep the lateral pattern regardless of speed; walk/pace/gallop data).\n- RVC \"Walk this way\" (large mammals walk in lateral sequence back-left, front-left, back-right, front-right with about 25 % phase): https://www.rvc.ac.uk/research/research-centres-and-facilities/structure-and-motion/news/walk-this-way-2\n- Speeds: San Diego Zoo factsheet (65 km/h bursts): https://ielc.libguides.com/sdzg/factsheets/extantcamels/behavior ; Wikipedia \"Camel\" (sustained 40 km/h): https://en.wikipedia.org/wiki/Camel\n- Camelid foot pads (Sci. Rep. 2020): https://pmc.ncbi.nlm.nih.gov/articles/PMC7051995\n- Gallop definitions: https://arxiv.org/pdf/2503.13716\n- Dynamic similarity: Alexander & Jayes 1983, J. Zool. 201:135-152.",
+      "mesh_facts": "FILE\n- /home/user/lw/p3_diag_anim/app/public/assets/models/camel.glb, 235 KB.\n- 1 node, 1 mesh, 1 primitive. Attributes: POSITION, NORMAL, TEXCOORD_0. 8110 vertices, 11422 triangles. LOD1: camel.lod1.bin, 2792 triangles.\n- 0 skins, 0 animations, 1 material, 1024 texture.\n- The raw bounding box is ±0.5. At runtime it is scaled by 2.55 with offset (0, 1.275, 0): 0.99 m wide × 2.55 m tall × 2.54 m long, facing +Z.\n- The saddle is baked into the same mesh: a shadad with two posts at z +0.09 and -0.50 (y 2.25-2.45), plus the blanket and bags.\n(Measured with strips/scripts/glbinfo.mjs, slices.py and legs.py.)\n\nLANDMARKS (heights in metres, from cross-section widths)\n- Pad: 0-0.10 m (footprint 0.20 × 0.20 m).\n- Fetlock: about 0.22-0.27.\n- Cannon: 0.27-0.62. Very thin (4-7 cm) with sparse vertices.\n- Carpus/hock bulge: 0.68-0.78, centre about 0.72. The current SPEC knee is 0.56.\n- Forearm/gaskin: 0.78-1.10. The hind gaskin is deeper (dz 0.17-0.28).\n- Elbow/stifle, where the legs merge into the trunk: 1.10-1.20. Belly underside about 1.15-1.20; the SPEC belly is 1.06.\n- Shoulder joint about 1.45 and hip joint about 1.6 (estimated; inside the trunk).\n- Hump/saddle top about 2.2.\n- Neck base y 1.45-1.6 at z 0.5-0.8. Head y 2.15-2.55, z 0.65-1.27.\n- Tail: a strand at z -1.12..-1.27 from y 0.70 to 1.45.\n\nLEG SEPARATION\n- The four legs are separate connected pieces from the ground up to y ≈ 1.10-1.12 m. At 1.12-1.20 they merge with the belly; at 1.20 the trunk is a single piece.\n- Gaps: left-right about 0.35 m; front-hind about 0.9 m.\n- Leg vertex counts below 1.12 m (+X = left):\n\n| Leg | Total | 0-0.3 m | 0.3-0.62 m | 0.62-0.85 m | 0.85-1.12 m |\n|---|---|---|---|---|---|\n| RF | 247 | 103 | 35 | 48 | 61 |\n| LF | 240 | 93 | 37 | 48 | 62 |\n| RH | 299 | 107 | 52 | 65 | 75 |\n| LH | 253 | 90 | 41 | 52 | 70 |\n\n  Together 1039 vertices; the belly band (1.12-1.40 m) has 1788.\n\nSYMMETRY\n- The trunk is mirror-symmetric in X: median mirror nearest-neighbour distance 1.4 cm (1.7 cm overall).\n- The legs are NOT mirrored. The model stands in a lateral mid-stride pose with the right pair forward:\n\n| Foot (centre) | x | z |\n|---|---|---|\n| RF | -0.20 | +0.47 |\n| LF | +0.28 | +0.35 |\n| RH | -0.28 | -0.59 |\n| LH | +0.21 | -0.76 |\n\n  That is a 12-17 cm stagger. The rig must use per-leg rest pivots and angles, or square the legs once at load.\n\nWHERE A RIG GOES\n- Classify each leg by sign(x) and z vs -0.15, excluding the tail (z < -1.05) and anything above about 1.35 m.\n- Joint pivots per leg, at that leg's own centre z:\n  - girdle: shoulder about (1.45, leg z + 0.05), hip about (1.60, leg z - 0.05);\n  - elbow/stifle: 1.12;\n  - carpus/hock: 0.72;\n  - fetlock: 0.25;\n  - pad base: 0.05.\n- Two-influence blend with smoothstep ±5-6 cm at each joint.\n- Band 1.10-1.35 m: blend between the girdle and the spine so the belly skin stretches.\n- Spine: pelvis about (1.6, -0.6), withers about (1.9, +0.3).\n- Neck: 2-3 segments from (1.5, 0.6) to the head at (2.3, 0.9), matching the current uQNeck region.\n- Tail: 2 segments from (1.4, -1.15).\n- The saddle and bags follow the spine/withers.\n\nWOLF\n- 1.2 m long, 1.01 m tall to the ears. Legs separate below 0.44-0.52 m and are symmetric. The tail hangs separately down to y 0.16.",
+      "approach_options": "OPTION A: runtime skeleton + computed skin weights (THREE.SkinnedMesh)\n- Build: about 25 bones at load (spine 3, neck 3, head 1, tail 2, and 4 per leg: girdle, elbow/stifle segment, carpus/hock-cannon, fetlock-pad). Weights are 2 influences from the landmark table (quadrant + height smoothstep), computed once per model in under 5 ms for 8k vertices, plus separate buffers for lod1. A CPU gait solver writes bone quaternions (2-bone IK + pad lock).\n- Phone cost:\n  - Still 1 draw call per camel, and GPU skinning of 8k vertices is trivial.\n  - CPU per camel about 0.02-0.05 ms: bone matrices + bone texture upload.\n  - BUT every animated camel counts against \"≤ 12 skinned meshes on screen incl. humanoids\" (DESIGN.md:188, ARCHITECTURE.md:384). c2_march has about 10 quadrupeds plus people (REVIEW-gameplay.md:147), so far, kneeling and extra camels would need a second unskinned path, with visible pops on every swap.\n- Effort: medium-high (3-4 days). Risk: medium (weights on the sparse cannons, skinned bounding boxes, cloning a skeleton per instance, the budget juggling).\n- Upside: a standard pipeline that could later host authored clips through AnimationMixer.\n\nOPTION B: better custom vertex-shader rig (\"uniform skinning\" on the existing plain Mesh)\n- Build:\n  - At load, compute per-vertex attributes from the same landmark table: aLeg (0-3 or -1), plus a vec4 of blend weights (or one continuous segment coordinate) for girdle / elbow-stifle / carpus-hock / fetlock, and spine/neck/tail weights. Do this for full and lod1 geometry.\n  - A CPU gait solver per camel (cadence table, planted pads, 2D two-bone IK per leg, fetlock that keeps the pad flat, kneel fold poses) outputs per-leg joint pivot + angle (+ a small abduction for turns).\n  - Upload about 24 vec4 uniforms: 16 for legs, the rest for spine, neck, head and tail. That fits WebGL2 easily; minimum vertex uniform vectors is 256.\n  - The shader applies 4 rotations per leg vertex from distal to proximal, about 40 ALU ops. Same mechanism as today, with correct joints and directions.\n- Phone cost:\n  - Draw calls unchanged: 1 per camel; the material is already cloned per camel.\n  - 0 skinned meshes, so every camel in a 6-10 caravan can animate without touching the budget of 12 and without a swap path.\n  - CPU about 0.01-0.03 ms per camel. GPU unchanged.\n  - The wolf reuses the same code with its own spec.\n- Effort: medium, 2-3 days (attributes 0.5 d, shader 0.5 d, solver + gaits + turning 1-1.5 d, kneel/rise fold 0.5 d).\n- Risk: low-medium. It is incremental inside quadruped.js and keeps the public API (place, setSpeed, pose, saddle, head, lookAt).\n- Downside: no authored clips. Keep a JS mirror of the leg maths for ground lock and tests; footsim.py shows the pattern.\n\nOPTION C: offline rig + authored clips in a new GLB (Blender auto-rig / retarget / asset service)\n- Best fidelity for kneel and rise.\n- But: no quadruped rigging pipeline exists in the project; walk/pace/gallop would still need speed-matched procedural blending and turning; it hits the same skinned budget as A; and the download is bigger.\n- Effort high, risk high.\n\nOPTION D: stop-gap patch to the current shader (about 0.5 day)\n- Flip the hind flex sign and move the bend to 0.72 m.\n- Remove quadruped.js:153 and make the drop continuous / spring-mass at speed.\n- Separate walk and pace offsets (walk lag 0.15, duty 0.68).\n- A 0.30/0.40 rad; flex 0.45/0.7.\n- Roll pivot at 1.1 m, amplitude 0.04.\n- In player.js: continuous speed mapping, yaw-rate damping, no spin at speed 0. In camels.js: keep slope pitch on while ridden.\n- Removes the ugliest artifacts (the pop, the donkey-kick hind, floating feet), but the legs stay stiff poles without fetlock or pad, and the kneel stays a squash.\n\nRECOMMENDATION: B, with D's player.js/camels.js fixes (speed mapping, yaw damping, standing turn, slope pitch) done at the same time.\n- B keeps 0 skinned meshes, so whole caravans animate inside ≤ 12 skinned and ≤ 120 draw calls with no LOD swap pops.\n- It stays at 1 draw call per camel with negligible CPU.\n- It reuses the existing architecture and API.\n- The mesh suits it: legs separate cleanly below 1.10 m, about 250 vertices per leg, joint bulges at measured heights.\n- It delivers the 4-joint chain, planted pads, turning and a real front-then-hind fold that the spec needs.\n- A's only extra benefit (authored clips) is not needed here, and its skinned-budget cost is real.",
+      "strips": [
+        "/home/user/lw/p3_diag_anim/strips/idle.png",
+        "/home/user/lw/p3_diag_anim/strips/fwalk.png",
+        "/home/user/lw/p3_diag_anim/strips/ftrot.png",
+        "/home/user/lw/p3_diag_anim/strips/rwalk.png",
+        "/home/user/lw/p3_diag_anim/strips/rtrot.png",
+        "/home/user/lw/p3_diag_anim/strips/rturn.png",
+        "/home/user/lw/p3_diag_anim/strips/rspin.png",
+        "/home/user/lw/p3_diag_anim/strips/kneel.png",
+        "/home/user/lw/p3_diag_anim/strips/wolf.png",
+        "/home/user/lw/p3_diag_anim/strips/legs_closeup.png",
+        "/home/user/lw/p3_diag_anim/strips/legs_walk.png",
+        "/home/user/lw/p3_diag_anim/strips/legs_trot.png"
+      ]
+    },
+    "speed": {
+      "measured": "I measured with real CDP touch events on the floating stick, page /?test=1 in a phone context (844x390, DPR 2, isMobile, hasTouch). Sim ticks were pumped at 60 Hz. Sources: c1_chase on foot, c1_ride and r_pursuit mounted. Probe: /tmp/claude-0/-home-user/57ae3424-39f9-5fff-9054-38bf826628b2/scratchpad/speed/probe.cjs. Results: foot.json and camel.json in the same folder.\n\nHERO, stick throw (px from touch-down) → ground speed:\n- 8px → 0. 14px → 0.49. 20 → 0.90. 28 → 1.44. 34 → 1.84.\n- 40/46/50px → 2.00 (walk plateau, clip 'walk').\n- 52/56/70px → 4.99–5.00 (run, clip 'run').\n- Nothing exists between 2.0 and 5.0: the run is a binary jump at raw magnitude > 0.90 = 50.4 CSS px. Full walk starts at 36.3 px. Stick radius R = 56 px; dead zone 0.12 = 6.7 px.\n- On an 844x390 phone (about 6 CSS px/mm): ring 9.3 mm, run at 8.3 mm, so the run zone is the last 1 mm of the ring or beyond it.\n- Walk: 2.00 m/s, t90 0.57 s, stop 0.33 s.\n- Run: 4.92 m/s steady (asked 4.91), t90 0.65 s, stop 0.33 s.\n- Run with a 35° diagonal still runs (5.0).\n- Run/walk = 2.46x in world terms.\n- No hysteresis. A thumb drifting ±5 px around 50 px: run 49% of the time, 6 run/walk flips in about 3.5 s, mean 3.31 m/s.\n\nCAMEL:\n- Walk: 2.37 m/s for any forward stick above 0.2 (20–50 px), t90 1.15 s.\n- Trot: 5.41–5.50 at 54/62 px straight up. t90 1.33–1.40 s from rest. Stop 0.7 s.\n- Trot needs the forward component my > 0.90, so the stick must be at the rim AND within about ±25.8° of straight up. Measured: 15° → 5.47, 25° → 5.47, 30° → 2.39 (walk), 45° → 2.39.\n- So steering at the rim drops her to a walk. The touch 'run' flag (raw > 0.9, any angle) is ignored while mounted.\n- Trot/run = 1.10x in world terms.\n\nMODIFIERS ON BY DEFAULT:\n- On foot:\n  - Slope: ×(1 − 0.35·clamp(rise over the next 1 m / 0.65)), full −35% on a slope of 33° or more. Near the c1_chase start, 10% of headings lose ≥ 9%.\n  - Soft sand: ×(1 − 0.15·soft).\n  - Hard turn: ×(1 − 0.5·smoothstep(1.0, 2.6 rad)).\n  - Thirst < 30 (until 33): cap 3.8 m/s and ×0.92. Measured run 3.80 (−24%).\n  - Thirst < 15 (until 20): no run. Measured 1.84 m/s ('walk' clip).\n- Camel:\n  - Slope ×(1 − 0.2·clamp(rise over 1.5 m / 1.0)).\n  - Soft sand ×(1 − 0.1·soft).\n  - Thirst < 15: no trot. The parched cap applies on foot only.\n- Chapter/system limits:\n  - firasa ×0.6 and no run (mounted: no trot).\n  - Brace ×0.2, steady hold ×0, headwind ×0.8 (c2_return), raid startle ×0.35 for 1.4 s.\n  - Lead pace: 2.4 + run:false (c2_march, c4_lead); herd 2.6 (r_return).\n  - Locked pace 1.5 (c0_walk, c5_walk).\n- The eye was not available in c1_chase (it unlocks in c1_trail), so the eye case comes from reading the code, not from a measurement.",
+      "why_it_feels_slow": [
+        {
+          "id": "S1",
+          "cause": "The run animation's cadence is capped well below the run speed, so the run looks like a slow gliding jog with skating feet.",
+          "evidence": "humanoid.js:524 caps cycles/s at 2.2/max(0.5, Lw/1.35), where Lw is the walk stride per CLIP LOOP. The dhari walk clip is 4.2 s and holds 3 gait cycles: Lw = 2.53 m per loop, so the cap is 1.174 Hz. That cap then also applies to the run clip (0.733 s = 1 cycle, stride 2.43 m). At 5 m/s the run needs 2.06 Hz but plays at 1.17 Hz: the animation covers 2.85 m/s while the body moves 4.92 m/s, so about 2.1 m/s (42%) of skate. Measured left-foot contacts during the run: 1.14 Hz (period 0.875 s), 4.35 m of body travel per cycle against the clip's 2.43 m. Stance-foot speed median 1.18 m/s (walk 0.75, which is the measurement noise floor). Raising RUN without fixing this makes it worse: 52% skate at 6 m/s."
+        },
+        {
+          "id": "S2",
+          "cause": "The legs move FASTER when walking than when running, so starting to run makes the hero look slower.",
+          "evidence": "The walk clip's natural speed is 0.60 m/s (0.84 m per cycle, foot z range 0.71 m). At 2.0 m/s it plays 3.3x too fast: cadence 2.37 Hz expected, 2.29 Hz measured (4.6 steps/s, a wind-up-toy shuffle). The run plays at 1.14 Hz. At the walk→run switch the cadence halves."
+        },
+        {
+          "id": "S3",
+          "cause": "The real speed gaps are small. The camel trot is barely faster than running.",
+          "evidence": "Run 5.0 vs walk 2.0 (2.5x). Trot 5.5 vs run 5.0 (1.10x). Camel walk 2.4. There is no gallop: the 'gallop' scenes (c1_ride, r_pursuit) use the 5.5 trot. Real references: human run 5–6 m/s, camel pace 4–6 m/s, camel gallop 9–11 m/s."
+        },
+        {
+          "id": "S4",
+          "cause": "The riding camera makes the camel look slower than the hero running. It sits farther and higher, so the ground slides past more slowly on screen.",
+          "evidence": "Image-plane flow of the ground under the subject, v·h/(d²+h²) × px/rad (390 px stage):\n- Hero run (d 4.34, h 2.31, FOV 55): 0.47 rad/s = 176 px/s.\n- Hero walk: 75 px/s.\n- Camel trot in r_pursuit (measured d 7.6, h 4.15, FOV 55): 0.30 rad/s = 114 px/s (−35% vs running).\n- Camel trot in c1_ride (the chapter's own override, 5.74 m, FOV 62): 143 px/s (−19%).\n- Camel walk: 51 px/s.\nThe only speed-linked camera tweak in the game is that one ch1 task (ch1.js:676)."
+        },
+        {
+          "id": "S5",
+          "cause": "Running is hard to hold on a phone: a binary threshold with no hysteresis and no latch.",
+          "evidence": "touch.js:9 RUN = 0.9 → 50.4 px (8.3 mm). Anything between 36 and 50 px gives the same 2.0 m/s. In the ±5 px drift test at 50 px: 6 flips in 3.5 s, run only 49% of the time, mean 3.31 m/s. The clip also flips walk↔run (switch at 3.2 m/s, blend over 2.6–3.9)."
+        },
+        {
+          "id": "S6",
+          "cause": "Steering a trotting camel drops her to a walk.",
+          "evidence": "player.js:410: target = my > 0.9 ? TROT : WALK, with my = the forward stick component. Measured: 25° off-axis → 5.47; 30° → 2.39. The trot is lost whenever the stick turns the camel faster than about 0.43 × 75°/s = 32°/s. held('run') is not read while mounted."
+        },
+        {
+          "id": "S7",
+          "cause": "No speed cues at all: no dust from feet, no FOV kick, no camera lag or shake, no wind rush.",
+          "evidence": "camera.js has a constant FOV 55 (portrait 72) and a constant arm (4.2 on foot / 7.5 mounted). The focus is damped at 18/s, so the lag is only 0.27 m at 5 m/s (camera distance measured 4.20 walking vs 4.34 running). juice.dust (a pooled 96-grain cloud) is used only in fights. player:step only makes prints and footstep sounds. Weather streamers do not depend on speed."
+        },
+        {
+          "id": "S8",
+          "cause": "The camel's change of gait barely shows: the trot is the same lateral pace as the walk, only with a bigger swing.",
+          "evidence": "quadruped.js SPEC.camel: off[0] == off[1] ([0.06,0.56,0,0.5]). Only A 0.45→0.62 and duty 0.6→0.45 change. Cadence: 1.26 Hz at 2.37 m/s, 1.64 Hz at 5.5 m/s (+30% for +130% speed). Stance feet stay roughly planted by construction (±13% slip from the linear angle sweep), so the problem is reading the gait, not skating."
+        },
+        {
+          "id": "S9",
+          "cause": "The camel builds speed and stops slowly compared with the hero.",
+          "evidence": "Camel damp is 2.5/s up, 4/s down: trot t90 1.33–1.40 s, stop 0.7 s, compared with the hero's 0.65 s / 0.33 s. With a trot only 10% faster than the run, that sluggish start makes the camel feel slower."
+        },
+        {
+          "id": "S10",
+          "cause": "Thirst bites make running even closer to walking in the chapters that show the waterskin.",
+          "evidence": "Measured under thirst 30: run cap 3.80 m/s and ×0.92. Under thirst 15: no run, 1.84 m/s. A giver crosses 30 in c2_return (by design), where the headwind brings it to about 3.7 m/s."
+        }
+      ],
+      "perception": "Camera:\n- Follow arm 4.2 m on foot (measured 4.20 walking, 4.34 running) and 7.5 m mounted (measured 7.45–7.6).\n- Camera height above the ground: 2.32 m on foot, 4.15 m mounted.\n- Focus damp 18/s on xz (lag about 0.27–0.30 m at 5–5.5 m/s) and 10/s on y.\n- FOV 55 constant (portrait 72). The only exception is c1_ride's chapter task: arm 5.6 and FOV 62 when camel speed > 4 (measured 5.74 m, FOV 61.9).\n- Auto-follow: on foot after 1.5 s without look input (damp 0.9) when speed > 0.5; mounted 90°/s after 1.0 s when speed > 0.3.\n- No camera bob, shake, or FOV kick from speed.\n\nOn-screen flow of the ground under the subject (390 px stage; 374.6 px/rad at FOV 55, 324.5 at FOV 62):\n- Hero walk: 0.20 rad/s = 75 px/s.\n- Hero run: 0.47 rad/s = 176 px/s.\n- Camel walk: 0.135 rad/s = 51 px/s.\n- Camel trot with the default rig (r_pursuit): 0.30 rad/s = 114 px/s.\n- Camel trot in c1_ride: 0.44 rad/s = 143 px/s.\n- So on screen the trot reads 19–35% slower than running, even though it is 10% faster in the world.\n\nAnimation vs ground speed:\n- Hero walk clip: 3 cycles per 4.2 s loop, 0.84 m per cycle, natural speed 0.60 m/s. At 2.0 m/s it plays 3.3x fast (cadence measured 2.29 Hz). Feet are locked by the s/L rule, but the legs shuffle.\n- Hero run clip: 1 cycle per 0.733 s, 2.43 m per cycle, natural speed 3.31 m/s. The cap holds it at 1.17 Hz (measured 1.14 Hz), so the animation covers 2.85 m/s against a 4.92 m/s body: 42% skate. Measured stance foot speed 0.70/1.18 m/s (p25/p50), against 0.48/0.75 noise in the walk.\n- Walk→run blend over 2.6–3.9 m/s. Clip switch at 3.2.\n- Camel: shader gait, phase rate = v·duty/(2·1.3·sin A).\n  - Walk 2.37 m/s: 1.26 Hz, 1.88 m per cycle.\n  - Trot 5.5: 1.64 Hz, 3.36 m per cycle.\n  - Stance foot slip within ±13% (A/sinA = 1.03–1.07, A/tanA = 0.87–0.93).\n  - Rider bob up to about 0.24 m at the trot (rig drop L·(1−cos A)).\n  - The gait pattern is the same lateral pace at all speeds.\n\nMotion cues:\n- Present: footprints per step (0.62 m walk / 1.25 m run; camel 1.1 / 1.5 m), footstep audio (volume 0.7 walk / 1.0 run; camel 0.85 / 1.1), the run clip, and the gold knob on the stick.\n- Missing: dust kicked up by feet or the camel (juice.dust exists, a 96-grain pool, used only in combat), speed FOV kick, camera lag or pull, step shake or bob, wind-rush audio, camera-relative streaks, and a trot/gallop camera outside c1_ride.",
+      "dependencies": [
+        {
+          "where": "src/actors/player.js:30",
+          "what": "WALK 2.0, RUN 5.0, CAMEL_WALK 2.4, CAMEL_TROT 5.5 (single source of the speeds)",
+          "risk_if_faster": "Everything below. These are also DESIGN §4's 'FROZEN' metrics, so the doc must change first."
+        },
+        {
+          "where": "src/actors/player.js:456-458",
+          "what": "Run gate: mag > 0.9 || held('run'). Walk = 2.0·min(1, mag/0.6). Turn penalty −50% over 1.0–2.6 rad.",
+          "risk_if_faster": "A bigger walk/run gap makes the binary flip at 50.4 px more jarring. Needs hysteresis or a latch."
+        },
+        {
+          "where": "src/actors/player.js:410-419",
+          "what": "Camel: trot only if my > 0.9 (angle-sensitive). Turn 75°/s. Slope −20% over 1.5 m, soft −10%. Accel damp 2.5 up / 4 down.",
+          "risk_if_faster": "At higher speeds the turn radius grows (5.5 m/s: 4.2 m; 10 m/s: 7.6 m). Stopping distance from 10 m/s ≈ 2.5 m (about v/4). Steering still kills the trot unless the gate changes."
+        },
+        {
+          "where": "src/actors/player.js:469, 479-480, 436",
+          "what": "Foot accel 9/s up, 14/s down. Hero step every 0.62 m, or 1.25 m when ground speed > 3.2. Camel step every 1.1 m, or 1.5 m above 3.5.",
+          "risk_if_faster": "Run 6.0 → 4.8 steps/s (prints and sounds). Camel 10 m/s → 6.7 steps/s. The walk must stay ≤ 3.2, or the walk would emit run-spaced prints and run sounds."
+        },
+        {
+          "where": "src/actors/player.js:111-118 (bounds), 120-128 (fence), 87-109 (colliders)",
+          "what": "Soft level bounds push 0.025·(overshoot+0.5) per tick. Fence soft edge (ch3 camp, 30 m). Colliders by position projection, dt ≤ 1/20.",
+          "risk_if_faster": "Equilibrium overshoot past the bounds ≈ v/1.5 − 0.5: run 5 → 2.8 m, 6 → 3.5 m; camel 5.5 → 3.2 m, 10 → 6.2 m. ch3 fence overshoot +0.06 m. No tunnelling: worst step 0.5 m per tick vs the smallest collider diameter 1.5 m (foot) / 2.6 m (camel)."
+        },
+        {
+          "where": "src/actors/player.js:231, 276, 448",
+          "what": "mount() walks to her side at 2.2. moveTo default WALK, speed min(sp, 0.6 + d·2.5).",
+          "risk_if_faster": "Scripted walks keep their own speeds, so they look slow next to a faster free run. Harmless."
+        },
+        {
+          "where": "src/ui/touch.js:9, 41-45",
+          "what": "R = 56 px, DEAD 0.12, RUN 0.9 (raw), no hysteresis. setHeld('run') at raw > 0.9.",
+          "risk_if_faster": "The gate decides whether players ever see the new run. Without hysteresis a thumb near the rim flickers (measured 6 flips in 3.5 s)."
+        },
+        {
+          "where": "src/core/input.js:105-106; pollPad 85-91",
+          "what": "Keyboard: 0.6 = walk, 1.0 with Shift. Gamepad: analog, run on RT/RB. Camel: W alone gives my = 0.6 (walk), W+Shift gives 1.0 (trot).",
+          "risk_if_faster": "A gallop tier needs a key path (e.g. hold Shift 1.2 s). The gamepad needs the same hysteresis."
+        },
+        {
+          "where": "src/actors/humanoid.js:29, 517-528, 420",
+          "what": "Fallback strides 1.35 / 4.2. Run blend smoothstep(2.6, 3.9). Cadence cap 2.2/max(0.5, Lw/1.35), which is wrong for the 3-cycle walk clip. Clip switch at 3.2.",
+          "risk_if_faster": "With RUN 6.0 and no fix: 1.17 Hz → 52% skate. The fix must be per-cycle strides (walk 0.843 m, run 2.43 m), a shared cycle phase, and a cap of about 2.7 Hz. The same code drives every NPC (fuhaid runs at 4.2)."
+        },
+        {
+          "where": "src/actors/quadruped.js:10 (SPEC.camel walk 2.4 / run 5.5, A, duty, off), 119-124 (phase), body.gait",
+          "what": "Gait blend runK over 2.76–5.5. Phase from geometry (L = 1.3). gait 'run' above 3.12.",
+          "risk_if_faster": "Above 5.5, runK clamps and cadence grows linearly: pace 7 → 2.09 Hz; 10 m/s → 2.98 Hz (frantic). A gallop needs its own gait (offsets, A about 0.78, duty about 0.35, hop), which overlaps the camel-gait workstream. harness/quad.js:7 and accept_fx_chars.js:288 test at hard-coded 2.4/5.5."
+        },
+        {
+          "where": "src/actors/camera.js:94, 96, 664-665, 681-683, 756-757",
+          "what": "dist 4.2 / mounted 7.5. FOV 55 (portrait 72). Focus damp 18/10. Auto-follow 1.5 s (foot) / 1.0 s at 90°/s (mounted). setDistance/setFov exist for chapters.",
+          "risk_if_faster": "Faster without a camera change still reads slow on screen (S4). Speed-driven FOV/arm changes must be scaled by fovBase/55 (portrait), and must not fight chapter overrides (c1_ride 5.6/62, soft-lock, sky mode, talk camera)."
+        },
+        {
+          "where": "src/systems/survival.js:30, 34, 37, 45-48, 125",
+          "what": "Drain classes by ground speed: > 3.2 run 0.35, > 0.3 walk 0.15. Riding 0.16 (soft 0.24) at ANY speed. PARCHED cap 3.8 ×0.92 (absolute). No run below 15.",
+          "risk_if_faster": "Walk must stay ≤ 3.2 or walking drains as running. A gallop would cost no extra water: needs a 'rideGallop' rate. Parched 3.8 becomes 63% of a 6.0 run (harsher bite); T-05 and F07 still pass (they test ratios)."
+        },
+        {
+          "where": "src/systems/firasa.js:50; steady.js:32-33, 179",
+          "what": "Eye ×0.6 + run:false (mounted: no trot). Brace ×0.2, hold ×0. steady.walk pace.",
+          "risk_if_faster": "Unchanged in effect: the eye takes walk 2.0 to 1.2 m/s. A new gallop tier must also be blocked by run:false."
+        },
+        {
+          "where": "src/actors/caravan.js:121, 144, 166",
+          "what": "String pace 2.4 (soft 1.8). Members vmax 2.9 (soft 1.7). Walkers ≤ 3.",
+          "risk_if_faster": "If a lead limit ever exceeds about 2.9, the string stretches and breaks. Keep the c2_march / c4 lead limits at 2.4, whatever CAMEL_WALK becomes."
+        },
+        {
+          "where": "src/actors/npc.js:59-61, 87-93",
+          "what": "follow default 2.2. followTrail (the child walking Dhari's path) capped at 4 m/s.",
+          "risk_if_faster": "c2_return: the hero's headwind run is 5×0.8 = 4.0, exactly the child's cap. Any rise leaves فهيد behind, and the calf (follow 2.4) lags already."
+        },
+        {
+          "where": "src/chapters/ch1.js:353",
+          "what": "c1_chase: the run prompt is dismissed once pl.speed > 3.3",
+          "risk_if_faster": "Safe while walk < 3.3."
+        },
+        {
+          "where": "src/chapters/ch1.js:359-369",
+          "what": "c1_chase: الوضحا waits until he is within 32 or 24 m (distance), then bolts at 5.4 (5.6 over the crest), max 9 s, then a teleport",
+          "risk_if_faster": "With run > 5.4 he closes on her during the bolt and runs into her colliders (0.95 m capsules). 'She keeps ahead' breaks. Scale her bolt to about RUN×1.1 (6.6 / 6.8 for RUN 6)."
+        },
+        {
+          "where": "src/chapters/ch1.js:33, 402-479",
+          "what": "c1_trail erosion race: front 0.48 m/s from 40 m short of the ledge after 3 s, LOST_GAP 18. O-04 asserts 'won at a run'.",
+          "risk_if_faster": "The race gets easier at a run, but the eye forbids running, so the eye-reading pace (1.2 m/s) is unchanged. Never a fail."
+        },
+        {
+          "where": "src/chapters/ch1.js:295, 307, 700-701, 715",
+          "what": "فهيد runs at 4.2 / 3.6. The calf runs at 4.4 and follows at 3.6.",
+          "risk_if_faster": "The hero overtakes the boy who 'runs ahead of Dhari'. Cosmetic."
+        },
+        {
+          "where": "src/chapters/ch1.js:676-677, 726; c1_mud 25 s",
+          "what": "c1_ride: the trot camera (5.6 m / FOV 62) and the trot prompt are keyed on w.speed > 4. Home within 75 s, or the scene comes to him. c1_mud cut after 25 s.",
+          "risk_if_faster": "Safe while camel walk < 4. A ch1 driver run gets about 15–25 s shorter (3.3 → about 3.0 min): O-08 requires 3–9 min, so it is at the edge."
+        },
+        {
+          "where": "src/chapters/ch2.js:155, 215 (c2_march)",
+          "what": "Lead limit speed 2.4, run:false. 280 m. Three road events about 70 m apart (distance). Thirst 55 drains 0.16/s by time (about −18.7 at 2.4 m/s).",
+          "risk_if_faster": "Unchanged while the limit stays 2.4. Raising it shortens the march, adds about 4 thirst at the ration, and shifts the giver's 30-crossing. C2-14 needs ≥ 3 march events and a gap ≤ 60 s."
+        },
+        {
+          "where": "src/chapters/ch2.js:456-512 (c2_return)",
+          "what": "Headwind ×0.8. Child followTrail ≤ 4, calf ≤ 2.4. Five gusts at 8+13k m AND ≥ 9 s apart, first after 4 s of play. Stops when < 8 m from home.",
+          "risk_if_faster": "A runner already reaches home after 2–3 gusts (80 m at 4 m/s ≈ 20 s). Faster means fewer gusts and a lost child. Add run:false or cap 2.4 ('he walks with the boy on his sash')."
+        },
+        {
+          "where": "src/chapters/ch3.js:15, 80-91",
+          "what": "Camp fence 30 m (soft edge plus a howl toast)",
+          "risk_if_faster": "Overshoot +0.06 m. Safe."
+        },
+        {
+          "where": "src/chapters/raid.js:403-404",
+          "what": "r_pursuit: مسفر's camel follows a point abreast (lead k = 1.2 + speed·0.9) at ≤ 6.4 m/s",
+          "risk_if_faster": "With pace 7 or gallop 10 he falls behind and the 'rides abreast' moment is lost. Raise his follow cap to about 11 (follow self-limits by distance)."
+        },
+        {
+          "where": "src/chapters/raid.js:659-660, 669, 726, 512",
+          "what": "r_return herd limit 2.6, camelB follow 3.2. Startle ×0.35 for 1.4 s. moveTo 3.4 to the ridge foot.",
+          "risk_if_faster": "Unchanged: the herd limit caps any walk above 2.6. The warning-shot trigger (within 36 m of the shooter) is distance-based: fine at a gallop."
+        },
+        {
+          "where": "src/chapters/ch4.js:299 (c4_lead), 241-247, 522, 618 (flights), 17-20 (COOL), 600 (nightfall)",
+          "what": "Lead 2.4 no trot. Sandgrouse flight every 30 s (TIME) while the cairn legs are about 240 m (DISTANCE). Thirst relief per second. Night falls at 60% progress (distance).",
+          "risk_if_faster": "Trot 5.5 → 44 s per leg (1–2 flights). Pace 7 → 34 s. Gallop 10 → 24 s (about 1 flight). Thirst lost per leg drops 5.3 → 2.9, which softens the C4-07 pressure. Make flights distance-based (about every 110 m) and charge gallop water."
+        },
+        {
+          "where": "src/chapters/ch5.js:362-364; ch0.js:176",
+          "what": "c5_walk and the cold open: limit {pace: 1.5, run: false, toward}",
+          "risk_if_faster": "None: pace overrides RUN/WALK. The c5_signal brand carry (≤ 60 m, running allowed) just gets shorter."
+        },
+        {
+          "where": "src/world/decals.js:12, 274; src/audio/audio.js:392-395",
+          "what": "Print ring 256/512/768. One print and one step sound per step event.",
+          "risk_if_faster": "More prints per second: the ring holds about 107 s of trail at a 6 m/s run (medium), about 77 s for a 10 m/s camel. Footstep audio rate rises. Fine."
+        },
+        {
+          "where": "src/systems/interact.js (radius 2.4 foot / 3.5 mounted); hints in objectives",
+          "what": "Prompts are near-checks. 'No progress' = less than 8 m in 25/50 s.",
+          "risk_if_faster": "A galloping rider passes a 3.5 m prompt in under 0.8 s and needs about 2.5 m to stop. Fine for scripted near() goals. Hints fire less."
+        },
+        {
+          "where": ".cache/playtest/driver.cjs:77-84; src/dev/bot.js:41-44; tools/accept_raid.cjs:94",
+          "what": "Driver: on foot steer(q, d > 6 ? 1 : 0.6), so it always runs. Mounted: y = 1 if d > 6, so it trots (at about ±25° it would walk today).",
+          "risk_if_faster": "Every chapter duration in DESIGN §5 and the dead-time numbers change. With a new mounted gate the driver should hold the rim. Gallop timing needs a driver path."
+        },
+        {
+          "where": "harness/accept_pacing.js:211-238 (T-05); tools/accept_water.cjs:95-123 (F07)",
+          "what": "T-05: fresh run > 4 and dry < 0.85×fresh. F07: parched < 0.8×healthy run, free > 1.3×parched, limits hysteresis.",
+          "risk_if_faster": "Both pass with RUN 6 and parched 3.8 (ratio 0.63). If the parched cap is made relative (e.g. 0.7×RUN), keep it < 0.8."
+        },
+        {
+          "where": "harness/accept_fx_chars.js:276-310; harness/quad.js:7",
+          "what": "Camel seat/stance checks at hard-coded walk 2.4 and trot 5.5",
+          "risk_if_faster": "They would keep testing stale speeds and miss rider-seat problems at the new pace or gallop. Update the speed lists."
+        },
+        {
+          "where": "tools/accept_opening.cjs (O-04 race, O-08 ch1 3–9 min); tools/accept_pacing.cjs:73, 120 (gap ≤ 90 s, C2-14); tools/accept_raid.cjs:218; tools/deadtime.cjs",
+          "what": "Driver-measured lengths and longest event gaps",
+          "risk_if_faster": "Gaps shrink (good). ch1 at 3.3 min may drop under the 3-minute floor of O-08. Re-run all of them."
+        },
+        {
+          "where": "harness/accept_p1_flow.js:566-576 (C2-04)",
+          "what": "Pushing into a rock: moved < 1 m, drain ≤ 0.08/s (ground-speed based)",
+          "risk_if_faster": "Unaffected as long as drain keeps using groundSpeed."
+        },
+        {
+          "where": "docs/DESIGN.md §4 (and §3, §5 durations)",
+          "what": "FROZEN agency metrics: walk 2.0, run 5.0 at stick 0.90, camel 2.4/5.5 at > 0.90, camera 4.2/7.5, prints 0.7/1.1",
+          "risk_if_faster": "The doc says numbers change here first. Update §4 (new gate, gallop, camera cues) and the driver durations in the §5 headings."
+        }
+      ],
+      "proposal": "Target hierarchy (m/s): hero walk 2.0 < camel walk 2.4–2.6 < hero RUN 6.0 < camel PACE 7.0 < camel GALLOP 10.0. Gaps: run = 3.0× walk, pace = 1.17× run, gallop = 1.67× run.\n\nHERO\n- WALK: keep 2.0, analog 0→2.0 over effective stick 0→0.6. It must stay ≤ 3.2 (survival drain classes, run-spaced steps) and < 3.3 (ch1 prompt). The walk clip is already played 3.3× fast.\n- RUN: 6.0. With the clip's 2.43 m cycle that is 2.47 Hz (4.9 steps/s), a plausible sprint. Don't go above about 6.3 with this clip.\n- Accelerations: start/walk 9/s (keep). Walk→run 6/s (t90 about 0.4 s from 2 to 6). Decel from a run 10/s, with one dust puff.\n- Prerequisite (no speed change helps without it): fix the cadence cap in humanoid.js:517-528. Use per-cycle strides (walk clip = 3 cycles → 0.843 m; run = 2.43 m), one shared cycle phase, and a cap of about 2.7 Hz. That removes the 42% run skate and makes the run cadence higher than the walk's. Separately the walk clip shuffles (0.84 m strides at 2.37 Hz); a longer-stride walk clip, or a slightly earlier walk→run blend, belongs with the animation workstream.\n\nTOUCH\n- Run zone enters at raw ≥ 0.80 (44.8 px ≈ 7.4 mm) and leaves below 0.62 (34.7 px). Latch the run until the thumb drops under 0.62 or lifts.\n- Knob turns gold at enter. Keep R = 56 and DEAD 0.12.\n- Same hysteresis for the gamepad magnitude. Keyboard Shift unchanged.\n\nCAMEL\n- WALK: 2.4. Optionally 2.6: the lead limits (2.4) and the herd limit (2.6) still clamp, and the caravan vmax is 2.9.\n- PACE (today's trot): 7.0 when the run flag is on (the same touch gate) AND the forward component my > 0.2. Not my > 0.9, so steering at the rim keeps the pace.\n- GALLOP: 10.0 after the run zone has been held for 1.2 s while pacing, with |stick angle| < 50°. Keyboard: Shift held 1.2 s. Blocked wherever run:false applies (eye, c2_march, c4 lead, thirst < 15).\n- Accelerations: up 2.2/s to walk/pace, 1.0/s pace→gallop (a felt surge, t90 about 2.3 s). Decel 3/s (a stop from 10 m/s takes about 3.3 m).\n- Turn rate: 75°/s walk, 60°/s pace, 45°/s gallop.\n- Water: add a gallop drain rate of about 0.30/s (pace keeps ride 0.16), so ch2/ch4 thirst budgets can't be skipped by galloping.\n- Gait: a gallop needs its own gait in quadruped.js (rotary offsets, A about 0.78, duty about 0.35, small suspension hop; cadence ≈ 1.9 Hz at 10 m/s). Using today's pace pattern at 10 m/s would give 2.98 Hz. Coordinate with the camel-gait work.\n\nCAMERA AND CUES (derive from player.groundSpeed globally, scaled by fovBase/55 for portrait; chapter overrides, soft-lock, sky and talk cameras still win)\n- On foot above 3.5 m/s:\n  - FOV 55 → 59 (in 0.5 s, out 0.8 s), arm 4.2 → 4.6, pitch −2°.\n  - Focus xz damp 18 → 9 while accelerating (about 0.6 m pull at 6 m/s).\n  - Step bob or shake about 0.015 m (off with reduced motion).\n- Mounted:\n  - Walk: 7.5 m / 55°.\n  - Pace: 6.2 m / 58°.\n  - Gallop: 5.8 m / 63°, pitch 9°, focus damp 8, shake about 0.02 at gallop cadence, auto-follow 90 → 120°/s.\n  - Predicted on-screen flow: pace ≈ 175–190 px/s (on par with the run) and gallop ≈ 240–250 px/s, against the hero run at about 180 px/s. Today the trot is 114 px/s.\n- Dust: juice.dust(step, 0.2–0.35) on every run/pace/gallop step on sand or soft ground, 3–6 grains a step (the existing 96-grain pool).\n- Audio: a wind-rush gain proportional to (speed − 3)/7.\n\nBEATS TO ADJUST WITH THE SPEEDS (keeps the fail-soft rules and pacing)\n- ch1.js:363/369: الوضحا bolts at RUN×1.1 (6.6/6.8). Leave the 3.3 prompt check and the camel speed > 4 trot-camera check as they are; the c1_ride task can go once the camera reacts to speed on its own.\n- ch2.js c2_return: add run:false or speed 2.4, so the child (≤ 4 m/s) and the calf keep up and all 5 gusts happen.\n- ch2.js c2_march and ch4.js c4_lead: keep the 2.4 / run:false limits. Thirst and road-event spacing stay unchanged.\n- raid.js:403: مسفر's follow cap 6.4 → 11.\n- ch4.js: sandgrouse flights by distance (about every 110 m ridden) instead of every 30 s, and gallop water as above.\n- survival.js: keep RUN_SPEED 3.2. Parched cap either 3.8 (harsher) or 0.7×RUN; keep it under 0.8×RUN for F07.\n- Update the checks: quad.js / accept_fx_chars speed lists (walk / pace / gallop), and the driver's mounted rim push.\n- Re-run deadtime, accept_opening (O-08: ch1 may fall to about 3.0 min), accept_pacing, accept_raid and accept_water.\n- Update DESIGN §4 first."
+    }
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Diagnose"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diagnose:camel-gait",
+      "phaseIndex": 1,
+      "phaseTitle": "Diagnose",
+      "agentId": "ae86c5ffcf113323a",
+      "model": "assistant",
+      "state": "done",
+      "startedAt": 1795277536354,
+      "queuedAt": 1795277536279,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "The camel and the wolf use the same body module: game/src/a…",
+      "promptPreview": "You are a senior game animator diagnosing the CAMEL GAIT of «هيبة الصحراء ١٨٩٩» (three.js r170 mobile web game, 1899 Najd, Bedouin story). The owner says: the camel's walk is not realistic or even close — a strange walk; while riding, the gait changes and the legs move in an ugly way. Work ONLY in your copy /home/user/lw/p3_diag_anim (run from /home/user/lw/p3_diag_anim/game; build with node tools…",
+      "promptFramed": true,
+      "lastProgressAt": 1795278888212,
+      "tokens": 318010,
+      "toolCalls": 74,
+      "durationMs": 1351856,
+      "resultPreview": "{\"current_implementation\":\"The camel and the wolf use the same body module: game/src/actors/quadruped.js (170 lines). The GLBs are static meshes (camel.glb: 1 mesh, no skin, no clips). A vertex-shader rig is injected through onBeforeCompile at <begin_vertex> (QUAD_VERT, lines 26-55). The CPU drives it in body.update (lines 136-164). One material is cloned per camel, so each camel costs 1 draw call…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "diagnose:speed",
+      "phaseIndex": 1,
+      "phaseTitle": "Diagnose",
+      "agentId": "a0e6c495b7c9a9da9",
+      "model": "assistant",
+      "state": "done",
+      "startedAt": 1795277536354,
+      "queuedAt": 1795277536279,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I measured with real CDP touch events on the floating stick…",
+      "promptPreview": "You audit MOVEMENT SPEED and the feeling of speed in «هيبة الصحراء ١٨٩٩» (three.js r170 mobile web game, touch controls). The owner says: when running, the player is slow — there should be a real, visible difference; and riding the camel should be faster still. Work ONLY in your copy /home/user/lw/p3_diag_speed (run from /home/user/lw/p3_diag_speed/game; build with node tools/build.mjs --dev --har…",
+      "promptFramed": true,
+      "lastProgressAt": 1795278652405,
+      "tokens": 331583,
+      "toolCalls": 69,
+      "durationMs": 1116045,
+      "resultPreview": "{\"measured\":\"I measured with real CDP touch events on the floating stick, page /?test=1 in a phone context (844x390, DPR 2, isMobile, hasTouch). Sim ticks were pumped at 60 Hz. Sources: c1_chase on foot, c1_ride and r_pursuit mounted. Probe: /tmp/claude-0/-home-user/57ae3424-39f9-5fff-9054-38bf826628b2/scratchpad/speed/probe.cjs. Results: foot.json and camel.json in the same folder.\\n\\nHERO, stick…"
+    }
+  ],
+  "totalTokens": 649593,
+  "totalToolCalls": 143
+}
