@@ -1,4 +1,4 @@
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 (async () => {
   for (const gl of [['--use-angle=swiftshader','--enable-unsafe-swiftshader'], ['--use-gl=angle','--use-angle=null'], ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-compositing']]) {
     const b = await chromium.launch({ args: [...gl, '--ignore-gpu-blocklist'] });

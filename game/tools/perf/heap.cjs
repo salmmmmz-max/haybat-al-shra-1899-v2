@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Long-run memory probe (study, read-only, EMULATION). Private harness build (tag "study"), ?m=play&test=1 (fixed-dt ticks,
+ * Long-run memory probe (study, read-only, EMULATION). Dev harness build (tools/perf/_ws.cjs), ?m=play&test=1 (fixed-dt ticks,
  * fastText ON so dialogue/cinematics resolve quickly), the autoplay bot runs the WHOLE story in one session (bot.runAll).
  * Audio is unlocked so files decode like in the game. Every few seconds: chapter, beat, JS heap; at each chapter change a forced
  * GC (CDP HeapProfiler.collectGarbage) then the retained heap. Decoded audio (AudioBuffer PCM, float32) and GPU texture/buffer
  * allocations are summed by hooks.
  */
 const fs = require('fs'); const path = require('path');
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
-const out = process.argv[2] || 'heap.json'; const GAME = '/home/user/lw/study_perf/game';
+const W = require('./_ws.cjs'); const { chromium } = W.playwright();
+const out = (process.argv[2] && !process.argv[2].startsWith('--')) ? process.argv[2] : require('path').join(W.OUT, 'heap.json'); const GAME = W.GAME;
 const INIT = `(() => { const M = window.__mem = { pcm: 0, pcmN: 0, pcmList: [], tex: 0, texN: 0, texDel: 0, buf: 0 };
   const AC = window.AudioContext || window.webkitAudioContext; const oD = AC.prototype.decodeAudioData;
   AC.prototype.decodeAudioData = function (data, ok, bad) { const t0 = performance.now(), enc = data.byteLength; const add = b => { if (b) { const s = b.length * b.numberOfChannels * 4; M.pcm += s; M.pcmN++; M.pcmList.push([Math.round(s / 1048576 * 10) / 10, b.duration.toFixed(1), b.sampleRate, Math.round(performance.now() - t0), Math.round(enc / 1024)]); } return b; };
@@ -26,7 +26,7 @@ const INIT = `(() => { const M = window.__mem = { pcm: 0, pcmN: 0, pcmList: [], 
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page); const errors = [];
   page.on('pageerror', e => errors.push(String(e.message).slice(0, 200))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-  await page.goto(`${base}/harness-study/harness.html?m=play&test=1&q=medium`); await page.waitForFunction('window.__hs && window.__harness && window.__harness.ready', null, { timeout: 120000 });
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&test=1&q=medium`); await page.waitForFunction('window.__hs && window.__harness && window.__harness.ready', null, { timeout: 120000 });
   await page.evaluate(() => { const G = window.__harness.G; G.renderer.setPixelRatio(0.25); G.audio.unlock(); window.__done = false;
     window.__hs.bot.runAll({ choices: { c2_ration: 'child', c4_stranger: true, 'c5_words.r1': 'a', 'c5_words.r2': 'a' } }).then(r => { window.__done = r || true; }, e => { window.__done = { error: String(e) }; }); });
   const samples = []; let lastCh = null; const t0 = Date.now();

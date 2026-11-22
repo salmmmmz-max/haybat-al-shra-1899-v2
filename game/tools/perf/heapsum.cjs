@@ -1,8 +1,8 @@
 // Summarise a CDP sampling heap profile (HeapProfiler.stopSampling) by allocating function + source module of the harness bundle.
 //   node heapsum.cjs runs/c0_full.heapprofile [ticks]
-const fs = require('fs');
-const prof = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const ticks = +(process.argv[3] || 0);
-const bundle = fs.readFileSync('/home/user/lw/study_perf/game/.cache/harness-study/harness.js', 'utf8').split('\n');
+const fs = require('fs'); const W = require('./_ws.cjs');
+const prof = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const ticks = +((process.argv[3] && !process.argv[3].startsWith('--')) ? process.argv[3] : 0);
+const bundle = fs.readFileSync(W.HARNESS_JS, 'utf8').split('\n');
 const marks = []; for (let i = 0; i < bundle.length; i++) { const m = /^\/\/ (\S*?((?:node_modules|src|harness)\/[^\s]+))$/.exec(bundle[i]); if (m) marks.push([i, m[2]]); }
 const modOf = line => { let lo = 0, hi = marks.length - 1, r = '?'; while (lo <= hi) { const mid = (lo + hi) >> 1; if (marks[mid][0] <= line) { r = marks[mid][1]; lo = mid + 1; } else hi = mid - 1; } return r; };
 const by = {}; let total = 0;

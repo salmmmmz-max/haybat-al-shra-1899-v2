@@ -1,10 +1,18 @@
-import { NodeIO } from '/home/user/lw/study_perf/game/node_modules/@gltf-transform/core/dist/index.js';
-import { ALL_EXTENSIONS } from '/home/user/lw/study_perf/game/node_modules/@gltf-transform/extensions/dist/index.js';
-import { MeshoptDecoder } from '/home/user/lw/study_perf/game/node_modules/meshoptimizer/index.js';
+// Vertex weld analysis of humanoid GLBs (unique positions / pos+uv / pos+uv+normal). Workspace = this file's location or --ws <root>.
+//   node tools/perf/weld.mjs [--ws <root>] [ids…]
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const A = process.argv.slice(2), wi = A.indexOf('--ws');
+const WS = path.resolve(wi >= 0 ? A[wi + 1] : process.env.HS_WS || path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..'));
+const NM = path.join(WS, 'game/node_modules'), imp = p => import(pathToFileURL(path.join(NM, p)).href);
+const { NodeIO } = await imp('@gltf-transform/core/dist/index.js');
+const { ALL_EXTENSIONS } = await imp('@gltf-transform/extensions/dist/index.js');
+const { MeshoptDecoder } = await imp('meshoptimizer/index.js');
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-for (const id of ['dhari', 'mani', 'raider', 'camel']) {
-  const doc = await io.read(`/home/user/lw/study_perf/app/public/assets/models/${id}.glb`);
+const ids = A.filter((a, i) => !a.startsWith('--') && (i === 0 || A[i - 1] !== '--ws'));
+for (const id of ids.length ? ids : ['dhari', 'mani', 'raider', 'camel']) {
+  const doc = await io.read(path.join(WS, `app/public/assets/models/${id}.glb`));
   const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
   const P = prim.getAttribute('POSITION').getArray(), N = prim.getAttribute('NORMAL').getArray(), U = prim.getAttribute('TEXCOORD_0').getArray();
   const n = P.length / 3, sp = new Set(), spu = new Set(), spun = new Set();

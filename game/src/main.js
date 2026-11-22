@@ -1,5 +1,6 @@
 /**
  * Boot. URL flags: ?dev=1 (overlay) · ?test=1 (no RAF, window.__hs test API) · ?q=low|medium|high · ?ch=N&beat=id (jump)
+ *   ?perf=1 (p4_base OSS-03: on-device frame-time panel, a lazy chunk — production too; nothing of it is in the boot bundle)
  */
 import { createGame } from './core/game.js';
 import { LEVELS } from './chapters/levels.js';
@@ -22,6 +23,7 @@ async function boot() {
   catch (e) { fatal(e); return; }
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
   G.events.on('fatal', e => fatal(e.error));
+  if (q.get('perf') > 0) import('./dev/perfpanel.js').then(m => m.default(G));   // p4_base OSS-03 (?perf=1; kept to ≈ 45 B of the boot)
   if (q.get('q')) G.quality.set(q.get('q'));
   if (__DEV__ && DEV) { const { createOverlay } = await import('./dev/overlay.js'); G.dev = { overlay: createOverlay(G) }; G.loop.add(G.dev.overlay, 99); window.__G = G; }
 

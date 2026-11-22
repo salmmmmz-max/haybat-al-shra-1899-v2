@@ -163,7 +163,9 @@ export function createMenus(G, root, ctx) {
   // ---------------------------------------------------------------- ending
   const end = layer('ending', 'ending'); const eP = panel(end, t('ui.theEnd'), false);
   // p1_ui UX-03: the two buttons are a footer outside the scrolling recap — always whole on screen
-  const recap = h('ul', 'recap', eP.body); h('div', 'credits', eP.body, t('ui.credits')); const eCol = h('div', 'col foot'); eP.p.insertBefore(eCol, eP.p.lastChild);
+  const recap = h('ul', 'recap', eP.body); h('div', 'credits', eP.body, t('ui.credits'));
+  const lic = h('a', 'credits', eP.body, t('ui.lic')); lic.href = 'THIRD_PARTY_NOTICES.txt'; lic.target = '_blank';   // p4_base OSS-01: licence notices (a flex item of .body: block, tappable)
+  const eCol = h('div', 'col foot'); eP.p.insertBefore(eCol, eP.p.lastChild);
   btn(eCol, t('ui.playAgain'), () => { menus.hideAll(); G.save.reset(); G.events.emit('ui:start', { continue: false }); }, 'primary');
   btn(eCol, t('ui.chapters'), () => openChapters('ending'));
 

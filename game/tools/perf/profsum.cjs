@@ -1,8 +1,8 @@
 // Summarise a V8 CPU profile (CDP Profiler) of the dev harness bundle by source module (esbuild "// path" comments) and function.
-//   node profsum.cjs runs/r_wave3.cpuprofile [/home/user/lw/study_perf/game/.cache/harness-study/harness.js]
-const fs = require('fs');
+//   node profsum.cjs runs/r_wave3.cpuprofile [harness.js; default: tools/perf/_ws.cjs HARNESS_JS]
+const fs = require('fs'); const W = require('./_ws.cjs');
 const prof = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const bundle = fs.readFileSync(process.argv[3] || '/home/user/lw/study_perf/game/.cache/harness-study/harness.js', 'utf8').split('\n');
+const bundle = fs.readFileSync((process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : W.HARNESS_JS), 'utf8').split('\n');
 const marks = []; for (let i = 0; i < bundle.length; i++) { const m = /^\/\/ (\S*?((?:node_modules|src|harness)\/[^\s]+))$/.exec(bundle[i]); if (m) marks.push([i, m[2]]); }
 const modOf = line => { let lo = 0, hi = marks.length - 1, r = '?'; while (lo <= hi) { const mid = (lo + hi) >> 1; if (marks[mid][0] <= line) { r = marks[mid][1]; lo = mid + 1; } else hi = mid - 1; } return r; };
 const byId = new Map(prof.nodes.map(n => [n.id, n]));

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Summarise load.cjs output (resource timing at story start). usage: loadsum.py runs/load2_slow4g.json"""
-import json, sys
+"""Summarise load.cjs output (resource timing at story start). usage: loadsum.py <load.json> [--ws <root>]
+The asset manifest is read from <root>/app/public/assets (root = this file's workspace unless --ws)."""
+import json, sys, os
 d = json.load(open(sys.argv[1])); s = d['sum']; res = d.get('resAtStory') or []
-man = json.load(open('/home/user/lw/study_perf/app/public/assets/manifest.json'))
+WS = sys.argv[sys.argv.index('--ws') + 1] if '--ws' in sys.argv else os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
+man = json.load(open(os.path.join(WS, 'app/public/assets/manifest.json')))
 g = man['groups']
 def ids(grp): return set(g[grp]['models']) | set(g[grp]['audio'])
 cold, ch1, common = ids('coldopen'), ids('ch1'), ids('common')

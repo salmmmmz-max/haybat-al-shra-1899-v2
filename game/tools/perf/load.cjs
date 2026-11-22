@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Load-time probe (study, read-only, EMULATION) for the PRODUCTION build in /home/user/lw/study_perf/app/public.
+ * Load-time probe (study, read-only, EMULATION) for the PRODUCTION build in <ws>/app/public (tools/perf/_ws.cjs: --ws).
  * Static server that brotli-compresses text types (like a CDN; binaries GLB/MP3/WebP/woff2 sent as-is), HTTP/1.1, no cache.
  * Chromium headless + SwiftShader, 844x390 DPR 2, touch, Android UA, CDP network throttling (DevTools presets) + CPU throttling.
  *   node load.cjs --net fast4g|slow4g|none --cpu 4 [--out res.json]
@@ -8,10 +8,10 @@
  * (touch controls active = mode 'play'). Bytes per phase from CDP Network.loadingFinished encodedDataLength.
  */
 const http = require('http'); const fs = require('fs'); const path = require('path'); const zlib = require('zlib');
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 const A = process.argv.slice(2); const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; };
 const net = arg('net', 'fast4g'), cpu = +arg('cpu', 4), out = arg('out', null), maxSec = +arg('max', 240);
-const PUB = '/home/user/lw/study_perf/app/public';
+const PUB = W.PUB;
 const NET = { // Chrome DevTools presets (front_end/core/sdk/NetworkManager.ts): bytes/s, ms
   fast4g: { downloadThroughput: 9e6 / 8 * 0.9, uploadThroughput: 1.5e6 / 8 * 0.9, latency: 60 * 2.75 },
   slow4g: { downloadThroughput: 1.6e6 / 8 * 0.9, uploadThroughput: 750e3 / 8 * 0.9, latency: 150 * 3.75 },

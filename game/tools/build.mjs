@@ -11,6 +11,7 @@ import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkNotices, shippedFiles } from './notices.mjs';   // p4_base OSS-01
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -48,7 +49,7 @@ const common = {
   external: ['/fonts/*', 'fonts/*'],
   minify: !dev,
   sourcemap: dev ? 'inline' : false,
-  legalComments: 'none',
+  legalComments: 'none',   // p4_base OSS-01: notices live in app/public/THIRD_PARTY_NOTICES.txt (0 B on the boot budget), checked per file below
 };
 
 // p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter). The harness
@@ -105,9 +106,18 @@ if (args.has('--watch')) {
   console.log('watching…');
 } else {
   for (const b of builds) {
-    const r = await esbuild.build({ ...b, metafile: true });
+    // the game bundle is built in memory and written only after the notices check (review R1: a refused build writes nothing, so
+    // app/public keeps the previous, consistent build — game.js, chunks, index.html stamp and builds.json all of one build)
+    const r = await esbuild.build({ ...b, metafile: true, write: !b.splitting });
     for (const [file, o] of Object.entries(r.metafile.outputs)) console.log(`  ${path.relative(GAME, file)}  ${(o.bytes / 1024).toFixed(0)} KB`);
-    if (b.splitting) keepChunks(Object.keys(r.metafile.outputs));
+    if (b.splitting) {   // p4_base OSS-01: every shipped third-party file needs its notice (production: a missing one fails the build)
+      let notices = ''; try { notices = fs.readFileSync(path.join(PUB, 'THIRD_PARTY_NOTICES.txt'), 'utf8'); } catch { /* reported below */ }
+      const n = checkNotices({ files: shippedFiles(r.metafile, FONTS.map(f => f[0]), { game: GAME }), notices, nodeModules: path.join(GAME, 'node_modules'), game: GAME });
+      console.log(`  notices: ${n.files.length} third-party files, ${n.ok ? 'all listed in THIRD_PARTY_NOTICES.txt' : n.problems.length + ' problem(s)'}`);
+      if (!n.ok) { for (const p of n.problems) console.error('  notices: ' + p); if (!dev) { console.error('build refused: fix app/public/THIRD_PARTY_NOTICES.txt (nothing written: app/public keeps the previous build)'); process.exit(1); } }
+      for (const o of r.outputFiles) { fs.mkdirSync(path.dirname(o.path), { recursive: true }); fs.writeFileSync(o.path, o.contents); }
+      keepChunks(Object.keys(r.metafile.outputs));
+    }
   }
   // stamp the page so browsers never mix old and new bundles
   const html = path.join(PUB, 'index.html');

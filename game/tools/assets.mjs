@@ -31,6 +31,7 @@ import { dedup, prune, resample, textureCompress, meshopt, getBounds, weld, quan
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import * as THREE from 'three';
+import { inspectGlb, pinProblems } from './glbcheck.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -45,8 +46,16 @@ fs.mkdirSync(RAW, { recursive: true });
 for (const d of ['models', 'tex', 'audio', 'img']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
+/**
+ * p4_base OSS-02 — pinned to what three r170 decodes: EXT_meshopt_compression (gltf-transform 4.x) with vertex codec v0. Every
+ * glTF stream is encoded with version 0 explicitly (meshoptimizer ≥ 0.23 makes v1 the default elsewhere; r170 rejects a v1 vertex
+ * stream), and every model is checked before it is written (tools/glbcheck.mjs; test: tests/unit/glb_meshopt.test.js, T50).
+ */
+const MeshoptEncoderV0 = Object.assign(Object.create(MeshoptEncoder), {
+  encodeGltfBuffer: (source, count, size, mode) => MeshoptEncoder.encodeGltfBuffer(source, count, size, mode, 0),
+});
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
-  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoderV0, 'meshopt.decoder': MeshoptDecoder });
 
 function fetchRaw(name, src) {
   const url = /^https?:/.test(src) ? src : SRC.cdn + src;
@@ -465,7 +474,7 @@ async function optimize(doc, { texSize = 1024, animated = false }) {
     ...(animated ? [resample({ tolerance: 0.001 })] : [weld()]),
     textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [texSize, texSize], quality: 82 }),
     ...(animated ? [quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 })] : []),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
+    meshopt({ encoder: MeshoptEncoderV0, level: 'medium' }),
   );
 }
 
@@ -586,7 +595,9 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     if (m.spec) entry.spec = m.spec;
     await optimize(doc, { texSize: m.texSize || 1024, animated: false });
   }
-  await io.write(outFile, doc);
+  const glb = await io.writeBinary(doc), pin = pinProblems(inspectGlb(glb));          // p4_base OSS-02: never write what r170 cannot decode
+  if (pin.length) throw new Error(`${id}: mesh pipeline pin broken (three r170): ${pin.join('; ')}`);
+  fs.writeFileSync(outFile, glb);
   entry.bytes = fs.statSync(outFile).size;
   Object.assign(entry, await writeLod(id, outFile, m.kind));
   manifest.models[id] = entry;

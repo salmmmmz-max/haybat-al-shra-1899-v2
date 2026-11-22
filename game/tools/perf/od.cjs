@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Overdraw + context-loss probe (study, read-only, EMULATION; private harness build in /home/user/lw/study_perf, tag "study").
+ * Overdraw + context-loss probe (study, read-only, EMULATION; dev harness build of this workspace, tools/perf/_ws.cjs).
  *   node od.cjs --ch 2 --beat c2_storm --sim 30 [--wave 3] [--shot out.png] [--ctxloss]
  * 1) loads the chapter normally, 2) fast-forwards `sim` seconds of fixed-dt ticks without drawing (the human-like driver plays),
  * 3) draws ONE frame at the medium-tier resolution with every material forced to write 1/32 additively (depth state, draw order
@@ -8,10 +8,10 @@
  * --ctxloss: afterwards loses and restores the WebGL context (WEBGL_lose_context) and checks the game draws again.
  */
 const fs = require('fs'); const path = require('path');
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 const A = process.argv.slice(2); const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; }; const flag = k => A.includes('--' + k);
 const ch = +arg('ch', 2), beat = arg('beat', null), wave = +arg('wave', 0), sim = +arg('sim', 20), shot = arg('shot', null), ctxloss = flag('ctxloss');
-const GAME = '/home/user/lw/study_perf/game';
+const GAME = W.GAME;
 (async () => {
   const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
   const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
@@ -21,7 +21,7 @@ const GAME = '/home/user/lw/study_perf/game';
   const page = await ctx.newPage(); const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   page.on('pageerror', e => errors.push('pageerror: ' + String(e.message).slice(0, 200)));
-  await page.goto(`${base}/harness-study/harness.html?m=play&q=medium`); await page.waitForFunction('window.__harness && window.__harness.ready', null, { timeout: 120000 });
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&q=medium`); await page.waitForFunction('window.__harness && window.__harness.ready', null, { timeout: 120000 });
   await page.evaluate(({ ch, beat, wave }) => {
     const G = window.__harness.G; const ov = G.loop.systems.findIndex(s => s.sys === G.dev.overlay); if (ov >= 0) G.loop.systems.splice(ov, 1); document.querySelectorAll('body > pre').forEach(e => e.remove());
     G.state.fastText = false; G.state.autoPlay = true; G.state.autoChoice = { c2_ration: 'child', c4_stranger: true }; if (wave) G.state.raidWave = wave; G.state.raidBot = 'fencer';

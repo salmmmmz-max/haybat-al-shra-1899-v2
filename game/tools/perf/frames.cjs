@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
- * Frame-time probe (study, read-only). Loads the PRIVATE dev harness build of /home/user/lw/study_perf (tag "study") in
+ * Frame-time probe (study, read-only). Loads the dev harness build of this workspace (tools/perf/_ws.cjs: --ws, --tag) in
  * headless Chromium (SwiftShader software GL — NOT a phone GPU), mobile emulation, CDP CPU throttling, real RAF loop.
  *   node frames.cjs --ch 7 --beat r_wadi [--wave 3] --cpu 4 --dpr 2 --q medium --sec 25 [--dyn] [--trace out.json] [--out res.json]
  * Records per RAF callback: interval (ms), callback duration incl. sync microtasks (ms), renderer.render duration (ms), draw calls,
  * triangles, beat, pixel ratio; plus WebGL program links / blocking link-status time and texture uploads after loading.
  */
 const path = require('path'); const fs = require('fs');
-const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 const A = process.argv.slice(2); const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; }; const flag = k => A.includes('--' + k);
 const ch = +arg('ch', 7), beat = arg('beat', null), wave = +arg('wave', 0), cpu = +arg('cpu', 4), dpr = +arg('dpr', 2), q = arg('q', 'medium');
 const sec = +arg('sec', 25), dyn = flag('dyn'), trace = arg('trace', null), out = arg('out', null), untilNext = flag('untilNext');
 const prOverride = arg('pr', null) ? +arg('pr') : null; const mode = arg('mode', 'step');
 const W = +arg('w', 844), H = +arg('h', 390);
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
-const GAME = '/home/user/lw/study_perf/game';
+const GAME = W.GAME;
 
 const INIT = `(() => {
   const H = window.__glh = { links: 0, linkLog: [], statusMs: 0, texUploads: 0, texBytes: 0, rec: null };
@@ -46,7 +46,7 @@ const INIT = `(() => {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
   const cdp = await ctx.newCDPSession(page);
-  await page.goto(`${base}/harness-study/harness.html?m=play&q=${q}`, { waitUntil: 'load' });
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&q=${q}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 120000 });
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   const t0 = Date.now();

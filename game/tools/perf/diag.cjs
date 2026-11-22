@@ -1,11 +1,11 @@
-const path = require('path'); const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const path = require('path'); const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 (async () => {
-  const { createServer } = await import('/home/user/lw/study_perf/game/tools/serve.mjs');
+  const { createServer } = await import(path.join(W.GAME, 'tools/serve.mjs'));
   const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
   const page = await ctx.newPage();
-  await page.goto(`${base}/harness-study/harness.html?m=play&q=medium`); await page.waitForFunction('window.__harness && window.__harness.ready');
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&q=medium`); await page.waitForFunction('window.__harness && window.__harness.ready');
   await page.evaluate(() => { const G = __harness.G; G.state.raidWave = 3; G.state.raidBot = 'fencer'; G.sys.director.startChapter(7, 'r_wadi'); });
   await page.waitForFunction(() => { const G = __harness.G; return G.state.mode !== 'loading' && G.state.beat; }, null, { timeout: 120000 });
   const r = await page.evaluate(async () => {

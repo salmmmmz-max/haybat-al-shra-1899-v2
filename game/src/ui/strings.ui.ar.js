@@ -78,6 +78,8 @@ export const UI_STRINGS = {
   'combat.qte.stab': 'اطعن', 'combat.qte.kick': 'ادفع',
   // --- p1_ui ---
   'ui.tapContinue': 'المس للمتابعة',
+  // --- p4_base ---
+  'ui.lic': 'الرخص',   // the end-credits link to THIRD_PARTY_NOTICES.txt (OSS-01)
 };
 
 /** one short line of Bedouin wisdom on the loading screen */
