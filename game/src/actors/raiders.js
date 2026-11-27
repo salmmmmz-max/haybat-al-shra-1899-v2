@@ -37,6 +37,7 @@ const CLIP = {
   slash2: { from: 1.03, hit: 1.18 },
   thrust: { from: 0.18, raised: 0.62, hit: 0.86 },
 };
+const _q2 = new THREE.Quaternion();
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _qi = new THREE.Quaternion();
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 
@@ -47,7 +48,7 @@ void main() { vUV = aUV; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0)
 #include <fog_vertex>
 }`;
 const CRES_FS = `
-uniform float uFill; uniform float uAlpha; varying vec2 vUV;
+uniform float uFill; uniform float uAlpha; uniform vec3 uBase; uniform vec3 uFront; varying vec2 vUV;
 #include <fog_pars_fragment>
 void main() {
   float u = vUV.x, v = abs(vUV.y);
@@ -57,7 +58,7 @@ void main() {
   float rim = smoothstep(0.1, 0.0, u) + smoothstep(0.9, 1.0, u);
   float a = (filled * 0.5 + front * 0.6 + rim * 0.25) * side * uAlpha;
   if (a < 0.01) discard;
-  vec3 c = mix(vec3(0.62, 0.10, 0.05), vec3(1.0, 0.62, 0.24), front);
+  vec3 c = mix(uBase, uFront, front);
   gl_FragColor = vec4(c, a);
   #include <fog_fragment>
 }`;
@@ -73,6 +74,26 @@ function crescentGeometry() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;
 }
+/** p4_combat C2-07: the unguardable blow's FULL ring under the attacker (u = radial 0..1, no side fade) — swapped in for the crescent */
+function ringGeometry() {
+  const N = 40, r0 = 0.55, r1 = 1.75, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const a = 2 * Math.PI * i / N, s = Math.sin(a), c = Math.cos(a);
+    pos.push(s * r0, 0, c * r0, s * r1, 0, c * r1); uv.push(0, 0, 1, 0);
+    if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+/** C2-07 telegraph language: AMBER = guard or parry it (every normal blow) · RED full ring + a rising glow + the war cry = it cannot
+ *  be guarded, step aside (the leader's charge) · the الفراسة tint = the early glint that help gives (E4-02). Shape and sound carry it
+ *  for colour-blind players (crescent vs full ring; the grunt vs the war cry). */
+const TELE = {
+  amber: { base: [0.78, 0.42, 0.06], front: [1.0, 0.8, 0.36], glint: 0xffc766 },
+  red: { base: [0.72, 0.05, 0.03], front: [1.0, 0.3, 0.14], glint: 0xff3b24 },
+  firasa: { glint: 0x9fdcff },
+};
 function glintTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.18, 'rgba(255,236,170,0.85)'); g.addColorStop(1, 'rgba(255,200,120,0)');
@@ -92,7 +113,16 @@ export function createRaiders(G) {
       transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const cres = new THREE.Mesh(cresGeo, mat); cres.renderOrder = 40; cres.frustumCulled = false; cres.visible = false; cres.name = 'crescent' + i; G.scene.add(cres);
     const glint = new THREE.Sprite(glintMat.clone()); glint.renderOrder = 60; glint.visible = false; glint.name = 'glint' + i; glint.scale.set(0.3, 0.3, 1);
+    G.scene.add(glint);                 // p4_stable PF-02: parked (hidden) in the scene, so the chapter's warm-up links its program and uploads its map
     pool.push({ cres, glint, used: false });
+  }
+  // p4_combat C2-07: per-slot colours (added after the pool so its lines stay as they are) and the ring for the charge
+  const ringGeo = ringGeometry();
+  for (const s of pool) Object.assign(s.cres.material.uniforms, { uBase: { value: new THREE.Vector3(...TELE.amber.base) }, uFront: { value: new THREE.Vector3(...TELE.amber.front) } });
+  function teleLook(s, red) {
+    const L = red ? TELE.red : TELE.amber, u = s.cres.material.uniforms;
+    u.uBase.value.set(L.base[0], L.base[1], L.base[2]); u.uFront.value.set(L.front[0], L.front[1], L.front[2]);
+    s.cres.geometry = red ? ringGeo : cresGeo; s.glint.material.color.setHex(L.glint);
   }
   const juiceDt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
   const ev = (n, p) => G.events.emit(n, p);
@@ -198,6 +228,24 @@ export function createRaiders(G) {
         if (G.sys.juice) G.sys.juice.dust({ x: F.pos.x, z: F.pos.z }, 0.5);
       },
     };
+    // p4_combat C2-02: own body materials made AT SPAWN (the 70 ms emissive flash never clones a material mid-fight; same programs)
+    F.mats = []; F.fmats = []; F.flashT = 0; F.flashDur = 0; F.flT = 9; F.flA = 0; F.flX = 0; F.flZ = 0; F.heavyT = 0; F.spine = null;   // heavyT: metres of the counter's shove left
+    actor.root.traverse(m => {
+      if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
+      if (!m.userData.ownMat) { m.material = m.material.clone(); m.material.userData.hsShade = false; G.shade.patch(m.material); m.userData.ownMat = true; F.mats.push(m.material); }
+      if (m.material.emissive) F.fmats.push(m.material);
+    });
+    { const b = []; actor.root.traverse(o => { if (o.isBone && /^Spine0?[12]$/.test(o.name)) b.push(o); }); F.spine = b.length ? b : null; }
+    F.flash = sec => { if (!F.fmats.length) return; F.flashT = F.flashDur = sec; };
+    /** (b) additive spine flinch away from the blow (bx, bz = Dhari → foe): ≈ 7° peak, critically damped, settled in ≈ 0.25 s */
+    F.flinch = (bx, bz, deg = 7) => { const l = Math.hypot(bx, bz) || 1; F.flX = bx / l; F.flZ = bz / l; F.flT = 0; F.flA = deg * DEG; };
+    /** (c) the counter's heavy reaction: the hit clip from its start, a 0.6 m shove, the stagger 0.3 s longer (the window is spent) */
+    F.heavy = (bx, bz) => {
+      if (F.out) return;
+      hideTele(F); F.pattern = null;
+      if (F.state === 'stagger') F.staggerT += 0.3; else { F.state = 'stagger'; F.t = 0; F.staggerT = 0.6; }
+      F.heavyT = 0.6; actor.play('hit', { fade: 0.04, loop: false, from: 0, speed: 0.85 }); F.flinch(bx, bz, 12);
+    };
     attach(F, o.weapon === undefined ? 'sword' : o.weapon);
     actor.place(o.x || 0, o.z || 0, o.yaw || 0);
     actor.play('idle', { fade: 0 });
@@ -272,7 +320,8 @@ export function createRaiders(G) {
       F.raiseEnd = raiseT;
     }
     if (!F.slot) takeSlot(F);
-    if (F.slot) { F.slot.glint.visible = true; F.slot.cres.visible = true; }
+    F.lead = ctx.helpLead ? Math.min(F.tele * 0.5, ctx.helpLead(F)) : 0;     // E4-02: the help shows as an early glint (الفراسة tint)
+    if (F.slot) { teleLook(F.slot, pat === 'charge'); F.slot.glint.visible = true; F.slot.cres.visible = true; }
     F.impactAt = G.time.now + F.tele;
     // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
     const lands = pat === 'charge' ? F.tele + 0.04 + Math.max(0, Math.hypot(tgt.x - F.pos.x, tgt.z - F.pos.z) - Tm.charge.hit) / Tm.charge.speed : F.tele;   // +0.04: the run starts a couple of ticks after the crouch (measured)
@@ -359,7 +408,7 @@ export function createRaiders(G) {
           want = Tm.charge.speed; mx = cx / (cd || 1); mz = cz / (cd || 1); faceYaw = yawOf(cx, cz); faceRate = 12;
           c.len += want * dt;
           if (!c.done && dist < Tm.charge.hit) { c.done = true; ctx.onActive(F, 'charge'); }
-          if (c.done || cd < 0.3 || c.len > Tm.charge.from + 3) { F.state = 'recover'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); }
+          if (c.done || cd < 0.3 || c.len > Tm.charge.from + 3) { if (!c.done) ctx.onActive(F, 'pass'); F.state = 'recover'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); }
           break;
         }
         F.tAct += dt; faceRate = 0;
@@ -386,6 +435,7 @@ export function createRaiders(G) {
       case 'guard': { F.guardT -= dt; faceRate = 9; if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); } break; }
       case 'stagger': {
         faceRate = 0; want = F.t < 0.25 ? 0.9 : 0; mx = -dx / dist; mz = -dz / dist;   // pushed back half a step
+        if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
         if (F.t >= F.staggerT) {
           const g = F.pendingGuard; F.pendingGuard = 0; F.state = 'circle'; F.t = 0;
           if (!(g && F.guard(1.1))) F.actor.play('stance', { fade: 0.2 });       // he may come up guarding
@@ -424,8 +474,11 @@ export function createRaiders(G) {
       const k = clamp(F.t / F.tele, 0, 1), c = F.slot.cres;
       c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = yawOf(dx, dz);
       c.material.uniforms.uFill.value = k; c.material.uniforms.uAlpha.value = Math.min(1, F.t * 8);
-      const g = F.slot.glint, pulse = 0.75 + 0.25 * Math.sin(F.t * 26), s = (0.26 + 0.34 * k * k) * pulse * (F.pattern === 'hitch' && F.t > F.raiseEnd && F.t < F.raiseEnd + T().hitch ? 0.55 : 1);
-      g.scale.set(s, s, 1); g.material.opacity = Math.min(1, 0.35 + F.t * 12);
+      const g = F.slot.glint, pulse = 0.75 + 0.25 * Math.sin(F.t * 26), red = F.pattern === 'charge', early = F.t < F.lead;
+      const s = (red ? 0.4 + 0.8 * k : 0.26 + 0.34 * k * k) * pulse * (F.pattern === 'hitch' && F.t > F.raiseEnd && F.t < F.raiseEnd + T().hitch ? 0.55 : 1);
+      g.scale.set(s, s, 1); g.material.opacity = Math.min(1, red ? 0.3 + 0.7 * k : 0.35 + F.t * 12);   // red: a glow that rises to the run
+      if (!red) g.material.color.setHex(early ? TELE.firasa.glint : TELE.amber.glint);
+      if (early) c.material.uniforms.uAlpha.value *= 0.35;
       g.material.rotation = F.t * 2.2;
     }
   }
@@ -441,6 +494,27 @@ export function createRaiders(G) {
     const v = Math.min(j.speed, 0.6 + d * 2), nx = F.pos.x + dx / d * v * dt, nz = F.pos.z + dz / d * v * dt;
     F.actor.place(nx, nz); F.moveV = v; F.actor.face(yawOf(dx, dz), 10); F.actor.locomotion(v);
     if (F.actor.overlayClip) F.actor.overlay(null, { fade: 0.2 });
+  }
+  /** p4_combat C2-01 / C2-02, after the actor update (the mixer re-poses every tick, so nothing piles up): the hit-stop shake of the
+   *  victim (±1.5 cm sideways, the sign flips every rendered frame), the emissive flash (real time) and the additive spine flinch */
+  function feel(F, dt, d) {
+    const J = G.sys.juice, inst = F.actor.root.children[0];
+    const off = J ? J.victimOffset(F) : 0;
+    if (off && inst) inst.position.x += off;
+    if (F.flashT > 0) {
+      F.flashT = Math.max(0, F.flashT - dt); const k = F.flashT / (F.flashDur || 1);
+      for (let i = 0; i < F.fmats.length; i++) F.fmats[i].emissive.setRGB(0.55 * k, 0.45 * k, 0.32 * k);
+    }
+    if (F.flT < 0.6 && F.spine) {
+      F.flT += d; const x = 16 * F.flT, a = F.flA * x * Math.exp(1 - x);     // a(t) = A·ωt·e^(1−ωt): peak A at 1/ω, exact at any dt
+      if (Math.abs(a) > 1e-4) for (let i = 0; i < F.spine.length; i++) bend(F.spine[i], F.flZ, -F.flX, a * (i ? 0.4 : 0.6));
+    }
+  }
+  /** rotate a bone by `ang` about the WORLD axis (ax, 0, az) — the top bends toward up × axis… = away from the blow */
+  function bend(bone, ax, az, ang) {
+    if (!bone.parent) return;
+    bone.parent.getWorldQuaternion(_qi); _x.set(ax, 0, az); _q.setFromAxisAngle(_x, ang);
+    _q2.copy(_qi).invert().multiply(_q).multiply(_qi); bone.quaternion.premultiply(_q2);
   }
   /** a matchlock held in the aim pose: barrel from the right palm through the left hand */
   function fitRifle(F) {
@@ -473,6 +547,7 @@ export function createRaiders(G) {
       const F = foes.get(id); if (!F) return;
       if (F.job) F.job.state = 2;
       freeSlot(F);
+      for (const m of F.mats) m.dispose();                                    // p4_combat: the spawn clones (C2-02)
       F.actor.dispose(); foes.delete(id); const i = all.indexOf(F); if (i >= 0) all.splice(i, 1);
     },
     clear() { for (const id of Array.from(foes.keys())) R.remove(id); },
@@ -484,6 +559,7 @@ export function createRaiders(G) {
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
         if (d > 0) tickFoe(F, d);
         F.actor.update(d);
+        feel(F, dt, d);
         if (F.state === 'down' || (F.state === 'yielded' && G.time.now - F.yieldT < 1.5)) groundFall(F);   // p2_raid
         else if (F.lifted) { F.lifted = false; F.actor.root.position.y = G.world.terrain.heightAt(F.pos.x, F.pos.z); }
         if (F.weapon === 'rifle') fitRifle(F);

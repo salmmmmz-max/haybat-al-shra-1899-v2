@@ -400,7 +400,7 @@ export default {
         // مسفر rides abreast on Dhari's left (a point ahead of his saddle, so the follow lag puts him level)
         const cb = A.camels.get('camelB'), side = { x: 0, z: 0 }, _r = { x: 0, z: 0 }, _f = { x: 0, z: 0 };
         if (mis && cb && !mis.riding) riderOn(G, mis, cb);
-        if (cb) cb.follow(side, { dist: 0.6, speed: 6.4 });
+        if (cb) cb.follow(side, { dist: 0.6, speed: 11 });                  // p4_move M1-06: up to the gallop (follow slows by distance itself)
         d.spawn(d2 => d2.task(() => { const c = pl.mounted || pl; right(c.yaw, _r); fwd(c.yaw, _f); const k = 1.2 + pl.speed * 0.9; side.x = c.pos.x - _r.x * 3.6 + _f.x * k; side.z = c.pos.z - _r.z * 3.6 + _f.z * k; return undefined; }));
         d.onEnd(() => { if (cb) cb.stop(); });
         // the fresh, churned tracks of the drive (two strings of prints, the eye lights them) and the dust ahead

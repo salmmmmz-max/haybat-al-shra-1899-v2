@@ -87,7 +87,8 @@ async function drive(style, choices) {
           const at = typeof o.at === 'function' ? o.at() : o.at, q = at && (at.position || at);
           if (q && q.x !== undefined) {
             const d = hypot(q.x - pl.pos.x, q.z - pl.pos.z);
-            if (d > 2.4 && !(v && v.progress > 0)) {
+            if (d > 2.4 && !(v && (v.progress > 0 || v.kind === 'use'))) {   // p4_combat: a 'use' prompt on screen = the hands act (a camel's
+                                                                              // collider can hold the hero just outside 2.4 m of her root)
               far = true;
               if (pl.mounted) {                    // on a camel the stick turns her (x) and drives her on (y): look where you ride
                 let a = Math.atan2(q.x - pl.pos.x, q.z - pl.pos.z) - pl.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));

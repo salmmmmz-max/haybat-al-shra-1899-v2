@@ -37,6 +37,23 @@ export function createDirector(G) {
   let loadedKey = null;
   let L = null;
   let failScope = null;          // the fail→retry transition in flight (owns its card/fade writes; at most one)
+  // p4_combat E4-06 «السالفة»: every continue of a saved journey opens on a two-line card (where you are · what is at stake), from
+  // STORY.text 'recap.<beatId>|<chapter>.where|stake' — shown over black before the first beat starts (not over the beat: F24)
+  let recapNext = false;
+  G.events.on('ui:start', e => { recapNext = !!(e && e.continue && !e.chapter && G.save.hasProgress); });
+  async function recap(n, beatId) {
+    const T = k => (G.story.text && G.story.text[k] ? G.t(k) : '');
+    const where = T('recap.' + beatId + '.where') || T('recap.' + n + '.where'), stake = T('recap.' + beatId + '.stake') || T('recap.' + n + '.stake');
+    if (!where && !stake) return;
+    const sc = G.scope; let open = true;
+    const close = () => { if (!open) return; open = false; G.ui.cards.hide(); G.input.unlock('card'); };
+    G.input.lock('card'); sc.onEnd(close);
+    G.ui.cards.show({ num: G.t('ui.recap'), title: '', sub: [where, stake].filter(Boolean).join('\n'), more: fast() ? '' : G.t('ui.tapContinue') });
+    G.events.emit('card:show', { id: 'recap' });
+    let t = 0; const dur = fast() ? 0.1 : 6;
+    await sc.task(dt => { t += dt; return t >= dur || (t > 0.8 && G.input.pressed('skip')) ? true : undefined; });
+    close();
+  }
   let standInStale = false;      // a failed model arrived after the level was built with a stand-in
   let rebuildQuiet = false;      // that rebuild happens mid-chapter: no load-failure prompt (the player already chose stand-ins)
   let fadeAlpha = 0;
@@ -253,6 +270,37 @@ export function createDirector(G) {
     }
   }
 
+  // ---------------------------------------------------------------------------------------- p4_stable PF-01 / PF-05: files
+  // A chapter starts when its start-critical files are here: every model, texture and sound of its groups EXCEPT the music, which
+  // streams in behind the story (audio.music() starts a track when its file arrives). The rest of each group follows in the
+  // background, then the next chapter's files. Items are shared with G.assets' group loads (one fetch per item).
+  const LOADER = { model: 'loadModel', texture: 'loadTexture', audio: 'loadAudio' };
+  /** [kind, id] of a manifest group: its start-critical items (later = false) or the ones that may arrive after the start */
+  function groupItems(name, later = false) {
+    const g = (G.assets.manifest.groups || {})[name] || {}, out = [];
+    for (const id of g.models || []) if (!later) out.push(['model', id]);
+    for (const id of g.textures || []) if (!later) out.push(['texture', id]);
+    for (const id of g.audio || []) if (/^music_/.test(id) === later) out.push(['audio', id]);
+    return out;
+  }
+  /** load these groups' start-critical items (4 at a time, in order); → the ones that failed [{kind, id}] */
+  async function criticalFiles(groups, force, onProgress) {
+    const items = [], seen = new Set();
+    for (const g of groups) for (const it of groupItems(g)) { const k = it[0] + ':' + it[1]; if (!seen.has(k)) { seen.add(k); items.push(it); } }
+    let next = 0, n = 0; const total = items.length || 1;
+    const worker = async () => { while (next < items.length) { const [k, id] = items[next++]; await G.assets[LOADER[k]](id, force); n++; if (onProgress) onProgress(n / total); } };
+    await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+    const bad = new Set(G.assets.failed.map(f => f.kind + ':' + f.id));
+    return items.filter(([k, id]) => bad.has(k + ':' + id)).map(([kind, id]) => ({ kind, id }));
+  }
+  let prefetching = Promise.resolve();
+  /** background download, one group after another: each group's start-critical files, then the rest of it (its music) */
+  function prefetch(groups) {
+    const list = groups.filter(Boolean);
+    prefetching = prefetching.then(async () => { for (const g of list) { await criticalFiles([g], false); await G.assets.loadGroup(g); } }).catch(() => {});
+    return prefetching;
+  }
+
   /** abort a fail transition that is still running: it must not touch the UI of whatever starts next */
   function cancelFail() {
     if (!failScope) return;
@@ -279,6 +327,7 @@ export function createDirector(G) {
         G.events.emit('beat:reset');
       }
       snapshot(beat.id); G.save.commit(); G.net.checkpoint(n, i);
+      if (cold && recapNext) { recapNext = false; await recap(n, beat.id); }   // p4_combat E4-06: over black, before the beat starts
       // a beat with `startBlack` opens on its own (title card / cinematic): no HUD, no automatic fade-in
       G.setMode(beat.startBlack && cold ? 'cine' : 'play');
       G.events.emit('beat:start', { chapter: n, beat: beat.id, resumed: cold });
@@ -319,11 +368,11 @@ export function createDirector(G) {
         G.ui.loading.show(true); G.ui.loading.set(0.02);
         const groups = ['common', ch.assets || ch.id];
         for (;;) {
-          // a load the player is waiting for retries failed items at once (the backoff is for the automatic background retries)
-          await G.assets.loadGroup(groups[0], p => G.ui.loading.set(p * 0.25), { force: true });
-          await G.assets.loadGroup(groups[1], p => G.ui.loading.set(0.25 + p * 0.6), { force: true });
+          // a load the player is waiting for retries failed items at once (the backoff is for the automatic background retries);
+          // p4_stable PF-05: only the start-critical files are waited for — the music arrives behind the story
+          const failed = await criticalFiles(groups, true, p => G.ui.loading.set(0.02 + p * 0.83));
           if (my !== token) return;
-          const lost = groups.flatMap(g => G.assets.groupFailures(g)).filter(f => f.kind === 'model');
+          const lost = failed.filter(f => f.kind === 'model');
           if (!lost.length || fast() || rebuildQuiet) break;   // tests/fast runs and quiet rebuilds carry on with stand-ins
           // required models are missing: do not pretend the bar is full — say so and let the player retry or go on with stand-ins
           const again = await new Promise(res => {
@@ -345,12 +394,17 @@ export function createDirector(G) {
         loadedKey = key;
         if (ch.setup) ch.setup(G, L);
         G.ui.loading.set(0.92);
-        // compile every program before the first frame is shown (no hitches in play)
-        try { G.loop.tick(1 / 60); if (G.renderer.compileAsync && !G.opts.test) await G.renderer.compileAsync(G.scene, G.camera); } catch (e) { console.warn('[director] warm-up skipped', e); }
+        // compile every program before the first frame is shown (no hitches in play). p4_stable PF-02: with throwaways of every
+        // model of the chapter's groups in view (prewarm.js); compileAsync first (parallel links where the browser can), then the
+        // first tick draws it all once behind the cover; then every texture is uploaded and the throwaways go
+        const warm = G.prewarm ? await G.prewarm.stage(groups, () => my !== token) : null;
+        try { if (G.renderer.compileAsync && !G.opts.test) await G.renderer.compileAsync(G.scene, G.camera); if (my === token) G.loop.tick(1 / 60); } catch (e) { console.warn('[director] warm-up skipped', e); }
+        if (warm) warm.finish();
         if (my !== token) return;
         G.ui.loading.set(1); G.ui.loading.show(false);
-        // next chapter's files download in the background
-        const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null; if (next) { G.assets.loadGroup(next.assets || next.id).catch(() => {}); loadChapter(nn).catch(() => {}); }   // story order (chapters/index.js ORDER)
+        // the rest of this chapter's files (its music), then the next chapter's files, download in the background (story order)
+        const nn = nextChapter(n), next = nn ? CHAPTERS[nn - 1] : null;
+        prefetch([...groups, next ? next.assets || next.id : null]); if (next) loadChapter(nn).catch(() => {});
       }
       if (!(await code()) || my !== token) return;
       G.ui.loading.show(false);
@@ -443,7 +497,7 @@ export function createDirector(G) {
   });
 
   return {
-    startChapter, restartBeat, stop, failAndRestart, d,
+    startChapter, restartBeat, stop, failAndRestart, d, prefetch,
     get current() { return cur ? { chapter: cur.n, beat: cur.beat.id, index: cur.i, beatDef: cur.beat } : null; },
     get level() { return L; },
     get chapters() { return CHAPTERS; },

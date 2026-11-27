@@ -9,7 +9,14 @@
  *   audio.loop(id, { volume = 1, rate = 1, fade = 0.4 }) → { setVolume(v, t = 0.3), stop(t = 0.4) }
  *   audio.ambience({ wind, storm, fire, night })   0..1 overrides (null → automatic from weather / fires / sky)
  *   audio.step(surface, weight) · heartbeat(bpm | 0) · duck(db, seconds) · note(i, volume = 1) · ui(kind) · thump(volume)
- *   audio.level → RMS of the master bus (dev/tests)
+ *   audio.level → RMS of the master bus (dev/tests) · audio.pcmBytes → decoded PCM held now (PF-04) · audio.musicMode 'stream'|'buffer'
+ * p4_stable PF-04 (study §4.3 (2): 108 MB of decoded music was never released): music STREAMS through <audio> elements into the music
+ * bus (MediaElementAudioSourceNode; a pool of 5 voices blessed inside the unlock gesture — iOS lets an element play later only if a
+ * gesture started it once; two voices per track keep the 2 s crossfade at the loop seam; the victory sting is a one-shot voice), so
+ * no music is ever decoded into memory. `?music=buffer` (or a failed element) uses AudioBuffers instead: a track is decoded when it
+ * is asked for and only the current one and the one a fight returns to are kept. Sound effects are decoded once when their file is
+ * here (on unlock, at each level load and a cheap sfx-only check every 256 frames — never music), from the downloaded bytes themselves
+ * (decodeAudioData detaches them: the encoded copy is freed).
  * Every call is safe before unlock and with missing buffers (silent no-op). Nothing here allocates per frame; nodes are
  * created per sound event only.
  * p2_combat mapping: combat:telegraph → grunt (the leader's charge: a shout) · combat:strike / combat:swing → whoosh ·
@@ -29,14 +36,19 @@ const FILES = ['music_march', 'music_night', 'music_haya', 'sfx_camel', 'sfx_cal
 const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 const MAX_VOICES = 14;
 
+let SILENT = null;
 function silentWavUrl() {
+  if (SILENT) return SILENT;
   const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
   w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
   dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
   b.fill(128, 44);
-  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  SILENT = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  return SILENT;
 }
+const isMusic = id => /^music_/.test(id);
+const MUSIC_MODE = (() => { try { return new URLSearchParams(location.search).get('music') === 'buffer' ? 'buffer' : 'stream'; } catch { return 'stream'; } })();
 
 export function createAudio(G) {
   /** @type {AudioContext|null} */
@@ -116,16 +128,90 @@ export function createAudio(G) {
   function decode(id) {
     if (!ctx || buffers.has(id) || decoding.has(id)) return;
     const data = G.assets.audioData(id);
-    if (!data) return;                       // not loaded (yet)
+    if (!data || !data.byteLength) return;   // not loaded (yet)
     decoding.add(id);
-    const done = buf => { decoding.delete(id); buffers.set(id, buf || null); };
+    let fin = false;
+    const done = buf => { if (fin) return; fin = true; decoding.delete(id); buffers.set(id, buf || null); };
     try {
-      const p = ctx.decodeAudioData(data.slice(0), b => done(b), () => done(null));
+      // PF-04: an effect decodes from the downloaded bytes themselves (detached by the decoder: the encoded copy is freed); a music
+      // track (buffer mode) from a copy, so it can be decoded again after it was released
+      const p = ctx.decodeAudioData(isMusic(id) ? data.slice(0) : data, b => done(b), () => done(null));
       if (p && p.catch) p.catch(() => done(null));
     } catch { done(null); }
   }
-  function decodeAll() { for (const id of FILES) decode(id); }
+  /** PF-04: sound effects only (music is streamed, or decoded when asked for in buffer mode) */
+  function decodeAll() { for (const id of FILES) if (!isMusic(id)) decode(id); }
+  /** buffer mode: keep the decoded music of `keep` ids only (the playing track and the one a fight returns to) */
+  function releaseMusic(...keep) { for (const id of buffers.keys()) if (isMusic(id) && !keep.includes(id)) buffers.delete(id); }
   function buffer(id) { const b = buffers.get(id); if (b === undefined) decode(id); return b || null; }
+
+  // ---------------------------------------------------------------------------------------------------- PF-04 streamed music
+  let musicMode = MUSIC_MODE;
+  const mvoices = [], urls = new Map();     // music voices: { el, g, busy, playing } · urls: music id → object URL of its downloaded bytes
+  function makeVoices() {
+    if (musicMode !== 'stream' || mvoices.length || !ctx || !ctx.createMediaElementSource) { if (!ctx || !ctx.createMediaElementSource) musicMode = 'buffer'; return; }
+    try {
+      for (let i = 0; i < 5; i++) {
+        const el = document.createElement('audio');
+        el.setAttribute('playsinline', ''); el.setAttribute('x-webkit-airplay', 'deny'); el.preload = 'auto'; el.src = silentWavUrl();
+        const p = el.play(); if (p && p.then) p.then(() => { if (!v.busy) el.pause(); }, () => {});   // blessed inside the gesture
+        const g = ctx.createGain(); g.gain.value = 0; ctx.createMediaElementSource(el).connect(g);
+        const v = { el, g, busy: false, playing: false };
+        el.addEventListener('error', () => { if (v.busy && el.src !== SILENT) streamFailed(); });
+        mvoices.push(v);
+      }
+    } catch (e) { console.warn('[audio] music streaming unavailable', e); musicMode = 'buffer'; }
+  }
+  function urlOf(id) {
+    let u = urls.get(id); if (u) return u;
+    const data = G.assets.audioData(id); if (!data || !data.byteLength) return null;
+    u = URL.createObjectURL(new Blob([data], { type: 'audio/mpeg' })); urls.set(id, u); return u;
+  }
+  function takeVoice() {
+    let v = mvoices.find(x => !x.busy);
+    if (!v) { const d = dying.find(t => t.stream); if (d) { killTrack(d); dying.splice(dying.indexOf(d), 1); v = mvoices.find(x => !x.busy); } }
+    if (v) v.busy = true;
+    return v || null;
+  }
+  function freeVoice(v) { if (!v) return; try { v.el.pause(); } catch { /* ignore */ } v.playing = false; v.busy = false; v.g.gain.cancelScheduledValues(now()); v.g.gain.value = 0; try { v.g.disconnect(); } catch { /* ignore */ } }
+  function playVoice(v, url, dest, { loop = false, from = 0 } = {}) {
+    if (v.el.getAttribute('src') !== url) v.el.src = url;
+    v.el.loop = loop; try { v.el.currentTime = from; } catch { /* not seekable yet */ }
+    try { v.g.disconnect(); } catch { /* ignore */ } v.g.connect(dest);
+    v.playing = true;
+    const p = v.el.play(); if (p && p.catch) p.catch(e => { if (e && (e.name === 'NotAllowedError' || e.name === 'NotSupportedError')) streamFailed(); });
+  }
+  function killTrack(tr) { if (tr.stream) { freeVoice(tr.v[0]); freeVoice(tr.v[1]); } try { tr.gain.disconnect(); } catch { /* ignore */ } }
+  /** an element could not play: music falls back to decoded buffers for the rest of the session */
+  function streamFailed() {
+    if (musicMode !== 'stream') return;
+    console.warn('[audio] music streaming failed — decoded buffers from now on');
+    musicMode = 'buffer';
+    if (track && track.stream) { killTrack(track); track = null; }
+    for (let i = dying.length - 1; i >= 0; i--) if (dying[i].stream) { killTrack(dying[i]); dying.splice(i, 1); }
+  }
+  /** the 2 s crossfade at the seam: the other voice starts from 0 as this one fades out (element clocks, checked every frame) */
+  function streamSeam(tr, t) {
+    const a = tr.v[tr.cur], b = tr.v[1 - tr.cur];
+    if (!(tr.dur > 0)) { const d = a.el.duration; if (d > 0 && isFinite(d)) { tr.dur = d; tr.x = Math.min(2, d / 4); } else return; }
+    if (tr.swapEnd && t >= tr.swapEnd) { try { b.el.pause(); } catch { /* ignore */ } b.playing = false; tr.swapEnd = 0; }
+    if (tr.swapEnd || a.el.currentTime < tr.dur - tr.x - 0.05) return;
+    playVoice(b, a.el.getAttribute('src'), tr.gain, { loop: true, from: 0 });
+    curve(b.g.gain, fadeIn, t, tr.x); curve(a.g.gain, fadeOut, t, tr.x);
+    tr.cur = 1 - tr.cur; tr.swapEnd = t + tr.x + 0.1;
+  }
+  function curve(param, c, t, x) {
+    param.cancelScheduledValues(t);
+    try { param.setValueCurveAtTime(c, t, x); } catch { param.setTargetAtTime(c[c.length - 1], t, x / 3); }
+  }
+  /** a one-shot music file (the victory sting) on a free voice */
+  function streamOnce(id, volume) {
+    const url = urlOf(id), v = url && takeVoice(); if (!v) return false;
+    const out = ctx.createGain(); out.gain.value = volume; out.connect(sfxBus);
+    v.g.gain.value = 1; playVoice(v, url, out, { loop: false });
+    v.el.addEventListener('ended', () => { freeVoice(v); try { out.disconnect(); } catch { /* ignore */ } }, { once: true });
+    return true;
+  }
 
   // ---------------------------------------------------------------------------------------------------- spatial
   const sp = { gain: 1, pan: 0 };
@@ -148,6 +234,7 @@ export function createAudio(G) {
   // ---------------------------------------------------------------------------------------------------- files
   function sfx(id, o = {}) {
     if (!live()) return;
+    if (isMusic(id) && musicMode === 'stream' && streamOnce(id, o.volume === undefined ? 1 : o.volume)) return;   // PF-04: the sting streams
     const buf = buffer(id);
     if (!buf || voices >= MAX_VOICES) return;
     const s = spatial(o.at, o.pan);
@@ -193,6 +280,18 @@ export function createAudio(G) {
       dying.push(old);
     }
     if (!id) return;
+    if (musicMode === 'stream') {                                           // PF-04: two voices, no decoded copy
+      const url = urlOf(id); if (!url) return;                              // (retried from update() once the file is here)
+      const a = takeVoice(), b = a && takeVoice();
+      if (!b) { freeVoice(a); return; }
+      const tr = { id, stream: true, v: [a, b], cur: 0, dur: 0, x: 2, swapEnd: 0, gain: ctx.createGain(), dead: 0 };
+      tr.gain.gain.value = 0; tr.gain.connect(musicBus);
+      tr.gain.gain.setTargetAtTime(1, t, Math.max(0.05, fade / 3));
+      a.g.gain.value = 1; playVoice(a, url, tr.gain, { loop: true });
+      track = tr;
+      return;
+    }
+    releaseMusic(id, fightMusic && fightMusic.prev);                        // PF-04 buffer mode: only this track and the fight's way back
     const buf = buffer(id);
     if (!buf) return;                                                       // will be retried from update() once decoded
     const tr = { id, buffer: buf, gain: ctx.createGain(), nextAt: 0, dur: buf.duration, x: Math.min(2, buf.duration / 4), dead: 0 };
@@ -333,6 +432,7 @@ export function createAudio(G) {
           const p = keepAlive.play(); if (p && p.catch) p.catch(() => {});
         } catch { keepAlive = null; }
       }
+      makeVoices();                                                          // PF-04: inside the gesture
       if (!unlocked) { unlocked = true; decodeAll(); G.events.emit('audio:unlocked'); }
     },
     setVolumes(v = {}) {
@@ -344,13 +444,20 @@ export function createAudio(G) {
       sfxBus.gain.setTargetAtTime(vol.sfx, t, 0.05);
       ambBus.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05);
     },
-    suspend() { suspendedByApp = true; if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } if (keepAlive) { try { keepAlive.pause(); } catch { /* ignore */ } } },
+    suspend() {
+      suspendedByApp = true; if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } if (keepAlive) { try { keepAlive.pause(); } catch { /* ignore */ } }
+      for (const v of mvoices) if (v.playing) { try { v.el.pause(); } catch { /* ignore */ } }   // PF-04: the streamed music stops with the context
+    },
     resume() {
       suspendedByApp = false;
       if (!ctx || !unlocked) return;
       if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (keepAlive) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
+      for (const v of mvoices) if (v.playing) { const p = v.el.play(); if (p && p.catch) p.catch(() => {}); }
     },
+    /** PF-04: decoded PCM held now (bytes) and how the music plays */
+    get pcmBytes() { let b = 0; for (const x of buffers.values()) if (x) b += x.length * x.numberOfChannels * 4; return b; },
+    get musicMode() { return musicMode; },
     music(id, o = {}) { wantedMusic = id || null; wantedFade = o.fade === undefined ? 2 : o.fade; if (live() && (!track || track.id !== wantedMusic)) startMusic(wantedMusic, wantedFade); },
     sfx, loop,
     ambience(o = {}) { for (const k of ['wind', 'storm', 'fire', 'night']) if (k in o) manual[k] = o[k] === null || o[k] === undefined ? null : clamp01(o[k]); bedClock = 0; },
@@ -368,12 +475,13 @@ export function createAudio(G) {
       if (unlocked && !suspendedByApp && ctx.state !== 'running' && (G.time.frame & 63) === 0) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (!live()) return;
       const t = now();
-      if ((G.time.frame & 127) === 0) decodeAll();
+      if ((G.time.frame & 255) === 0) decodeAll();                         // PF-04: effects that arrived since (cheap: never music)
       // music: late start (buffer decoded after the request) + seam scheduling
       // reconcile with the request made while the context was suspended — including a request for silence (C01)
       if ((track ? track.id : null) !== wantedMusic && (track || wantedMusic)) startMusic(wantedMusic, wantedFade);
-      if (track && track.nextAt - t < 1.0) scheduleMusicVoice(track, Math.max(track.nextAt, t + 0.02), false, 0);
-      for (let i = dying.length - 1; i >= 0; i--) if (t > dying[i].dead) { try { dying[i].gain.disconnect(); } catch { /* ignore */ } dying.splice(i, 1); }
+      if (track && track.stream) streamSeam(track, t);
+      else if (track && track.nextAt - t < 1.0) scheduleMusicVoice(track, Math.max(track.nextAt, t + 0.02), false, 0);
+      for (let i = dying.length - 1; i >= 0; i--) if (t > dying[i].dead) { killTrack(dying[i]); dying.splice(i, 1); }
       if (duckUntil !== Infinity && t >= duckUntil) { duckUntil = Infinity; duckDb = 0; duckNode.gain.setTargetAtTime(1, t, 0.3); }
       if (bpm > 0) { let guard = 0; while (nextBeat < t + 0.2 && guard++ < 4) { scheduleHeart(Math.max(nextBeat, t + 0.01)); nextBeat += 60 / bpm; } }
       // p2_combat: the heartbeat loop while Dhari's poise is low in a fight
@@ -430,7 +538,10 @@ export function createAudio(G) {
   on('state:mode', e => { if (e.mode === 'title') { A.heartbeat(0); steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
   // ---- p2_combat (sound mapping only: the fight emits, this listens)
   const foeAt = e => (e && e.foe && e.foe.pos ? e.foe.pos : null), jit = () => 0.94 + rnd() * 0.12;
-  on('combat:start', () => { if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); } });
+  on('combat:start', () => {
+    if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); }
+    if (musicMode === 'buffer') decode('music_victory');                   // PF-04 buffer mode: the sting is ready when the fight ends
+  });
   on('combat:end', e => {
     if (e.result === 'won') sfx('music_victory', { volume: 0.85 });
     if (fightMusic) { A.music(fightMusic.prev, { fade: e.result === 'won' ? 5 : 2.5 }); fightMusic = null; }

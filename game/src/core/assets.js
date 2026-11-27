@@ -24,6 +24,33 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const BASE = 'assets/';
 
+/**
+ * p4_stable PF-18: meshopt decoding in 2 workers (tools/esbuild-meshopt.mjs keeps their source intact through the bundler). GLBs
+ * decode on the main thread until a probe job comes back from a worker (any answer — the probe buffer is malformed on purpose), so
+ * a worker that never starts (CSP, no Worker, wasm refused) can never hang a load. `meshoptStats` = { workers, worker, main } jobs.
+ */
+export const meshoptStats = { workers: false, worker: 0, main: 0 };
+function meshoptDecoder() {
+  const D = MeshoptDecoder;
+  if (!D.supported) return D;
+  try {
+    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined') {
+      D.useWorkers(2);
+      const ok = () => { meshoptStats.workers = true; };
+      D.ready.then(() => D.decodeGltfBufferAsync(1, 4, new Uint8Array(4), 'INDICES', 'NONE').then(ok, ok));
+    }
+  } catch (e) { console.warn('[assets] meshopt workers off', e); }
+  return {
+    supported: true, ready: D.ready,
+    decodeGltfBuffer: D.decodeGltfBuffer,
+    decodeGltfBufferAsync(count, size, source, mode, filter) {
+      if (meshoptStats.workers) { meshoptStats.worker++; return D.decodeGltfBufferAsync(count, size, source, mode, filter); }
+      meshoptStats.main++;
+      return D.ready.then(() => { const out = new Uint8Array(count * size); D.decodeGltfBuffer(out, count, size, source, mode, filter); return out; });
+    },
+  };
+}
+
 export function createAssets(G) {
   let manifest = { models: {}, textures: {}, audio: {}, images: {}, groups: {} };
   const models = new Map(), textures = new Map(), audio = new Map();
@@ -33,7 +60,7 @@ export function createAssets(G) {
   const standIns = new Set();          // 'model:id' served as null (callers built a stand-in) while the real one is missing
   G.events.on('level:unload', () => standIns.clear());   // the next level re-registers only the stand-ins it really uses
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const gltfLoader = new GLTFLoader(); gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+  const gltfLoader = new GLTFLoader(); gltfLoader.setMeshoptDecoder(meshoptDecoder());
   const texLoader = new THREE.TextureLoader();
   const v = () => (manifest.generated ? `?v=${manifest.generated}` : '');
 
@@ -200,7 +227,7 @@ export function createAssets(G) {
   }
 
   return {
-    loadManifest, loadGroup,
+    loadManifest, loadGroup, meshopt: meshoptStats,
     groupLoaded: name => loadedGroups.has(name),
     get manifest() { return manifest; },
     model: id => { const m = models.get(id); if (!m && failed.has('model:' + id)) standIns.add('model:' + id); return m || null; },

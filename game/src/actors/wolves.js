@@ -148,13 +148,16 @@ export function createWolves(G) {
   const turn = (w, to, rate, d) => { const e = wrapPi(to - w.yaw), s = e * (1 - Math.exp(-rate * d)), m = TURN_MAX * d; w.yaw += s > m ? m : s < -m ? -m : s; };
   const ssleep = sec => { let t = 0; return G.scope.task(dt => { t += jdt(dt); return t >= sec ? true : undefined; }); };
   const res0 = () => ({ repelled: 0, missed: 0, feints: 0, whiffs: 0, grapples: 0, driven: 0 });
+  // p4_combat C2-14: «قصة» widens the swing window and lengthens the crouch (G.sys.combat.assist; balanced / challenge: + 0)
+  const assist = () => (G.sys.combat && G.sys.combat.assist) || null;
+  const win = () => WINDOW + ((assist() && assist().wolfWindow) || 0);
 
   // a swing while wolves press: good (inside a lunge's last WINDOW s) or a whiff (0.8 s lockout)
   G.events.on('player:swing', e => {
     const s = swings[swHead]; swHead = (swHead + 1) % NSW; s.t = wt; s.x = e.x; s.z = e.z; s.yaw = e.yaw; s.used = false;
     if (!running.size) return;
     let good = false;
-    for (let i = 0; i < lunging.length; i++) { const L = lunging[i]; if (wt >= L.impact - WINDOW - 1e-6 && wt <= L.impact + 1e-6) { good = true; break; } }
+    for (let i = 0; i < lunging.length; i++) { const L = lunging[i]; if (wt >= L.impact - win() - 1e-6 && wt <= L.impact + 1e-6) { good = true; break; } }
     if (good || (!crouching.length && !feinting.length)) return;       // inside a window, or nothing coming: a free swing
     s.used = true;                                                     // a whiff never repels anything
     let lock = WHIFF; for (let i = 0; i < crouching.length; i++) lock = Math.max(lock, crouching[i].impact - wt + 0.05);   // too early: until it lands
@@ -246,7 +249,7 @@ export function createWolves(G) {
     const lim = 60 * DEG; let best = null;
     for (let i = 0; i < NSW; i++) {
       const s = swings[i];
-      if (s.used || s.t < impact - WINDOW - 1e-6 || s.t > impact + 1e-6 || (best && s.t >= best.t)) continue;
+      if (s.used || s.t < impact - win() - 1e-6 || s.t > impact + 1e-6 || (best && s.t >= best.t)) continue;
       if (segDist(s.x, s.z, sx, sz, w.x, w.z) > REACH) continue;
       const a = yawOf(w.x - s.x, w.z - s.z), b = yawOf(sx - s.x, sz - s.z);
       if (Math.abs(wrapPi(a - s.yaw)) <= lim || Math.abs(wrapPi(b - s.yaw)) <= lim) best = s;
@@ -280,6 +283,7 @@ export function createWolves(G) {
   async function strike(w, target, res, tele = 1.2, o = {}) {
     // telegraph (a feint looks the same until it hops back before the window)
     const feint = !!o.feint;
+    tele += (assist() && assist().wolfTele) || 0;                         // C2-14
     w.busy = true; w.flareT = 1; w.hidden = false; w.teleT = wt; w.feint = feint;
     toPolar(w); const r0 = w.r, a0 = w.ang;
     ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: D(tele), feint });

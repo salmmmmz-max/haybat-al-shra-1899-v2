@@ -97,11 +97,12 @@ export function createMenus(G, root, ctx) {
     if (commit) G.save.commit();
     G.events.emit('settings:changed', S());
   }
-  function seg(label, key, choices, full) {
-    const row = h('div', 'row' + (full ? ' full' : ''), grid), lab = h('span', 'rlb', row, label); const sg = h('div', 'seg', row), bs = [];
+  function seg(label, key, choices, full, into) {
+    const row = into || h('div', 'row' + (full ? ' full' : ''), grid), lab = h('span', 'rlb', row, label); const sg = h('div', 'seg', row), bs = [];
     lab.id = 'set-' + key + '-l'; sg.setAttribute('role', 'group'); sg.setAttribute('aria-labelledby', lab.id);
     for (const [v, text] of choices) { const b = h('button', '', sg, text); onPress(b, () => { apply(key, v); ctx.vib(8); refresh(); }); bs.push([v, b]); }
     const refresh = () => { for (const [v, b] of bs) { b.classList.toggle('on', v === S()[key]); b.setAttribute('aria-pressed', String(v === S()[key])); } }; refreshers.push(refresh);
+    return row;
   }
   /** element rect in stage px (the rotated stage is drawn turned 90°) */
   function rectS(el) { const q = el.getBoundingClientRect(); if (!G.stage.rotated) return { l: q.left, r: q.right }; return { l: q.top, r: q.bottom }; }
@@ -147,13 +148,50 @@ export function createMenus(G, root, ctx) {
     refreshers.push(() => { inp.value = S()[key]; show(S()[key]); });
   }
   const pct = v => arDigits(Math.round(v * 100)) + '٪', mult = v => '×' + arDigits(v.toFixed(1)).replace('.', '٫');
-  seg(t('ui.set.quality'), 'quality', [['auto', t('ui.set.auto')], ['low', t('ui.set.low')], ['medium', t('ui.set.medium')], ['high', t('ui.set.high')]], true);
+  const qRow = seg(t('ui.set.quality'), 'quality', [['auto', t('ui.set.auto')], ['low', t('ui.set.low')], ['medium', t('ui.set.medium')], ['high', t('ui.set.high')]], true);
   range(t('ui.set.master'), 'master', 0, 1, 0.05, pct); range(t('ui.set.music'), 'music', 0, 1, 0.05, pct); range(t('ui.set.sfx'), 'sfx', 0, 1, 0.05, pct);
   range(t('ui.set.sens'), 'sens', 0.5, 2, 0.1, mult);
   seg(t('ui.set.invert'), 'invertY', [[false, t('ui.off')], [true, t('ui.on')]]);
   seg(t('ui.set.eye'), 'firasaToggle', [[false, t('ui.set.eyeHold')], [true, t('ui.set.eyeToggle')]]);
   seg(t('ui.set.text'), 'textScale', [[1, t('ui.set.textS')], [1.15, t('ui.set.textM')], [1.3, t('ui.set.textL')]]);
   seg(t('ui.set.haptics'), 'haptics', [[true, t('ui.on')], [false, t('ui.off')]]);
+  // p4_stable PF-03: the 30 fps «battery» mode (off = 60, capped on 120/144 Hz) — one «٣٠» toggle at the end of the quality row, no label
+  // of its own (aria-label/title), so the row stays one line on a 568×320 phone at the large text size (UX-04: everything fits unscrolled)
+  if (S().fps !== 30) S().fps = 60;
+  const fpsB = h('button', '', h('div', 'seg', qRow), t('ui.set.fps30')); fpsB.setAttribute('aria-label', t('ui.set.fps')); fpsB.title = t('ui.set.fps'); fpsB.style.whiteSpace = 'nowrap';
+  const fpsRf = () => { fpsB.classList.toggle('on', S().fps === 30); fpsB.setAttribute('aria-pressed', String(S().fps === 30)); };
+  onPress(fpsB, () => { apply('fps', S().fps === 30 ? 60 : 30); ctx.vib(8); fpsRf(); }); refreshers.push(fpsRf);
+  seg(t('ui.set.camFollow'), 'camFollow', [[true, t('ui.on')], [false, t('ui.off')]]);        // p4_move M1-09
+  seg(t('ui.set.reduceMotion'), 'reduceMotion', [[false, t('ui.off')], [true, t('ui.on')]]);  // p4_move M1-07
+  // p4_combat: the story & fight rows — difficulty (E4-02 + C2-14), «تقليل الاهتزاز» (C2-12), the dialogue (E4-06)
+  seg(t('ui.set.difficulty'), 'difficulty', [['story', t('ui.set.diffStory')], ['balanced', t('ui.set.diffBalanced')], ['challenge', t('ui.set.diffChallenge')]]);
+  seg(t('ui.set.reduceShake'), 'reduceShake', [[false, t('ui.off')], [true, t('ui.on')]]);
+  seg(t('ui.set.autoAdvance'), 'autoAdvance', [[false, t('ui.off')], [true, t('ui.on')]]);
+  seg(t('ui.set.textSpeed'), 'textSpeed', [[0.7, t('ui.set.slow')], [1, t('ui.set.normal')], [1.6, t('ui.set.fast')]]);
+  // p4_move + p4_combat: the new rows make the list longer than the smallest phones hold at the large text (UX-04, 568×320 @1.3).
+  // Only where it does not fit, the list splits into tabs — picture & sound · controls · story & fight; where it fits there are no
+  // tabs and every row shows
+  const TABS = [null, ['set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
+    ['set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
+  const tabOf = row => { for (let g = 1; g < TABS.length; g++) if (TABS[g].some(id => row.querySelector('#' + id))) return g; return 0; };
+  const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.cssText = 'display:none;justify-content:center;margin:0 auto 6px;width:max-content';
+  sP.body.insertBefore(setTabs, grid);
+  let setTab = 0;
+  const tabBtns = [t('ui.set.tabAV'), t('ui.set.tabCtl'), t('ui.set.tabStory')].map((txt, i) => {
+    const b = h('button', '', setTabs, txt); b.setAttribute('role', 'tab');
+    onPress(b, () => { setTab = i; ctx.vib(8); showTab(); }); return b;
+  });
+  function showTab() {
+    const on = setTabs.style.display !== 'none';
+    for (const row of grid.children) row.style.display = on && tabOf(row) !== setTab ? 'none' : '';
+    tabBtns.forEach((b, i) => { b.classList.toggle('on', i === setTab); b.setAttribute('aria-selected', String(i === setTab)); });
+  }
+  function fitTabs() {
+    if (!screens.settings.classList.contains('on')) return;
+    setTabs.style.display = 'none'; showTab();
+    const b = sP.body, over = b.scrollHeight - b.clientHeight > 2;
+    setTabs.style.display = over ? 'flex' : 'none'; showTab();
+  }
   // ---------------------------------------------------------------- pause
   const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
@@ -169,7 +207,7 @@ export function createMenus(G, root, ctx) {
   btn(eCol, t('ui.playAgain'), () => { menus.hideAll(); G.save.reset(); G.events.emit('ui:start', { continue: false }); }, 'primary');
   btn(eCol, t('ui.chapters'), () => openChapters('ending'));
 
-  function openSettings(from) { settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); }
+  function openSettings(from) { settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); setTab = 0; fitTabs(); }
   function openChapters(from) {
     chapFrom = from; chGrid.textContent = ''; const unlocked = (G.save.data && G.save.data.unlocked) || 1;
     chGrid.style.setProperty('--n', PLAY.length); chGrid.style.setProperty('--nn', Math.ceil(PLAY.length / 2));
@@ -231,7 +269,8 @@ export function createMenus(G, root, ctx) {
     },
   };
   G.events.on('game:end', e => menus.showEnding(e));
+  G.events.on('resize', () => fitTabs());   // p4_move
   G.events.on('resize', () => { for (const k in screens) if (screens[k].classList.contains('on')) { const b = screens[k].querySelector('.body'); if (b) cue(b); } });
-  G.events.on('settings:changed', () => { if (screens.settings.classList.contains('on')) cue(sP.body); });
+  G.events.on('settings:changed', () => { if (screens.settings.classList.contains('on')) { fitTabs(); cue(sP.body); } });   // p4_move: the text size changes the fit
   return menus;
 }

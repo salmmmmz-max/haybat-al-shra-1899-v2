@@ -1,6 +1,10 @@
 /**
- * Player controller (Dhari). On foot / mounted / scripted / down. Numbers: DESIGN §4 (walk 2.0, run 5.0, camel 2.4 / 5.5,
- * turn 540°/s, camel steer 75°/s). Contract: ARCHITECTURE §5 player.js, SPEC people/player.js.
+ * Player controller (Dhari). On foot / mounted / scripted / down. Numbers: DESIGN §4 (p4_move: walk 2.0, run 6.0 with the
+ * 0.80 / 0.62 run gate; camel walk 2.4 / pace 7.0 / gallop 10.0, steer 75 / 60 / 45°/s; turn 540°/s). Contract: ARCHITECTURE §5
+ * player.js, SPEC people/player.js.
+ * p4_move: SPEEDS (export) · running · rideGait ('stand'|'walk'|'pace'|'gallop') · gallopHold · windRush (0..1, audio hook) ·
+ *   the on-foot stick is read against cam.moveYaw (M1-01) · input.cruise (touch lock, M1-08) keeps the riding gait it was set at ·
+ *   each step's distance is the exact integral of the exponential speed approach (T10) · A/B flags in ./ab.js (docs/AB-TESTS.md).
  *
  *   spawn(x,z,yaw) teleport(x,z,yaw) push(vx,vz) limit(tag,{speed,speedMul,run}) → {remove()} mount(camel) dismount()
  *   knockdown(s,{slide}) equip(item|null,{lit}) swing() setScripted(on) moveTo(x,z,{speed,stop}) trail.behind(d,out)
@@ -25,9 +29,23 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
-import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf } from '../core/math.js';
+import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf, lerp } from '../core/math.js';
+import { ab } from './ab.js';
 
-const WALK = 2.0, RUN = 5.0, CAMEL_WALK = 2.4, CAMEL_TROT = 5.5;
+/** p4_move M1-06: the speed ladder (DESIGN §4) — hero walk 2.0 / run 6.0; camel walk 2.4 / pace 7.0 / gallop 10.0 (m/s) */
+const WALK = 2.0, RUN = 6.0, CAMEL_WALK = 2.4, CAMEL_GALLOP = 10.0;
+const CAMEL_PACE = () => ab('pace');                   // 7.0; A/B ?ab=pace:6.5
+/** the run zone held this long while pacing (within ±50° of ahead) breaks her into the gallop */
+export const GALLOP_HOLD = 1.2;
+/** …with the stick within this of straight ahead (a hard turn keeps the pace; once galloping she may turn) — the study said ±50°,
+ *  narrowed so that steering at the pace (T8: stick 0.54 / 0.84 = 33°) keeps the pace */
+const GALLOP_CONE = 25 * Math.PI / 180;
+export const SPEEDS = { WALK, RUN, CAMEL_WALK, get CAMEL_PACE() { return CAMEL_PACE(); }, CAMEL_GALLOP };
+/** p4_move M1-02: run gate on an analog magnitude (gamepad, tests) — the touch stick has the same gate on its raw throw (touch.js) */
+const RUN_IN = 0.80, RUN_OUT = 0.62;
+const ACC_UP = 9, ACC_DOWN = 14;                      // on foot: speed approach (1/s) speeding up / slowing down
+/** exact distance covered in dt while the speed approaches `target` exponentially (λ) from v0 — dt-independent (T10) */
+const travel = (v0, target, lambda, dt) => target * dt + (v0 - target) * (1 - Math.exp(-lambda * dt)) / lambda;
 /** F03: the stick moves the hero above this magnitude (effective, after the touch dead zone) — shared by steady.walk and ch5 */
 export const MOVE_STICK = 0.08;
 /** F06: a new swing is possible this long after the last one; a press during it is buffered and fires when it ends */
@@ -38,7 +56,7 @@ const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 /** p2_combat: real weapon models (tip up, grip end on y = 0) — grip centre height from the bottom, metres */
 const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
 const _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _o = { x: 0, z: 0 };
-const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 };
+const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 }, _dp = { x: 0, z: 0 };
 
 export function createPlayer(G) {
   /** @type {any} */
@@ -66,6 +84,8 @@ export function createPlayer(G) {
   let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false, swingLockT = -99, hook = null, gutter = false;
   let fence = null, moving = false, gs = 0;        // gs = ground speed actually achieved after collisions (steps, gait)
   let lmSpeed = Infinity, lmMul = 1, lmRun = true, lmPace = Infinity, lmToward = null;
+  let runGate = false, running = false;            // p4_move M1-02: analog run gate (hysteresis) · the hero runs now
+  let rideGate = false, rideTier = 0, cruiseTier = 0, gallopT = 0, yawRate = 0, rideGait = 'stand';   // M1-05 / M1-08 riding state
 
   const tw = (d, fn) => (G.state.fastText ? G.scope.tween(0.05, fn) : G.scope.tween(d, fn));
   let realModel = false;     // the hero was built from the real model (false: capsule stand-in because the model had failed to load)
@@ -160,7 +180,11 @@ export function createPlayer(G) {
   }
   function stepEvent(run, camel) {
     foot = 1 - foot;
-    G.events.emit('player:step', { x: pos.x, z: pos.z, yaw, foot: foot ? 'R' : 'L', surface: G.world.terrain.surfaceAt(pos.x, pos.z), run, camel: !!camel });
+    const surface = G.world.terrain.surfaceAt(pos.x, pos.z);
+    G.events.emit('player:step', { x: pos.x, z: pos.z, yaw, foot: foot ? 'R' : 'L', surface, run, camel: !!camel });
+    // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's every
+    // other step) — not in A/B speedcam:off
+    if (run && surface !== 'gravel' && (!camel || foot) && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
   }
   function record() {
     if (Math.hypot(pos.x - trail.lx, pos.z - trail.lz) >= 0.5) {
@@ -261,7 +285,7 @@ export function createPlayer(G) {
         const lx = _w2.x, lz = _w2.z, gy = G.world.terrain.heightAt(lx, lz);
         await hop(lx, gy, lz, 0.4);
         if (op !== o) return;
-        mounted = null; yaw = camel.yaw; pos.set(lx, gy, lz);
+        mounted = null; yaw = camel.yaw; pos.set(lx, gy, lz); rideTier = 0; cruiseTier = 0; gallopT = 0; yawRate = 0;
         actor.place(lx, lz, yaw); actor.play('idle'); trail.reset(lx, lz);
         await camel.pose('rise', { duration: 1.0 });
         if (op !== o) return;
@@ -348,6 +372,15 @@ export function createPlayer(G) {
     },
     get moving() { return moving; },
     get groundSpeed() { return gs; },
+    /** p4_move: true while the run gate is open and allowed (touch stick past 0.80 until below 0.62 / lift, run key, analog stick);
+     *  riding: true at the pace or the gallop */
+    get running() { return running; },
+    /** p4_move: the ridden camel's gait 'stand' | 'walk' | 'pace' | 'gallop' (by speed; camera and cues read it) */
+    get rideGait() { return mounted ? rideGait : null; },
+    /** p4_move M1-07: 0..1 wind rush of speed ((speed − 3) / 7) — for the audio wind bed (audio.js reads it: lead hook) */
+    get windRush() { return ab('speedcam', G) === 'on' ? clamp((Math.max(speed, gs) - 3) / 7, 0, 1) : 0; },
+    /** p4_move: seconds the run zone has been held at the pace (→ gallop at GALLOP_HOLD) */
+    get gallopHold() { return gallopT; },
     fence(x, z, r) { const f = { x, z, r, remove() { if (fence === f) fence = null; } }; fence = f; return f; },
     onBeatEnd() {
       for (let i = limits.length - 1; i >= 0; i--) if (!String(limits[i].tag).startsWith('level:')) limits.splice(i, 1);
@@ -366,6 +399,7 @@ export function createPlayer(G) {
       if (mounted) { if (actor) { actor.sitOn(null); G.scene.add(actor.root); } mounted.ridden = false; mounted = null; }
       if (actor) { P.equip(null); actor.root.rotation.x = 0; actor.setVisible(true); }
       mode = 'foot'; speed = 0; gs = 0; dn = null; aim = null; pv.x = pv.z = 0; fence = null;
+      rideGate = false; rideTier = 0; cruiseTier = 0; gallopT = 0; yawRate = 0; runGate = false; running = false;
       swingQ = false; swingT = -99; swingAnim = false; swingTok++; swingLockT = -99; hook = null;
     },
 
@@ -380,6 +414,9 @@ export function createPlayer(G) {
       let mx = 0, my = 0, mag = 0;
       if (play && mode !== 'scripted' && mode !== 'down') { mx = G.input.move.x; my = G.input.move.y; mag = Math.hypot(mx, my); }
       const camYaw = G.actors.cam.yaw;
+      // p4_move M1-01: the movement basis — the camera's heading with its automatic turns left out while the stick stays held
+      const moveYaw = G.actors.cam.moveYaw !== undefined ? G.actors.cam.moveYaw : camYaw;
+      if (mag <= MOVE_STICK) { runGate = false; running = false; }
       _o.x = pos.x; _o.z = pos.z;
 
       if (mode === 'down') {
@@ -402,25 +439,58 @@ export function createPlayer(G) {
 
       if (mounted) {
         const camel = mounted;
-        let target = 0;
+        let target = 0, lam = 3, turn = 0;
+        rideGait = 'stand';
         if (jb) {
           const dx = jb.x - camel.pos.x, dz = jb.z - camel.pos.z, d = Math.hypot(dx, dz);
-          if (d <= jb.stop) { jb.state = 1; job = null; mode = 'mounted'; } else { yaw = turnToward(yaw, yawOf(dx, dz), 75 * DEG * dt); target = jb.sp; }
+          if (d <= jb.stop) { jb.state = 1; job = null; mode = 'mounted'; } else { yaw = turnToward(yaw, yawOf(dx, dz), 75 * DEG * dt); target = jb.sp; lam = 2.2; }
+          yawRate = 0;
         } else if (mode === 'mounted' && !camel.kneeling) {                 // C4-09: a kneeling camel is never steered or driven
-          if (my > 0.2) target = my > 0.9 ? (lmRun ? CAMEL_TROT : CAMEL_WALK) : CAMEL_WALK;
-          yaw += -mx * 75 * DEG * dt * (speed > 0.3 ? 1 : 0.55);
-        }
+          // p4_move M1-05 control map: the stick's length picks the gait while it points within ±75° of ahead (walk; the run gate =
+          // the pace; the gate held 1.2 s at the pace within ±50° = the gallop), its x turns her (75 / 60 / 45°/s by gait, damped,
+          // 35°/s stepping on the spot), pulled back = brake. A/B ?ab=steer:cam: she turns toward the camera-relative stick instead.
+          // M1-08: a touch lock (input.cruise) keeps the gait it was set at; a touch steers it, pulling back cancels (touch.js).
+          const cruise = !!G.input.cruise, camRel = ab('steer', G) === 'cam', ang = Math.atan2(mx, my);
+          rideGate = rideGate ? mag >= RUN_OUT : mag >= RUN_IN;
+          const runOn = (rideGate || G.input.held('run')) && lmRun;
+          let ahead = mag > 0.2 && Math.abs(ang) <= 75 * DEG, offAxis = Math.abs(ang);
+          if (camRel && mag > MOVE_STICK) {
+            const th = moveYaw - ang, err = angleDelta(yaw, th);
+            turn = clamp(err * 3, -1, 1); offAxis = Math.abs(err); ahead = mag > 0.2 && offAxis <= 75 * DEG;
+          } else if (!camRel) turn = clamp(-mx * 1.85, -1, 1);           // full turn rate from |x| ≈ 0.54 (T8: pace radius ≤ 7 m)
+          const brake = my < -0.5 && !camRel;
+          let tier = 0;                                                     // 0 stop · 1 walk · 2 pace · 3 gallop
+          if (cruise && !brake) { if (!cruiseTier) cruiseTier = Math.max(2, rideTier); tier = lmRun ? cruiseTier : 1; ahead = true; }
+          else {
+            cruiseTier = 0;
+            if (ahead) tier = runOn ? 2 : 1;
+            if (tier === 2 && offAxis < GALLOP_CONE && speed >= 0.85 * CAMEL_PACE()) gallopT += dt; else if (!runOn || tier < 2) gallopT = 0;
+            if (tier === 2 && gallopT >= GALLOP_HOLD) tier = 3;
+          }
+          rideTier = tier;
+          if (brake) { target = 0; lam = 4.5; }
+          else if (tier === 1) { target = CAMEL_WALK * (0.5 + 0.5 * smoothstep(0.2, 0.6, cruise ? 1 : mag)); lam = target > speed ? 2.2 : 3; }
+          else if (tier === 2) { target = CAMEL_PACE(); lam = target > speed ? 2.2 : 3; }
+          else if (tier === 3) { target = CAMEL_GALLOP; lam = speed < CAMEL_PACE() * 0.9 ? 2.2 : 1.0; }
+          const rate = speed < 0.3 ? 35 : speed <= CAMEL_WALK ? 75 : speed <= CAMEL_PACE() ? lerp(75, 60, (speed - CAMEL_WALK) / (CAMEL_PACE() - CAMEL_WALK)) : lerp(60, 45, clamp((speed - CAMEL_PACE()) / (CAMEL_GALLOP - CAMEL_PACE()), 0, 1));
+          yawRate = damp(yawRate, turn * rate * DEG, 4, dt);
+          yaw += yawRate * dt;
+        } else yawRate = 0;
         if (target > 0) {
           const sx = Math.sin(yaw), sz = Math.cos(yaw);
           const dh = G.world.terrain.heightAt(camel.pos.x + sx * 1.5, camel.pos.z + sz * 1.5) - G.world.terrain.heightAt(camel.pos.x, camel.pos.z);
           target *= (1 - 0.2 * clamp(dh / 1.0, 0, 1)) * (1 - 0.1 * G.world.terrain.softAt(camel.pos.x, camel.pos.z));
           target = Math.min(target * lmMul, lmSpeed);
+          if (!lmRun) target = Math.min(target, CAMEL_WALK);                // run:false (the eye, a lead, thirst): no pace, no gallop
         }
-        speed = damp(speed, target, target > speed ? 2.5 : 4, dt);
-        if (camel.kneeling && !jb) { speed = 0; pv.x = pv.z = 0; }        // C4-09: she does not slide on her belly
-        fwd(yaw, _f);
+        if (camel.kneeling && !jb) { speed = 0; target = 0; pv.x = pv.z = 0; }   // C4-09: she does not slide on her belly
+        const d0 = travel(speed, target, lam, dt);                          // T10: exact distance of the step
+        speed = damp(speed, target, lam, dt);
+        if (speed < 0.02 && target === 0) speed = 0;
+        rideGait = speed < 0.3 ? 'stand' : speed < (CAMEL_WALK + CAMEL_PACE()) / 2 ? 'walk' : speed < (CAMEL_PACE() + CAMEL_GALLOP) / 2 ? 'pace' : 'gallop';
+        fwd(yaw - yawRate * dt * 0.5, _f);
         const bx = camel.pos.x, bz = camel.pos.z;
-        _o.x = bx + (_f.x * speed + pv.x) * dt; _o.z = bz + (_f.z * speed + pv.z) * dt;
+        _o.x = bx + _f.x * d0 + pv.x * dt; _o.z = bz + _f.z * d0 + pv.z * dt;
         edge(bx, bz, dt);
         const cols = G.world.props.colliders;
         for (let i = 0; i < cols.length; i++) {
@@ -430,16 +500,21 @@ export function createPlayer(G) {
         bounds(_o.x, _o.z, dt);
         // F20: gait and steps follow the distance actually covered after the colliders, not the asked-for speed
         const mv = Math.hypot(_o.x - bx, _o.z - bz); gs = damp(gs, dt > 0 ? mv / dt : 0, 10, dt);
+        // F20 + M1-05: pushed into a wall (less than half the step got through) she stops — her speed falls to what the
+        // colliders let through, so no pace / gallop builds up against it (no steps, no gallop drain, standing turn rate) and
+        // she does not shoot off its end at full pace; a grazing wall (more than half through) still slides her along
+        if (d0 > 1e-4 && mv < d0 * 0.5) speed = Math.min(speed, mv / dt);
         camel.place(_o.x, _o.z, yaw); camel.setSpeed(Math.min(speed, gs));
         pos.copy(camel.pos);
         stride += mv;
         if (stride >= (gs > 3.5 ? 1.5 : 1.1)) { stride = 0; stepEvent(gs > 3.5, true); }
         record(); pv.x *= Math.exp(-6 * dt); pv.z *= Math.exp(-6 * dt);
+        running = rideTier >= 2 && speed > CAMEL_WALK + 0.5;
         actor.update(dt); return;
       }
 
       // ---- on foot (input or scripted job)
-      let target = 0;
+      let target = 0; const yaw0 = yaw;
       if (jb) {
         const dx = jb.x - pos.x, dz = jb.z - pos.z, d = Math.hypot(dx, dz);
         jb.t += dt;
@@ -448,16 +523,19 @@ export function createPlayer(G) {
         else { yaw = turnToward(yaw, yawOf(dx, dz), 540 * DEG * dt); target = Math.min(jb.sp, 0.6 + d * 2.5); }
       } else if (mag > MOVE_STICK) {
         moving = true;
-        fwd(camYaw, _f); right(camYaw, _r);
+        fwd(moveYaw, _f); right(moveYaw, _r);
         let ty = yawOf(_f.x * my + _r.x * mx, _f.z * my + _r.z * mx);
         if (lmToward) { const q = pointOf(lmToward), wy = yawOf(q.x - pos.x, q.z - pos.z); if (Math.abs(angleDelta(ty, wy)) <= TOWARD_BACK) ty = wy; }   // C5-07
         const diff = Math.abs(angleDelta(yaw, ty));
         if (!aim) yaw = turnToward(yaw, ty, 540 * DEG * dt);
-        const run = (mag > 0.9 || G.input.held('run')) && lmRun;
+        runGate = runGate ? mag >= RUN_OUT : mag >= RUN_IN;
+        const run = (runGate || G.input.held('run')) && lmRun;
+        running = run;
         target = lmPace < Infinity ? lmPace : run ? RUN : WALK * Math.min(1, mag / 0.6);     // F03: a paced beat locks the speed
         target *= 1 - 0.5 * smoothstep(1.0, 2.6, diff);
       }
       if (aim) { aim.t -= dt; yaw = turnToward(yaw, aim.yaw, 900 * DEG * dt); if (aim.t <= 0) aim = null; }
+      if (jb) running = false;
       if (target > 0) {
         if (jb || lmPace === Infinity) {
           const sx = Math.sin(yaw), sz = Math.cos(yaw);
@@ -466,11 +544,13 @@ export function createPlayer(G) {
         }
         if (!jb) target = Math.min(target * lmMul, lmSpeed);
       }
-      speed = damp(speed, target, target > speed ? 9 : 14, dt);
+      // T10: the distance of the step is the exact integral of the exponential speed approach, along the mid-step heading
+      const lam = target > speed ? (target > WALK + 0.1 && speed > WALK * 0.9 ? ab('runacc', G) : ACC_UP) : ACC_DOWN, d0 = travel(speed, target, lam, dt);   // OSS-05 A/B: walk → run λ
+      speed = damp(speed, target, lam, dt);
       if (speed < 0.02 && target === 0) speed = 0;
-      fwd(yaw, _f);
+      fwd(yaw0 + angleDelta(yaw0, yaw) * 0.5, _f);
       const bx = pos.x, bz = pos.z;
-      _o.x = bx + (_f.x * speed + pv.x) * dt; _o.z = bz + (_f.z * speed + pv.z) * dt;
+      _o.x = bx + _f.x * d0 + pv.x * dt; _o.z = bz + _f.z * d0 + pv.z * dt;
       edge(bx, bz, dt); collide(_o); bounds(_o.x, _o.z, dt);
       pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
       // F20: steps (prints, sounds) and the gait follow the distance actually covered after the colliders

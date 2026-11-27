@@ -14,8 +14,8 @@
  *   await fight.done → { result: 'won'|'defeat'|'ended', downs, knockdowns, parries, blocks, hits, strikes, seconds }
  *     hits = blows that landed on Dhari · strikes = Dhari's blows that landed · downs = foes knocked down · knockdowns = Dhari's falls
  *     'won' when every foe is down / yielded / fled · 'defeat' after TIMING.knockdowns falls (the chapter restarts the beat; the next
- *     start() with the same id gets help + 1: telegraph +0.2 s, foe poise −20 %, one attacker at a time — remembered per id for the
- *     session, shown nowhere) · 'ended' by fight.end()
+ *     start() with the same id gets help + 1: telegraph +0.2 s, foe poise −20 %, one attacker at a time — saved per id with the
+ *     journey (save.data.help), shown as the early glint in the الفراسة tint) · 'ended' by fight.end()
  *   fight.add(foe) · fight.end() · fight.state ('fighting'|'won'|'defeat'|'ended') · fight.help · fight.foes · fight.stats (live)
  *   The fight belongs to the scope that started it: a beat end tears it down (fight.done then rejects with BeatAbort).
  *
@@ -50,6 +50,14 @@
  *   combat:knockdown · combat:end {id, result} · rifle:fire {hit, x, z} · rifle:reload
  *   extras: combat:swing {combo} (Dhari's blade leaves) · combat:feint {foe} · combat:riposte {foe} · combat:shout {foe} (the leader's charge) ·
  *   combat:flee {foe} · combat:bodyfall {foe} · raider:fire {foe} — (wolf:feint · wolf:grapple · wolf:driven: wolves.js)
+ * p4_combat (phase 1 track C): hit-stop in ms of unscaled time (TIMING.hitStop, juice.js C2-01) with the victim's shake; the five
+ *   feedback holes closed (C2-02: flash + dust on a landed blow, the committed foe's spine flinch, the counter's heavy reaction,
+ *   block / deflect hit-stop, the perfect dodge and the whiff heard and seen); camera trauma (TIMING.trauma → systems/shake.js);
+ *   «التنحّي» (C2-05, TIMING.perfect): a dodge the blow would have caught at the dodge's start, inside the i-frames → combat:evade
+ *   {foe, perfect} + slow-mo + a 2× counter window; combat:whiff {foe | null, by?: 'player'} (a blow at the air);
+ *   difficulty (E4-02 + C2-14): C.difficulty / C.assist (TIMING.assist: help floor, steady.hold eased via a decorator, rifle
+ *   tolerance, wolf window / crouch, thirst relief), help saved per fight in save.data.help (helpOf / setHelp), the third defeat
+ *   (balanced) → ui.offer at the retry (the fight holds) → C.answerOffer(accept) → combat:offer {accept}.
  */
 import * as THREE from 'three';
 import { yawOf, wrapPi, clamp, damp, dampAngle, DEG, fwd, right, smoothstep, pointOf } from '../core/math.js';
@@ -97,12 +105,22 @@ export const TIMING = {
   helpTele: 0.2, helpPoise: 0.2, helpGap: 0.4,
   moraleTele: 0.2,        // two foes down → the rest wind up this much slower
   knockdowns: 3,          // Dhari's falls in one fight → defeat
-  hitStop: { hit: 3, counter: 4, taken: 3, parry: 2 },
+  hitStop: { hit: 60, counter: 110, taken: 80, block: 35, deflect: 35, parry: 70 },   // p4_combat C2-01: ms of unscaled time (juice.hitStop)
+  trauma: { hit: 0.25, counter: 0.45, taken: 0.5, charge: 0.9, parry: 0.35, block: 0.2, deflect: 0.25, down: 0.6, whiff: 0 },   // C2-12 camera trauma
+  flash: 0.07,            // C2-02: a landed blow flashes the foe (emissive) this long
+  perfect: { slowmo: [0.4, 0.3], counter: 0.5, dmg: 50, every: 2, chargeNear: 1.6 },   // C2-05 «التنحّي»: a dodge the blow would have
+                          // caught at the dodge's start (inside the i-frames): slow-mo 0.4× 0.3 s, a 0.5 s counter window at 2× (50), ≤ 1 per 2 s
+  assist: {               // p4_combat E4-02 + C2-14: «قصة / متوازن / تحدٍّ» (save.settings.difficulty) — every help system reads this
+    story: { help: 2, steady: 0.75, steadyTol: 1.3, rifleTol: 1.6, wolfWindow: 0.25, wolfTele: 0.3, thirst: 0.6 },
+    balanced: { help: 0, steady: 1, steadyTol: 1, rifleTol: 1, wolfWindow: 0, wolfTele: 0, thirst: 1 },
+    challenge: { help: 0, steady: 1, steadyTol: 1, rifleTol: 1, wolfWindow: 0, wolfTele: 0, thirst: 1 },
+  },
+  offerAfter: 3,          // E4-02: the third defeat in one fight (balanced) offers «قصة» with the grandfather's line
   rifle: { reload: 6, fov: 34, offset: 7, shoulder: 0.55 },   // reload s · aim FOV · the view is eased this many degrees off the target ·
                           // the aim is taken over his right shoulder: the view follows a point this many metres to his right
 };
 
-const helpMap = new Map();                     // fight id → help level (session)
+const sessionHelp = {};                        // fight id → defeats (only when there is no save: harness pages)
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 };
 const LOCK = new THREE.Vector3();
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
@@ -111,13 +129,28 @@ export function createCombat(G) {
   const ev = (n, p) => G.events.emit(n, p);
   const juice = () => G.sys.juice;
   const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false };
-  const ui = { mode: null, strike: null, guard: false, counter: false, flick: false, qte: null, hold: null };
-  let fight = null, rifleState = null, qteState = null, rifleReadyT = -99, teach = null;
+  const ui = { mode: null, strike: null, guard: false, counter: false, flick: false, qte: null, hold: null, offer: null };
+  let fight = null, rifleState = null, qteState = null, rifleReadyT = -99, teach = null, offerFor = null, thirstX = 0;
+  // ---- p4_combat E4-02 + C2-14: difficulty (save.settings.difficulty) and the help saved per fight (save.data.help: id → defeats;
+  // a new journey starts a fresh save.data, «تحدٍّ» clears it and never adds to it)
+  const mode = () => { const d = G.save && G.save.settings && G.save.settings.difficulty; return TIMING.assist[d] ? d : 'balanced'; };
+  const assistOf = () => TIMING.assist[mode()];
+  const saved = () => { const sd = G.save && G.save.data; if (!sd) return sessionHelp; if (!sd.help || typeof sd.help !== 'object') sd.help = {}; return sd.help; };
+  const helpOf = id => (mode() === 'challenge' ? 0 : Math.max(saved()[id] || 0, assistOf().help));
+  const helpPoiseK = h => Math.max(0.5, 1 - TIMING.helpPoise * h);
+  G.events.on('settings:changed', () => {
+    if (mode() === 'challenge' && Object.keys(saved()).length) { const h = saved(); for (const k in h) delete h[k]; if (G.save && G.save.commit) G.save.commit(); }
+  });
+  // الثبات holds (steady.hold) are eased in «قصة»: shorter, a wider aim (steady.js itself is not touched: the call is decorated here)
+  { const S = G.sys.steady; if (S && S.hold && !S.assisted) { const raw = S.hold.bind(S); S.assisted = true;
+    S.hold = (o = {}) => { const A = assistOf(); if (A.steady === 1 && A.steadyTol === 1) return raw(o);
+      const tol = o.tolerance ? (o.tolerance > 1.6 ? o.tolerance * DEG : o.tolerance) : 35 * DEG;
+      return raw({ ...o, seconds: (o.seconds || 3) * A.steady, tolerance: tol * A.steadyTol }); }; } }
 
   // ---- Dhari's fight state (combat clock ct = Σ juice-scaled dt)
   const D = { st: 'ready', t: 0, combo: 0, step: null, hitDone: false, queued: -99, guardPress: -99, guardHeld: false, counterUntil: -99,
     iframeUntil: -99, dodgeX: 0, dodgeZ: 0, dodgeV: 0, nextDodge: -99, lastHit: -99, vx: 0, vz: 0, downT: 0, slideX: 0, slideZ: 0, slid: 0,
-    parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99 };
+    parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0 };
   let ct = 0;
 
   // ------------------------------------------------------------------------------------------------ helpers
@@ -149,7 +182,7 @@ export function createCombat(G) {
 
   // ------------------------------------------------------------------------------------------------ the fight
   function makeFight(o) {
-    const id = o.id || 'fight', help = helpMap.get(id) || 0;
+    const id = o.id || 'fight', help = helpOf(id);
     const f = {
       id, help, weapon: o.weapon || 'sword', arena: o.arena || null, tutorial: !!o.tutorial, onDown: o.onDown || null,
       maxAttackers: help > 0 ? 1 : Math.max(1, o.maxAttackers || 1),
@@ -165,8 +198,9 @@ export function createCombat(G) {
     const ctx = {
       target: () => pl().pos,
       get arena() { return f.arena; },
-      poiseOf: F => Math.round(F.maxPoise * Math.max(0.5, 1 - TIMING.helpPoise * f.help)),
+      poiseOf: F => Math.round(F.maxPoise * helpPoiseK(f.help)),
       teleAdd: F => TIMING.helpTele * f.help + (f.stats.downs >= 2 ? TIMING.moraleTele : 0) + (f.tutorial && f.firstTele ? 0.35 : 0) + (F.style === 'leader' ? 0 : 0),
+      helpLead: () => TIMING.helpTele * f.help,          // E4-02: the help part of a wind-up shows as an early glint in the الفراسة tint
       isAttacker: F => f.attackers.includes(F),
       mayFeint: F => !(f.tutorial && !D.struckOnce) && f.foes.every(o => o === F || o.state !== 'feint'),
       onActive: (F, kind) => foeStrike(F, kind),
@@ -200,6 +234,7 @@ export function createCombat(G) {
     for (let i = f.attackers.length - 1; i >= 0; i--) { const a = f.attackers[i]; if (a.out || (!a.busy && a.state !== 'approach' && a.state !== 'stagger')) release(a); }
     // the tutorial: nobody attacks until he has struck (or 8 s)
     if (f.tutorial && !D.struckOnce && G.time.now - f.t0 < 8) { setTeach('combat.teach.strike'); return; }
+    if (ui.offer) { f.nextAttack = Math.max(f.nextAttack, ct + 1.2); return; }   // E4-02: the grandfather's offer is open
     const canHit = !(D.st === 'down' || D.st === 'getup' || ct < D.stopUntil);
     for (const F of f.foes) if (F.riposteAt && ct >= F.riposteAt) {        // the riposte (TIMING.riposte): only with a free token, no gap
       F.riposteAt = 0;
@@ -222,6 +257,25 @@ export function createCombat(G) {
     const pat = pickPattern(best);
     if (best.attack(pat)) { f.attackers.push(best); f.lastAttacker = best; }
   }
+  /** would this blow (kind) of F reach a point? (the reach / arc test of a strike) */
+  function reaches(F, kind, x, z) {
+    const dx = x - F.pos.x, dz = z - F.pos.z, d = Math.hypot(dx, dz);
+    const reach = kind === 'thrust' ? TIMING.thrustReach : TIMING.reach, half = (kind === 'thrust' ? TIMING.thrustArc : TIMING.arc) * DEG / 2;
+    return d <= reach && Math.abs(wrapPi(yawOf(dx, dz) - F.yaw)) <= half;
+  }
+  /** C2-05 «التنحّي»: the blow would have caught Dhari where his dodge began, inside the i-frames (a back dodge earns it too) */
+  function evade(F, perfect) {
+    D.dodged = true;
+    const ok = perfect && ct >= D.nextPerfect, J = juice();
+    if (ok) {
+      const Pf = TIMING.perfect;
+      D.nextPerfect = ct + Pf.every; D.counterUntil = ct + Pf.counter; D.counterDmg = Pf.dmg;
+      J.slowmo(Pf.slowmo[0], Pf.slowmo[1]); J.haptic([8, 20, 8]);
+      const p = pl().pos; J.dust({ x: p.x, z: p.z }, 0.6);
+      if (fight) fight.stats.perfect = (fight.stats.perfect || 0) + 1;
+    }
+    ev('combat:evade', { foe: F, perfect: ok });
+  }
   /** a foe's blade in its active window → resolve against Dhari (once per strike) */
   function foeStrike(F, kind) {
     const f = fight; if (!f || f.state !== 'fighting') return;
@@ -230,21 +284,26 @@ export function createCombat(G) {
     const p = pl().pos, dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz);
     const last = kind === 'charge' || F.tAct >= TIMING.active - 1e-6;
     if (D.st === 'down' || D.st === 'getup') { if (last) F._resolved = sid; return; }
-    if (kind !== 'charge') {
-      const reach = kind === 'thrust' ? TIMING.thrustReach : TIMING.reach, half = (kind === 'thrust' ? TIMING.thrustArc : TIMING.arc) * DEG / 2;
-      const off = Math.abs(wrapPi(yawOf(dx, dz) - F.yaw));
-      if (d > reach || off > half) { if (last) { F._resolved = sid; ev('combat:whiff', { foe: F }); } return; }
+    if (kind === 'pass') {                                                 // the charge ran past without touching him (raiders.js)
+      if (ct - D.dodgeAt < TIMING.dodge.time + 0.2 && Math.hypot(F.pos.x - D.fromX, F.pos.z - D.fromZ) < TIMING.perfect.chargeNear + TIMING.charge.hit) evade(F, true);
+      else ev('combat:whiff', { foe: F });
+      return;
     }
-    if (ct < D.iframeUntil) { F._resolved = sid; D.dodged = true; ev('combat:evade', { foe: F }); return; }
+    // C2-05: while the i-frames last, a blow aimed where the dodge began is evaded — even if the dodge already carried him out of reach
+    if (ct < D.iframeUntil) {
+      const atStart = kind === 'charge' || reaches(F, kind, D.fromX, D.fromZ);
+      if (atStart || reaches(F, kind, p.x, p.z)) { F._resolved = sid; evade(F, atStart); return; }
+    }
+    if (kind !== 'charge' && !reaches(F, kind, p.x, p.z)) { if (last) { F._resolved = sid; ev('combat:whiff', { foe: F }); } return; }
     F._resolved = sid;
-    const J = juice();
+    const J = juice(), H = TIMING.hitStop, Tr = TIMING.trauma;
     if (kind === 'charge') { takeHit(F, TIMING.poise.player, true); return; }
     if (D.st === 'guard' || D.st === 'parry') {
       if (ct - D.guardPress <= TIMING.parry + 1e-3) {                       // PARRY
         f.stats.parries++; D.parryStreak++;
-        F.tip(_v); J.sparks(_v, null, 18); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.hitStop(TIMING.hitStop.parry); J.shake(0.35); J.haptic([12, 30, 12]);
+        F.tip(_v); J.sparks(_v, null, 18); J.hitStop(H.parry, F); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.shake(Tr.parry); J.haptic([12, 30, 12]);
         F.stagger(TIMING.stagger); release(F);
-        D.counterUntil = ct + TIMING.counter; D.st = 'parry'; D.t = 0;
+        D.counterUntil = ct + TIMING.counter; D.counterDmg = TIMING.foe.counter; D.st = 'parry'; D.t = 0;
         pl().actor.play('parry', { fade: 0.04, loop: false, from: 0 });
         ev('combat:parry', { foe: F });
         if (f.tutorial && teach === 'combat.teach.guard') { setTeach('combat.teach.dodge'); f.teachT = 5; }
@@ -259,7 +318,7 @@ export function createCombat(G) {
       // BLOCK
       f.stats.blocks++; D.parryStreak = 0;
       hurt(TIMING.poise.block);
-      F.tip(_v); J.sparks(_v, null, 7); J.shake(0.2); J.haptic(14);
+      F.tip(_v); J.sparks(_v, null, 7); J.hitStop(H.block); J.shake(Tr.block); J.haptic(14);
       pl().push(-dx / (d || 1) * 1.2, -dz / (d || 1) * 1.2);
       ev('combat:hit', { on: 'player', kind: 'block', foe: F });
       if (f.tutorial && teach === 'combat.teach.guard') setTeach(null);
@@ -273,7 +332,7 @@ export function createCombat(G) {
     const f = fight, J = juice(), p = pl().pos, dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz) || 1;
     f.stats.hits++; D.parryStreak = 0;
     hurt(dmg);
-    J.hitStop(TIMING.hitStop.taken); J.shake(isCharge ? 0.9 : 0.55); J.haptic(isCharge ? 70 : 40);
+    J.hitStop(TIMING.hitStop.taken); J.shake(isCharge ? TIMING.trauma.charge : TIMING.trauma.taken); J.haptic(isCharge ? 70 : 40);
     ev('combat:hit', { on: 'player', kind: 'hit', foe: F });
     if (P.poise <= 0 || isCharge) { P.poise = 0; knockdown(F); return; }
     D.st = 'hit'; D.t = 0; D.step = null;
@@ -286,7 +345,7 @@ export function createCombat(G) {
     D.st = 'down'; D.t = 0; D.downT = 0; D.step = null; D.slid = 0;
     let dx = F ? p.x - F.pos.x : -Math.sin(pl().yaw), dz = F ? p.z - F.pos.z : -Math.cos(pl().yaw); const l = Math.hypot(dx, dz) || 1; D.slideX = dx / l; D.slideZ = dz / l;
     a.overlay(null); a.play('down', { fade: 0.08 });
-    juice().dust({ x: p.x, z: p.z }, 0.8); juice().shake(0.8);
+    juice().dust({ x: p.x, z: p.z }, 0.8); juice().shake(TIMING.trauma.down);
     for (const o of f.foes) if (f.attackers.includes(o) && o.state !== 'strike') { o.stagger(0.2); }
     f.attackers.length = 0; f.nextAttack = ct + TIMING.poise.down + TIMING.poise.getUp + 1.0;
     ev('combat:knockdown', { knockdowns: f.stats.knockdowns });
@@ -314,23 +373,32 @@ export function createCombat(G) {
   }
   function playerBlow() {
     const f = fight, F = bladeTarget(), J = juice();
-    if (!F) return;
+    if (!F) {                                                              // C2-02(e): a blow at the air — a dull whoosh and a little sand
+      const p = pl().pos, y = pl().yaw; J.dust({ x: p.x + Math.sin(y) * 1.4, z: p.z + Math.cos(y) * 1.4 }, 0.15);
+      ev('combat:whiff', { foe: null, by: 'player' });
+      return;
+    }
     const counter = ct < D.counterUntil, rec = F.state === 'recover';
     const committed = F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern);
     const open = counter || rec || committed || F.state === 'stagger', cc = TIMING.catch[F.style] || 0;
     if (F.state === 'guard' || (!open && cc > 0 && G.rng.next() < cc && F.guard(0.5))) {   // deflected: the combo breaks
-      F.deflect(); F.tip(_v); J.sparks(_v, null, 10); J.shake(0.25); J.haptic(12);
+      F.deflect(); F.tip(_v); J.sparks(_v, null, 10); J.hitStop(TIMING.hitStop.deflect); J.shake(TIMING.trauma.deflect); J.haptic(12);
       ev('combat:hit', { on: F.id, kind: 'block', foe: F });
       if (!F.riposteAt && G.rng.next() < (TIMING.riposte.chance[F.style] ?? 0.6)) F.riposteAt = ct + TIMING.riposte.delay;
       D.st = 'recoil'; D.t = 0; D.step = null; D.combo = 0; P.combo = 0;
       pl().actor.play('hit', { fade: 0.08, loop: false, from: 0.1, speed: 1.6 });
       return;
     }
-    const base = counter ? TIMING.foe.counter : rec ? TIMING.foe.recover : TIMING.foe.strike, dmg = Math.round(base * weapon().dmg * (committed && !counter ? TIMING.foe.armor : 1));
+    const base = counter ? (D.counterDmg || TIMING.foe.counter) : rec ? TIMING.foe.recover : TIMING.foe.strike, dmg = Math.round(base * weapon().dmg * (committed && !counter ? TIMING.foe.armor : 1));
     f.stats.strikes++;
     const r = F.hurt(dmg);
-    J.hitStop(counter ? TIMING.hitStop.counter : TIMING.hitStop.hit); J.shake(counter ? 0.6 : 0.3); J.haptic(counter ? 30 : 15);
-    if (counter) { D.counterUntil = -99; F.tip(_v); J.sparks(_v, null, 8); }
+    J.hitStop(counter ? TIMING.hitStop.counter : TIMING.hitStop.hit, F); J.shake(counter ? TIMING.trauma.counter : TIMING.trauma.hit); J.haptic(counter ? 30 : 15);
+    // C2-02: every landed blow reads on the victim — an emissive flash (material cloned at spawn) and a puff of dust / cloth at his chest
+    const p = pl().pos, bx = F.pos.x - p.x, bz = F.pos.z - p.z;
+    if (F.flash) F.flash(TIMING.flash);
+    J.dust({ x: F.pos.x - bx * 0.15, y: F.pos.y + 1.15, z: F.pos.z - bz * 0.15 }, 0.25);
+    if (counter) { D.counterUntil = -99; F.tip(_v); J.sparks(_v, null, 8); if (r !== 'down' && F.heavy) F.heavy(bx, bz); }   // (c) a heavy reaction
+    else if (r === 'armor' && F.flinch) F.flinch(bx, bz);                // (b) the committed foe: an additive spine flinch away from the blow
     ev('combat:hit', { on: F.id, kind: counter ? 'counter' : 'hit', foe: F });
     if (r === 'down') foeDown(F);
     else if (!counter && r === 'flinch') {
@@ -380,6 +448,7 @@ export function createCombat(G) {
       fwd(cy, _f); right(cy, _r);
       let wx = _f.x * dd.y + _r.x * dd.x, wz = _f.z * dd.y + _r.z * dd.x; const wl = Math.hypot(wx, wz) || 1; wx /= wl; wz /= wl;
       D.st = 'dodge'; D.t = 0; D.dodgeX = wx; D.dodgeZ = wz; D.iframeUntil = ct + TIMING.dodge.iframes; D.step = null;
+      D.dodgeAt = ct; D.fromX = p.x; D.fromZ = p.z;                       // C2-05: where the dodge began (the «التنحّي» test)
       a.overlay(null); a.play('dodge', { fade: 0.05, loop: false, from: 0.12, speed: 2.4 });
       juice().dust({ x: p.x, z: p.z }, 0.45);
       ev('combat:dodge', { x: wx, z: wz });
@@ -475,7 +544,7 @@ export function createCombat(G) {
     const f = fight = makeFight(o);
     P.maxPoise = TIMING.poise.player; P.poise = P.maxPoise; P.knockdowns = 0; P.combo = 0; P.state = 'ready';
     Object.assign(D, { st: 'ready', t: 0, combo: 0, step: null, queued: -99, guardPress: -99, counterUntil: -99, iframeUntil: -99, nextDodge: -99,
-      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeReq: -99, tStart: 0 });
+      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeReq: -99, tStart: 0, dodgeAt: -99, nextPerfect: -99, counterDmg: 0 });
     ct = 0;
     const Pl = pl(); f.prevItem = Pl.item;
     equipFor(f.weapon);
@@ -491,6 +560,13 @@ export function createCombat(G) {
     if (cam && cam.softLock) cam.softLock(() => LOCK, { shoulder: 0.35 });
     ui.mode = 'melee'; ui.strike = 'combat.btn.strike'; ui.guard = true; ui.flick = true;
     teach = null; if (f.tutorial) setTeach('combat.teach.strike');
+    // E4-02: the third defeat in this fight (balanced, once a journey) — the retry opens with the grandfather's offer of «قصة»;
+    // nobody attacks until it is answered (combat-hud.js shows it; tests with fastText never see it)
+    ui.offer = null;
+    if (offerFor === f.id) {                                              // consumed either way (tests with fastText skip it)
+      offerFor = null; const sd = G.save && G.save.data;
+      if (!G.state.fastText && mode() === 'balanced' && (saved()[f.id] || 0) >= TIMING.offerAfter && sd && !sd.storyOffered) ui.offer = { line: 'p4.offer.line', who: 'mani' };
+    }
     const sc = G.scope;
     f.done = sc.task(() => (f.result ? f.result : undefined));
     sc.onEnd(() => { if (fight === f) finish('ended', true); });
@@ -500,7 +576,12 @@ export function createCombat(G) {
   function finish(result, now) {
     const f = fight; if (!f) return;
     f.state = result === 'won' ? 'won' : result === 'defeat' ? 'defeat' : 'ended';
-    if (result === 'defeat') helpMap.set(f.id, f.help + 1);
+    if (result === 'defeat' && mode() !== 'challenge') {                 // E4-02: the help is saved per fight (save.data.help)
+      const h = saved(); h[f.id] = (h[f.id] || 0) + 1;
+      const sd = G.save && G.save.data;
+      if (mode() === 'balanced' && h[f.id] >= TIMING.offerAfter && sd && !sd.storyOffered) offerFor = f.id;
+      if (G.save && G.save.commit) G.save.commit();
+    }
     const Pl = pl();
     const out = { result, ...f.stats, seconds: +(G.time.now - f.t0).toFixed(2) };
     for (const F of f.foes) if (!F.out) F.disengage(); else F.engaged = null;
@@ -514,7 +595,7 @@ export function createCombat(G) {
     }
     const cam = G.actors.cam; if (cam && cam.softLock) cam.softLock(null);
     G.sys.firasa.setAllowed(f.prevFirasa !== false); G.sys.interact.resume('combat');
-    ui.mode = null; ui.strike = null; ui.guard = false; ui.flick = false; ui.counter = false;
+    ui.mode = null; ui.strike = null; ui.guard = false; ui.flick = false; ui.counter = false; ui.offer = null;
     setTeach(null); if (juice()) juice().reset();
     P.state = 'idle';
     ev('combat:end', { id: f.id, result });
@@ -557,7 +638,7 @@ export function createCombat(G) {
   async function rifle({ target, tolerance = 4, steady = 1.2 } = {}) {
     const sc = G.scope, Pl = pl(), cam = G.actors.cam;
     await sc.until(() => !rifleState && G.time.now >= rifleReadyT);        // the reload: no second shot before 6 s
-    const tol = tolerance > 1.6 ? tolerance * DEG : tolerance;
+    const tol = (tolerance > 1.6 ? tolerance * DEG : tolerance) * assistOf().rifleTol;   // C2-14: «قصة» widens the aim
     const prevItem = Pl.item;
     const R = rifleState = { t: 0, fired: false, steady: false, kick: 0, lowered: false, target };
     Pl.equip('rifle', { hand: true }); Pl.setScripted(false);
@@ -649,9 +730,29 @@ export function createCombat(G) {
     get ownsButton() { return !!fight || !!qteState; },
     get clock() { return ct; },
     get rifleReady() { return G.time.now >= rifleReadyT; },
-    helpOf(id) { return helpMap.get(id) || 0; },
-    /** tests / chapter retries */
-    setHelp(id, n) { if (n) helpMap.set(id, n); else helpMap.delete(id); },
+    helpOf,
+    /** tests / chapter retries: the saved defeats of a fight (E4-02) */
+    setHelp(id, n) { const h = saved(); if (n) h[id] = n; else delete h[id]; },
+    /** E4-02 + C2-14: the difficulty now ('story'|'balanced'|'challenge') and its help values (TIMING.assist) */
+    get difficulty() { return mode(); },
+    get assist() { return assistOf(); },
+    /** the grandfather's offer (combat-hud.js): accept = «قصة» from now on; either answer closes it for this journey */
+    answerOffer(accept) {
+      const sd = G.save && G.save.data; if (sd) sd.storyOffered = true;
+      if (accept && G.save) {
+        G.save.settings.difficulty = 'story';
+        const f = fight;
+        if (f) {
+          const old = f.help, nh = helpOf(f.id), k = helpPoiseK(nh) / helpPoiseK(old);
+          f.help = nh; f.maxAttackers = 1;
+          for (const F of f.foes) if (!F.out) { F.maxPoise = Math.round(F.maxPoise * k); F.poise = Math.min(F.maxPoise, Math.round(F.poise * k)); }
+        }
+        G.events.emit('settings:changed', G.save.settings);
+      }
+      if (G.save && G.save.commit) G.save.commit();
+      ui.offer = null;
+      ev('combat:offer', { accept: !!accept });
+    },
     start, rifle, qte,
     onBeatEnd() {
       if (fight) finish('ended', true);
@@ -659,8 +760,14 @@ export function createCombat(G) {
       if (!fight) ui.strike = null;
       rifleState = null; ui.mode = null; ui.hold = null;
     },
-    onLevelUnload() { C.onBeatEnd(); rifleReadyT = -99; },
+    onLevelUnload() { C.onBeatEnd(); rifleReadyT = -99; thirstX = 0; },
     update(dt) {
+      // C2-14: thirst eased in «قصة» — a relief rate (survival.rate, "negative = relief") proportional to the drain of the moment
+      const sv = G.sys.survival, k = assistOf().thirst;
+      if (sv && sv.rate) {
+        const want = k === 1 ? 0 : -(1 - k) * Math.max(0, (sv.drainRate || 0) - thirstX);
+        if (Math.abs(want - thirstX) > 1e-4) { thirstX = want; sv.rate('assist', want === 0 ? null : want); }
+      }
       const f = fight;
       if (!f) return;
       if (f.state === 'fighting' && G.state.mode === 'play' && pl().mode !== 'scripted') {

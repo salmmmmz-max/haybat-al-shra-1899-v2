@@ -1,24 +1,31 @@
 /**
  * Juice (p2_combat) — `G.sys.juice`: the feel layer of the fights. Everything here is sim-time safe and allocation-free per frame.
  *
- *   juice.hitStop(frames = 3)                freeze the COMBAT clock for N loop ticks (counted in ticks → deterministic in tests)
- *   juice.slowmo(scale = 0.3, seconds = 0.25) combat clock at `scale` for `seconds` of (unscaled) sim time
- *   juice.shake(weight 0..1)                 camera shake scaled by the hit weight (cam.shake)
+ *   juice.hitStop(ms = 60, victim?)          p4_combat C2-01: freeze the COMBAT clock for `ms` of UNSCALED sim time (the freeze is
+ *                                            consumed from each tick's dt, the remainder of the last tick carried into the fight:
+ *                                            the same ms at 20 / 30 / 60 / 120 Hz). `victim` (a raider handle): its body shakes
+ *                                            sideways ±1.5 cm, the sign flipping every rendered frame, decaying with the freeze
+ *                                            (juice.victimOffset(F) → metres; raiders.js adds it after the actor update)
+ *   juice.slowmo(scale = 0.3, seconds = 0.25) combat clock at `scale` for `seconds` of (unscaled) sim time — after any freeze
+ *   juice.shake(trauma 0..1)                 camera shake: adds trauma to juice.shaker (systems/shake.js, trauma², smooth noise)
  *   juice.sparks(at {x,y,z}, dir {x,y,z} | null, n = 14)   blade-clash sparks (ONE pooled additive Points, 64 sparks)
  *   juice.dust(at {x,z} | {x,y,z}, strength 0..1)        dust burst on dodges / falls / shots (ONE pooled Points, 96 grains)
  *   juice.smoke(at {x,y,z})                  a grey powder puff (the matchlock) — the dust pool, slower and greyer
  *   juice.flash(at {x,y,z}, seconds = 0.07)  one additive muzzle flash sprite
  *   juice.haptic(ms | [ms…])                 navigator.vibrate — Android only (never on iOS / desktop), respects settings.haptics
- *   juice.scale     the combat clock scale this tick: 0 during a hit-stop, the slow-mo scale, else 1
+ *   juice.scale     the combat clock scale this tick: 0 during a hit-stop, the slow-mo scale, else 1 (a tick that ends a freeze or a
+ *                   slow-mo is partial: the fraction of the tick the fight really advanced) · juice.slow = the slow-mo factor now
  *   juice.dt(dt)    dt × scale — combat.js, raiders.js and wolves.js advance their fights with it (the world, the camera and the
  *                   UI keep real speed: a hit-stop freezes the two fighters, not the sky)
  *   juice.enabled   false under ?test=1 until a test sets it true: then hitStop / slowmo / shake / haptic are no-ops and the
  *                   scale stays 1, so the deterministic checks never depend on the feel layer (particles still spawn: harmless)
- *   juice.stats     counters for the checks { hitStops, stopTicks, slowmos, sparks, dust, haptics, vibrated }
+ *   juice.stats     counters for the checks { hitStops, stopTicks (ticks touched by a freeze), stopMs (frozen ms), slowmos, sparks, dust,
+ *                   haptics, vibrated }
  * The kernel loop is not touched: the combat clock is local (`dt(dt)`), owned here.
  */
 import * as THREE from 'three';
 import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
+import { createShake } from './shake.js';
 
 const NS = 64, ND = 96;
 const VS = `
@@ -86,8 +93,8 @@ export function createJuice(G) {
   flashSpr.renderOrder = 60; flashSpr.visible = false; flashSpr.scale.set(0.9, 0.9, 1); flashSpr.name = 'muzzleFlash'; G.scene.add(flashSpr);
   let flashT = 0;
 
-  let stopTicks = 0, slowT = 0, slowScale = 1, scale = 1;
-  const stats = { hitStops: 0, stopTicks: 0, slowmos: 0, sparks: 0, dust: 0, haptics: 0, vibrated: 0 };
+  let stopLeft = 0, stopTotal = 0, slowT = 0, slowScale = 1, scale = 1, victim = null, vSign = 1;
+  const stats = { hitStops: 0, stopTicks: 0, stopMs: 0, slowmos: 0, sparks: 0, dust: 0, haptics: 0, vibrated: 0 };
   const android = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
   function emit(P, x, y, z, vx, vy, vz, life, size, grow, alpha, r, g, b, drag, grav) {
@@ -113,26 +120,29 @@ export function createJuice(G) {
     g.position.needsUpdate = true; g.aSize.needsUpdate = true; g.aAlpha.needsUpdate = true; g.aColor.needsUpdate = true;
   }
 
+  const shaker = createShake(G, () => J.enabled);
   const J = {
     get scale() { return scale; },
+    shaker,
     enabled: !test,
     stats,
     dt(dt) { return dt * scale; },
-    /** freeze the fighters for `frames` loop ticks (3–4 = the classic hit-stop) */
-    hitStop(frames = 3) {
+    get slow() { return slowT > 0 ? slowScale : 1; },
+    /** freeze the fighters for `ms` of unscaled time (C2-01: hit 60 · counter 110 · taken 80 · block 35 · deflect 35 · parry 70) */
+    hitStop(ms = 60, who = null) {
       if (!J.enabled) return;
-      stopTicks = Math.max(stopTicks, frames | 0); stats.hitStops++;
+      const s = Math.max(0, ms) / 1000;
+      if (s > stopLeft) { stopLeft = s; stopTotal = s; victim = who || null; }
+      stats.hitStops++;
     },
+    /** the victim's sideways shake now (metres): ±1.5 cm decaying over the freeze, the sign flips every rendered frame */
+    victimOffset(F) { return F && F === victim && stopLeft > 0 && stopTotal > 0 ? vSign * 0.015 * (stopLeft / stopTotal) : 0; },
     /** slow the fight to `s` for `seconds` (unscaled sim time) */
     slowmo(s = 0.3, seconds = 0.25) {
       if (!J.enabled) return;
       slowScale = Math.min(slowT > 0 ? slowScale : 1, s); slowT = Math.max(slowT, seconds); stats.slowmos++;
     },
-    shake(weight = 0.5) {
-      if (!J.enabled) return;
-      const w = Math.max(0, Math.min(1, weight)), c = G.actors.cam;
-      if (c && c.shake) c.shake(0.04 + 0.22 * w, 0.12 + 0.28 * w);
-    },
+    shake(trauma = 0.3) { if (J.enabled) shaker.add(Math.max(0, Math.min(1, trauma))); },
     sparks(at, dir = null, n = 14) {
       const dx = dir ? dir.x : 0, dy = dir ? dir.y : 0, dz = dir ? dir.z : 0;
       for (let i = 0; i < n; i++) {
@@ -170,14 +180,18 @@ export function createJuice(G) {
       try { navigator.vibrate(pattern); stats.vibrated++; } catch (e) { /* not allowed before a gesture */ }
     },
     /** combat ended / beat reset: clear the clock (particles finish on their own) */
-    reset() { stopTicks = 0; slowT = 0; slowScale = 1; scale = 1; },
+    reset() { stopLeft = 0; stopTotal = 0; victim = null; slowT = 0; slowScale = 1; scale = 1; shaker.reset(); },
     onBeatEnd() { J.reset(); },
     onLevelUnload() { J.reset(); for (const P of [S, D]) { P.life.fill(0); P.alpha.fill(0); } flashSpr.visible = false; },
     update(dt) {
-      // the clock first (this runs before the player and the fight): a hit-stop tick, then slow motion
-      if (stopTicks > 0) { stopTicks--; stats.stopTicks++; scale = 0; }
-      else if (slowT > 0) { slowT -= dt; scale = slowT > 0 ? slowScale : 1; if (slowT <= 0) slowScale = 1; }
-      else scale = 1;
+      // the clock first (this runs before the player and the fight): the freeze takes its share of this tick's unscaled dt, then
+      // the slow-mo, then normal time — the fight advances by exactly what is left (C2-01: no time is lost or added to a tick)
+      let rem = dt, adv = 0;
+      if (stopLeft > 0) { const s = Math.min(stopLeft, rem); stopLeft -= s; rem -= s; stats.stopTicks++; stats.stopMs += s * 1000; if (stopLeft < 1e-9) { stopLeft = 0; victim = null; } }
+      if (rem > 0 && slowT > 0) { const s = Math.min(slowT, rem); slowT -= s; rem -= s; adv += s * slowScale; if (slowT < 1e-9) { slowT = 0; slowScale = 1; } }
+      adv += rem;
+      scale = dt > 0 ? adv / dt : (stopLeft > 0 ? 0 : slowT > 0 ? slowScale : 1);
+      vSign = -vSign;
       const h = G.renderer && G.renderer.domElement ? G.renderer.domElement.height : 600;
       S.pts.material.uniforms.uScale.value = D.pts.material.uniforms.uScale.value = h * 0.5;
       stepPool(S, dt, false); stepPool(D, dt, true);

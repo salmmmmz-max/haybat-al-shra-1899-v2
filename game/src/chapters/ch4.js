@@ -238,13 +238,17 @@ async function flight(G, L, d, n, first) {
   if (first) prompt(G, null);
   await d.wait(G.state.fastText ? 0.05 : 6);               // the afterglow keeps the line lit a little longer
 }
-/** a flight every 30 s */
+/** a flight every 110 m ridden or 32 s, whichever comes first (p4_move M1-06: by distance, so a galloping rider still meets one
+ *  per stretch of road instead of fewer per leg; at the lead's walk it stays ≈ every 30 s) */
 function flightLoop(G, L, d, first, firstDelay) {
   return d.spawn(async d2 => {
     await d2.wait(G.state.fastText ? 0.05 : firstDelay);
+    const pl = G.actors.player;
     for (let n = 0; ; n++) {
       d2.spawn(async d3 => { await flight(G, L, d3, n, first && n === 0); });
-      await d2.wait(G.state.fastText ? 6 : 30);
+      if (G.state.fastText) { await d2.wait(6); continue; }
+      let t = 0, m = 0, px = pl.pos.x, pz = pl.pos.z;
+      await d2.task(dt => { t += dt; m += Math.hypot(pl.pos.x - px, pl.pos.z - pz); px = pl.pos.x; pz = pl.pos.z; return t >= 32 || (m >= 110 && t >= 8) ? true : undefined; });
     }
   });
 }

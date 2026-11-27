@@ -9,7 +9,12 @@
  *   K-11_ua      navigator.vibrate stubbed in two contexts: called on an Android user agent after a hit, never on iOS
  *   K-12_layout  844×390, 667×375, 568×320 and the rotated stage (390×844), each with no insets and with a notch (44/44/21 px):
  *                «اضرب» / «صدّ» ≥ 56 px, inside the safe area, no overlap with each other, the stick zone (left 45 %), pause,
- *                the poise bar, the objective or the prompt pill
+ *                the poise bar, the objective or the prompt pill — p4_combat: and «تنحَّ» (≥ 44 px, ≥ 8 px from «اضرب» / «صدّ», same rules)
+ *   K-14 … K-17  p4_combat in-page checks (feel matrix, «التنحّي», telegraph colours + shake, difficulty)
+ *   K-18_touch   p4_combat C2-08 / T21 (trusted touch, landscape + rotated): «صدّ» held → a tap on «تنحَّ» starts a dodge in < 150 ms (wall
+ *                time, the loop pumped at 60 Hz) with no stick = backwards; a fast swipe off «صدّ» dodges; a slow drag off it only looks
+ *   K-19_recap   p4_combat E4-06: a continue (ui:start {continue}) of a saved journey opens on «السالفة» (the beat's two lines) — the play
+ *                scene, the raid's duel beat; and «سرعة النص» / «تقدّم الحوار تلقائيًا» change the dialogue (typing rate, auto advance)
  */
 const path = require('path');
 let chromium;
@@ -52,7 +57,7 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
   try {
     // ---------------------------------------------------------------------------------------- the in-page checks
     if (!argv.includes('--skip-inpage')) {
-      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13'].filter(want);
+      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13', 'K-14', 'K-15', 'K-16', 'K-17'].filter(want);
       if (ids.length) {
         const page = await open({ viewport: { width: 844, height: 390 } }, `/harness/harness.html?m=accept_combat&test=1&q=medium&only=${ids.join(',')}`);
         const r = await page.evaluate(() => window.__harness.api.run());
@@ -136,7 +141,7 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
             await new Promise(r => requestAnimationFrame(() => r()));
             const box = sel => { const e = document.querySelector(sel); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const b = e.getBoundingClientRect(); if (!b.width) return null;
               const a = st.toLocal(b.left, b.top, { x: 0, y: 0 }), c = st.toLocal(b.right, b.bottom, { x: 0, y: 0 }); return { x0: Math.min(a.x, c.x), y0: Math.min(a.y, c.y), x1: Math.max(a.x, c.x), y1: Math.max(a.y, c.y) }; };
-            const L = { strike: box('.tb.ctx'), guard: box('.tb.guard'), pause: box('.tb.pause'), poise: box('.chud .poise'), obj: box('.hud .obj .o'), prompt: box('.prompt-w.on') };
+            const L = { strike: box('.tb.ctx'), guard: box('.tb.guard'), dodge: box('.tb.dodge'), pause: box('.tb.pause'), poise: box('.chud .poise'), obj: box('.hud .obj .o'), prompt: box('.prompt-w.on') };
             return { stage: [st.w, st.h], rotated: st.rotated, ins, L };
           }, notch);
           const { L, stage, ins } = r, sw = stage[0], sh = stage[1];
@@ -150,16 +155,93 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
           if (over(L.strike, L.guard)) fails.push('strike×guard');
           for (const k of ['strike', 'guard']) for (const o of ['pause', 'poise', 'obj', 'prompt']) if (over(L[k], L[o])) fails.push(k + '×' + o);
           if (over(L.strike, stick)) fails.push('strike×stick'); if (over(L.guard, stick)) fails.push('guard×stick');
+          // p4_combat C2-08 / T21: «تنحَّ» ≥ 44 px, ≥ 8 px from «اضرب» and «صدّ», inside the safe area, clear of the rest
+          const gap = (a, b) => (a && b ? Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) : -1);
+          if (sz(L.dodge) < 44) fails.push('dodge<44'); if (!inside(L.dodge)) fails.push('dodge outside safe area');
+          for (const k of ['strike', 'guard']) if (gap(L.dodge, L[k]) < 8) fails.push('dodge-' + k + ' gap<8');
+          for (const o of ['pause', 'poise', 'obj', 'prompt']) if (over(L.dodge, L[o])) fails.push('dodge×' + o);
+          if (over(L.dodge, stick)) fails.push('dodge×stick');
           if (fails.length) ok = false;
           const found = Object.keys(L).filter(k => L[k]);                     // a missing box would make its overlap test vacuous
-          for (const k of ['strike', 'guard', 'pause', 'poise', 'obj', 'prompt']) if (!L[k]) fails.push(k + ' not found');
+          for (const k of ['strike', 'guard', 'dodge', 'pause', 'poise', 'obj', 'prompt']) if (!L[k]) fails.push(k + ' not found');
           if (fails.length) ok = false;
-          rows.push({ viewport: [w, h], stage, rotated: r.rotated, notch, strike: sz(L.strike), guard: sz(L.guard), found, fails });
+          rows.push({ viewport: [w, h], stage, rotated: r.rotated, notch, strike: sz(L.strike), guard: sz(L.guard), dodge: sz(L.dodge), dodgeGaps: [gap(L.dodge, L.strike), gap(L.dodge, L.guard)].map(v => Math.round(v)), found, fails });
         }
         await page.ctx.close();
       }
       items['K-12_layout'] = { pass: ok, detail: rows };
       log('K-12_layout', JSON.stringify(rows));
+    }
+    // ---------------------------------------------------------------------------------------- K-18 «تنحَّ» (trusted touch)
+    if (want('K-18_touch')) {
+      const rows = []; let allOk = true;
+      for (const vp of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
+        const page = await open({ viewport: vp }, '/harness/harness.html?m=combat&foes=1&test=1&loop=0');
+        await page.evaluate(() => {
+          const G = __hs.G; window.__dg = []; window.__look = 0;
+          G.events.on('combat:dodge', e => window.__dg.push({ t: performance.now(), x: +e.x.toFixed(2), z: +e.z.toFixed(2), dir: { x: +G.input.dodgeDir.x.toFixed(2), y: +G.input.dodgeDir.y.toFixed(2) } }));
+          const add = G.input.addLook; G.input.addLook = (x, y) => { if (x || y) window.__look++; return add(x, y); };
+          G.sys.combat.active.nextAttack = 1e9;
+        });
+        await pump(page); await sleep(300);
+        const st = await page.evaluate(() => ({ w: __hs.G.stage.w, h: __hs.G.stage.h, rotated: __hs.G.stage.rotated }));
+        const C = (u, v) => st.rotated ? { x: st.h - v, y: u } : { x: u, y: v };
+        const ctr = sel => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+        const g = await ctr('.tb.guard'), d = await ctr('.tb.dodge');
+        // «صدّ» held, then «تنحَّ» tapped with a second finger: the dodge starts within 150 ms, backwards with no stick
+        await touch(page, 'touchStart', [g]); await sleep(120);
+        const t0 = await page.evaluate(() => performance.now());
+        await touch(page, 'touchStart', [g, d]); await sleep(200);
+        const tap = await page.evaluate(t => { const e = window.__dg[0]; return e ? { ms: Math.round(e.t - t), dir: e.dir, guardHeld: __hs.G.input.held('guard') } : null; }, t0);
+        await touch(page, 'touchEnd', []); await sleep(700);
+        // a fast swipe off «صدّ» (70 stage px in ≈ 50 ms) dodges that way; a slow drag off it only looks
+        const gs = await page.evaluate(() => { const r = document.querySelector('.tb.guard').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+        const S = st.rotated ? { u: gs.y, v: st.h - gs.x } : { u: gs.x, v: gs.y };
+        await touch(page, 'touchStart', [C(S.u, S.v)]); await sleep(16);
+        await touch(page, 'touchMove', [C(S.u - 30, S.v)]); await sleep(16);
+        await touch(page, 'touchMove', [C(S.u - 70, S.v)]); await sleep(16);
+        await touch(page, 'touchEnd', []); await sleep(700);
+        const swipe = await page.evaluate(() => ({ dodges: window.__dg.length, last: window.__dg[window.__dg.length - 1] && window.__dg[window.__dg.length - 1].dir }));
+        await page.evaluate(() => { window.__look = 0; });
+        await touch(page, 'touchStart', [C(S.u, S.v)]);
+        for (let k = 1; k <= 12; k++) { await sleep(40); await touch(page, 'touchMove', [C(S.u - k * 8, S.v)]); }
+        await touch(page, 'touchEnd', []); await sleep(300);
+        const slow = await page.evaluate(() => ({ dodges: window.__dg.length, looks: window.__look }));
+        const ok = !!tap && tap.ms < 150 && tap.dir.y < -0.9 && tap.guardHeld && swipe.dodges === 2 && swipe.last && swipe.last.x < -0.9 && slow.dodges === 2 && slow.looks >= 3;
+        if (!ok) allOk = false;
+        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, guardThenDodge: tap, swipeOffGuard: swipe, slowDragOffGuard: slow, ok });
+        await page.ctx.close();
+      }
+      items['K-18_touch'] = { pass: allOk, detail: rows };
+      log('K-18_touch', JSON.stringify(rows));
+    }
+    // ---------------------------------------------------------------------------------------- K-19 «السالفة» + dialogue settings
+    if (want('K-19_recap')) {
+      const page = await open({ viewport: { width: 844, height: 390 } }, '/harness/harness.html?m=play&test=1');
+      const r = await page.evaluate(async () => {
+        const G = __hs.G, sd = G.save.data; let card = null;
+        G.events.on('card:show', e => { if (e.id === 'recap' && !card) { const c = document.querySelector('.card'); card = { num: c.querySelector('.num').textContent, sub: c.querySelector('.sub').textContent }; } });
+        sd.chapter = 7; sd.beat = 'r_duel'; sd.done = false; sd.cp = null; G.save.commit();
+        G.events.emit('ui:start', { continue: true });                 // (the harness has no main.js: the director only hears it)
+        G.sys.director.startChapter(7, 'r_duel');
+        const t0 = performance.now();
+        while (!card && performance.now() - t0 < 240000) { G.loop.tick(1 / 60); await new Promise(r => setTimeout(r, 0)); }
+        G.sys.director.stop && G.sys.director.stop();
+        // the dialogue: typing rate follows «سرعة النص», auto-advance taps 'skip' after a reading time
+        const D = G.ui.dialogue, fast0 = G.state.fastText, mode0 = G.state.mode; G.state.fastText = false;
+        const typed = sp => { G.save.settings.textSpeed = sp; D.show({ who: 'mani', name: '', text: 'ا'.repeat(80) }); for (let i = 0; i < 60; i++) D.update(1 / 60); return D.typing; };
+        const slowStill = typed(0.7), fastDone = typed(1.6);
+        G.save.settings.textSpeed = 1; G.save.settings.autoAdvance = true; G.state.mode = 'dialogue';
+        let skip = false; const tp = G.input.tap; G.input.tap = a => { if (a === 'skip') skip = true; return tp(a); };
+        D.show({ who: 'mani', name: '', text: 'كلام' });
+        for (let i = 0; i < 240 && !skip; i++) D.update(1 / 60);
+        G.input.tap = tp; G.save.settings.autoAdvance = false; D.hide(); G.state.mode = mode0; G.state.fastText = fast0;
+        return { card, typing: { slowStillTypingAfter1s: slowStill, fastDoneAfter1s: fastDone === false }, autoSkip: skip };   // 80 chars: 0.7 → 38/s · 1.6 → 88/s
+      });
+      const ok = !!r.card && r.card.num === 'السالفة' && /العقيد|عقيد/.test(r.card.sub) && r.card.sub.split('\n').length === 2 && r.typing.slowStillTypingAfter1s === true && r.typing.fastDoneAfter1s === true && r.autoSkip === true;
+      items['K-19_recap'] = { pass: ok, detail: r };
+      log('K-19_recap', JSON.stringify(r));
+      await page.ctx.close();
     }
   } catch (e) { items.tool = { pass: false, detail: String(e && e.stack || e).slice(0, 600) }; }
   finally { await browser.close(); server.close(); }

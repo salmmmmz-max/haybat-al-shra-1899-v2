@@ -4,7 +4,8 @@
  * fastText ON so dialogue/cinematics resolve quickly), the autoplay bot runs the WHOLE story in one session (bot.runAll).
  * Audio is unlocked so files decode like in the game. Every few seconds: chapter, beat, JS heap; at each chapter change a forced
  * GC (CDP HeapProfiler.collectGarbage) then the retained heap. Decoded audio (AudioBuffer PCM, float32) and GPU texture/buffer
- * allocations are summed by hooks.
+ * allocations are summed by hooks. p4_stable: pcmLiveMB = decoded PCM the game holds NOW (audio.pcmBytes: released buffers do not count;
+ * pcmMB is cumulative), music = 'stream' | 'buffer'; `--music buffer` runs the decoded-buffer mode (?music=buffer).
  */
 const fs = require('fs'); const path = require('path');
 const W = require('./_ws.cjs'); const { chromium } = W.playwright();
@@ -26,13 +27,14 @@ const INIT = `(() => { const M = window.__mem = { pcm: 0, pcmN: 0, pcmList: [], 
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page); const errors = [];
   page.on('pageerror', e => errors.push(String(e.message).slice(0, 200))); page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&test=1&q=medium`); await page.waitForFunction('window.__hs && window.__harness && window.__harness.ready', null, { timeout: 120000 });
+  const mus = process.argv.includes('--music') ? process.argv[process.argv.indexOf('--music') + 1] : '';
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&test=1&q=medium${mus ? '&music=' + mus : ''}`); await page.waitForFunction('window.__hs && window.__harness && window.__harness.ready', null, { timeout: 120000 });
   await page.evaluate(() => { const G = window.__harness.G; G.renderer.setPixelRatio(0.25); G.audio.unlock(); window.__done = false;
     window.__hs.bot.runAll({ choices: { c2_ration: 'child', c4_stranger: true, 'c5_words.r1': 'a', 'c5_words.r2': 'a' } }).then(r => { window.__done = r || true; }, e => { window.__done = { error: String(e) }; }); });
   const samples = []; let lastCh = null; const t0 = Date.now();
   const snap = async (gc) => { if (gc) { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); }
     return page.evaluate(() => { const G = window.__harness.G, M = window.__mem, i = G.renderer.info; return { ch: G.state.chapter, beat: G.state.beat, mode: G.state.mode, heapMB: +(performance.memory.usedJSHeapSize / 1048576).toFixed(1), totalMB: +(performance.memory.totalJSHeapSize / 1048576).toFixed(1),
-      pcmMB: +(M.pcm / 1048576).toFixed(1), pcmN: M.pcmN, texMB: +(M.tex / 1048576).toFixed(1), texN: M.texN, texDel: M.texDel, bufMB: +(M.buf / 1048576).toFixed(1), gpuTextures: i.memory.textures, gpuGeometries: i.memory.geometries, programs: i.programs.length, sim: +G.time.now.toFixed(0) }; }); };
+      pcmMB: +(M.pcm / 1048576).toFixed(1), pcmN: M.pcmN, pcmLiveMB: G.audio.pcmBytes !== undefined ? +(G.audio.pcmBytes / 1048576).toFixed(1) : null, music: G.audio.musicMode || null, texMB: +(M.tex / 1048576).toFixed(1), texN: M.texN, texDel: M.texDel, bufMB: +(M.buf / 1048576).toFixed(1), gpuTextures: i.memory.textures, gpuGeometries: i.memory.geometries, programs: i.programs.length, sim: +G.time.now.toFixed(0) }; }); };
   for (;;) {
     await page.waitForTimeout(3000);
     const s = await snap(false); s.t = Math.round((Date.now() - t0) / 1000);

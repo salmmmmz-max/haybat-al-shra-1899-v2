@@ -4,7 +4,7 @@
  */
 import { createGame } from './core/game.js';
 import { LEVELS } from './chapters/levels.js';
-import { FIRST_CHAPTER } from './chapters/index.js';
+import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/index.js';
 
 const q = new URLSearchParams(location.search);
 // dev tools exist only in development builds (the production bundle contains no test API)
@@ -34,7 +34,7 @@ async function boot() {
   // pause when the tab is hidden; resume audio/time when it returns
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else G.audio.resume();
+    else if (!G.glLost) G.audio.resume();                 // p4_stable PF-17: a lost context resumes the sound itself, after its first frame
   });
   // first gesture unlocks audio
   const unlock = () => { G.audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
@@ -66,7 +66,7 @@ async function boot() {
   else { titleScene(G); G.ui.loading.show(false); G.setMode('title'); G.ui.menus.showTitle(); }
 }
 
-/** Title backdrop: the dune sea at dawn with a slow gliding camera; chapter 1 assets stream in meanwhile. */
+/** Title backdrop: the dune sea at dawn with a slow gliding camera; the files of the chapter that will be played stream in meanwhile. */
 function titleScene(G) {
   const L = LEVELS.camp, T = G.world.terrain;
   const stage = () => { T.build({ seed: L.seed, ...L.terrain }); G.world.sky.setPreset('dawn'); G.world.weather.setWind(250, 0.3); G.world.weather.setDust(0.35, { duration: 0 }); };
@@ -80,7 +80,12 @@ function titleScene(G) {
     const h = Math.max(T.heightAt(x, z), T.heightAt(x + 14, z - 3)) + 11;
     c.position.set(x, h, z); c.lookAt(x + 70, h - 7 + 1.5 * Math.sin(t * 0.07), z - 18);
   } }, 82);
-  G.assets.loadGroup('common').then(() => G.assets.loadGroup('ch1')).catch(() => {});
+  // p4_stable PF-01: prefetch what will actually be played — the saved chapter on «أكمل الرحلة», else the cold open (a new game) —
+  // then the chapter after it; the director's own loader (director.js chapterFiles) fetches the start-critical files first, music last
+  const sd = G.save.data, first = G.save.hasProgress && CHAPTERS[sd.chapter - 1] ? sd.chapter : FIRST_CHAPTER, second = nextChapter(first);
+  const group = n => (CHAPTERS[n - 1] && (CHAPTERS[n - 1].assets || CHAPTERS[n - 1].id)) || null;
+  G.sys.director.prefetch(['common', group(first), second ? group(second) : null]).catch(() => {});
+  loadChapter(first).catch(() => {});
 }
 
 boot();

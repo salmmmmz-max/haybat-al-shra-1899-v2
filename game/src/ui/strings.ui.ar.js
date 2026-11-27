@@ -80,6 +80,24 @@ export const UI_STRINGS = {
   'ui.tapContinue': 'المس للمتابعة',
   // --- p4_base ---
   'ui.lic': 'الرخص',   // the end-credits link to THIRD_PARTY_NOTICES.txt (OSS-01)
+  // --- p4_stable ---
+  'ui.set.fps': 'وضع التوفير: ٣٠ إطارًا في الثانية', 'ui.set.fps30': '٣٠',   // PF-03: the «battery» 30 fps toggle (fps = its aria-label / title)
+  'ui.glRestore': 'جارٍ استعادة الرسوم…',   // PF-17: the WebGL context was lost and is coming back
+  // --- p4_move ---
+  'ui.set.camFollow': 'الكاميرا تتبع الحركة',   // M1-09: the automatic follow behind the hero / the camel
+  'ui.set.reduceMotion': 'تقليل الحركة',         // M1-07: the FOV stays still at speed
+  'ui.set.tabAV': 'الصورة والصوت',               // the two settings tabs, only where the list does not fit (smallest phones, big text)
+  'ui.set.tabCtl': 'التحكم والكاميرا',
+  // --- p4_combat ---
+  'combat.btn.dodge': 'تنحَّ',                                  // C2-08: the combat-only dodge button (above-left of «صدّ»)
+  'ui.set.difficulty': 'القتال', 'ui.set.diffStory': 'قصة', 'ui.set.diffBalanced': 'متوازن', 'ui.set.diffChallenge': 'تحدٍّ',   // E4-02 + C2-14
+  'ui.set.reduceShake': 'تقليل الاهتزاز',                       // C2-12: no camera shake
+  'ui.set.autoAdvance': 'تقدّم الحوار تلقائيًا', 'ui.set.textSpeed': 'سرعة النص',   // E4-06
+  'ui.set.slow': 'بطيء', 'ui.set.normal': 'عادي', 'ui.set.fast': 'سريع',
+  'ui.set.tabStory': 'القصة والقتال',                           // the third settings tab, only where the list does not fit
+  'ui.recap': 'السالفة',                                         // E4-06: the card on every continue
+  'combat.offer.story': 'خفّفها عليّ (قصة)', 'combat.offer.keep': 'أكمل كما أنا',   // E4-02: the answers to the grandfather's offer
+  'combat.evade': 'تنحّيت!',                                     // C2-05: the perfect dodge (a short HUD word)
 };
 
 /** one short line of Bedouin wisdom on the loading screen */

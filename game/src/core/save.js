@@ -1,6 +1,6 @@
 /**
  * Save data (localStorage is the source of truth; net.js mirrors it to the platform room best-effort).
- *   save.data = { v, id, chapter, beat, flags, settings, stats, done, unlocked }
+ *   save.data = { v, id, chapter, beat, flags, settings, stats, done, unlocked, help, storyOffered }
  *   save.settings                       shortcut to data.settings
  *   save.commit()                       persist now (called at checkpoints/settings changes) → true when written; on failure it
  *                                       emits `save:failed` (never `save:committed`) and the next commit simply tries again
@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   firasaToggle: false,  // false = hold, true = tap to toggle
   textScale: 1,
   haptics: true,
+  // p4_combat: «قصة / متوازن / تحدٍّ» (E4-02 + C2-14) · «تقليل الاهتزاز» (C2-12: no camera shake) · dialogue (E4-06)
+  difficulty: 'balanced', reduceShake: false, autoAdvance: false, textSpeed: 1,
 };
 
 function fresh() {
@@ -35,6 +37,8 @@ function fresh() {
     done: false,
     finished: false,     // the story was finished at least once (survives reset; unrelated to resuming)
     unlocked: 1,
+    help: {},            // p4_combat E4-02: fight id → defeats (the help of that fight; a new journey starts empty, «تحدٍّ» clears it)
+    storyOffered: false, // E4-02: «قصة» was offered once this journey (after a third defeat)
     settings: { ...DEFAULT_SETTINGS },
   };
 }

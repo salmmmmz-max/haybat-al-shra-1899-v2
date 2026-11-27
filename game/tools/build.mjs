@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkNotices, shippedFiles } from './notices.mjs';   // p4_base OSS-01
+import { meshoptWorkerPlugin } from './esbuild-meshopt.mjs';   // p4_stable PF-18: worker source survives renaming/minify
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -49,6 +50,8 @@ const common = {
   external: ['/fonts/*', 'fonts/*'],
   minify: !dev,
   sourcemap: dev ? 'inline' : false,
+  plugins: [meshoptWorkerPlugin],
+  charset: 'utf8',   // p4 integ: Arabic text ships as UTF-8, not \uXXXX escapes (−3.5 KB gzip at boot); module scripts and workers are always decoded as UTF-8
   legalComments: 'none',   // p4_base OSS-01: notices live in app/public/THIRD_PARTY_NOTICES.txt (0 B on the boot budget), checked per file below
 };
 

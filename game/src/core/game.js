@@ -14,6 +14,7 @@ import { createNet } from './net.js';
 import { createStage } from './stage.js';
 import { createShade } from './shade.js';
 import { createLod } from './lod.js';
+import { createPrewarm } from './prewarm.js';
 import { makeRng } from './rng.js';
 import { makeT } from './strings.js';
 
@@ -73,7 +74,8 @@ export function createGame(canvas, opts = {}) {
   G.state.flags = G.save.data.flags;
 
   // --- renderer -------------------------------------------------------------------------------
-  const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  // p4_stable PF-18: iPadOS Safari sends a desktop (Macintosh) UA — a touch Mac is an iPad: no MSAA there either
+  const mobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/.test(navigator.userAgent || ''));
   const renderer = new THREE.WebGLRenderer({
     canvas, antialias: !mobileUA, alpha: false, stencil: false, depth: true,
     powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.test,
@@ -82,6 +84,7 @@ export function createGame(canvas, opts = {}) {
   renderer.toneMapping = THREE.NoToneMapping;          // palette colours are authored; lights are tuned to stay ≤ 1
   renderer.shadowMap.enabled = false;
   renderer.info.autoReset = true;
+  renderer.debug.checkShaderErrors = !!__DEV__;          // p4_stable PF-18: no link-status / info-log queries in production
   G.renderer = renderer;
   G.scene = new THREE.Scene();
   G.camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.2, 2600);
@@ -99,8 +102,29 @@ export function createGame(canvas, opts = {}) {
   /** re-layout the stage (size, rotation, pixel ratio) */
   G.resize = () => G.stage.layout();
 
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); G.loop.stop(); G.save.commit(); G.events.emit('gl:lost'); });
-  canvas.addEventListener('webglcontextrestored', () => { G.events.emit('gl:restored'); if (!opts.test) G.loop.start(); });
+  // p4_stable PF-17: a lost WebGL context (GPU reset, memory pressure) says «جارٍ استعادة الرسوم…», stops time and sound; when it
+  // comes back the loop restarts, the sound returns only after the first restored frame is drawn, and play waits in the pause menu
+  let glNote = null;
+  const note = on => {
+    if (on && !glNote) {
+      glNote = document.createElement('div'); glNote.id = 'hs-gl'; glNote.setAttribute('role', 'status'); glNote.setAttribute('dir', 'rtl');
+      glNote.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;padding:.8em 1.4em;border-radius:.6em;background:rgba(20,14,8,.82);color:#f3e6cc;font:600 18px/1.4 Tajawal,sans-serif;pointer-events:none';
+      glNote.textContent = G.t('ui.glRestore'); document.body.appendChild(glNote);
+    }
+    if (glNote) glNote.style.display = on ? 'block' : 'none';
+  };
+  G.glLost = false;
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); G.glLost = true; G.loop.stop(); G.save.commit(); note(true); G.audio.suspend(); G.events.emit('gl:lost');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    G.glLost = false; G.events.emit('gl:restored');
+    if (G.state.mode === 'play' && G.time.scale !== 0 && G.ui && G.ui.menus) { G.setPaused(true); G.ui.menus.showPause(true); }
+    if (opts.test) { note(false); if (!document.hidden) G.audio.resume(); return; }
+    G.loop.start();
+    // the loop's own rAF callback draws first; this one runs right after it in the same frame
+    requestAnimationFrame(() => { if (G.glLost) return; note(false); if (!document.hidden) G.audio.resume(); G.events.emit('gl:frame'); });
+  });
 
   /** Change the high-level mode; emits state:mode. */
   G.setMode = mode => { if (G.state.mode === mode) return; G.state.mode = mode; G.events.emit('state:mode', { mode }); };
@@ -137,6 +161,8 @@ export function createGame(canvas, opts = {}) {
   G.sys.director = createDirector(G);
   G.sys.juice = createJuice(G);
   G.sys.combat = createCombat(G);
+
+  G.prewarm = createPrewarm(G);   // p4_stable PF-02: what beats show is made / uploaded behind the loading cover
 
   G.ui = createUI(G);
   fillContractStubs(G);            // any contract API a module lacks becomes a marked no-op (never overrides real code)

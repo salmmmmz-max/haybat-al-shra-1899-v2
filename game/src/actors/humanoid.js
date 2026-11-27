@@ -27,6 +27,8 @@ const PROC = { torch: 1, swing: 1 };           // أ٥: overlays done by the pro
 const UPRIGHT = { idle: 1, walk: 1, run: 1, sit: 1, call: 1, steady: 1, talk: 1 }, HEAD_MAX = 0.52;   // ج٤: head ≤ 30° from vertical there
 const LOWER = /^(Hips|.*UpLeg|.*Leg|.*Foot|.*ToeBase)$/;
 const WALK_SPEED = 1.35, RUN_SPEED = 4.2;   // fallback strides (m/s at timeScale 1)
+/** p4_move M1-03: the most gait cycles per second the legs ever show (a sprint ≈ 2.5–2.7 Hz) */
+export const CADENCE_CAP = 2.7;
 
 const _v = new THREE.Vector3(), _wp = new THREE.Vector3();
 const _qa = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qy = new THREE.Quaternion(), _qx = new THREE.Quaternion();
@@ -87,12 +89,17 @@ export function humanoidMeasure(G, id) {
       const ymin = Math.min(...y), yr = Math.max(...y) - ymin; let sum = 0, n = 0;
       for (let i = 0; i < N; i++) { const j = (i + 1) % N; if (y[i] < ymin + 0.3 * yr && y[j] < ymin + 0.45 * yr) { sum += -(z[j] - z[i]) / (T / N); n++; } }
       let s = n ? sum / n : fallback; if (!(s > 0.3 && s < 9)) s = fallback;
+      // p4_move M1-03: gait cycles in one loop of the clip (dhari's walk clip holds 3, the run 1) — the forward swings of the foot
+      const zm = z.reduce((a, b) => a + b, 0) / N; let cyc = 0;
+      for (let i = 0; i < N; i++) if (z[i] < zm && z[(i + 1) % N] >= zm) cyc++;
+      cyc = Math.max(1, Math.min(4, cyc));
       mixer.stopAllAction();
-      return { stride: s * T, T, ph: best / N, ankle: ymin };   // stride = metres per cycle; ankle = planted ankle height
+      // stride = metres per gait cycle (not per clip loop); ph = cycle phase where the left foot is furthest forward; ankle = planted height
+      return { stride: s * T / cyc, cycles: cyc, T, ph: (best / N * cyc) % 1, ankle: ymin };
     };
     const w = stride(clips.walk, WALK_SPEED * (clips.walk ? clips.walk.duration : 1)), r = clips.run ? stride(clips.run, RUN_SPEED * clips.run.duration) : null;
-    M.walk = { stride: w.stride, ph: w.ph }; if (w.ankle > 0 && w.ankle < 0.3) M.ankle = w.ankle;
-    if (r) M.run = { stride: r.stride, ph: r.ph };
+    M.walk = { stride: w.stride, ph: w.ph, cycles: w.cycles || 1 }; if (w.ankle > 0 && w.ankle < 0.3) M.ankle = w.ankle;
+    if (r) M.run = { stride: r.stride, ph: r.ph, cycles: r.cycles || 1 };
     // pose offsets: lowest joint of the pose vs the standing pose (ground); hips height/forward (saddle)
     const idle = clips.idle || clips.walk;
     const base = idle ? (sample(idle, 0), lowest()) : 0;
@@ -110,6 +117,10 @@ export function humanoidMeasure(G, id) {
   } catch (e) { console.warn('[humanoid] measure failed', id, e); }
   return M;
 }
+
+// p4_stable PF-02: per-model spawn caches — the lower/upper clip split (per template animation list) and the skinned bounding
+// sphere (per model + scale + mesh: SkinnedMesh.computeBoundingSphere skins every vertex, ≈ 7 ms of a ≈ 8 ms spawn on the Xeon)
+const SPLIT = new WeakMap(), SPHERE = new Map();
 
 /** p2_pacing: distance (m, before the quality scale 0.5 / 0.7 / 1) beyond which a character draws its LOD2 (≈ 2.4k triangles) */
 export const FAR_LOD = 50;
@@ -131,21 +142,24 @@ export function createHumanoid(G, modelId, opts = {}) {
     root.add(inst); root.updateMatrixWorld(true);
     mixer = new THREE.AnimationMixer(inst);
     inst.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
-    for (const clip of inst.userData.animations || []) {
-      const up = [], lo = [];
-      for (const t of clip.tracks) (LOWER.test(t.name.split('.')[0]) ? lo : up).push(t);
-      raw[clip.name] = {
-        clip, dur: clip.duration || 1,
-        L: mixer.clipAction(new THREE.AnimationClip(clip.name + ':L', clip.duration, lo)),
-        U: mixer.clipAction(new THREE.AnimationClip(clip.name + ':U', clip.duration, up)),
-        O: null,
-      };
+    const anims = inst.userData.animations || [];
+    let split = SPLIT.get(anims);
+    if (!split) {
+      split = anims.map(clip => {
+        const up = [], lo = [];
+        for (const t of clip.tracks) (LOWER.test(t.name.split('.')[0]) ? lo : up).push(t);
+        return [clip, new THREE.AnimationClip(clip.name + ':L', clip.duration, lo), new THREE.AnimationClip(clip.name + ':U', clip.duration, up)];
+      });
+      SPLIT.set(anims, split);
     }
+    for (const [clip, cL, cU] of split) raw[clip.name] = { clip, dur: clip.duration || 1, L: mixer.clipAction(cL), U: mixer.clipAction(cU), O: null };
     // explicit bounding spheres (inflated: animation raises arms) and LOD1 on the shared vertex buffers
-    for (const m of meshes) {
+    meshes.forEach((m, i) => {
       m.frustumCulled = true;
-      try { m.computeBoundingSphere(); m.boundingSphere.radius = Math.max(m.boundingSphere.radius * 1.5, height * 0.9); } catch (e) { m.frustumCulled = false; }
-    }
+      const key = modelId + '|' + scale + '|' + i, bs = SPHERE.get(key);
+      if (bs) { m.boundingSphere = bs.clone(); return; }
+      try { m.computeBoundingSphere(); m.boundingSphere.radius = Math.max(m.boundingSphere.radius * 1.5, height * 0.9); SPHERE.set(key, m.boundingSphere.clone()); } catch (e) { m.frustumCulled = false; }
+    });
     const lodGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId) : null;
     if (lodGeo && meshes.length === 1 && G.lod) {
       const full = meshes[0].geometry;
@@ -213,7 +227,9 @@ export function createHumanoid(G, modelId, opts = {}) {
   let curName = null, baseLoop = 'idle', yawTarget = 0, yawRate = 0, skip = false, acc = 0, lastX = 1e9, lastZ = 1e9;
   let drop = 0, dropT = 0, dropZ = 0, dropZT = 0, dropX = 0, dropXT = 0, seated = false, baseRate = 12;
   let loco = false, locoSpeed = 0, phase = 0, locoW = { idle: 1, walk: 0, run: 0 };
-  const bw = {}, bt = {};          // base weights / targets (by raw clip name)
+  // p4_stable P8: built in one go (keys added one by one put an object with more than ≈ 20 clips in V8's dictionary mode, where
+  // every weight write allocated a number: ≈ 1 KB per fighter per frame)
+  const bw = Object.fromEntries(Object.keys(raw).map(n => [n, 0])), bt = Object.fromEntries(Object.keys(raw).map(n => [n, 0]));   // base weights / targets (by raw clip name)
   const ow = {}, ot = {};          // overlay weights / targets
   // F21 foot placement: per-leg bones, damped ground offsets under each ankle, pelvis drop, blend weight
   const legs = LEGS.every(l => l.every(n => bones[n])) ? LEGS.map(l => l.map(n => bones[n])) : null;
@@ -520,12 +536,14 @@ export function createHumanoid(G, modelId, opts = {}) {
         for (const k in bt) bt[k] = 0;
         if (raw.idle) bt.idle = ti; else bt[idleName] += ti;
         if (raw.walk) bt.walk += tw; if (hasRun) bt.run += tr;
+        // p4_move M1-03: ONE gait-cycle phase shared by both clips, strides per cycle (walk ≈ 0.84 m, run ≈ 2.43 m for dhari), cadence
+        // capped at CADENCE_CAP — the feet follow the ground up to ≈ 6.5 m/s and the run's cadence is above the walk's
         const Lw = M ? M.walk.stride : WALK_SPEED, Lr = M ? M.run.stride : RUN_SPEED;
-        const L = Lw + (Lr - Lw) * kRun;
-        const f = clamp(s / L, 0, 2.2 / Math.max(0.5, Lw / WALK_SPEED));     // cycles per second
-        phase = (phase + (locoSpeed < 0 ? 1 - (f * step) % 1 : f * step)) % 1;   // p2_combat: a negative speed steps backwards
-        if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = phase * a.dur; }
-        if (hasRun) { const a = raw.run, ph = (phase + (M.run.ph - M.walk.ph) + 1) % 1; a.L.time = a.U.time = ph * a.dur; }
+        const L = Lw + (Lr - Lw) * kRun, cw = M ? M.walk.cycles || 1 : 1, cr = M ? M.run.cycles || 1 : 1;
+        const f = clamp(s / L, 0, CADENCE_CAP);                              // gait cycles per second
+        phase = (phase + (locoSpeed < 0 ? 12 - (f * step) % 12 : f * step)) % 12;   // p2_combat: a negative speed steps backwards (12 = a multiple of 1…4 cycles)
+        if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = ((phase / cw) % 1) * a.dur; }
+        if (hasRun) { const a = raw.run, ph = ((phase + (M.run.ph - M.walk.ph) + 12) / cr) % 1; a.L.time = a.U.time = ph * a.dur; }
       }
       // P1-10: an astride pose never shows on the ground (an NPC's instant unride, a fast dismount, land while it blends out)
       if (raw.ride && bw.ride > 0 && !bt.ride && !seated && !airborne()) { let k = idleName, m = -1; for (const n in bt) if (bt[n] > m) { m = bt[n]; k = n; } bw[k] = Math.min(1, bw[k] + bw.ride); bw.ride = 0; }

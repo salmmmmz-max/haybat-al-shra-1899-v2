@@ -2,7 +2,7 @@
  * Thirst & sips (DESIGN §4). thirst 100 = comfortable … 0 = collapse.
  *   survival.thirst · sips · draining · drinkProgress
  *   set({ thirst?, sips?, drain? }) · rate(tag, perSecond | null) · drink() → Promise<boolean>
- * Per-second drain: riding 0.16 (soft sand 0.24), walking 0.15, running 0.35, standing 0.05, plus `rate()` extras — on foot by the
+ * Per-second drain: riding 0.16 (soft sand 0.24, galloping 0.30 — p4_move), walking 0.15, running 0.35, standing 0.05, plus `rate()` extras — on foot by the
  * speed actually reached (player.groundSpeed), so pushing against a camel or a rock drains like standing (C2-04).
  * Events: survival:changed (≤ 4/s) · survival:level {step: 40|30|15} once each going down · survival:drink · survival:collapse (once)
  *   · survival:denied {key} (the قربة was held while locked; at most once per 3 s).
@@ -27,7 +27,10 @@
  *   A restart after a thirst collapse tops thirst up to at least 45 («سقاك أهلك ممّا بقي لهم», C2-20).
  */
 import * as THREE from 'three';
-export const RATES = { ride: 0.16, rideSoft: 0.24, walk: 0.15, run: 0.35, stand: 0.05 };
+export const RATES = { ride: 0.16, rideSoft: 0.24, rideGallop: 0.30, walk: 0.15, run: 0.35, stand: 0.05 };
+/** p4_move M1-06: a camel faster than this gallops — 0.30/s (≈ 0.030 per metre vs 0.023 at the pace), so galloping does not skip the
+ *  ch2 / ch4 thirst budgets */
+export const GALLOP_SPEED = 8.0;
 export const LEVELS = [40, 30, 15];
 export const SIP_GAIN = 35;
 export const DRINK_SECONDS = 1.2;
@@ -43,7 +46,7 @@ export const hazeInSight = (visibility, eyeRange) => !(visibility < HAZE_SIGHT) 
 
 /** Pure: base drain per second for a hero state. */
 export function baseDrain(mounted, speed, soft) {
-  if (mounted) return soft ? RATES.rideSoft : RATES.ride;
+  if (mounted) return speed > GALLOP_SPEED ? RATES.rideGallop : soft ? RATES.rideSoft : RATES.ride;
   return speed > RUN_SPEED ? RATES.run : speed > MOVE_SPEED ? RATES.walk : RATES.stand;
 }
 

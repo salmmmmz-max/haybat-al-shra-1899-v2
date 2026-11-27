@@ -1,5 +1,6 @@
 /**
- * Acceptance checks — group p2_combat (K-01 … K-13), in-page, deterministic (sim time stepped at 1/60 s, seeded rng).
+ * Acceptance checks — group p2_combat (K-01 … K-13) + p4_combat (K-14 feel matrix · K-15 «التنحّي» · K-16 telegraph colours, early
+ * glint, shake · K-17 difficulty, saved help, the offer), in-page, deterministic (sim time stepped at 1/60 s, seeded rng).
  *   node tools/shot.cjs "/harness/harness.html?m=accept_combat&test=1&q=medium" --quiet \
  *     --until "window.__harness && (window.__harness.ready || window.__harness.error)" --print "await window.__harness.api.run()"
  * &only=K-01,K-03 runs a subset. Every item encodes what the fight SHOWED (clips that played, glint on screen, time scale,
@@ -10,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { setupArena, ARENA, assets as arenaAssets } from './combat.js';
+import { createShake } from '../src/systems/shake.js';
 
 export const assets = arenaAssets;
 const DT = 1 / 60;
@@ -173,13 +175,14 @@ export async function run(G, params) {
     const f = C.start({ id: 'k03', foes: [F], arena: ARENA });
     const out = {};
     async function oneStrike(early, counterTap = false) {
-      let tele = null, parry = false, block = false, hit = false, scaleLow = 0, staggered = false, counterOpen = false, prevP = C.player.poise, drop = null, parryT = null, tapped = false, cKind = null, cDmg = 0, fp = 0, minScale = 1, stopT = 0;
+      let tele = null, parry = false, block = false, hit = false, scaleLow = 0, staggered = false, counterOpen = false, prevP = C.player.poise, drop = null, parryT = null, tapped = false, cKind = null, cDmg = 0, fp = 0, minScale = 1, stopT = 0, ms0 = J.stats.stopMs;
+      const req = new Set(), hs = J.hitStop; J.hitStop = function (ms, v) { req.add(ms); return hs.call(J, ms, v); };   // C2-01: the freezes asked for
       const oc = on('combat:hit', e => { if (e.on !== 'player' && tapped && cKind === null) { cKind = e.kind; cDmg = fp - F.poise; } });
       const o = [on('combat:telegraph', e => { if (!tele) tele = { t: C.clock, in: e.in, kind: e.kind }; }), on('combat:parry', () => { parry = true; }),
         on('combat:hit', e => { if (e.on === 'player') { if (e.kind === 'block') { block = true; if (drop === null) drop = prevP - C.player.poise; } else hit = true; } })];
       let n = 0;
       while ((F.busy || C.player.state !== 'ready') && n++ < 600) { idle(); await step(1); }   // start between two attacks
-      tele = null; hit = false; block = false; drop = null;
+      tele = null; hit = false; block = false; drop = null; ms0 = J.stats.stopMs; req.clear();
       const p0 = C.player.poise;
       while (!tele && n++ < 1200) { idle(); await step(1); }
       if (!tele) { o.forEach(x => x()); return { error: 'no telegraph' }; }
@@ -191,13 +194,13 @@ export async function run(G, params) {
         if (tap) { tapped = true; fp = F.poise; }
         G.input.feed({ move: { x: 0, y: 0 }, hold: g && !tapped ? ['guard'] : [], press: tap ? ['strike'] : [] });
         prevP = C.player.poise; await step(1);
-        if (J.scale > 0 && J.scale < 1) { scaleLow++; minScale = Math.min(minScale, J.scale); } else if (J.scale === 0) stopT++;
+        if (J.scale === 0) stopT++; else if (J.slow < 1) { scaleLow++; minScale = Math.min(minScale, J.slow); }   // p4_combat: J.slow = the slow-mo running (the partial tick that ends a freeze is not slow-mo)
         if (parry && F.state === 'stagger') staggered = true;
         if (parry && C.player.counter) counterOpen = true;
         if (now > impact + 0.6 && G.time.now > (parryT || 0) + 0.6) break;
       }
-      idle(); o.forEach(x => x()); oc();
-      return { pressedBeforeImpact: early, parry, block, hit, poise: [r2(p0), r2(C.player.poise)], poiseDropAtBlock: drop === null ? null : r2(drop), slowmoSecs: r2(scaleLow * DT), slowmoScale: r2(minScale), hitStopTicks: stopT, staggered, counterOpen,
+      idle(); o.forEach(x => x()); oc(); J.hitStop = hs;
+      return { pressedBeforeImpact: early, hitStopReq: [...req].sort((a, b) => a - b).join(','), parry, block, hit, poise: [r2(p0), r2(C.player.poise)], poiseDropAtBlock: drop === null ? null : r2(drop), slowmoSecs: r2(scaleLow * DT), slowmoScale: r2(minScale), hitStopTicks: stopT, hitStopMs: Math.round(J.stats.stopMs - ms0), staggered, counterOpen,
         counter: counterTap ? { kind: cKind, poiseDamage: cDmg } : undefined };
     }
     out.at01 = await oneStrike(0.1, true);                            // + the counter: one strike inside the window does triple poise damage
@@ -449,12 +452,16 @@ export async function run(G, params) {
     const F = spawn('k11', { x: 0, z: 2.2, yaw: 0 }); F.guard = () => false;
     const f = C.start({ id: 'k11', foes: [F], arena: ARENA }); f.nextAttack = 1e9;
     await step(20);
-    const s0 = J.stats.stopTicks; let zeroTicks = 0, hitSeen = false;
+    // p4_combat C2-01: the hit-stop in ms of unscaled time (T15: the same at 20 / 30 / 60 / 120 Hz) and the victim's alternating shake
+    const s0 = J.stats.stopMs; let zeroTicks = 0, hitSeen = false, shakeSeen = 0, flips = 0, lastOff = 0;
     const o = on('combat:hit', e => { if (e.on !== 'player') hitSeen = true; });
     G.input.feed({ hold: [], press: ['strike'] }); await step(1);
-    for (let i = 0; i < 40; i++) { idle(); await step(1); if (hitSeen && J.scale === 0) zeroTicks++; }
+    for (let i = 0; i < 40; i++) {
+      idle(); await step(1); if (hitSeen && J.scale === 0) zeroTicks++;
+      const off = J.victimOffset(F); if (off) { shakeSeen++; if (lastOff && Math.sign(off) !== Math.sign(lastOff)) flips++; lastOff = off; }
+    }
     o();
-    const stop = J.stats.stopTicks - s0;
+    const stop = Math.round(J.stats.stopMs - s0);
     // sparks after a clash: a parry
     f.nextAttack = 0; let tele = null; const ot = on('combat:telegraph', e => { if (!tele) tele = { t: C.clock, in: e.in }; });
     let parried = false, sparksAfter = 0; const op = on('combat:parry', () => { parried = true; });
@@ -475,8 +482,8 @@ export async function run(G, params) {
     tryUA('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', 'android');
     tryUA('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1', 'ios');
     delete navigator.userAgent; if (realUA) void realUA; navigator.vibrate = realVib;
-    const ok = stop >= 3 && stop <= 4 && zeroTicks >= 3 && zeroTicks <= 4 && sparksAfter > 0 && calls.android === 2 && calls.ios === 0;
-    return { pass: ok, detail: { hitStopTicks: stop, frozenTicksSeen: zeroTicks, parried, sparksAliveAfter6Ticks: sparksAfter, vibrateCalls: calls } };
+    const ok = Math.abs(stop - C.TIMING.hitStop.hit) <= 2 && zeroTicks >= 2 && zeroTicks <= 5 && shakeSeen >= 1 && sparksAfter > 0 && calls.android === 2 && calls.ios === 0;
+    return { pass: ok, detail: { hitStopMs: stop, frozenTicksSeen: zeroTicks, victimShakeSeen: shakeSeen, victimShakeFlips: flips, parried, sparksAliveAfter6Ticks: sparksAfter, vibrateCalls: calls } };
   }
 
   // ------------------------------------------------------------------------------------------------ K-12 (in-page part; the .cjs runs the phone sizes)
@@ -543,7 +550,203 @@ export async function run(G, params) {
     return { pass: ok, detail: out };
   }
 
-  const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13 };
+  // ================================================================================================ p4_combat (K-14 … K-17)
+  const until = async (fn, max = 600) => { let n = 0; while (!fn() && n++ < max) { idle(); await step(1); } return fn(); };
+  /** a telegraphed attack of F; `act(dtToImpact)` → the input to feed each tick; resolves after the blow (+ `after` s) */
+  async function attackOf(F, pattern, act, after = 0.5) {
+    let tele = null; const o = on('combat:telegraph', e => { if (e.foe === F && !tele) tele = { t: C.clock, in: e.in, kind: e.kind }; });
+    F.attack(pattern);
+    await until(() => tele, 400);
+    o(); if (!tele) return null;
+    const impact = tele.t + tele.in;
+    for (let i = 0; i < 300 && C.clock < impact + after; i++) { G.input.feed({ move: { x: 0, y: 0 }, hold: [], ...(act(impact - C.clock) || {}) }); await step(1); }
+    idle(); return tele;
+  }
+  // ------------------------------------------------------------------------------------------------ K-14 (C2-02 / T16: every combat event is felt)
+  async function K14() {
+    await fresh({ juice: true });
+    const start = { mode: G.state.mode, hero: pl.mode };
+    await until(() => pl.mode !== 'down', 900);                            // (a wolf knockdown left by an earlier item: let him get up)
+    const F = spawn('k14', { x: 0, z: 2.2, yaw: 0 }), g0 = F.guard; F.guard = () => false;
+    const f = C.start({ id: 'k14', foes: [F], arena: ARENA }); f.nextAttack = 1e9;
+    await step(20, true);
+    const prog0 = G.renderer.info.programs ? G.renderer.info.programs.length : -1, calls0 = G.renderer.info.render.calls;
+    const stops = [], hs = J.hitStop, log = [];
+    J.hitStop = function (ms, v) { stops.push(ms); return hs.call(J, ms, v); };
+    const offs = ['combat:hit', 'combat:evade', 'combat:whiff', 'combat:parry', 'combat:shout'].map(n => on(n, e => log.push(n.slice(7) + (e && e.kind ? ':' + e.kind : '') + (e && e.perfect ? ':perfect' : '') + (e && e.by ? ':' + e.by : ''))));
+    const snap = () => ({ dust: J.stats.dust, sparks: J.stats.sparks, slow: J.stats.slowmos });
+    const take = s0 => { const s1 = snap(); const r = { stops: stops.splice(0), events: log.splice(0), dust: s1.dust - s0.dust, sparks: s1.sparks - s0.sparks, slowmo: s1.slow - s0.slow }; return r; };
+    const rest = async () => { F.poise = F.maxPoise; await until(() => !F.busy && F.state !== 'stagger' && C.player.state === 'ready', 300); await step(10); stops.length = 0; log.length = 0; };
+    const out = {}; let s0, flash = 0, callsFlash = -1;
+    // (a) a normal hit on the circling foe: hit-stop 60 ms, an emissive flash (rendered: no extra draw call), a dust puff, the hit sound
+    await rest(); s0 = snap(); G.input.feed({ hold: [], press: ['strike'] });
+    let callsNoFlash = -1;
+    for (let i = 0; i < 24; i++) {
+      idle(); await step(1);
+      if (F.fmats.length && F.fmats[0].emissive.r > 0.01) {
+        flash++;
+        if (callsFlash < 0) {                                              // the same frame drawn with the flash and without it
+          G.renderer.render(G.scene, G.camera); callsFlash = G.renderer.info.render.calls;
+          const keep = F.fmats.map(m => m.emissive.getHex()); F.fmats.forEach(m => m.emissive.setHex(0));
+          G.renderer.render(G.scene, G.camera); callsNoFlash = G.renderer.info.render.calls; F.fmats.forEach((m, k) => m.emissive.setHex(keep[k]));
+        }
+      }
+    }
+    out.hit = { ...take(s0), flashTicks: flash };
+    // (b) the committed foe (winding up): the spine flinch + hit-stop
+    await rest(); s0 = snap(); let flinch = 0;
+    await attackOf(F, 'slash', d => (d < 0.45 && d > 0.3 && !flinch ? (flinch = 1, { press: ['strike'] }) : { hold: d < 0.12 ? ['guard'] : [] }));
+    out.armor = { ...take(s0), flinchDeg: r2(F.flA * 180 / Math.PI), flinchT: r2(F.flT) };
+    // (c) parry → counter: 110 ms + the heavy reaction (stagger extended, a shove)
+    await rest(); s0 = snap(); let pT = -1, tapped = false, heavy = 0;
+    const op = on('combat:parry', () => { pT = C.clock; });
+    await attackOf(F, 'slash', d => { const tap = pT >= 0 && !tapped && C.clock > pT + 0.1; if (tap) tapped = true; if (F.heavyT > 0) heavy = 1; return { hold: d < 0.1 && pT < 0 ? ['guard'] : [], press: tap ? ['strike'] : [] }; }, 0.8);
+    op(); out.counter = { ...take(s0), heavy };
+    // (d) a block (guard held early): 35 ms + sparks + the scrape
+    await rest(); s0 = snap();
+    await attackOf(F, 'slash', d => ({ hold: d < 0.5 ? ['guard'] : [] }));
+    out.block = { ...take(s0) };
+    // (e) a blow on his guard (deflect): 35 ms + sparks
+    await rest(); s0 = snap(); g0(1.0); G.input.feed({ hold: [], press: ['strike'] }); for (let i = 0; i < 24; i++) { idle(); await step(1); }
+    out.deflect = { ...take(s0) };
+    // (f) the perfect dodge: sound + image + slow-mo · (g) a swing at the air: whoosh + dust
+    F.riposteAt = 0; await rest(); pl.teleport(0, 4, Math.PI); F.place(0, 2.2, 0); await step(130); await rest(); s0 = snap(); let dodged = false;
+    await attackOf(F, 'slash', d => (d < 0.1 && !dodged ? (dodged = true, { dodge: { x: 0, y: -1 } }) : {}));
+    out.perfect = { ...take(s0) };
+    await rest(); F.place(0, -6, 0); await step(5); s0 = snap(); G.input.feed({ hold: [], press: ['strike'] }); for (let i = 0; i < 24; i++) { idle(); await step(1); }
+    out.whiff = { ...take(s0) };
+    J.hitStop = hs; offs.forEach(x => x()); f.end();
+    const prog1 = G.renderer.info.programs ? G.renderer.info.programs.length : -1;
+    const H = C.TIMING.hitStop, has = (o, ms) => o.stops.includes(ms);
+    const ch = {   // the channels each event reached (≥ 2 each, T16)
+      hit: [has(out.hit, H.hit), out.hit.flashTicks >= 2, out.hit.dust >= 1, out.hit.events.includes('hit:hit')].filter(Boolean).length,
+      armor: [has(out.armor, H.hit), out.armor.flinchDeg >= 6 && out.armor.flinchDeg <= 8, out.armor.dust >= 1].filter(Boolean).length,
+      counter: [has(out.counter, H.counter), out.counter.heavy === 1, out.counter.sparks >= 1, out.counter.events.includes('hit:counter')].filter(Boolean).length,
+      block: [has(out.block, H.block), out.block.sparks >= 1, out.block.events.includes('hit:block')].filter(Boolean).length,
+      deflect: [has(out.deflect, H.deflect), out.deflect.sparks >= 1, out.deflect.events.includes('hit:block')].filter(Boolean).length,
+      perfect: [out.perfect.events.includes('evade:perfect'), out.perfect.slowmo >= 1, out.perfect.dust >= 1].filter(Boolean).length,
+      whiff: [out.whiff.events.includes('whiff:player'), out.whiff.dust >= 1].filter(Boolean).length,
+    };
+    const ok = Object.values(ch).every(n => n >= 2) && prog1 === prog0 && callsFlash > 0 && callsFlash === callsNoFlash;
+    return { pass: ok, detail: { start, channels: ch, programs: [prog0, prog1], drawCalls: { fightStart: calls0, flashOn: callsFlash, flashOff: callsNoFlash }, ...out } };
+  }
+  // ------------------------------------------------------------------------------------------------ K-15 (C2-05 / T20: «التنحّي» back and side, 0.02–0.18 s)
+  async function K15() {
+    await fresh({ juice: false });
+    const F = spawn('k15', { x: 0, z: 2.2, yaw: 0 }); F.guard = () => false;
+    const f = C.start({ id: 'k15', foes: [F], arena: ARENA }); f.nextAttack = 1e9;
+    await step(20);
+    const rows = [];
+    for (const dir of [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: -1, y: 0 }]) for (const lead of [0.02, 0.1, 0.18]) {
+      await until(() => !F.busy && F.state !== 'stagger' && C.player.state === 'ready', 300); await step(130);   // > 2 s: one per 2 s
+      pl.teleport(0, 4, Math.PI); F.place(0, 2.2, 0); await step(3);
+      let ev = null, hit = false, done = false;
+      const o = [on('combat:evade', e => { ev = e; }), on('combat:hit', e => { if (e.on === 'player') hit = true; })];
+      await attackOf(F, 'slash', d => (d <= lead && !done ? (done = true, { dodge: dir }) : {}), 0.3);
+      o.forEach(x => x());
+      rows.push({ dir: dir.y < 0 ? 'back' : dir.x > 0 ? 'right' : 'left', lead, perfect: !!(ev && ev.perfect), hit, counterOpen: !!C.player.counter || !!(ev && ev.perfect) });
+    }
+    f.end();
+    const ok = rows.every(r => r.perfect && !r.hit);
+    return { pass: ok, detail: { rows, reward: C.TIMING.perfect } };
+  }
+  // ------------------------------------------------------------------------------------------------ K-16 (C2-07 telegraph language · C2-12 shake · E4-02 the early glint)
+  async function K16() {
+    await fresh({ juice: false });
+    const out = {};
+    // the leader's charge: the RED full ring + a red glint + the war cry; his slash: the AMBER crescent
+    const Lf = spawn('k16', { model: 'leader', style: 'leader', x: 0, z: -2, yaw: 0, poise: 400 }); Lf.guard = () => false;
+    const f = C.start({ id: 'k16', foes: [Lf], arena: ARENA }); f.nextAttack = 1e9;
+    await step(10);
+    let shout = 0; const os = on('combat:shout', () => shout++);
+    const look = () => { const s = Lf.slot; if (!s) return null; const c = s.glint.material.color; return { ring: s.cres.geometry.index.count, glint: [r2(c.r), r2(c.g), r2(c.b)] }; };
+    let tele = null; const ot = on('combat:telegraph', e => { if (!tele) tele = e.kind; });
+    Lf.attack('charge'); await until(() => tele, 400); await step(5);
+    out.charge = { kind: tele, ...look(), warCry: shout };
+    ot(); os(); f.end(); R.clear(); await step(5);
+    const B = spawn('k16b', { x: 0, z: 2.2, yaw: 0 }); B.guard = () => false;
+    C.setHelp('k16b', 1);
+    const f2 = C.start({ id: 'k16b', foes: [B], arena: ARENA }); f2.nextAttack = 1e9; await step(10);
+    let t2 = null; const o2 = on('combat:telegraph', e => { if (!t2) t2 = e.kind; });
+    B.attack('slash'); await until(() => t2, 400); await step(2);
+    const early = B.slot ? B.slot.glint.material.color.clone() : null;
+    await until(() => B.state === 'windup' && B.t > B.lead + 0.05, 120);
+    const later = B.slot ? B.slot.glint.material.color.clone() : null;
+    out.slash = { crescent: B.slot ? B.slot.cres.geometry.index.count : null, lead: r2(B.lead), early: early && [r2(early.r), r2(early.g), r2(early.b)], later: later && [r2(later.r), r2(later.g), r2(later.b)] };
+    o2(); f2.end(); C.setHelp('k16b', 0);
+    // C2-12: the shake is a function of TIME (the same offsets at 30 / 60 / 120 Hz), mostly rotational ≤ 0.6°, none with «تقليل الاهتزاز»
+    const cam = new THREE.PerspectiveCamera(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+    const shakeRun = hz => {
+      const S = createShake(G, () => true); S.add(0.9); const pts = []; let t = 0, max = 0;
+      for (let i = 0; i < Math.round(0.6 * hz); i++) {
+        cam.position.set(0, 1, 0); cam.quaternion.identity(); S.apply(cam, 1 / hz); t += 1 / hz;
+        e.setFromQuaternion(cam.quaternion, 'YXZ'); max = Math.max(max, Math.abs(e.y), Math.abs(e.x));
+        if (Math.abs(t * 30 - Math.round(t * 30)) < 1e-6) pts.push([e.y, e.x, e.z]);
+      }
+      return { pts, maxDeg: max * 180 / Math.PI };
+    };
+    const s30 = shakeRun(30), s60 = shakeRun(60), s120 = shakeRun(120);
+    const diff = (a, b) => { let m = 0; for (let i = 0; i < Math.min(a.pts.length, b.pts.length); i++) for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(a.pts[i][k] - b.pts[i][k])); return m; };
+    const red0 = G.save.settings.reduceShake; G.save.settings.reduceShake = true; const sr = shakeRun(60); G.save.settings.reduceShake = red0;
+    J.enabled = true; G.actors.cam.shake(0.3, 0.4); await step(2); const routed = J.shaker.trauma > 0; J.enabled = false; J.reset();
+    out.shake = { samples: s60.pts.length, maxDiffRad30: +diff(s30, s60).toExponential(2), maxDiffRad120: +diff(s120, s60).toExponential(2), maxDeg: r2(s60.maxDeg), reducedMaxDeg: r2(sr.maxDeg), camShakeRouted: routed };
+    const ch = out.charge, sl = out.slash, sh = out.shake;
+    const ok = ch.kind === 'charge' && ch.ring === 240 && ch.glint[0] > 0.9 && ch.glint[1] < 0.4 && ch.warCry >= 1 &&
+      sl.crescent === 84 && sl.lead > 0.15 && sl.early && sl.early[2] > 0.9 && sl.early[0] < 0.7 && sl.later && sl.later[0] > 0.9 && sl.later[2] < 0.5 &&
+      sh.samples >= 15 && sh.maxDiffRad30 < 1e-6 && sh.maxDiffRad120 < 1e-6 && sh.maxDeg > 0.1 && sh.maxDeg <= 0.6 && sh.reducedMaxDeg === 0 && sh.camShakeRouted;
+    return { pass: ok, detail: out };
+  }
+  // ------------------------------------------------------------------------------------------------ K-17 (E4-02 + C2-14: dignified difficulty)
+  async function K17() {
+    await fresh({ juice: false });
+    const S = G.save, d0 = S.settings.difficulty, out = {};
+    const setD = v => { S.settings.difficulty = v; G.events.emit('settings:changed', S.settings); };   // (S.load() replaces the settings object)
+    // the help is saved per fight and survives a reload of the save; a new journey forgets it
+    setD('balanced'); C.setHelp('k17', 2); S.commit(); S.load();
+    out.saved = { afterReload: C.helpOf('k17'), inData: S.data.help && S.data.help.k17 };
+    // «قصة»: help ≥ 2 everywhere, الثبات holds shorter (steady.hold decorated), the matchlock / wolf window / thirst eased
+    setD('story');
+    let req = null; const hp = G.sys.steady.hold({ seconds: 2, labelKey: 'steady.hold' }); await step(1); req = G.sys.steady.activeRequest; const reqSecs = req && r2(req.seconds);
+    G.sys.steady.onBeatEnd && G.sys.steady.onBeatEnd(); if (hp && hp.catch) hp.catch(() => {});
+    G.sys.survival.set({ drain: true }); pl.setScripted(false); idle(); await step(30);
+    const drainStory = G.sys.survival.drainRate;
+    setD('balanced'); await step(30); const drainBal = G.sys.survival.drainRate;
+    setD('story');
+    out.story = { helpNewFight: C.helpOf('k17new'), steadySeconds: reqSecs, rifleTol: C.assist.rifleTol, wolfWindow: C.assist.wolfWindow, drainStory: r3(drainStory), drainBalanced: r3(drainBal) };
+    G.sys.survival.set({ drain: false });
+    // «تحدٍّ»: no help, the saved help is cleared
+    setD('challenge'); out.challenge = { help: C.helpOf('k17'), saved: Object.keys(S.data.help || {}).length };
+    // the third defeat (balanced) → the retry opens with the grandfather's offer; the fight holds until it is answered
+    setD('balanced'); S.data.storyOffered = false; C.setHelp('k17o', 2);
+    const F = spawn('k17o', { x: 0, z: 2.2, yaw: 0 }); F.guard = () => false;
+    let f = C.start({ id: 'k17o', foes: [F], arena: ARENA });
+    let res = null; f.done.then(r => { res = r; }, () => {});
+    for (let n = 0; !res && n < 60 * 120; n++) { if (C.player.state === 'ready' && C.player.poise > 5) C.player.poise = 5; idle(); await step(1); }
+    out.defeat = { result: res && res.result, savedAfter: S.data.help.k17o };
+    R.clear(); pl.teleport(0, 4, Math.PI); pl.setScripted(false);
+    const F2 = spawn('k17o2', { x: 0, z: 2.2, yaw: 0 }); F2.guard = () => false;
+    f = C.start({ id: 'k17o', foes: [F2], arena: ARENA });
+    let tele = 0; const ot = on('combat:telegraph', () => tele++);
+    await step(240);
+    const offerShown = !!C.ui.offer, panel = !!document.querySelector('.chud .offer:not(.off)'), heldTele = tele;
+    const yb = document.querySelector('.chud .offer button.yes'), yr = yb && yb.getBoundingClientRect();
+    const tappable = !!yr && yr.width >= 44 && yb.contains(document.elementFromPoint(yr.left + yr.width / 2, yr.top + yr.height / 2));   // nothing above it
+    C.answerOffer(true); await step(5);
+    out.offer = { shown: offerShown, panel, tappable, telegraphsWhileOpen: heldTele, afterAccept: C.difficulty, help: f.help, maxAttackers: f.maxAttackers };
+    ot(); f.end();
+    // a new journey starts with no saved help
+    S.reset(); out.newJourney = { help: Object.keys(S.data.help || {}).length, offered: S.data.storyOffered };
+    S.settings.difficulty = d0 && d0 !== 'challenge' ? d0 : 'balanced'; G.events.emit('settings:changed', S.settings);
+    const o = out;
+    const ok = o.saved.afterReload === 2 && o.saved.inData === 2 && o.story.helpNewFight === 2 && o.story.steadySeconds === 1.5 && o.story.rifleTol > 1 && o.story.wolfWindow > 0 &&
+      o.story.drainStory > 0 && Math.abs(o.story.drainStory / o.story.drainBalanced - C.TIMING.assist.story.thirst) < 0.05 && o.challenge.help === 0 && o.challenge.saved === 0 &&
+      o.defeat.result === 'defeat' && o.defeat.savedAfter === 3 && o.offer.shown && o.offer.panel && o.offer.tappable && o.offer.telegraphsWhileOpen === 0 && o.offer.afterAccept === 'story' && o.offer.help >= 2 &&
+      o.newJourney.help === 0 && o.newJourney.offered === false;
+    return { pass: ok, detail: out };
+  }
+
+  const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13,
+    'K-14': K14, 'K-15': K15, 'K-16': K16, 'K-17': K17 };
   return {
     fencer, masher, botFight, fresh, step,
     async run() {

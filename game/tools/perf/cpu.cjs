@@ -12,6 +12,7 @@ const fs = require('fs'); const path = require('path');
 const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 const A = process.argv.slice(2); const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; }; const flag = k => A.includes('--' + k);
 const ch = +arg('ch', 7), beat = arg('beat', null), wave = +arg('wave', 0), dpr = +arg('dpr', 2), q = arg('q', 'medium'), sec = +arg('sec', 20);
+const sysProf = flag('sys'); // p4_stable: per-system / event / render / post-tick (microtask) split of the slowest ticks
 const noRender = flag('norender'), prof = arg('prof', null), heapProf = arg('heapprof', null), out = arg('out', null), untilNext = flag('untilNext'), pre = +arg('pre', 0), cpuWall = +arg('cpuwall', 0);
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const GAME = W.GAME;
@@ -22,7 +23,7 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
 (async () => {
   const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
   const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'] });
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', ...(process.env.HS_JSFLAGS ? ['--js-flags=' + process.env.HS_JSFLAGS] : [])] });
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, userAgent: UA, locale: 'ar-SA' });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage(); const errors = [];
@@ -62,6 +63,15 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
     window.__glh.loadStart = performance.now();
     G.sys.director.startChapter(ch, beat);
   }, { ch, beat, wave });
+  if (sysProf) await page.evaluate(() => {   // p4_stable: wraps every system's update/lateUpdate, the scopes (beat scripts), events and render
+    const G = window.__harness.G, T = window.__sysT = {}, add = (k, t) => { T[k] = (T[k] || 0) + performance.now() - t; };
+    const nameOf = sys => { for (const grp of ['actors', 'sys', 'world']) for (const k in G[grp]) if (G[grp][k] === sys) return k; return sys === G.audio ? 'audio' : sys === G.ui ? 'ui' : sys === G.lod ? 'lod' : 'other'; };
+    for (const e of G.loop.systems) { const sys = e.sys, n = nameOf(sys); for (const f of ['update', 'lateUpdate']) if (sys[f]) { const o = sys[f]; sys[f] = function (dt) { const t = performance.now(); try { return o.call(this, dt); } finally { add(n + '.' + f, t); } }; } }
+    const wrapScope = (sc, n) => { if (!sc || sc.__w) return sc; const o = sc.update; sc.update = function (dt) { const t = performance.now(); try { return o.call(this, dt); } finally { add(n, t); } }; sc.__w = 1; return sc; };
+    for (const k of ['scope', 'levelScope']) { let v = wrapScope(G[k], k); Object.defineProperty(G, k, { get: () => v, set: x => { v = wrapScope(x, k); }, configurable: true }); }
+    wrapScope(G.rootScope, 'rootScope');
+    const oE = G.events.emit; G.events.emit = (n, p) => { const t = performance.now(); oE(n, p); const d = performance.now() - t; if (d > 0.2) T['ev:' + n] = (T['ev:' + n] || 0) + d; };
+  });
   await page.waitForFunction(() => { const G = window.__harness.G; return G.state.mode !== 'loading' && G.state.mode !== 'boot' && G.state.beat; }, null, { timeout: 300000, polling: 200 });
   const load = await page.evaluate(() => { const H = window.__glh, G = window.__harness.G; return { loadMs: Math.round(performance.now() - H.loadStart), links: H.links, texMB: +(H.tex / 1048576).toFixed(1), programs: G.renderer.info.programs.length, programNames: G.renderer.info.programs.map(p => p.name), beat: G.state.beat, canvas: [G.renderer.domElement.width, G.renderer.domElement.height], pr: G.renderer.getPixelRatio() }; });
   // optional: let the RAF loop run `pre` wall seconds first (e.g. to reach a later moment), then switch to stepping
@@ -76,12 +86,22 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
     const G = window.__harness.G; if (noRender) G.loop.render = false; const _u = 0, H = window.__glh, R = window.__rec; const b0 = G.state.beat; const t0 = performance.now(), links0 = H.links, tex0 = H.tex;
     const rows = []; let i = 0; const evs = [];
     for (const n of ['beat:start','pace','combat:start','combat:end','rifle:fire','raider:fire','wolf:lunge','wolf:telegraph','weather:gust','combat:hit','shot:impact']) G.events.on(n, e => { if (evs.length < 400) evs.push([i, n, e && (e.kind ? e.kind + ':' + e.id : (e.beat || e.id || ''))]); });
+    const ST = window.__sysT, sysAll = []; let lastEnd = 0, prev = null;
     function __perfTick() {
-      const s = performance.now(); G.loop.tick(1 / 60); const e = performance.now();
+      if (prev) { prev.post = +(performance.now() - lastEnd).toFixed(1); if (prev.ms > 3 || prev.post > 3) sysAll.push(prev); prev = null; }
+      if (ST) for (const k in ST) delete ST[k];
+      const s = performance.now(); G.loop.tick(1 / 60); const e = performance.now(); lastEnd = e;
+      if (ST) prev = { i, ms: +(e - s).toFixed(1), top: e - s > 3 ? Object.entries(ST).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ' ' + v.toFixed(1)) : [] };
+      if (ST && G.renderer.info.programs.length > (window.__np || 0)) {   // which objects use a program linked this tick
+        const np = window.__np || 0, progs = new Set(G.renderer.info.programs.slice(np)), users = [];
+        G.scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m)) return; const pr = G.renderer.properties.get(m).currentProgram; if (pr && progs.has(pr)) { const ch = []; for (let q = o; q && ch.length < 4; q = q.parent) ch.push(q.name || q.type); users.push(m.type + ':' + (m.name || '') + ' ' + ch.join('<')); } });
+        if (prev) { prev.newProgUsers = users.slice(0, 6); if (prev.ms <= 3) prev.ms = 3.01; }
+      }
+      if (ST) window.__np = G.renderer.info.programs.length;
       const inf = G.renderer.info.render; rows.push([+(e - s).toFixed(2), +R.rd.toFixed(2), inf.calls, inf.triangles, G.state.beat, G.state.mode, G.sys.combat && G.sys.combat.active ? 1 : 0, +((H.tex - tex0) / 1048576).toFixed(2), H.links - links0]);
       i++;
       const stop = i >= ticks || (untilNext && G.state.beat !== b0) || G.state.mode === 'end';
-      if (stop) done({ rows, evs, wallMs: performance.now() - t0, linkTimes: H.linkLog.filter(t => t >= t0).map(t => Math.round((t - t0))), texDuringMB: +((H.tex - tex0) / 1048576).toFixed(2), programs: G.renderer.info.programs.length, programNamesEnd: G.renderer.info.programs.map(p => p.name), textures: G.renderer.info.memory.textures, geometries: G.renderer.info.memory.geometries, sim: +G.time.now.toFixed(1), heap: performance.memory.usedJSHeapSize });
+      if (stop) done({ sysTop: ST ? sysAll : null, rows, evs, wallMs: performance.now() - t0, linkTimes: H.linkLog.filter(t => t >= t0).map(t => Math.round((t - t0))), texDuringMB: +((H.tex - tex0) / 1048576).toFixed(2), programs: G.renderer.info.programs.length, programNamesEnd: G.renderer.info.programs.map(p => p.name), textures: G.renderer.info.memory.textures, geometries: G.renderer.info.memory.geometries, sim: +G.time.now.toFixed(1), heap: performance.memory.usedJSHeapSize });
       else setTimeout(__perfTick, 0);
     }
     setTimeout(__perfTick, 0);
@@ -126,6 +146,8 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
   };
   const worst = play.map(([r, c], i) => [c, i, r]).sort((a, b) => b[0] - a[0]).slice(0, 6);
   sum.worst = worst.map(([c, i, r]) => ({ i, cpu: +c.toFixed(1), wall: r[0], render: r[1], calls: r[2], beat: r[4], mode: r[5] }));
+  if (res.sysTop) sum.newProgTicks = res.sysTop.filter(x => x.newProgUsers).slice(0, 10);
+  if (res.sysTop) sum.sysWorst = worst.map(([c, i]) => ({ i, cpu: +c.toFixed(1), ...(res.sysTop.find(x => x.i === i) || {}) }));
   if (out) fs.writeFileSync(out, JSON.stringify({ sum, rows, tickCpu, gc }));
   console.log(JSON.stringify(sum));
   await browser.close(); server.close();

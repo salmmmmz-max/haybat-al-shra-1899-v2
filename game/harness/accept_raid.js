@@ -93,7 +93,9 @@ async function check(G, params) {
     // the whole story from ch3 (one session, natural hand-overs): ch3's end → r_alarm, r_return → ch4's first beat, … → the end
     cleanSave(); resetHelp();
     const all = await H.bot.runAll({ from: 3, choices: { c2_ration: 'child', c4_stranger: true, r_duel: 'spare' }, maxSteps: 200000 });
-    const seq = all.log.map(s => s.split(':')[1]);
+    // (p4_stable: consecutive repeats collapsed — the hand-over behind the loading cover now spans ticks (prewarm), so the log can show
+    // '4:r_return' between '7:r_return' and '4:c4_stranger': the chapter number switches first, the beat when ch4 starts)
+    const seq = all.log.map(s => s.split(':')[1]).filter((b, i, a) => i === 0 || b !== a[i - 1]);
     const iA = seq.indexOf('r_alarm'), iR = seq.indexOf('r_return');
     const allOk = all.mode === 'end' && all.errors.length === 0 && !all.timedOut && iA > 0 && seq[iA - 1] === 'c3_suhail' && iR > iA && seq[iR + 1] === 'c4_stranger';
     out.runAll = { pass: allOk, mode: all.mode, minutes: all.minutes, around: [seq[iA - 1], seq[iA], seq[iR], seq[iR + 1]], beats: seq.length, errors: all.errors, timedOut: all.timedOut };

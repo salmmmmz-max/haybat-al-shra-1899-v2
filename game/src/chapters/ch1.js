@@ -11,7 +11,7 @@
  *              wins, a fresh dropping and a broken twig give the line back (slower, never a fail)
  *   c1_ridge   the first fight: the staff against a lone wolf (wolves.duel: it turns on him from where it circled her; swing at the leap)
  *   c1_calm    الثبات with real wobble: she pulls, the view is yanked off her and the ring slips back; she kneels; mount
- *   c1_ride    riding home at a trot (camera low and fast); the crest reveals the four tents; فهيد runs out
+ *   c1_ride    galloping home (speed camera); the crest reveals the four tents; into the camp at a walk; فهيد runs out
  *   c1_mud     the Sheikh pulls the bucket (his hands, the rope and the bucket in one frame): black mud; the green on her muzzle;
  *              the council at the fire «شدّوا. نرحل الليلة»; card c1_end
  * Seeds kept: the القطا line (ch4), sawWolfPrint (inspecting the wolf's print at the fork, by the gravel — ch3: «اللي شفتها عند الحصا»).
@@ -22,6 +22,7 @@ import { LEVELS } from './levels.js';
 import { at, yawTo, toast, prompt, hud, goal, use, music, pause } from './kit.js';
 import { pointOf, yawOf, clamp, lerp, wrapPi } from '../core/math.js';
 import { createQuadruped } from '../actors/quadruped.js';
+import { SPEEDS } from '../actors/player.js';
 
 const ORDER = ['c1_scream', 'c1_chase', 'c1_trail', 'c1_ridge', 'c1_calm', 'c1_ride', 'c1_mud'];
 const WADHA_TINT = 0xf2ead8;
@@ -360,13 +361,13 @@ const BEATS = {
       await d.first({ near: d.until(() => pdist(G, w.pos) < (i === 1 ? 32 : 24)), t: d.wait(fast ? 0.05 : i === 1 ? 3.5 : 9) });
       pace(G, 'chase', 'c1_bolt' + i);
       G.audio.sfx('sfx_camel', { at: w.pos, volume: 0.8, rate: 1.2 });
-      await walk(G, d, w, p.CH[i], { speed: 5.4, max: 9, stop: 0.6 });
+      await walk(G, d, w, p.CH[i], { speed: SPEEDS.RUN * 1.1, max: 9, stop: 0.6 });   // p4_move M1-06: she keeps ahead of his run (6.6 at RUN 6.0; was 5.4)
       if (i < p.CH.length - 1) { if (w.face) w.face(yawTo(w.pos, pl.pos), 4); if (w.pose) free(w.pose('raiseHead', { duration: 0.5 })); }
     }
     // over the crest she goes, into the rising wind
     pace(G, 'chase', 'c1_drop');
     const over = { x: p.trail.x + 1, z: p.trail.z + 12 };
-    free(w.goTo(over.x, over.z, { speed: 5.6, stop: 0.6 }));
+    free(w.goTo(over.x, over.z, { speed: SPEEDS.RUN * 1.13, stop: 0.6 }));
     d.spawn(async d2 => { await d2.until(() => Math.hypot(w.pos.x - p.drop.x, w.pos.z - p.drop.z) > 9, { timeout: 4 }); bells.cancel(); if (w.setVisible) w.setVisible(false); w.stop(); });
     chasing = false; botAim.x = p.drop.x; botAim.z = p.drop.z;    // (the goal is the crest now)
     goal(d, 'c1_chase.obj', { at: botAim, hintAfter: [14, 30] });
@@ -673,7 +674,8 @@ const BEATS = {
     d.bark('c1_ride.bark.3');
     d.onEnd(() => { cam.setDistance(null); cam.setFov(null, 0.6); });
     // camera low and fast while she trots (closer arm, wider lens)
-    d.task(() => { const fastNow = w.speed > 4; cam.setDistance(fastNow ? 5.6 : null); cam.setFov(fastNow ? 62 : null, 0.8); return undefined; });
+    // (p4_move M1-07: the speed camera does this for every ride now — this chapter shot only stands in when it is off, A/B)
+    d.task(() => { if (cam.speedCam) return undefined; const fastNow = w.speed > 4; cam.setDistance(fastNow ? 5.6 : null); cam.setFov(fastNow ? 62 : null, 0.8); return undefined; });
     d.spawn(async d2 => { await d2.wait(fast ? 0.05 : 4); prompt(G, 'c1_ride.prompt.trot'); await d2.until(() => w.speed > 4, { timeout: 10 }); await d2.wait(1.5); prompt(G, null); });
     // the family has been watching for her: they gather by the well
     const gather = () => {
@@ -695,6 +697,9 @@ const BEATS = {
       { pos: P3(G, hx - 2.6 * dx + 1.7 * dz, hz - 2.6 * dz - 1.7 * dx, 3.3), look: P3(G, 1, -7, 1.8), dur: 2.6, fov: 36 },
     ]);
     giveBackCamera(G, 0.8);
+    // p4_move M1-06 (study speed dependency 19): the gallop home ends at the crest — he rides into the camp at her walk, among
+    // the people, the calf and فهيد running out (this also keeps ch1 inside O-08's 3–9 min at the new gaits: 2.97 min without it)
+    d.own(pl.limit('c1_camp', { run: false }));
     // فهيد runs out to meet her, the calf behind him
     const fuhaid = N.get('fuhaid'), calf = G.actors.camels.get('hwar');
     if (fuhaid) { fuhaid.place(p.fuhaid0.x, p.fuhaid0.z, yawTo(p.fuhaid0, pl.pos)); fuhaid.play('idle'); go(fuhaid, p.fuhaidOut.x, p.fuhaidOut.z, { speed: 4.2, stop: 0.8 }); }

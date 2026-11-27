@@ -263,7 +263,9 @@ async function checkF21(G) {
       }
     }
     out.push(`${name}: sink ${(sink * 100).toFixed(1)} cm, float ${(float * 100).toFixed(1)} cm, knee step ${(pop * 57.3).toFixed(1)}° (flat ${(popRef * 57.3).toFixed(1)}°), knee max ${(maxKnee * 57.3).toFixed(0)}°`);
-    if (sink < -0.025) fails.push(name + deg + ' sinks');
+    // p4_move M1-03: with the run's cadence fixed (the feet no longer skate 42 %) the run's SWING foot dips 0.4 cm more on the 33°
+    // downhill than before (−2.3 → −2.7 cm, frames with the foot 0.3–0.5 m up); stance feet are unchanged — runs get 3 cm
+    if (sink < -(sp > 3 ? 0.03 : 0.025)) fails.push(name + deg + ' sinks');
     if (float > 0.03) fails.push(name + deg + ' floats');
     if (pop > Math.max(popRef * 1.5, popRef + 4 / 57.3)) fails.push(name + deg + ' knee pop');   // the walk clip itself turns the knee ≈ 19°/frame
     if (maxKnee > 179 / 57.3) fails.push(name + deg + ' knee hyperextends');
@@ -285,7 +287,7 @@ async function checkV01(G) {
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); if (v.z < -0.7 || v.z > 0.1) continue; const k = Math.round(v.y * 5); half[k] = Math.max(half[k] || 0, Math.abs(v.x)); }
   const out = [], fails = []; let z = 0;
   G.camera.position.set(4, 2, 0);
-  for (const [name, sp] of [['stand', 0], ['walk', 2.4], ['trot', 5.5]]) {
+  for (const [name, sp] of [['stand', 0], ['walk', 2.4], ['pace', 7.0], ['gallop', 10.0]]) {   // p4_move M1-06: the new ladder (was walk 2.4 / trot 5.5)
     let worst = { hipX: 0, kneeDrop: 9, footClear: 9, lean: 0, sym: 0 };
     for (let i = 0; i < 150; i++) {
       z += sp / 60; c.place(0, z, 0); c.setSpeed(sp); c.update(1 / 60); a.update(1 / 60);
@@ -334,11 +336,16 @@ async function checkV02(G) {
   if (y1 - y0 < 0.1) fails.push('neck carriage unchanged');
   if (z1 < z0 - 0.05) fails.push('head pulled back');
   // gait: pace = the two legs of a side move together, the sides half a cycle apart; body sways over the stance pair
-  const o = S.off[0], sameSide = Math.max(Math.abs(o[0] - o[2]), Math.abs(o[1] - o[3])), across = Math.abs(((o[1] - o[0]) % 1 + 1) % 1 - 0.5);
+  const o = S.gaits ? S.gaits.pace.off : S.off[0], sameSide = Math.max(Math.abs(o[0] - o[2]), Math.abs(o[1] - o[3])), across = Math.abs(((o[1] - o[0]) % 1 + 1) % 1 - 0.5);
   out.push(`pace: same-side phase gap ${sameSide.toFixed(2)}, sides ${(0.5 - across).toFixed(2)} cycle apart`);
   if (sameSide > 0.1 || across > 0.05) fails.push('not a pace');
-  const rig = c.saddle.parent; let sx = 0, roll = 0, z = 0;
-  for (let i = 0; i < 180; i++) { z += 2.4 / 60; c.place(0, z, 0); c.setSpeed(2.4); c.update(1 / 60); if (i > 60) { sx = Math.max(sx, Math.abs(rig.position.x)); roll = Math.max(roll, Math.abs(rig.rotation.z)); } }
+  const rig = c.saddle.parent; let sx = 0, roll = 0, z = 0; const sv = new THREE.Vector3(), lo = [9, -9];
+  for (let i = 0; i < 180; i++) {
+    z += 2.4 / 60; c.place(0, z, 0); c.setSpeed(2.4); c.update(1 / 60);
+    if (i <= 60) continue;
+    if (S.gaits) { c.root.updateMatrixWorld(true); c.saddle.getWorldPosition(sv); lo[0] = Math.min(lo[0], sv.x); lo[1] = Math.max(lo[1], sv.x); sx = (lo[1] - lo[0]) / 2; roll = Math.max(roll, Math.abs(new THREE.Euler().setFromQuaternion(rig.quaternion, 'XZY').z)); }   // p4_move rig B: the saddle's own sway (its roll pivots at the belly)
+    else { sx = Math.max(sx, Math.abs(rig.position.x)); roll = Math.max(roll, Math.abs(rig.rotation.z)); }
+  }
   out.push(`walk: sway ±${(sx * 100).toFixed(1)} cm, roll ±${(roll * 57.3).toFixed(1)}°`);
   if (sx < 0.02 || sx > 0.06 || roll > 6 / 57.3) fails.push('sway/roll out of range');
   G.actors.camels.remove('fx_v02');

@@ -541,7 +541,7 @@ export function createProps(G) {
         float fl = sin(uT*13.0 + aPh); transformed.y += fl * 0.34 * aTip; transformed.z += (fl * 0.5 - 0.3) * 0.12 * aTip;`);
     };
     mat.customProgramCacheKey = () => 'props-flock'; G.shade.patch(mat);
-    const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 5;
+    const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 5; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);   // p4_stable PF-18
     const off = new Float32Array(count * 4), ph = geo.attributes.aPh;
     for (let i = 0; i < count; i++) {
       const row = Math.ceil(i / 2), side = i === 0 ? 0 : (i & 1 ? 1 : -1), v = G.vrng;

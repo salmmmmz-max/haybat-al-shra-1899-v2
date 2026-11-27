@@ -6,7 +6,8 @@
  *   G.stage.toLocal(clientX, clientY, out) → out {x, y}   viewport → stage coordinates
  *   G.stage.delta(dx, dy, out) → out {x, y}               viewport delta → stage delta
  * CSS variables on #stage: --sw, --sh (px) and --sa-t/-r/-b/-l (safe-area insets mapped to the stage's orientation).
- * Emits 'resize' { w, h, rotated }.
+ * Emits 'resize' { w, h, rotated }. p4_stable PF-18: resize events are coalesced to one layout per frame, and a layout at an unchanged
+ * size (the iOS toolbar sliding) calls neither renderer.setSize nor 'resize'.
  */
 export function createStage(G) {
   const el = document.getElementById('stage') || document.body;
@@ -17,10 +18,13 @@ export function createStage(G) {
     delta(dx, dy, out) { if (S.rotated) { out.x = dy; out.y = -dx; } else { out.x = dx; out.y = dy; } return out; },
     layout,
   };
+  let laidOut = false, pending = 0;
   function layout() {
     const vv = window.visualViewport;
     const vw = Math.max(1, Math.round(vv ? vv.width : window.innerWidth)), vh = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
     const rot = touch && vh > vw * 1.05;
+    if (laidOut && rot === S.rotated && S.w === (rot ? vh : vw) && S.h === (rot ? vw : vh)) return;   // p4_stable PF-18: same size (the iOS bar moving): nothing to do
+    laidOut = true;
     S.rotated = rot; S.w = rot ? vh : vw; S.h = rot ? vw : vh;
     if (el.classList) {
       el.classList.toggle('rot', rot);
@@ -32,8 +36,10 @@ export function createStage(G) {
     if (G.quality) G.quality.applyPixelRatio();
     G.events.emit('resize', { w: S.w, h: S.h, rotated: rot });
   }
-  window.addEventListener('resize', layout);
-  window.addEventListener('orientationchange', () => setTimeout(layout, 150));
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', layout);
+  // p4_stable PF-18: a burst of resize events (the iOS bar, a rotation) costs one layout, at the next frame
+  const later = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; layout(); }); };
+  window.addEventListener('resize', later);
+  window.addEventListener('orientationchange', () => setTimeout(later, 150));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
   return S;
 }

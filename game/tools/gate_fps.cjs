@@ -38,14 +38,9 @@ const OUT = path.join(GAME, '.cache/gate');
 
 /** frame dependences known today: [suite, item, detail path ('pass' = the item's pass flag), owner + why] */
 const KNOWN = [
-  ['combat', 'K-11', 'pass', 'C2-01: juice.hitStop(frames) freezes the fight for N loop TICKS (3 ticks = 25 ms at 120 Hz, 150 ms at 20 Hz)'],
-  ['combat', 'K-11', 'frozenTicksSeen', 'C2-01 (same hit-stop, seen in 1/60 s steps)'],
-  ['combat', 'K-03', 'at01.hitStopTicks', 'C2-01 (the parry clash hit-stop: 50 ms at 120 Hz … 300 ms at 20 Hz)'],
-  // review R6 — movement distances that depend on dt today (phase 1 owns them: T10 is its exit test). [suite, metric, null, why, bound
-  // = the largest |Δ| / 60 Hz value accepted at a gated rate; measured 2026-11-22: 30 Hz / 120 Hz]
-  ['move', 'stop.slide', null, 'M1 (phase 1, T10): player.js moves by the end-of-step speed (speed = damp(…); pos += speed·dt) — semi-implicit Euler shortens an exponential stop by ≈ v·dt/2 (−11.7 % / +6.0 %); exact: pos += target·dt + (v0 − target)(1 − e^(−λdt))/λ', 0.15],
-  ['move', 'flip.carry', null, 'M1 (phase 1, T10): the same end-of-step integration while braking through the 180° flip (−12.0 % / +6.1 %)', 0.15],
-  ['move', 'cam.lag', null, 'M1-07 (phase 1, T10): camera.js focus = damp(focus, hero, 18, dt) after the hero moved — an exponential follow lags v·dt·a/(1 − a), not v/λ (−14.7 % / +8.0 %)', 0.18],
+  // (p4_combat: the three C2-01 entries are gone — the hit-stop is in ms of unscaled time; K-03 / K-11 compare `hitStopMs` exactly)
+  // review R6 — the three movement distances that depended on dt (stop slide, flip carry-on, camera lag) were fixed by p4_move
+  // (player.js / camera.js: the exact exponential integral, docs/PERF-BASELINE.md §6) — the gate now holds them to ±5 %.
 ];
 const known = (suite, item, key) => KNOWN.find(([s, i, p]) => s === suite && i === item && p === key);
 const knownMove = key => KNOWN.find(([s, i]) => s === 'move' && i === key);
@@ -62,9 +57,14 @@ const RULES = {
   'K-01': { exact: ['clipsPlayed', 'swings', 'hitsOnFoe', 'poiseAfter3', 'clipWhileDown', 'state', 'clip'], time: ['downAfterStrike4', 'yieldAt'] },
   'K-02': { band: [['strikes', 0.05, 1]] },                                // review R7: was the pass flag only
   'K-03': { exact: ['at01.parry', 'at01.block', 'at01.hit', 'at01.staggered', 'at01.counterOpen', 'at01.slowmoScale', 'counter.kind', 'counter.poiseDamage',
-    'at05.parry', 'at05.block', 'at05.hit', 'at05.staggered', 'at05.counterOpen', 'at05.slowmoSecs', 'at05.hitStopTicks'], time: ['at01.slowmoSecs'], ticks: ['at01.hitStopTicks'] },
+    'at05.parry', 'at05.block', 'at05.hit', 'at05.staggered', 'at05.counterOpen', 'at05.slowmoSecs', 'at01.hitStopMs', 'at01.hitStopReq', 'at05.hitStopReq'], time: ['at01.slowmoSecs'],
+    ticks: ['at01.hitStopTicks'] },   // C2-01: the parry + counter freeze in ms exact (T15 ±2 ms) and the freezes asked for; at05 may block
+                                      // a 'double' at one rate and a 'slash' at another (the seeded pattern pick), so only its kinds compare
   'K-04': { exact: ['evaded', 'hitsTaken', 'inDodgeAtImpact', 'flick.dodges', 'slowDrag.dodges'], dist: [['movedM', 6]] },
-  'K-05': { exact: ['overlaps', 'maxAttackersAtOnce'], band: [['strikeWindows', 0.10, 2], ['fights', 0, 1]] },   // review R7: was ±25 %
+  // p4_combat: fights ±2 (was ±1). How many 3-raider fights the fencer bot finishes in 90 s is chaotic — measured 2026-11-27 after C2-01
+  // (ms hit-stops, the same at every rate): fights 9 / 9 / 11 / 10 / 10 / 10 / 10 at 60 / 20 / 30 / 40 / 50 / 90 / 120 Hz while the
+  // strike windows (27–28), the waits (18–19) and the mean wind-up (0.79–0.81 s) agree; unchanged with the counter's heavy reaction off
+  'K-05': { exact: ['overlaps', 'maxAttackersAtOnce'], band: [['strikeWindows', 0.10, 2], ['fights', 0, 2]] },   // review R7: was ±25 %
   'K-06': { exact: ['first.result', 'retry.result', 'retry.help'] },
   // K-07's pass also needs the off-target rifle() promise to settle within a fixed 30 x 1/60 s window after the release; the reload
   // pause is 0.45 s, so at 20/30 Hz it settles one or two coarse ticks later (offTarget null). Compared on the shots themselves.
@@ -74,7 +74,7 @@ const RULES = {
   // K-09 plays whole fights with test bots: the masher's ">= 0.15 s since the last tap" becomes 0.2 s at 20 Hz, and "the masher is
   // knocked down at least once vs 3" flips even at 60 Hz when only the random state changes (only=K-09: 0 knockdowns instead of 1).
   'K-09': { pass: 'reported', exact: ['fencerVs3PlusLeader.result', 'masherVs1.result'] },
-  'K-11': { exact: ['parried', 'hitStopTicks'], ticks: ['frozenTicksSeen'] },
+  'K-11': { exact: ['parried', 'hitStopMs'], ticks: ['frozenTicksSeen'] },
   'K-13': { exact: ['restart', 'quit'] },
 };
 function playwright() {

@@ -8,7 +8,8 @@ export function createDialogue(G, root, ctx) {
   const tA = h('span', 'a', text), tB = h('span', 'b', text); icon(ICONS.next, 'next', el);
   const on = flag(el, 'on'), done = flag(el, 'done');
   let full = '', shown = 0, vis = false, hideT = 0;
-  const speed = () => (G.state.fastText ? 1e5 : 55);
+  const speed = () => (G.state.fastText ? 1e5 : 55 * ((G.save && G.save.settings.textSpeed) || 1));   // p4_combat E4-06: «سرعة النص»
+  let autoT = 0;                                                     // p4_combat E4-06: «تقدّم الحوار تلقائيًا» (a reading time, then skip)
   const skip = e => { e.preventDefault(); e.stopPropagation(); G.input.tap('skip'); };
   tap.addEventListener('pointerdown', skip); el.addEventListener('pointerdown', skip);
 
@@ -71,6 +72,9 @@ export function createDialogue(G, root, ctx) {
         if (n !== tA._n) { tA._n = n; tA.textContent = full.slice(0, n); tB.textContent = full.slice(n); }
         if (shown >= full.length) done(true);
       }
+      if (vis && !boxOn && shown >= full.length && G.save && G.save.settings.autoAdvance && G.state.mode === 'dialogue') {
+        autoT += dt; if (autoT >= 1.2 + 0.06 * full.length / ((G.save.settings.textSpeed) || 1)) { autoT = 0; G.input.tap('skip'); }
+      } else autoT = 0;
       if (hideT > 0) { hideT -= dt; if (hideT <= 0 && !vis) el.classList.add('hidden'); }
       if (lockT > 0) { lockT -= dt; if (lockT <= 0) for (const o of opts) o.el.classList.remove('lock'); }
       if (holdIdx >= 0 && blocked()) cancelHold(false);          // pause / a menu interrupts a hold: it restarts from zero on the next press

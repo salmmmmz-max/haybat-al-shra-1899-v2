@@ -241,3 +241,65 @@ node tools/perf/weld.mjs dhari mani raider camel
 ```
 The whole probe batch used for this file is `game/tools/perf/batch.sh` (≈ 17 min: 05:11:50 → 05:28:53 in `game/.cache/perf/batch.log`;
 sequential; outputs in `game/.cache/perf/runs/`).
+
+## 9. After p4_stable (roadmap phase 1 track B, 2026-11-27) [measured, same machine, same probes]
+
+Workspace `p4_stable` (PF-01/02/03/04/05/09أ/17/18, P8 — see `NOTES.md` of the workspace). Same emulation and calibration as above.
+
+**Boot (§1):** 338,032 B gzip-9 (+4,116 B over the phase-0 line: prewarm module, streamed music, frame cap, context-loss notice,
+meshopt worker wrapper); static gate PASS.
+
+**Budget scenes (§2, `gate_budget.cjs`, all 8 PASS):** draw calls / triangles / skinned unchanged (same content). Live GPU textures
+now reach their maximum at load (every texture is uploaded behind the cover): cold open 16.1, ch1 **25.4** (was 30.7 → 41.3), ch2
+21.4, ch3 24.1, raid 29.4, ch4 25.4, ch5 26.7 MiB (PF-09أ: camel/camelsit/tent/well at 512², −16 MiB). Programs 31–33 at load
+(prewarm compiles what the beats show); 33 > the study's 32 target is a warning only (ch1 ridge, ch4).
+
+**CPU at the beats (§3, `tools/gate_hitch.cjs`: T26 + P8, 8 moments, sequential):**
+
+| Moment | max tick in play, ms (was) | links / MB uploaded after the cover (was) | p95 ms | garbage MB per game-second (study) |
+|---|---|---|---|---|
+| cold open (hand-over behind the cover) | 7.41 in play; hand-over 39.9 (52.6) | 0 / 0 (rifle link) | 1.66 | 3.07 (2.9) |
+| ch1 ridge | 5.87 | 0 / 0 (10.7 MB) | 1.37 | 2.23 (2.3) |
+| ch2 storm | 5.55 | 0 / 0 (2.7 MB) | 1.73 | 3.03 (3.2) |
+| ch3 wolves | 4.70 | 0 / 0 (wolf link, 1.3 MB) | 1.88 | 3.56 (3.6) |
+| raid wave 3 | 7.96 (23.3; study 24.9) | 0 / 0 (sword link, 4.0 MB) | 2.18 | 3.67 (3.8) |
+| raid duel | 6.10 (12.1) | 0 / 0 (1.4 MB) | 1.90 | 2.90 (3.4) |
+| ch4 collapse | 4.44 alone (9.46 in the batch under load) | 0 / 0 | 2.05 | 4.15 (3.7) |
+| ch5 `c5_signal` caravan cut | 5.56 (45.5) | 0 / 0 (beacon link) | 1.97 | 2.81 (3.2) |
+
+T26 (max < 8 ms, 0 links, 0 uploads after the loading cover) passes at every moment. **P8 does not:** garbage per game-second is
+within ±15 % of the study's numbers, not halved. Sampling heap profile at raid wave 3 (`alloc_wave3.heapprofile`): camera
+`lateUpdate` 17 % (it stays in Maglev for the whole window: polymorphic/boxed doubles), three's AnimationMixer ≈ 15 %, three's
+uniform setters ≈ 10 %, blob shadows 5 %, humanoid update/footIK 5 %, weather ribbons 3 %. The terrain/humanoid sites in our files
+were fixed (normalAt 144 → 48 B/call); the rest is camera.js (p4_move's file — splitting its spring-arm loops would let TurboFan
+take it) and three internals.
+
+**Loading (§4, `load.cjs`, production build):**
+
+| Mark | Fast 4G (was) | Slow 4G (was) |
+|---|---|---|
+| title menu visible | 4.5 s (4.1) | 6.6 s (6.4) |
+| tap → **story starts** | **5.7 s (11.2)** | **28.6 s (61.8)** |
+| bytes by story start | 5,521 KB (10,475) | 4,894 KB (10,475) |
+| … ch1-only files the cold open does not use | **0 KB (2,854)** | **0 KB (2,854)** |
+| story start → first player control (wall clock) | 48.8 s (29.7) | 49.3 s (31.4) |
+
+The last row is longer in emulation, not in content: under CPU ×4 + SwiftShader many frames exceed 50 ms, and the simulation clamps
+dt at 1/20 s (unchanged), so the cold open runs slower than the wall clock; dynamic resolution no longer sinks to 0.6 when the frame
+is CPU-bound (PF-03, by design) and ch1 now streams during the cold open instead of before it. To be read on a phone with `?perf=1`.
+
+**Memory (§5, `heap.cjs`, whole story, 0 errors):**
+
+| Point | JS heap after GC (was) | Decoded audio PCM held (was) | GPU textures uploaded, cumulative (was) | Live tex / geo / programs |
+|---|---|---|---|---|
+| ch2 start | 42.5 MB (43.3) | **12.4 MB (66.3)** | 28.1 MB (38.7) | 20 / 56 / 20 |
+| raid duel | 48.4 MB (49.3) | **13.8 MB (94.7)** | 34.7 MB (50.7) | 34 / 88 / 24 |
+| end of ch5 | 49.5 MB (50.1) | **27.3 MB (108.1)** | 34.7 MB (50.7) | 36 / 88 / 29 |
+
+Music streams through `<audio>` voices (PF-04); what is left is the sound effects (28 buffers, decoded once and kept). T28 (≤ 30 MB)
+holds, but on a 48 kHz phone context the 27.3 MB is ≈ 29.7 MB — the next sound effects should be added with that margin in mind.
+
+**Frame-rate independence (§6):** `gate_fps.cjs` PASS (frame cap on: dt stays the elapsed time of the drawn frames).
+
+Reproduce: §8 commands, plus `node tools/gate_hitch.cjs` (≈ 15 min; `--only <ids>`, `--reuse`), `node tools/check_ctxloss.cjs`
+(PF-17). Raw outputs: `game/.cache/perf/runs/hitch_*.json`, `load_*_after.json`, `heap_after.json`.

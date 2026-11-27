@@ -2,7 +2,11 @@
  * Combat HUD (p2_combat) — mounted by the UI root with one line (it registers itself in the loop, runWhenPaused). A dumb view of
  * G.sys.combat: Dhari's poise bar «الثبات», hit / block / parry flashes, the tutorial prompt (combat.teach → hud.prompt, keyboard
  * wording on desktop), the edge glint for an attacker winding up off screen, the matchlock reticle with its steady ring, and the
- * close-quarters glint (G.sys.combat.ui.qte). Owns the CSS of the fight buttons that touch.js makes («صدّ», the counter glow).
+ * close-quarters glint (G.sys.combat.ui.qte). Owns the CSS of the fight buttons that touch.js makes («صدّ», «تنحَّ», the counter glow).
+ * p4_combat: the perfect-dodge edge flash + word (C2-05), the grandfather's offer of «قصة» after a third defeat (E4-02: combat
+ * holds the fight until it is answered — combat.answerOffer), and the new fight sounds (C2-02 / C2-07: the perfect dodge's sand hiss,
+ * a whiff's dull whoosh, the unguardable charge's war cry) through G.audio.sfx with the shipped samples — audio.js (p4_stable) is
+ * not touched; the lead may move these four lines into audio.js's event table at the merge.
  */
 import { Vector3 } from 'three';
 import { bearingDeg, clamp } from '../core/math.js';
@@ -37,6 +41,18 @@ const CSS = `
 .chud .glint::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #fffbe8 0 12%, #ffe08acc 22%, transparent 62%); }
 .chud .glint::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: linear-gradient(transparent, #fffbe8, transparent); box-shadow: 0 0 8px #fff; transform: rotate(45deg); }
 .chud .glint .ring { position: absolute; left: 6px; top: 6px; } .chud .glint .ring .bar { stroke: #fff1c0; } .chud .glint .ring .trk { stroke: transparent; }
+.tb.dodge { width: 56px; height: 56px; right: calc(var(--sa-r) + 180px); bottom: calc(var(--sa-b) + 146px); font-size: calc(15px * var(--ts)); background: radial-gradient(circle at 35% 30%, #efe6d0, #c9b48a); }
+.tb.dodge.down { background: radial-gradient(circle at 35% 30%, #fffaf0, #f0dca0); box-shadow: 0 0 14px #fff1c0aa, 0 3px 12px #0009; }
+.chud .flash.evade { background: radial-gradient(ellipse at center, transparent 58%, #fff4d0 100%); }
+.chud .evw { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); color: #fff6dc; font-size: calc(22px * var(--ts)); font-weight: 800; text-shadow: 0 0 10px #e9b44c, 0 2px 3px #000; opacity: 0; }
+.chud .offer { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); width: min(460px, calc(var(--sw) * 0.8)); pointer-events: auto; background: #1c120be6; border: 2px solid #e9b44c; border-radius: 12px; padding: 12px 16px; color: var(--ivory, #f1e4c8); text-align: center; }
+.chud .offer.off { display: none; }
+.chud .offer b { display: block; color: #e9b44c; font-size: calc(13px * var(--ts)); margin-bottom: 4px; }
+.chud .offer p { margin: 0 0 10px; font-size: calc(15px * var(--ts)); line-height: 1.6; }
+.chud .offer .row { display: flex; gap: 10px; justify-content: center; }
+.chud .offer button { min-height: 44px; min-width: 120px; padding: 6px 12px; border-radius: 22px; border: 2px solid #1c120b; font: inherit; font-size: calc(14px * var(--ts)); background: #f1e4c8; color: #1c120b; }
+.chud .offer button.yes { background: #e9b44c; }
+.card .sub { white-space: pre-line; }   /* p4_combat E4-06: «السالفة» is two lines (where · what is at stake) */
 `;
 
 const _v = new Vector3();
@@ -47,7 +63,15 @@ export function createCombatHud(G, root, ctx) {
   const poise = h('div', 'poise off', el); h('b', '', poise, G.t('combat.poise'));
   const trk = h('div', 'trk', poise), fill = h('i', 'fill', trk);
   const poiseOff = flag(poise, 'off', true), poiseLow = flag(poise, 'low');
-  const flashes = { hit: h('div', 'flash hit', el), parry: h('div', 'flash parry', el), block: h('div', 'flash block', el) };
+  const flashes = { hit: h('div', 'flash hit', el), parry: h('div', 'flash parry', el), block: h('div', 'flash block', el), evade: h('div', 'flash evade', el) };
+  const evw = h('div', 'evw', el, G.t('combat.evade'));
+  // E4-02: the grandfather's offer (a panel of its own: the fight waits for the answer)
+  const offer = h('div', 'offer off', el), offOff = flag(offer, 'off', true); h('b', '', offer, (G.story && G.story.names && G.story.names.mani) || '');
+  const offLine = h('p', '', offer), offRow = h('div', 'row', offer);
+  const offBtn = (key, yes) => { const b = h('button', yes ? 'yes' : '', offRow, G.t(key)); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ctx.vib(8); if (G.sys.combat) G.sys.combat.answerOffer(yes); }); };
+  offBtn('combat.offer.story', true); offBtn('combat.offer.keep', false);
+  let offerShown = null;
+  const sfx = (id, o) => { if (G.audio && G.audio.sfx) G.audio.sfx(id, o); };
   const ret = h('div', 'ret', el); for (const c of ['a', 'b', 'c', 'd']) h('i', c, ret);
   const retRing = ring(ret, '', 23, 3), retOn = flag(ret, 'on');
   const gl = h('div', 'glint', el), glRing = ring(gl, '', 36, 3), glMove = mover(gl), glFade = fader(gl);
@@ -59,6 +83,13 @@ export function createCombatHud(G, root, ctx) {
     if (e.kind === 'hit') { flashFx('hit', 0.85, 420); ctx.vib(0); } else flashFx('block', 0.4, 220);
   });
   G.events.on('combat:parry', () => flashFx('parry', 0.7, 360));
+  // C2-05 / C2-02(e): the perfect dodge — a white-gold edge, the word, a sand hiss; a plain evade only hisses softly
+  G.events.on('combat:evade', e => {
+    if (e && e.perfect) { flashFx('evade', 0.75, 380); pop(evw, [{ opacity: 0, transform: 'translateX(-50%) scale(.9)' }, { opacity: 1, transform: 'translateX(-50%) scale(1.05)', offset: 0.25 }, { opacity: 0, transform: 'translateX(-50%) scale(1)' }], 700); }
+    sfx('sfx_scrape', { volume: e && e.perfect ? 0.8 : 0.45, rate: 1.6 }); if (e && e.perfect) sfx('sfx_whoosh2', { volume: 0.6, rate: 0.8 });
+  });
+  G.events.on('combat:whiff', e => sfx('sfx_whoosh', { volume: e && e.by === 'player' ? 0.45 : 0.55, rate: 0.66 }));   // a blow at nothing: dull
+  G.events.on('combat:shout', () => { sfx('sfx_grunt', { volume: 1, rate: 0.55 }); sfx('sfx_drum', { volume: 0.55, rate: 0.62 }); });   // C2-07: the war cry (red = step aside)
   G.events.on('combat:knockdown', () => flashFx('hit', 1, 900));
   G.events.on('wolf:grapple', () => flashFx('hit', 0.7, 500));
   // an attacker winding up off screen: a glint on that edge (the camera turns to him too)
@@ -77,6 +108,8 @@ export function createCombatHud(G, root, ctx) {
       const play = G.state.mode === 'play', ui = C.ui, fight = C.active;
       const shown = play && (!!fight || !!ui.mode || !!ui.qte);
       on(!shown);
+      const of = shown && ui.offer ? ui.offer : null;
+      if (of !== offerShown) { offerShown = of; offOff(!of); if (of) offLine.textContent = G.t(of.line); }
       // the tutorial prompt (also outside `shown`: cleared when the fight ends)
       let want = C.teach;
       if (ui.mode === 'rifle' && !rifleTaught && !want) want = 'combat.teach.rifle';

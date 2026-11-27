@@ -100,7 +100,8 @@ export function createCamels(G) {
           }
         }
       }
-      if (!c.ridden) {   // body pitch follows the slope a little
+      // p4_move M1-04: the body pitches with the slope itself (ground under the front and hind legs), ridden or not (W14)
+      if (!c.feet && !c.ridden) {   // (a body without the new rig: the old slope pitch)
         const T = G.world.terrain; const y = c.yaw;
         const ps = clamp((T.heightAt(c.pos.x + Math.sin(y) * 1.4, c.pos.z + Math.cos(y) * 1.4) - T.heightAt(c.pos.x - Math.sin(y) * 1.4, c.pos.z - Math.cos(y) * 1.4)) / 2.8, -0.6, 0.6);
         pitch = dampAngle(pitch, -Math.atan(ps) * 0.55, 4, dt); c.root.rotation.x = pitch;

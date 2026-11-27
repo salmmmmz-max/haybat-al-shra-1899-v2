@@ -13,6 +13,8 @@
  */
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, DEG, lerp, pointOf, easeInOut, angleDelta, turnToward, yawOf, smoothstep } from '../core/math.js';
+import { ab } from './ab.js';
+import { SPEEDS } from './player.js';
 
 const _t = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
 const _e = new THREE.Vector3(), _f = new THREE.Vector3(), _pp = new THREE.Vector3(), _c = new THREE.Vector3(), _k = new THREE.Vector3();
@@ -99,6 +101,45 @@ export function createCam(G) {
   let fr = null, mDir = null, mCone = 0;
   let hold = null, skipAll = false, bDur = 0, bT = 0, cineGen = 0, swingK = 0;
   const focus = new THREE.Vector3(), bP = new THREE.Vector3(), bQ = new THREE.Quaternion();
+  // p4_move M1-01: the movement basis (cam.moveYaw) — `yaw` minus the automatic turns made while the stick stays held; manual look
+  // goes into it at once. Off (= yaw) on the camel, in a soft lock (combat, الثبات), frame(), sky mode, cinematics and dialogue.
+  let basis = 0, latched = false, calm = 0, heroYaw0 = 0, ptx = 0, ptz = 0, ptOk = false;
+  const sets = () => (G.save && G.save.settings) || {};
+  if (G.save && G.save.settings && G.save.settings.camFollow === undefined) G.save.settings.camFollow = true;   // «الكاميرا تتبع الحركة»
+  const unlatch = () => { basis = yaw; latched = false; };
+  // p4_move M1-07 speed camera: riding arm 7.5 m at the walk → ≈ 5.0 m at the pace → ≈ 5.5 m / FOV 60° at the gallop; on foot the
+  // arm stays and the FOV opens 55 → 59° above 3.5 m/s (in 0.5 s, out 0.8 s); the focus lags at λ 9 while the hero speeds up (else
+  // 18). «تقليل الحركة» (settings.reduceMotion) keeps the FOV still. A/B ?ab=speedcam:off = the fixed camera of phase 0.
+  // Chapter overrides (setDistance / setFov), soft lock, sky and the dialogue camera still win.
+  let spArm = 7.5, spFov = 55, spV0 = 0;
+  if (G.save && G.save.settings && G.save.settings.reduceMotion === undefined) G.save.settings.reduceMotion = false;
+  function speedCam(pl0, mounted, dt) {
+    const on = ab('speedcam', G) === 'on';
+    let armT = 7.5, fovT = 55;
+    if (on && mounted) {
+      const v = pl0.speed, W = SPEEDS.CAMEL_WALK, Pc = SPEEDS.CAMEL_PACE, Gc = SPEEDS.CAMEL_GALLOP;
+      armT = v <= W ? 7.5 : v <= Pc ? lerp(7.5, 5.0, (v - W) / (Pc - W)) : lerp(5.0, 5.5, clamp((v - Pc) / (Gc - Pc), 0, 1));
+      fovT = 55 + 5 * clamp((v - Pc) / (Gc - Pc), 0, 1);
+    } else if (on) fovT = 55 + 4 * smoothstep(3.5, 5.5, pl0.groundSpeed || 0);
+    if (sets().reduceMotion) fovT = 55;
+    spArm = damp(spArm, armT, 1.6, dt);
+    spFov = damp(spFov, fovT, fovT > spFov ? 2 : 1.25, dt);
+    const v = pl0.speed, acc = on && v > spV0 + 1.2 * dt; spV0 = v;    // speeding up faster than 1.2 m/s²
+    return acc ? 9 : 18;                                                    // focus approach (1/s)
+  }
+  /** M1-09: turn `cur` toward `to` at min(cap, k·err) — exact over dt (the exponential part decays as e^(−k·dt)) */
+  function follow(cur, to, cap, k, dt) {
+    const err = angleDelta(cur, to), e = Math.abs(err), knee = cap / k; let ne;
+    if (e > knee) { ne = e - cap * dt; if (ne < knee) ne = knee * Math.exp(-k * (dt - (e - knee) / cap)); } else ne = e * Math.exp(-k * dt);
+    return to - Math.sign(err) * ne;
+  }
+  /** T10: focus that follows a target moving from p0 to p1 this step, λ — the exact solution for a constant-velocity target (lag v/λ at any rate) */
+  function track(f0, p0, p1, lambda, dt) {
+    if (dt <= 0) return f0;
+    const a = Math.exp(-lambda * dt), d = p1 - p0;
+    if (Math.abs(d) > 4) return p1 + (f0 - p1) * a;                  // a teleport: plain approach
+    const v = d / dt; return p1 - v / lambda + (f0 - p0 + v / lambda) * a;
+  }
 
   const setFovNow = f => { cam.fov = fovCur = f; cam.updateProjectionMatrix(); };
   G.events.on('resize', e => { fovBase = e.portrait ? 72 : 55; if (!fovTarget && mode !== 'cine') setFovNow(fovBase); });
@@ -124,7 +165,15 @@ export function createCam(G) {
       if (c.saddle) c.saddle.getWorldPosition(_c); else { c.root.getWorldPosition(_c); _c.y += 2.1 * s; }
       const by = _c.y - 0.55 * s, px = c.pos.x, pz = c.pos.z;
       cap(px - fx * 0.9 * s, by, pz - fz * 0.9 * s, px + fx * 0.55 * s, by, pz + fz * 0.55 * s, 0.55 * s, c);
-      if (c.head) { c.head.getWorldPosition(_k); cap(px + fx * 0.6 * s, by + 0.15 * s, pz + fz * 0.6 * s, _k.x, _k.y, _k.z, 0.2 * s, c); }
+      if (c.head) {
+        // p4_move M1-04: rig B's neck rises almost straight from the chest to the poll, the head reaches forward from there (held
+        // high, couched too: ≈ 1.6 m, a standing speaker's head height) — one straight chest→head capsule missed the upper neck
+        // (P1-01 c1_mud.green: hit 0.46 m behind the head point at its height); two segments, chest → poll → head
+        c.head.getWorldPosition(_k);
+        const qx = _k.x - fx * 0.46 * s, qz = _k.z - fz * 0.46 * s;
+        cap(px + fx * 0.6 * s, by + 0.15 * s, pz + fz * 0.6 * s, qx, _k.y, qz, 0.22 * s, c);
+        cap(qx, _k.y, qz, _k.x, _k.y, _k.z, 0.2 * s, c);
+      }
     }
   }
   /**
@@ -478,7 +527,13 @@ export function createCam(G) {
 
   // ------------------------------------------------------------------------------------------ public API
   const C = {
-    get yaw() { return yaw; }, set yaw(v) { yaw = v; },
+    get yaw() { return yaw; }, set yaw(v) { yaw = v; basis = v; },
+    /** p4_move M1-07: true while the speed camera runs (A/B speedcam on) — a chapter's own speed shot can stand down */
+    get speedCam() { return ab('speedcam', G) === 'on'; },
+    /** p4_move: the speed camera's current riding arm / FOV (tests) */
+    get speedArm() { return spArm; }, get speedFov() { return spFov; },
+    /** p4_move M1-01: the heading the on-foot stick is read against (see `basis`) */
+    get moveYaw() { return basis; },
     get pitch() { return pitch; }, set pitch(v) { pitch = v; },
     get mode() { return mode; },
     get locked() { return !!lock; },
@@ -616,11 +671,12 @@ export function createCam(G) {
     lateUpdate(dt) {
       const BLK = G.world.props.camBlockers || NONE;
       if (mode === 'cine') {
+        unlatch(); ptOk = false;
         for (let i = 0; i < BLK.length; i++) BLK[i].want = 0;
         if (hold) { vecOf(hold.pos, _p); vecOf(hold.look, _l); cam.position.copy(_p); cam.lookAt(_l); }
         applyShake(dt); return;
       }
-      if (!target) { for (let i = 0; i < BLK.length; i++) BLK[i].want = 0; applyShake(dt); return; }
+      if (!target) { unlatch(); for (let i = 0; i < BLK.length; i++) BLK[i].want = 0; applyShake(dt); return; }
       const pl0 = G.actors.player, mounted = !!pl0.mounted;
       const lk = G.input.look, sens = sky ? 0.6 : 1, Tr = G.world.terrain;
       const looked = lk.x !== 0 || lk.y !== 0;
@@ -638,7 +694,7 @@ export function createCam(G) {
           const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
           for (let i = 0; i < BLK.length; i++) { const b = BLK[i]; b.want = b.soft && segBox(b, 0.05, cx, cy, cz, _k.x - cx, _k.y - cy, _k.z - cz, 1) >= 0 ? 1 : 0; }   // a canopy over the face fades
           const tp = target.pos || target.position;
-          focus.set(tp.x, tp.y + (mounted ? 2.6 : 1.45), tp.z);
+          focus.set(tp.x, tp.y + (mounted ? 2.6 : 1.45), tp.z); ptOk = false; unlatch();
           blendTail(dt); applyShake(dt); return;
         }
       }
@@ -655,14 +711,20 @@ export function createCam(G) {
         const dT = Math.hypot(lp.x - tp0.x, lp.z - tp0.z), wClose = smoothstep(9, 2.5, dT);
         lockChk -= dt; if (lockChk <= 0) { lockChk = 0.3; lockOrbT = pickOrbit(tp0, lp, 3.0, wClose); }
       } else {
-        yaw -= lk.x * sens;
+        yaw -= lk.x * sens; basis -= lk.x * sens;
         pitch = clamp(pitch - lk.y * sens, sky ? -85 * DEG : -15 * DEG, sky ? 10 * DEG : 65 * DEG);
         if (fr) {
           fr.t += dt; const k = easeInOut(clamp(fr.t / fr.d, 0, 1));
           yaw = fr.y0 + fr.dy * k; pitch = fr.p0 + fr.dp * k; if (fr.t >= fr.d) fr = null;
-        } else if (!sky) {
-          if (mounted) { if (idle > 1.0 && pl0.speed > 0.3) { const dd = Math.abs(angleDelta(yaw, pl0.yaw)); yaw = turnToward(yaw, pl0.yaw, Math.min(90 * DEG, dd * 4) * dt); } }
-          else if (idle > 1.5 && pl0.speed > 0.5) yaw = dampAngle(yaw, pl0.yaw, 0.9, dt);
+        } else if (!sky && sets().camFollow !== false) {
+          // M1-09 follow policy. Riding: back behind her 1 s after the last look — moving, standing or turning in place — at
+          // min(90°/s, 4·err), 120°/s at the gallop. On foot: only while the stick is held roughly forward (|x| < 0.3, y > 0; M1-01),
+          // the hero moving, 1.5 s after the last look and 0.2 s after a big change of direction: min(45°/s, 1.2·err)
+          if (mounted) { if (idle > 1.0) yaw = follow(yaw, pl0.yaw, (90 + 30 * smoothstep(7, 10, pl0.speed)) * DEG, 4, dt); }
+          else {
+            const mv = G.input.move;
+            if (idle > 1.5 && pl0.speed > 0.5 && calm <= 0 && Math.abs(mv.x) < 0.3 && mv.y > 0) yaw = follow(yaw, pl0.yaw, 45 * DEG, 1.2, dt);
+          }
         }
         if (sky && mDir) {                                      // magnet: gentle pull toward the star inside the cone
           const d = mDir();
@@ -676,11 +738,21 @@ export function createCam(G) {
           }
         }
       }
+      // M1-09: 0.2 s of calm after a big change of the hero's direction (he turns faster than 200°/s)
+      if (!mounted) { calm = dt > 0 && Math.abs(angleDelta(heroYaw0, pl0.yaw)) / dt > 200 * DEG ? 0.2 : calm - dt; }
+      heroYaw0 = pl0.yaw;
+      // M1-01: latch the basis while the stick is held on foot (the manual look already went into it above)
+      const held = !mounted && !lock && !fr && !sky && G.state.mode === 'play' && G.input.moveMag > 0.08;
+      if (!held || !latched) basis = yaw;
+      latched = held;
       lockK = damp(lockK, lock ? 1 : 0, 6, dt);
       lockOrb = dampAngle(lockOrb, lock ? lockOrbT : 0, 6, dt);   // (as quick as the lock's own aim: the target clears his head from the start)
-      const want = sky ? 1.6 : lerp(distOverride !== null ? distOverride : (mounted ? 7.5 : dist), 3.0, lockK);
+      const lam = speedCam(pl0, mounted, dt);
+      const want = sky ? 1.6 : lerp(distOverride !== null ? distOverride : (mounted ? spArm : dist), 3.0, lockK);
       const tp = target.pos || target.position, h = mounted ? 2.6 : 1.45;
-      focus.set(damp(focus.x, tp.x, 18, dt), damp(focus.y, tp.y + h, 10, dt), damp(focus.z, tp.z, 18, dt));
+      if (!ptOk) { ptx = tp.x; ptz = tp.z; ptOk = true; }
+      focus.set(track(focus.x, ptx, tp.x, lam, dt), damp(focus.y, tp.y + h, 10, dt), track(focus.z, ptz, tp.z, lam, dt));
+      ptx = tp.x; ptz = tp.z;
       // C2-01 / C4-05: a camel or rider between the lens and the hero (the string he leads) — look down over it (also while frame()
       // eases the view: a framed point of interest no longer drops the lens behind the Sheikh's camel)
       if (!sky && !lock) { const fl = stringFloor(tp, mounted); if (fl > pitch + 0.003) pitch = fr ? fl : damp(pitch, fl, 3.2, dt); }
@@ -753,7 +825,7 @@ export function createCam(G) {
       else _t.copy(focus);
       cam.lookAt(_t);
       blendTail(dt);
-      const ft = fovTarget || fovBase;
+      const ft = fovTarget || fovBase * spFov / 55;
       if (Math.abs(fovCur - ft) > 0.01) { fovCur = damp(fovCur, ft, fovRate, dt); if (Math.abs(fovCur - ft) < 0.02) fovCur = ft; cam.fov = fovCur; cam.updateProjectionMatrix(); }
       applyShake(dt);
     },
@@ -762,7 +834,8 @@ export function createCam(G) {
       if (tp) {
         const mounted = !!G.actors.player.mounted;
         focus.set(tp.x, tp.y + (mounted ? 2.6 : 1.45), tp.z); yaw = G.actors.player.yaw; pitch = 12 * DEG; idle = 0; fr = null;
-        arm = mounted ? 7.5 : (distOverride !== null ? distOverride : dist);
+        ptx = tp.x; ptz = tp.z; ptOk = true; unlatch();
+        arm = distOverride !== null ? distOverride : mounted ? spArm : dist;
         if (talk.open) { talk.saveYaw = yaw; talk.savePitch = pitch; }
       }
     },
@@ -775,6 +848,7 @@ export function createCam(G) {
     if (bT >= bDur) bDur = 0;
   }
   function applyShake(dt) {
+    if (G.sys.juice && G.sys.juice.shaker) { if (shakeT > 0) G.sys.juice.shaker.impulse(shakeAmp, shakeT); shakeT = 0; shakeAmp = 0; G.sys.juice.shaker.apply(cam, dt); }   // p4_combat C2-12: every shake → systems/shake.js (trauma²)
     if (shakeT <= 0) return;
     shakeT -= dt; const a = shakeAmp * Math.max(0, shakeT / shakeDur);
     cam.position.x += (G.vrng.next() - 0.5) * a; cam.position.y += (G.vrng.next() - 0.5) * a; cam.position.z += (G.vrng.next() - 0.5) * a;

@@ -199,15 +199,25 @@ export function createTerrain(G) {
     return u + v < 1 ? ha + u * (hd - ha) + v * (hb - ha) : hc + (1 - u) * (hb - hc) + (1 - v) * (hd - hc);
   }
   const E = 2.2;
+  // p4_stable P8: normalAt / slopeAt sample through hs() (result in a Float64Array, nothing returned): four heightAt calls returned a
+  // boxed number each (normalAt allocated 0.15–0.25 KB per call; it runs for every actor's feet and blob shadow every frame)
+  const HS = new Float64Array(1);
+  function hs(x, z) {
+    if (x <= -HALF || x >= HALF || z <= -HALF || z >= HALF) { HS[0] = farFn(x, z); return; }
+    const fx = (x + HALF) / CELL, fz = (z + HALF) / CELL, i = Math.min(N - 2, fx | 0), j = Math.min(N - 2, fz | 0), u = fx - i, v = fz - j, k = j * N + i;
+    const ha = H[k], hd = H[k + 1], hb = H[k + N], hc = H[k + N + 1];
+    HS[0] = u + v < 1 ? ha + u * (hd - ha) + v * (hb - ha) : hc + (1 - u) * (hb - hc) + (1 - v) * (hd - hc);
+  }
   build({ seed: 1 });
   return {
     size: SIZE, half: HALF, exactRadius: HALF, material: mat,
     build, heightAt,
     normalAt(x, z, out) {
-      const dx = heightAt(x + E, z) - heightAt(x - E, z), dz = heightAt(x, z + E) - heightAt(x, z - E), l = Math.hypot(dx, 2 * E, dz);
+      hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0];
+      const l = Math.sqrt(dx * dx + 4 * E * E + dz * dz);
       out.x = -dx / l; out.y = (2 * E) / l; out.z = -dz / l; return out;
     },
-    slopeAt(x, z) { const g = Math.hypot(heightAt(x + E, z) - heightAt(x - E, z), heightAt(x, z + E) - heightAt(x, z - E)) / (2 * E); return Math.min(1, g / 0.65); },
+    slopeAt(x, z) { hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0]; return Math.min(1, Math.sqrt(dx * dx + dz * dz) / (2 * E) / 0.65); },
     softAt(x, z) { return discs(def.soft, x, z, 7); },
     surfaceAt(x, z) { return discs(def.soft, x, z, 7) > 0.5 ? 'soft' : discs(def.gravel, x, z, 9) > 0.5 ? 'gravel' : 'sand'; },
     update() {},

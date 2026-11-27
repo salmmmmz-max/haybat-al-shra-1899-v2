@@ -166,17 +166,9 @@ export function createCaravan(G) {
           npc.follow(t, { dist: 0.3, speed: Math.max(1.1, Math.min(3, leadSpeed + 0.5)) });
         }
       }
-      // distant members use the cheap rig (staggered check; never riders / kneelers)
-      farT -= dt;
-      if (farT <= 0 && n) {
-        farT = 0.6;
-        const cam = G.camera.position;
-        for (let i = 0; i < n; i++) {
-          const c = members[i]; const d = Math.hypot(c.pos.x - cam.x, c.pos.z - cam.z);
-          if (rigs[i] === 'skinned' && d > FAR) setRig(i, 'static');
-          else if (rigs[i] === 'static' && d < NEAR) setRig(i, 'skinned');
-        }
-      }
+      // p4_move W17: no more respawning distant members on a "cheap rig" that never existed (the respawn reset their gait phase and
+      // speed — a visible hitch every 25 m — and cloned a material each time). Distance is the LOD service's job (core/lod.js).
+      void farT; void FAR; void NEAR; void setRig;
     },
   };
   return C;

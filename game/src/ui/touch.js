@@ -1,26 +1,44 @@
 /** Touch controls: floating stick (left 45 %), look drag, context / eye / waterskin / pause buttons. Writes only to G.input.
  *  p2_combat: in a fight (G.sys.combat.ui) the context button is «اضرب» (taps 'strike', never steers the camera), «صدّ» (hold
  *  'guard') replaces the eye, and a flick on the look side (≥ FLICK_PX within FLICK_MS) is a dodge in its direction (the look it
- *  began is taken back); a slower drag still looks. Their styles live in combat-hud.js. */
+ *  began is taken back); a slower drag still looks. Their styles live in combat-hud.js.
+ *  p4_combat C2-08: «تنحَّ» (combat only, above-left of «صدّ») dodges toward the stick (none = backwards); a fast swipe off «صدّ» too. */
 import { clamp } from '../core/math.js';
 import { h, icon, flag, texter, numAttr, ring, pop } from './dom.js';
 import { ICONS } from './art.js';
 
-const R = 56, DEAD = 0.12, RUN = 0.9;
+const R = 56, DEAD = 0.12;
+/** p4_move M1-02: the run gate on the raw throw — on at ≥ RUN_IN (44.8 px), off below RUN_OUT (34.7 px) or on lift; gold knob + halo */
+export const RUN_IN = 0.80, RUN_OUT = 0.62;
 const FLICK_PX = 40, FLICK_MS = 180;                 // p2_combat: dodge flick
+/** p4_move M1-08 run / ride lock: past the rim onto the mark (≥ LOCK_R·R, within ±LOCK_DEG of straight up) for LOCK_ARM s, then
+ *  release → the gait is kept (G.input.cruise = true: the stick reads as pushed ahead with the run gate open). A touch on the stick
+ *  side steers it; pulling back (y < −0.5) cancels; so do menus, cinematics and dialogue (the layer hides). Story limits still win. */
+const LOCK_R = 1.2, LOCK_DEG = 30, LOCK_ARM = 0.25, MARK_R = 1.35;
+const CSS = `.stick.run{box-shadow:0 0 0 3px var(--gold),0 0 18px 4px #e9b95c88}
+.stick b.lk{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--gold);border-radius:4px;opacity:0;transform:translate(0,-${(MARK_R * R).toFixed(0)}px) rotate(45deg);transition:opacity .12s,background .12s;pointer-events:none}
+.stick.run b.lk{opacity:.8}.stick.arm b.lk{background:var(--gold);opacity:1}
+.stick.cruise{opacity:.85}.stick.cruise i{background:var(--gold)}.stick.cruise b.lk{opacity:1;background:var(--gold)}`;
 const _pt = { x: 0, y: 0 };
 
 export function createTouch(G, root, ctx) {
   const { t, vis } = ctx;
   const el = h('div', 'touch off', root);
   const pad = h('div', 'pad', el);
-  const stick = h('div', 'stick hint', el), knob = h('i', '', stick);
+  const stick = h('div', 'stick hint', el), knob = h('i', '', stick); h('b', 'lk', stick);
+  if (!document.getElementById('hs-touch-p4move')) { const st = document.createElement('style'); st.id = 'hs-touch-p4move'; st.textContent = CSS; document.head.appendChild(st); }
   const lookX = () => Math.PI / G.stage.w, lookY = () => Math.PI / 1.5 / G.stage.h;
 
   let moveId = null, lookId = null, ox = 0, oy = 0, lx = 0, ly = 0, run = false, used = false;
   let fT0 = 0, fsx = 0, fsy = 0, flicked = false, accX = 0, accY = 0;      // p2_combat: the flick of the look pointer
   const CUI = () => G.sys.combat && G.sys.combat.ui;
-  const stOn = flag(stick, 'on'), stRun = flag(stick, 'run'), stHint = flag(stick, 'hint', true);
+  const stOn = flag(stick, 'on'), stRun = flag(stick, 'run'), stHint = flag(stick, 'hint', true), stArm = flag(stick, 'arm'), stCruise = flag(stick, 'cruise');
+  let cruise = false, overT = -1, armed = false;                           // M1-08
+  G.input.cruise = false;
+  function setCruise(on) {
+    cruise = !!on; G.input.cruise = cruise; stCruise(cruise);
+    if (cruise) { G.input.setMove(0, 1, 'ui'); if (!run) { run = true; G.input.setHeld('run', true, 'ui'); } knob.style.transform = `translate(0px,${-R}px)`; stRun(true); }
+  }
   function placeStick(x, y) { stick.style.transform = `translate3d(${x}px,${y}px,0)`; }
   placeStick(Math.max(110, G.stage.w * 0.14), G.stage.h - 110);
   G.events.on('resize', () => { if (moveId === null) placeStick(Math.max(110, G.stage.w * 0.14), G.stage.h - 110); });
@@ -31,7 +49,7 @@ export function createTouch(G, root, ctx) {
     try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
     if (p.x < G.stage.w * 0.45 && moveId === null) {
-      moveId = e.pointerId; ox = p.x; oy = p.y; placeStick(ox, oy); knob.style.transform = ''; stOn(true); stHint(false); used = true;
+      moveId = e.pointerId; ox = p.x; oy = p.y; placeStick(ox, oy); knob.style.transform = ''; stOn(true); stHint(false); used = true; overT = -1; armed = false; stArm(false);
     } else if (lookId === null) { lookId = e.pointerId; lx = p.x; ly = p.y; fsx = p.x; fsy = p.y; fT0 = e.timeStamp; flicked = false; accX = accY = 0; }
   });
   pad.addEventListener('pointermove', e => {
@@ -41,8 +59,16 @@ export function createTouch(G, root, ctx) {
       let dx = p.x - ox, dy = p.y - oy; const d = Math.hypot(dx, dy) || 1e-6, mag = Math.min(1, d / R);
       const k = Math.min(1, R / d); knob.style.transform = `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`;
       const eff = mag < DEAD ? 0 : (mag - DEAD) / (1 - DEAD);
+      if (cruise) {                                                         // M1-08: locked — this touch steers; pulled back, it cancels
+        if (eff > 0.3 && -(dy / d) < -0.5) setCruise(false);
+        else { if (eff < 0.15) G.input.setMove(0, 1, 'ui'); else G.input.setMove(dx / d, -dy / d, 'ui'); return; }
+      }
       G.input.setMove((dx / d) * eff, -(dy / d) * eff, 'ui');
-      const r = mag > RUN; stRun(r); if (r !== run) { run = r; G.input.setHeld('run', r, 'ui'); }
+      const r = run ? mag >= RUN_OUT : mag >= RUN_IN; stRun(r); if (r !== run) { run = r; G.input.setHeld('run', r, 'ui'); }
+      // M1-08: on the mark (past the rim, straight up) long enough → armed; a release now locks the gait
+      const on = r && d >= LOCK_R * R && Math.abs(Math.atan2(dx, -dy)) <= LOCK_DEG * Math.PI / 180;
+      if (!on) overT = -1; else if (overT < 0) overT = G.time.now;
+      armed = on && G.time.now - overT >= LOCK_ARM; stArm(armed);
     } else {
       if (flicked) return;
       const cu = CUI();
@@ -53,11 +79,13 @@ export function createTouch(G, root, ctx) {
     }
   });
   const end = e => {
-    if (e.pointerId === moveId) endMove();
+    if (e.pointerId === moveId) { const lock = overT >= 0 && G.time.now - overT >= LOCK_ARM && e.type === 'pointerup' && !cruise; endMove(); if (lock) setCruise(true); }
     if (e.pointerId === lookId) lookId = null;
   };
   function endMove() {
-    moveId = null; stOn(false); stRun(false); stHint(!used); G.input.setMove(0, 0, 'ui');
+    moveId = null; armed = false; overT = -1; stArm(false);
+    if (cruise) { G.input.setMove(0, 1, 'ui'); knob.style.transform = `translate(0px,${-R}px)`; return; }   // locked: straight on
+    stOn(false); stRun(false); stHint(!used); G.input.setMove(0, 0, 'ui');
     if (run) { run = false; G.input.setHeld('run', false, 'ui'); }
   }
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
@@ -93,7 +121,22 @@ export function createTouch(G, root, ctx) {
   const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
   // p2_combat: «صدّ» (guard, hold) where the eye sits
   const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
-  const grdShow = flag(grdB, 'hidden', true), grdRel = holdBtn(grdB, () => G.input.setHeld('guard', true, 'ui'), () => G.input.setHeld('guard', false, 'ui'));
+  let gT0 = -1e9, gX = 0, gY = 0, gSwiped = false;                 // p4_combat C2-08: a fast swipe off «صدّ» dodges (the camera waits FLICK_MS)
+  const grdShow = flag(grdB, 'hidden', true), grdRel = holdBtn(grdB, () => G.input.setHeld('guard', true, 'ui'), () => G.input.setHeld('guard', false, 'ui'), () => performance.now() - gT0 > FLICK_MS);
+  grdB.addEventListener('pointerdown', e => { const p = G.stage.toLocal(e.clientX, e.clientY, _pt); gT0 = e.timeStamp; gX = p.x; gY = p.y; gSwiped = false; });
+  grdB.addEventListener('pointermove', e => {
+    if (gSwiped || e.timeStamp - gT0 > FLICK_MS) return;
+    const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
+    if (Math.hypot(p.x - gX, p.y - gY) >= FLICK_PX) { gSwiped = true; G.input.dodge(p.x - gX, -(p.y - gY)); }
+  });
+  // p4_combat C2-08: «تنحَّ» — combat only, above-left of «صدّ» (combat-hud.js styles it): toward the stick, none = backwards
+  const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));
+  const dgShow = flag(dgB, 'hidden', true), dgUp = () => dgB.classList.remove('down');
+  dgB.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const m = G.input.move, on = Math.hypot(m.x, m.y) > 0.3; G.input.dodge(on ? m.x : 0, on ? m.y : 0); dgB.classList.add('down'); ctx.vib(8);
+  });
+  dgB.addEventListener('pointerup', dgUp); dgB.addEventListener('pointercancel', dgUp); dgB.addEventListener('contextmenu', e => e.preventDefault());
   // eye
   const eyeB = h('button', 'tb eye hidden', el); icon(ICONS.eye, '', eyeB); kh(eyeB, 'F');
   const eyeShow = flag(eyeB, 'hidden', true), eyeOn = flag(eyeB, 'on');
@@ -116,6 +159,7 @@ export function createTouch(G, root, ctx) {
   const touch = {
     el, active: false,
     reset() {
+      if (cruise) { setCruise(false); if (moveId === null) { stOn(false); stRun(false); G.input.setMove(0, 0, 'ui'); if (run) { run = false; G.input.setHeld('run', false, 'ui'); } } }
       if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel();
     },
     update() {
@@ -124,6 +168,7 @@ export function createTouch(G, root, ctx) {
       const act = G.state.mode === 'play' && G.time.scale !== 0 && !ctx.menuOpen() && !(ctx.cardUp && ctx.cardUp());   // p1_ui UX-09
       if (act !== touch.active) { touch.active = act; el.classList.toggle('off', !act); if (!act) touch.reset(); }
       if (!act) return;
+      if (moveId !== null && overT >= 0 && !armed && G.time.now - overT >= LOCK_ARM) { armed = true; stArm(true); }   // M1-08: a still thumb arms too
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
       const cu = CUI();
@@ -131,7 +176,7 @@ export function createTouch(G, root, ctx) {
       else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }
       else if (cu && cu.hold) label = t(cu.hold);                      // the matchlock: «أطلق» after the hold filled
-      ctxCounter(!!(cu && cu.counter)); ctxQte(!!(cu && cu.qte && cu.qte.phase === 'glint')); grdShow(!(cu && cu.guard));
+      ctxCounter(!!(cu && cu.counter)); ctxQte(!!(cu && cu.qte && cu.qte.phase === 'glint')); grdShow(!(cu && cu.guard)); dgShow(!(cu && cu.guard && cu.flick));
       ctxLock(!!(v && v.kind === 'swing' && G.actors.player.swingLocked));   // p2_combat: a whiff locks the swing (wolves)
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
       const k = cu && cu.strike ? 'J' : 'E'; if (ctxK.textContent !== k) ctxK.textContent = k;   // p2_combat: the strike key in a fight

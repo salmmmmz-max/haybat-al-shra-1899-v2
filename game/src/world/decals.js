@@ -142,7 +142,7 @@ export function createDecals(G) {
     uniforms: pu, vertexShader: PRINT_VS, fragmentShader: PRINT_FS, fog: true, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
   });
-  const prints = new THREE.InstancedMesh(pGeo, pMat, total);
+  const prints = new THREE.InstancedMesh(pGeo, pMat, total); prints.instanceMatrix.setUsage(THREE.DynamicDrawUsage);   // p4_stable PF-18: rewritten as feet land
   prints.frustumCulled = false; prints.renderOrder = 40; prints.count = total;
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < total; i++) prints.setMatrixAt(i, zero);
@@ -234,7 +234,7 @@ export function createDecals(G) {
     vertexShader: BLOB_VS, fragmentShader: BLOB_FS, fog: true, transparent: true, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   });
-  const blobs = new THREE.InstancedMesh(bGeo, bMat, BLOB_MAX);
+  const blobs = new THREE.InstancedMesh(bGeo, bMat, BLOB_MAX); blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);   // p4_stable PF-18: rewritten every frame
   blobs.frustumCulled = false; blobs.renderOrder = 40; blobs.count = 0;
   G.scene.add(blobs);
   const list = [];

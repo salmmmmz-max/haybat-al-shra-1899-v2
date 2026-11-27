@@ -89,12 +89,15 @@ async function scenario(b, base, id) {
   const p = await ctx.newPage();
   const out = { prompts: [], reloads: 0, everFatal: false, pageErrors: [], chunk: [], running: false, steps: [] };
   const chunkRe = id === 'F1-continue' ? /\/chunks\/ch4-[A-Z0-9]+\.js/ : /\/chunks\/ch0-[A-Z0-9]+\.js/;
-  let loads = 0, failMode = id === 'F1-guard' ? 'always' : id === 'F1-continue' ? 'none' : 'once', failed = 0;
+  let loads = 0, failMode = id === 'F1-guard' ? 'always' : id === 'F1-continue' ? 'untilOnline' : 'once', failed = 0;
+  // (p4_stable PF-01: the title now prefetches the saved chapter — code too — so F1-continue keeps ch4's chunk failing from the page
+  // load until the connection is back: the scenario stays «assets AND code fail», whatever the prefetch managed before going offline)
   p.on('load', () => { loads++; });                                       // full page loads (a history.pushState is not one)
   p.on('pageerror', e => out.pageErrors.push(String(e && e.message || e).slice(0, 200)));
   p.on('response', r => { if (chunkRe.test(r.url())) out.chunk.push(r.status()); });
   await ctx.route(chunkRe, route => {
     if (failMode === 'always') { failed++; return route.fulfill({ status: 404, body: 'not found' }); }
+    if (failMode === 'untilOnline') { failed++; return route.abort('internetdisconnected'); }
     if (failMode === 'once' && failed === 0) { failed++; return route.abort('internetdisconnected'); }
     return route.continue();
   });
@@ -142,7 +145,7 @@ async function scenario(b, base, id) {
   s = await until(x => x.prob, 150); if (!s || !s.prob) { out.steps.push('no prompt'); return finish(); }
   notePrompt(s);
   if (id === 'F1-continue') {
-    await ctx.setOffline(false);                                       // the connection is back: 'online' retries the assets by itself
+    await ctx.setOffline(false); failMode = 'none';                    // the connection is back: 'online' retries the assets by itself
     out.steps.push('online');
     await sleep(3000); const s1 = await st();                          // (an emulation that sends no 'online' event: send it)
     if (s1 && s1.prob && s1.btns.length === 2) { await p.evaluate(() => window.dispatchEvent(new Event('online'))); out.steps.push('online event sent'); }

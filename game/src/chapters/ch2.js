@@ -457,6 +457,7 @@ export default {
         if (hw.kneeling) hw.pose('rise', { duration: 1 });
         hw.follow(fu, { dist: 2.4, speed: 2.4 });
         d.own(pl.limit('headwind', { speedMul: 0.8 }));
+        d.own(pl.limit('c2_return', { speed: 2.4 }));                        // p4_move M1-06: he walks with the boy on his sash (the child ≤ 4, the calf 2.4; all five gusts come)
         G.sys.survival.rate('storm', -0.07); d.onEnd(() => G.sys.survival.rate('storm', null));
         // the camp: the fire is lit (stage), موضي waits at the east edge, the Sheikh calls
         mo.place(P.moudi.x, P.moudi.z, EAST); mo.play('idle');
