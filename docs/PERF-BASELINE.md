@@ -201,11 +201,16 @@ scale, canvas size, GPU string (Safari says "Apple GPU" for every iPhone), devic
 
 | Device | Chapter | p50 / p95 / p99 ms | >33 ms /min | >50 ms /min | tier · scale · canvas | Date |
 |---|---|---|---|---|---|---|
-| iPhone 15 Pro Max (owner) | — | — | — | — | — | — |
+| iPhone 15 Pro Max (owner), Safari 26.6.1, build 0.0.0-mwzjxrnn | ch1 (to `c1_trail`, 8,284 drawn frames ≈ 2.4 min) | 17.13 / 19.13 / 32.13 (min 2.35) | 23.9 | 4.3 | high · 1 · 1864×640 (css 932×320, dpr 3; Safari bars take 110 px) · calls 63 · tris 154k | 2026-11-27 |
 | mid-range Android (Adreno 618–650 / Mali-G57–G68) | — | — | — | — | — | — |
 
 Targets (study §4.3): medium-tier mid phone p95 ≤ 18 ms at 60; low tier p95 ≤ 36 ms in a 30 fps mode; ≥ 97 % of frames one interval
 at the cap. The owner's iPhone is the performance ceiling, not the target.
+
+First owner reading (2026-11-27): median at the cap and p95 within 2.5 ms of it, but ≈ 4–5 % of frames between 19 and 33 ms and
+≈ 0.7 % over 33 ms (24/min; 4/min over 50 ms) — below the ≥ 97 % one-interval target even on the ceiling device. Emulation does not
+show it (ch1 max tick 5.9–6.3 ms): the suspects are Safari-side — garbage collection (2.2–4.2 MB of garbage per game-second, P8
+open), GPU/compositor pacing, resize from the toolbar — to be separated with a longer on-device reading after a garbage cut.
 
 ## 8. Reproduce (run from `game/`, one heavy browser job at a time)
 
