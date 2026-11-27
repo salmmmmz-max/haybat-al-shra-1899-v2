@@ -446,3 +446,12 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Released: zip sha e05a449aedad5685 (gate PASS: boot 348,847 B, 8 scenes within budget; programs 33 warn) → sandbox commit 754c71d →
   pushed → deploy_website pending (poll website_status). The game stays private (owner's choice).
 - 2026-11-27 22:58 UTC DEPLOYED: website_status production deployed (sandbox 754c71d, main 8489201). Next: owner's iPhone checks; desert integration (#58) after a story.ar.js per-chapter split for boot headroom.
+
+## 2026-11-27 — NEW DIRECTION from the owner: GDD 1.1 (docs/GDD-1.1.ar.md)
+- Living Bedouin world RPG: player-made character starting as a stranger, connected regions opened by story/skill/deeds (مضرب البداية →
+  سوق القوافل → مراعي الخيل → الدروب البعيدة → مضارب النفوذ), five practice-grown specialities, reputation with visible effects, camp and
+  possessions, resource economy, skill-only competitions, single player first (multiplayer later, systems must not block it), F2P with
+  cosmetics/expansions only, no store before fun and retention are proven. Its phase 1 = small prototype proving movement, combat,
+  firasa and progression. "Approved theoretical direction" — NOT approval to build: present an alignment study first (owner's rule).
+- Supersedes revenue model (ب) of the revenue study. Smoothness round (garbage cut + story split) and the desert integration remain
+  valid under the new direction; waiting for the owner's choice of order.
