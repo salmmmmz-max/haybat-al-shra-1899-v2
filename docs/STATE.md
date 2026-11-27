@@ -455,3 +455,8 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   firasa and progression. "Approved theoretical direction" — NOT approval to build: present an alignment study first (owner's rule).
 - Supersedes revenue model (ب) of the revenue study. Smoothness round (garbage cut + story split) and the desert integration remain
   valid under the new direction; waiting for the owner's choice of order.
+- Owner delegated the order and the protagonist question ("انا معك فاللي تبي"). Decided: (1) smoothness round first — brief
+  docs/briefs/P5-SMOOTH.md (S1 perf-panel long-frame attribution, S2 garbage halving, S3 HUD forced layouts, S4 story text per chapter
+  → boot ≤ 330 KB, S5 wind at speed, S6 r_wave3 tick 0), workflow p5-smooth-lean run wf_9cbff1ed-c89 (task w9swtyt92): build → review
+  → fix, sequential, notes /home/user/lw/p5_smooth_NOTES.md; (2) then the GDD 1.1 alignment study (working assumption: the player is a
+  stranger arriving at Sheikh Mani's camp; Dhari a main NPC; chapter events retold from the player's view). No GDD build before approval.
