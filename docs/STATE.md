@@ -445,3 +445,4 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   scope); windRush audio hook not wired; hud.js forced layouts; T16/T19/T20/T22 on the phone.
 - Released: zip sha e05a449aedad5685 (gate PASS: boot 348,847 B, 8 scenes within budget; programs 33 warn) → sandbox commit 754c71d →
   pushed → deploy_website pending (poll website_status). The game stays private (owner's choice).
+- 2026-11-27 22:58 UTC DEPLOYED: website_status production deployed (sandbox 754c71d, main 8489201). Next: owner's iPhone checks; desert integration (#58) after a story.ar.js per-chapter split for boot headroom.
