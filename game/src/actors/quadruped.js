@@ -514,7 +514,7 @@ export function createQuadruped(G, modelId, opts = {}) {
       headYaw = damp(headYaw, hy, 4, dt);
       U.uQHead.value.set(headPitch + (S.headRest || 0) + Math.sin(phase * Math.PI * 4 + 0.7) * 0.07 * amt + Math.sin(t * 0.9) * 0.015, -headYaw);
     },
-    dispose() { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat) mat.dispose(); },
+    dispose(keepMaterial = false) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat && !keepMaterial) mat.dispose(); },   // keepMaterial: prewarm.js
   };
   void scratch;
   body.place(0, 0, 0);

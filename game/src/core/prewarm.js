@@ -8,7 +8,8 @@
  *   makes a ShaderMaterial per call: one kept alive keeps that program linked); frustum culling off.
  *   → the director runs compileAsync + its first tick (= ONE render of all of it, behind the cover) → finish():
  *   renderer.initTexture() for every texture a scene material uses (beats show parked or hidden things later), then the throwaways
- *   go (their materials are the G.assets templates' own: programs and uploads stay).
+ *   go (their materials are the G.assets templates' own: programs and uploads stay; a quadruped makes its own material per body, so
+ *   the first throwaway of each quadruped model keeps its material undisposed — rig B's camel no longer shares the wolf's program).
  *   await prewarm.stage(groups, stale?) → { finish() } (one model per macrotask; stale() → stop early) · prewarm.textures() → textures
  *   initialised · prewarm.stats → last run {models, textures, ms}
  * Cosmetic randomness is kept: the throwaways draw from a forked G.vrng.
@@ -22,6 +23,7 @@ const _f = new THREE.Vector3();
 
 export function createPrewarm(G) {
   let keeper = null;                      // the level's glow (props.clear() removes it with the level)
+  const keptQuad = new Set();             // quadruped models whose throwaway material is kept (its program stays linked)
   G.events.on('level:unload', () => { keeper = null; });
   const stats = { models: 0, textures: 0, ms: 0 };
 
@@ -63,7 +65,7 @@ export function createPrewarm(G) {
             humanoidMeasure(G, id);
             const a = createHumanoid(G, id, { name: 'warm:' + id }); a.update(1 / 60); put(a.root); warm.push(() => a.dispose());
           } else if (meta.kind === 'quadruped') {
-            const b = createQuadruped(G, id, { name: 'warm:' + id }); put(b.root); warm.push(() => b.dispose());
+            const b = createQuadruped(G, id, { name: 'warm:' + id }), keep = !keptQuad.has(id); keptQuad.add(id); put(b.root); warm.push(() => b.dispose(keep));
           } else {
             const o = A.instance(id); if (!o) continue;
             G.scene.add(o); put(o); warm.push(() => { if (o.parent) o.parent.remove(o); });

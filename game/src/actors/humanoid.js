@@ -144,7 +144,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     inst.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
     const anims = inst.userData.animations || [];
     let split = SPLIT.get(anims);
-    if (!split) {
+    if (!split || split.length !== anims.length) {      // (a clip lent later — ch1 gives mani dhari's 'pull' — rebuilds it)
       split = anims.map(clip => {
         const up = [], lo = [];
         for (const t of clip.tracks) (LOWER.test(t.name.split('.')[0]) ? lo : up).push(t);

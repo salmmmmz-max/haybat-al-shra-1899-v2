@@ -156,10 +156,11 @@ export function createTouch(G, root, ctx) {
   const pauseShow = flag(pauseB, 'hidden', true);
   let ctxLabel = null;
 
+  function uncruise() { if (cruise) { setCruise(false); if (moveId === null) { stOn(false); stRun(false); G.input.setMove(0, 0, 'ui'); if (run) { run = false; G.input.setHeld('run', false, 'ui'); } } } }
   const touch = {
     el, active: false,
     reset() {
-      if (cruise) { setCruise(false); if (moveId === null) { stOn(false); stRun(false); G.input.setMove(0, 0, 'ui'); if (run) { run = false; G.input.setHeld('run', false, 'ui'); } } }
+      uncruise();
       if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel();
     },
     update() {
@@ -172,6 +173,7 @@ export function createTouch(G, root, ctx) {
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
       const cu = CUI();
+      if (cruise && cu && cu.guard) uncruise();                  // a sword fight ends the run lock (it would charge and «تنحَّ» forward)
       if (cu && cu.strike) label = t(cu.strike);                       // p2_combat: «اضرب» / the close-quarters verb
       else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }

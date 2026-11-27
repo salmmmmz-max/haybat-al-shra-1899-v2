@@ -221,8 +221,21 @@ async function f13() {
       const s = r.starts;
       const scrolls = ['label', 'segBtn'].every(n => typeof s[n] === 'number' && s[n] > 20);
       // p1_ui UX-04: a settings panel that fits — nothing to scroll and every row fully on screen — also satisfies F13
-      k.fits = r.initial.max <= 2 && await page.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect();
-        return [...document.querySelectorAll('.menu[data-id=settings] .row')].every(e => { const q = e.getBoundingClientRect(); return q.top >= b.top - 1 && q.bottom <= b.bottom + 1 && q.left >= -1 && q.right <= innerWidth + 1 && q.top >= -1 && q.bottom <= innerHeight + 1; }); }, SB);
+      // (p4 integration: where the list splits into tabs — menus.js, only when it does not fit — every tab must fit, and every row must
+      // show fully in one of them)
+      const fit = await page.evaluate(async sel => {
+        const body = document.querySelector(sel), tabs = [...document.querySelectorAll('.menu[data-id=settings] .tabs button')].filter(t => t.getClientRects().length);
+        const rows = [...document.querySelectorAll('.menu[data-id=settings] .row')], seen = new Set(); let ok = true;
+        for (const tb of tabs.length ? tabs : [null]) {
+          if (tb) { tb.click(); await new Promise(r => setTimeout(r, 60)); }
+          body.scrollTop = 0; if (body.scrollHeight - body.clientHeight > 2) ok = false;
+          const b = body.getBoundingClientRect();
+          rows.forEach((e, i) => { if (!e.getClientRects().length) return; const q = e.getBoundingClientRect(); if (q.top >= b.top - 1 && q.bottom <= b.bottom + 1 && q.left >= -1 && q.right <= innerWidth + 1 && q.top >= -1 && q.bottom <= innerHeight + 1) seen.add(i); else ok = false; });
+        }
+        if (tabs.length) tabs[0].click();
+        return { ok: ok && seen.size === rows.length, tabs: tabs.length };
+      }, SB);
+      k.tabs = fit.tabs; k.fits = r.initial.max <= 2 && fit.ok;
       k.pass = k.fits || (r.initial.max > 0 && scrolls && r.bottom.top >= r.bottom.max - 2 && r.lastVisible && r.top.top <= 2);
     } catch (e) { k.error = String(e).slice(0, 200); k.pass = false; }
     ok = ok && k.pass; await page.context().close();
@@ -321,7 +334,13 @@ async function f27() {
   }));
   d.sliders = info;
   // computed accessibility tree (Chromium), independent of how the name is wired
-  const snap = await page.locator('.menu[data-id=settings]').ariaSnapshot(); d.snapshot = snap.split('\n').filter(l => /slider/.test(l)).map(s => s.trim());
+  // (p4 integration: a settings list split into tabs shows one tab's sliders at a time — the tree is read in every tab)
+  const tabs = page.locator('.menu[data-id=settings] .tabs button:visible'), nt = await tabs.count(); d.snapshot = [];
+  for (let i = 0; i < Math.max(1, nt); i++) {
+    if (nt) { await tabs.nth(i).evaluate(b => b.click()); await sleep(80); }
+    for (const l of (await page.locator('.menu[data-id=settings]').ariaSnapshot()).split('\n')) if (/slider/.test(l) && !d.snapshot.includes(l.trim())) d.snapshot.push(l.trim());
+  }
+  if (nt) { await tabs.nth(0).evaluate(b => b.click()); await sleep(80); }
   const wanted = ['الصوت العام', 'الموسيقى', 'المؤثرات', 'حساسية النظر'];
   const named = wanted.every(w => d.snapshot.some(l => l.includes('"' + w + '"')));
   const noDup = new Set(info.map(i => i.id)).size === info.length && info.every(i => i.id);

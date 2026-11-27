@@ -3,7 +3,8 @@
  * the flag is present: it is a lazy chunk (esbuild splitting), so without the flag it costs nothing (not in the boot bundle, no
  * rAF callback, no DOM). Written here (no npm package).
  * Measures, per chapter (a chapter's window starts when it is first seen; loading, title and hidden-tab frames are not counted):
- *   frame interval p50 / p95 / p99 (requestAnimationFrame deltas in a 0.25 ms histogram, 0–250 ms; longer = overflow, shown ≥250),
+ *   frame interval p50 / p95 / p99 (intervals between DRAWN frames — rAF callbacks the frame cap skips are not counted — in a
+ *   0.25 ms histogram, 0–250 ms; longer = overflow, shown ≥250),
  *   frames > 33 ms and > 50 ms per minute, peak draw calls and triangles (renderer.info after the game's own render: the game's
  *   rAF callback is registered first, so it runs first in every frame).
  * Shows also: quality tier, dynamic-resolution scale, canvas size, devicePixelRatio, GPU string when exposed (WEBGL_debug_renderer_info,
@@ -15,7 +16,7 @@ const BIN = 0.25, NB = 1000, CAP = BIN * NB;      // histogram: 0.25 ms bins up 
 
 export default function createPerfPanel(G) {
   const chapters = {};                             // chapter number → stats
-  let last = 0, cur = null, shownAt = 0;
+  let last = 0, lastF = -1, cur = null, shownAt = 0;
   const stat = n => chapters[n] || (chapters[n] = { h: new Uint32Array(NB + 1), n: 0, ms: 0, gt33: 0, gt50: 0, calls: 0, tris: 0 });
   const pct = (s, p) => {
     if (!s.n) return null; const k = Math.ceil(s.n * p); let c = 0;
@@ -28,6 +29,8 @@ export default function createPerfPanel(G) {
 
   function frame(ts) {
     requestAnimationFrame(frame);
+    if (G.time.frame === lastF) return;            // p4 integration: the frame cap (loop.js PF-03) drew nothing this vsync
+    lastF = G.time.frame;
     const dt = ts - last; last = ts;
     const mode = G.state.mode;
     if (dt <= 0 || dt > 1000 || document.hidden || mode === 'loading' || mode === 'title' || mode === 'boot' || !G.state.chapter) return;
@@ -93,6 +96,6 @@ export default function createPerfPanel(G) {
       `GPU ${gpuShort || '–'} · mem ${nav.deviceMemory || '–'} GB · cores ${nav.hardwareConcurrency || '–'}`;
   }
   show();
-  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+  requestAnimationFrame(t => { last = t; lastF = G.time.frame; requestAnimationFrame(frame); });
   return { summary, el: root };
 }

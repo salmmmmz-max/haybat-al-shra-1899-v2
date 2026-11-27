@@ -145,6 +145,10 @@ async function pacing() {
   const r = await page.evaluate(async () => {
     const G = window.__harness.G, H = window.__hs;
     G.loop.add({ update: dt => { if (window.__botOn) H.bot.tick(dt); } }, 1);
+    // p4 integration: resolution pinned at the 0.6 scale both sides ran at before PF-03 (the dynamic-resolution controller sank there in
+    // software GL; since PF-03 it keeps ≈ full resolution when a step down brings no gain, which moved the ratio, not the content)
+    const pr = G.quality.pixelRatio / G.quality.scale * 0.6;
+    const pin = () => { G.quality.freeze(true); G.renderer.setPixelRatio(pr); };
     const sleep = ms => new Promise(res => setTimeout(res, ms));
     const waitFor = async (fn, ms) => { const t0 = performance.now(); while (!fn() && performance.now() - t0 < ms) await sleep(50); return !!fn(); };
     const sample = sec => new Promise(res => {
@@ -164,10 +168,10 @@ async function pacing() {
       if (k >= 2 && raid.length >= 2 && wolf.length >= 2 && bestMed(raid) / bestMed(wolf) <= 1.1) break;
       G.state.raidWave = 3; G.state.fastText = true;
       await H.chapter(7, 'r_wadi');
-      if (await waitFor(() => G.sys.combat.active && G.sys.combat.active.foes.length === 3 && G.sys.combat.active.state === 'fighting', 150000)) { await sleep(1000); raid.push(await sample(4)); }
+      if (await waitFor(() => G.sys.combat.active && G.sys.combat.active.foes.length === 3 && G.sys.combat.active.state === 'fighting', 150000)) { pin(); await sleep(1000); raid.push(await sample(4)); }
       G.state.fastText = true;
       await H.chapter(3, 'c3_wolves');
-      if (await waitFor(() => G.actors.wolves && G.actors.wolves.threat, 150000)) { await sleep(1000); wolf.push(await sample(4)); }
+      if (await waitFor(() => G.actors.wolves && G.actors.wolves.threat, 150000)) { pin(); await sleep(1000); wolf.push(await sample(4)); }
     }
     window.__botOn = false; G.state.raidWave = 0;
     return { raid, wolf };
@@ -177,7 +181,7 @@ async function pacing() {
   const ratio = r.raid.length && r.wolf.length ? +(best(r.raid, 'med') / best(r.wolf, 'med')).toFixed(2) : null;
   const p95Ratio = r.raid.length && r.wolf.length ? +(best(r.raid, 'p95') / best(r.wolf, 'p95')).toFixed(2) : null;
   const paired = r.raid.map((x, i) => (r.wolf[i] ? +(x.med / r.wolf[i].med).toFixed(2) : null));
-  return { pass: ratio !== null && ratio <= 1.1, ratio, p95Ratio, rounds: r.raid.length, pairedRatios: paired, waveOfThree: r.raid, wolfNight: r.wolf, note: 'RAF intervals ms (software GL, headless, shared 4-CPU machine); ratio = best median raid / best median wolf night over 2–5 alternated rounds' };
+  return { pass: ratio !== null && ratio <= 1.1, ratio, p95Ratio, scale: 0.6, rounds: r.raid.length, pairedRatios: paired, waveOfThree: r.raid, wolfNight: r.wolf, note: 'RAF intervals ms (software GL, headless, shared 4-CPU machine); ratio = best median raid / best median wolf night over 2–5 alternated rounds' };
 }
 
 (async () => {
