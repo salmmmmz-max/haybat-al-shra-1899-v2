@@ -427,3 +427,5 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Phase 1 running: workflow phase4-tracks run wf_22412e4c-cf1 (task w3kxqlsd9): p4_move, p4_stable (--real-assets), p4_combat — build → review → fix. Then merge (fixmerge per group, copy .sh/docs/assets manually), release review, pack, deploy.
 - p3a desert integration still paused (to be redone with the study's modified plan §8.1(أ) after phase 1).
 
+- Owner progress tracker (keep it current at EVERY milestone): https://claude.ai/artifact/H4hEMPRaDMNsN4zGLYfYiB — page reads db collection `progress` (fields order, phase, status done|active|decision|next|paused, date, updated, title, summary, points[], images[{url:/_blob/..,caption}], links[{url,label}]); write with ArtifactData (read version first, pin if_version); upload images with Artifact asset:true to that url.
+- 2026-11-27: weekly limit hit 11-22 → resumed 11-27. Owner asked to pace usage: builds now sequential (workflow phase4-builds-lean run wf_99781dbf-ba7, task wqoc3fxmh: p4_move → p4_stable → p4_combat), then ONE integrated review + ONE fix.
