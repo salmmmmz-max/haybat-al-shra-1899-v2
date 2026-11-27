@@ -429,3 +429,19 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 
 - Owner progress tracker (keep it current at EVERY milestone): https://claude.ai/artifact/H4hEMPRaDMNsN4zGLYfYiB — page reads db collection `progress` (fields order, phase, status done|active|decision|next|paused, date, updated, title, summary, points[], images[{url:/_blob/..,caption}], links[{url,label}]); write with ArtifactData (read version first, pin if_version); upload images with Artifact asset:true to that url.
 - 2026-11-27: weekly limit hit 11-22 → resumed 11-27. Owner asked to pace usage: builds now sequential (workflow phase4-builds-lean run wf_99781dbf-ba7, task wqoc3fxmh: p4_move → p4_stable → p4_combat), then ONE integrated review + ONE fix.
+
+## 2026-11-27 — PHASE 1 (study roadmap) merged, reviewed, released
+- Built sequentially (wf_99781dbf-ba7): p4_move (camel rig B, speeds: trot 1.27× / gallop 1.43× the run on screen, foot slide <10%,
+  ride/run lock), p4_stable (prefetch + prewarm, 60 fps cap + «٣٠» setting, music memory 108→27 MB, worst combat hitch 23→8 ms,
+  tap→story 11→5.7 s on fast 4G), p4_combat (ms hit-stop, two-colour telegraph, combat-only «تنحَّ», difficulty, «السالفة» recap card).
+- Merge 1aadd95 (base 9133e4b). Boot over budget after merge (352.3 KB) → esbuild `charset: 'utf8'` → 348.8 KB, no feature removed.
+  Margin is thin: split story.ar.js per chapter before the desert work.
+- ONE integrated review + fix (docs/briefs/P4-INTEG.md, notes P4-INTEG-NOTES.md) → 3a0f127: stale clip cache (ch2→ch1 mani 'pull'),
+  wolf program re-link in c3_wolves (prewarm keeps the first quadruped throwaway material), run lock surviving into sword fights;
+  perfpanel counts drawn frames; R-07 probe pinned at 0.6 scale; accept_input F13/F27 visit every settings tab.
+- Regressions on the final code all pass (api, kernel, runAll ×2, verify_checks, accept_* incl. move/combat/raid/opening/pacing/p1_*,
+  chunks, gate_fps no KNOWN, gate_budget full, check_ctxloss, check_perfpanel, unit 42/42). Open: gate_hitch T26 r_wave3 tick 0 (behind
+  the black fade) 9.2 ms vs 8 ms (borderline on this machine; stable measured 7.96–8.0); P8 garbage halving fails everywhere (out of
+  scope); windRush audio hook not wired; hud.js forced layouts; T16/T19/T20/T22 on the phone.
+- Released: zip sha e05a449aedad5685 (gate PASS: boot 348,847 B, 8 scenes within budget; programs 33 warn) → sandbox commit 754c71d →
+  pushed → deploy_website pending (poll website_status). The game stays private (owner's choice).
