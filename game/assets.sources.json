@@ -286,371 +286,150 @@
   }
  },
  "textures": {},
+ "_comment_audio": "P6-SOUND: every entry is a Higgsfield generation (prompt + job kept next to src). type sfx = one-shot (tools/assets.mjs shapeOneShot: high-pass hp Hz, event cut, decay, fade; cat → loudness target), loop = seamless periodic ambience loop (loopStart/loopEnd in the manifest), music = seamless periodic music loop (best loop region by spectral match), sting = one-shot music. Takes and their measurements: docs/assets-p6-jobs.json.",
  "audio": {
-  "music_march": {
-   "src": "hf_20261115_063856_3508015c-1d29-4d50-be79-a45ba18f10a4.m4a",
-   "type": "music",
-   "loop": true
-  },
-  "music_night": {
-   "src": "hf_20261115_063856_da597c72-86f3-46e2-ad24-73bcb2b2d887.m4a",
-   "type": "music",
-   "loop": true
-  },
-  "music_haya": {
-   "src": "hf_20261115_063857_106c11e0-9077-4e85-a8cf-a11a13b9543b.m4a",
-   "type": "music",
-   "loop": true
-  },
-  "sfx_camel": {
-   "src": "hf_20261115_063856_b376d5ec-6e44-41f9-83d1-cb1d936dcec2.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_snarl": {
-   "src": "hf_20261115_063856_cad14df3-d337-4d6d-af19-c6779cfb79b6.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_shot": {
-   "src": "hf_20261115_063856_c4c0cbfb-97a1-40e4-92fa-7733f540fed3.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_torch": {
-   "src": "hf_20261115_063856_8891806f-0fab-4c72-b8d0-1f0f2507304a.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_qata": {
-   "src": "hf_20261115_063856_ce74e8e2-2f33-48c5-bf2e-c6701e33ce92.mp3",
-   "type": "sfx"
-  },
-  "sfx_thunder": {
-   "src": "hf_20261115_063856_a9e58987-fba0-4960-af91-367d074b403f.mp3",
-   "type": "sfx"
-  },
-  "sfx_pulley": {
-   "src": "hf_20261115_063856_9b70a64b-1eb8-4717-8846-866a23a86d99.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_howl": {
-   "src": "hf_20261115_085720_f539c0fe-0684-4e8b-adc4-f4d435694455.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_water": {
-   "src": "hf_20261115_085720_e9bea3d1-a96c-47f3-b6b8-0e12620b0969.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_calf": {
-   "src": "hf_20261115_085720_62fee302-98b3-4993-9bdf-03f4fb4b47de.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_drum": {
-   "src": "hf_20261115_085720_5c9fdc22-e5f2-457e-b6ea-411e14eed548.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_gust": {
-   "src": "hf_20261115_085720_6edbd57b-fda7-440f-865c-bb2b38d5a40d.mp3",
-   "type": "sfx",
-   "mono": true,
-   "loop": false
-  },
-  "sfx_rain": {
-   "src": "hf_20261115_085720_8e434054-f363-4e00-b0c3-d87fbdb79958.mp3",
-   "type": "sfx",
-   "mono": true,
-   "loop": true
-  },
-  "sfx_whoosh": {
-   "src": "hf_20261120_115117_608b22cf-d93b-47fb-9079-5cabf1065dde.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_reload": {
-   "src": "hf_20261120_115117_e9539d94-13e0-4082-9ec5-4afdd8712209.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_bodyfall": {
-   "src": "hf_20261120_115117_c1d4c4c7-ca00-4f84-9aa9-994ad0e510db.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_heartbeat": {
-   "src": "hf_20261120_115117_b7c6735f-1fe8-4ed6-ab36-496c89f3d2d5.mp3",
-   "type": "sfx",
-   "mono": true,
-   "loop": true
-  },
-  "sfx_clash": {
-   "src": "hf_20261120_115202_88554426-c24d-4d40-acb6-cafda6259a96.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_musket": {
-   "src": "hf_20261120_115202_2b0c1548-13ae-40ff-8a7f-7e5b17152103.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_camels_panic": {
-   "src": "hf_20261120_115214_d2b73dd0-ff1a-49f8-b841-09ab30570a23.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_whiz": {
-   "src": "hf_20261120_115213_6f5bfcad-9a19-4bc7-9ca1-374eae0f3dab.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_wolf_close": {
-   "src": "hf_20261120_115214_458c0edf-6249-463b-8923-95dd94558805.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_whoosh2": {
-   "src": "hf_20261120_115259_1239b281-3b22-4091-a242-766aea6572bc.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_scrape": {
-   "src": "hf_20261120_115254_d84f0727-cc70-4d54-a3d7-ce2a4f960762.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_grunt": {
-   "src": "hf_20261120_115256_5702bd38-6b34-461f-a0aa-96105bd5ac31.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_bell": {
-   "src": "hf_20261120_115309_5899f2c6-d9d3-47f7-b7f1-9f1aeb0021dc.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "sfx_staff": {
-   "src": "hf_20261120_115309_db16abd0-79c3-401f-9073-0a78c85b9a74.mp3",
-   "type": "sfx",
-   "mono": true
-  },
-  "music_battle": {
-   "src": "hf_20261120_115120_e1f672a8-ce8e-4b9a-a970-2bd3138a80f4.m4a",
-   "type": "music",
-   "loop": true
-  },
-  "music_coldopen": {
-   "src": "hf_20261120_115120_3c1fca20-aeb5-4c50-92e1-201d36123d35.m4a",
-   "type": "music",
-   "loop": true
-  },
-  "music_victory": {
-   "src": "hf_20261120_115121_969eef0d-5b59-4611-ab54-840ede135e30.m4a",
-   "type": "music",
-   "loop": false
-  },
-  "music_chase": {
-   "src": "hf_20261120_115201_ac361f62-f72d-4255-9a8d-f8544df0d047.m4a",
-   "type": "music",
-   "loop": true
-  }
+  "sfx_foot_sand_walk_1": {"src": "hf_20261128_093030_b1d45851-d134-4cca-b165-d92ab8600473.mp3", "take": "foot_sand_walk_s1", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "b1d45851-d134-4cca-b165-d92ab8600473", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_walk_2": {"src": "hf_20261128_092539_e0548b98-6260-4dbc-9803-4719cceadbbe.mp3", "take": "foot_sand_walk_v1", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e0548b98-6260-4dbc-9803-4719cceadbbe", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_walk_3": {"src": "hf_20261128_093029_3afcd877-10c1-4e3c-9436-ad11e671416a.mp3", "take": "foot_sand_walk_s2", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "3afcd877-10c1-4e3c-9436-ad11e671416a", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_walk_4": {"src": "hf_20261128_092746_31d9f5ae-cb37-4fdb-bff4-e7ef24473c77.mp3", "take": "foot_sand_walk_v3", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "31d9f5ae-cb37-4fdb-bff4-e7ef24473c77", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_run_1": {"src": "hf_20261128_092810_84b238ba-dade-420e-ae82-059d80b148fb.mp3", "take": "foot_sand_run_v2", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "84b238ba-dade-420e-ae82-059d80b148fb", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_run_2": {"src": "hf_20261128_093146_0d86fd7b-ed33-4084-a0b3-02033e203eaf.mp3", "take": "foot_sand_run_v6", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "0d86fd7b-ed33-4084-a0b3-02033e203eaf", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray, then silence", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_run_3": {"src": "hf_20261128_092813_82ce5ae4-0be1-4e28-9652-66c8f7a97561.mp3", "take": "foot_sand_run_v1", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "82ce5ae4-0be1-4e28-9652-66c8f7a97561", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_sand_run_4": {"src": "hf_20261128_092810_2fd64168-da19-4649-827f-9f1f87b8430c.mp3", "take": "foot_sand_run_v3", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "2fd64168-da19-4649-827f-9f1f87b8430c", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray", "hp": 80, "maxLen": 0.32, "fade": 0.04},
+  "sfx_foot_soft_1": {"src": "hf_20261128_092925_67037c6a-c792-4dbd-9cef-a816f4222011.mp3", "take": "foot_soft_v3", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "67037c6a-c792-4dbd-9cef-a816f4222011", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss", "hp": 70, "maxLen": 0.36, "fade": 0.05},
+  "sfx_foot_soft_2": {"src": "hf_20261128_093218_a9291d0f-b1a5-4ead-b3d1-dd0dd007707d.mp3", "take": "foot_soft_v6", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "a9291d0f-b1a5-4ead-b3d1-dd0dd007707d", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss, then silence", "hp": 70, "maxLen": 0.36, "fade": 0.05},
+  "sfx_foot_soft_3": {"src": "hf_20261128_092853_e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf.mp3", "take": "foot_soft_v2", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss", "hp": 70, "maxLen": 0.36, "fade": 0.05},
+  "sfx_foot_gravel_1": {"src": "hf_20261128_092925_e309fcef-4c65-44a1-811b-00c8ec9dcaa7.mp3", "take": "foot_gravel_v1", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e309fcef-4c65-44a1-811b-00c8ec9dcaa7", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch", "hp": 100, "maxLen": 0.3, "fade": 0.04},
+  "sfx_foot_gravel_2": {"src": "hf_20261128_093218_c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a.mp3", "take": "foot_gravel_v4", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch, then silence", "hp": 100, "maxLen": 0.3, "fade": 0.04},
+  "sfx_foot_gravel_3": {"src": "hf_20261128_092925_d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94.mp3", "take": "foot_gravel_v2", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch", "hp": 100, "maxLen": 0.3, "fade": 0.04},
+  "sfx_camel_walk_1": {"src": "hf_20261128_093248_5d13bd88-00fb-4f71-b52c-9f27328d763d.mp3", "take": "camel_walk_v3", "type": "sfx", "cat": "camel", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "5d13bd88-00fb-4f71-b52c-9f27328d763d", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence", "hp": 40, "maxLen": 0.45, "fade": 0.05},
+  "sfx_camel_walk_2": {"src": "hf_20261128_093247_f48af35e-3582-4dc2-881a-ccc6fbd85600.mp3", "take": "camel_walk_v2", "type": "sfx", "cat": "camel", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "f48af35e-3582-4dc2-881a-ccc6fbd85600", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence", "hp": 40, "maxLen": 0.45, "fade": 0.05},
+  "sfx_camel_walk_3": {"src": "hf_20261128_093248_e4600d73-2935-4520-a2a4-7b931ecc3917.mp3", "take": "camel_walk_v1", "type": "sfx", "cat": "camel", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e4600d73-2935-4520-a2a4-7b931ecc3917", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence", "hp": 40, "maxLen": 0.45, "fade": 0.05},
+  "sfx_camel_run_1": {"src": "hf_20261128_093350_0731531d-b53c-4335-b8fd-18e0c787338c.mp3", "take": "camel_run_v2", "type": "sfx", "cat": "camel", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "0731531d-b53c-4335-b8fd-18e0c787338c", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence", "hp": 40, "maxLen": 0.42, "fade": 0.05},
+  "sfx_camel_run_2": {"src": "hf_20261128_100212_972c3042-d776-4139-bc85-d4d033152cd9.mp3", "take": "camel_run_v5", "type": "sfx", "cat": "camel", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "972c3042-d776-4139-bc85-d4d033152cd9", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence", "hp": 40, "maxLen": 0.42, "fade": 0.05},
+  "sfx_wolf_paw_1": {"src": "hf_20261128_093412_50cac96c-b96c-4359-b18d-c1b023d0f114.mp3", "take": "wolf_paw_v3", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "50cac96c-b96c-4359-b18d-c1b023d0f114", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence", "hp": 100, "maxLen": 0.22, "fade": 0.03},
+  "sfx_wolf_paw_2": {"src": "hf_20261128_093412_23a2f091-2ba9-4a1f-812e-37f463089055.mp3", "take": "wolf_paw_v1", "type": "sfx", "cat": "foot", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "23a2f091-2ba9-4a1f-812e-37f463089055", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence", "hp": 100, "maxLen": 0.22, "fade": 0.03},
+  "sfx_saddle_1": {"src": "hf_20261128_093441_981e6e5e-98d1-4701-9769-92c5441598bc.mp3", "take": "saddle_v2", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "981e6e5e-98d1-4701-9769-92c5441598bc", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wooden camel saddle creaking with leather straps and a wool blanket as a rider swings onto it, then silence", "hp": 90, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_saddle_2": {"src": "hf_20261128_093441_7acd0a71-cf78-47da-9051-e70f709d4ee5.mp3", "take": "saddle_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "7acd0a71-cf78-47da-9051-e70f709d4ee5", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wooden camel saddle creaking with leather straps and a wool blanket as a rider swings onto it, then silence", "hp": 90, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_camel_grunt_1": {"src": "hf_20261128_093443_0da503e8-5efb-4c0d-9878-ffd3de44956f.mp3", "take": "camel_grunt_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "0da503e8-5efb-4c0d-9878-ffd3de44956f", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence", "hp": 60, "maxLen": 1.2, "fade": 0.06, "cont": true},
+  "sfx_camel_grunt_2": {"src": "hf_20261128_093505_8959fa89-275b-433b-95f3-4c38537261ba.mp3", "take": "camel_grunt_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "8959fa89-275b-433b-95f3-4c38537261ba", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence", "hp": 60, "maxLen": 1.2, "fade": 0.06, "cont": true},
+  "sfx_camel_bellow_1": {"src": "hf_20261128_093504_37dac68d-d3d3-42f8-97bf-a9b841ca0e16.mp3", "take": "camel_bellow_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "37dac68d-d3d3-42f8-97bf-a9b841ca0e16", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's loud deep gurgling bellow", "hp": 60, "maxLen": 2.5, "fade": 0.06, "cont": true},
+  "sfx_camel_bellow_2": {"src": "hf_20261128_093529_03ac134b-edfb-4546-a830-569e74006da4.mp3", "take": "camel_bellow_v3", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "03ac134b-edfb-4546-a830-569e74006da4", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's loud deep gurgling bellow", "hp": 60, "maxLen": 2.5, "fade": 0.06, "cont": true},
+  "sfx_camel_bellow_3": {"src": "hf_20261128_093505_ccd57455-eaa5-493a-a495-180a3ad25919.mp3", "take": "camel_bellow_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "ccd57455-eaa5-493a-a495-180a3ad25919", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's loud deep gurgling bellow", "hp": 60, "maxLen": 2.5, "fade": 0.06, "cont": true},
+  "sfx_swing_1": {"src": "hf_20261128_100212_02c6b384-68a9-4cd6-a09c-caa41cf9250f.mp3", "take": "swing_v6", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "02c6b384-68a9-4cd6-a09c-caa41cf9250f", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh, then silence", "hp": 100, "maxLen": 0.5, "fade": 0.05},
+  "sfx_swing_2": {"src": "hf_20261128_092539_e1f44d1a-d20c-4ade-a2af-b327fdc40f45.mp3", "take": "swing_v1", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e1f44d1a-d20c-4ade-a2af-b327fdc40f45", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh", "hp": 100, "maxLen": 0.5, "fade": 0.05},
+  "sfx_swing_3": {"src": "hf_20261128_093529_170a01e0-fe3b-43a7-8f51-625a40ffba3a.mp3", "take": "swing_v3", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "170a01e0-fe3b-43a7-8f51-625a40ffba3a", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh, then silence", "hp": 100, "maxLen": 0.5, "fade": 0.05},
+  "sfx_swing_4": {"src": "hf_20261128_100146_a8dd5714-b79b-420d-b555-fb700280577c.mp3", "take": "swing_v5", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "a8dd5714-b79b-420d-b555-fb700280577c", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh, then silence", "hp": 100, "maxLen": 0.5, "fade": 0.05},
+  "sfx_swing_heavy_1": {"src": "hf_20261128_093651_4c9b3c23-2c0f-44ce-a2dc-774bb731ae9b.mp3", "take": "swing_heavy_v2", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "4c9b3c23-2c0f-44ce-a2dc-774bb731ae9b", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one heavy two-handed curved sword swing, a deep powerful whoosh, then silence", "hp": 80, "maxLen": 0.6, "fade": 0.05},
+  "sfx_whiff_1": {"src": "hf_20261128_093717_0ad07c42-47b7-450b-afb5-44dac036cfa7.mp3", "take": "whiff_v1", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "0ad07c42-47b7-450b-afb5-44dac036cfa7", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a sword swung hard through empty air and missing, a dull lazy whoosh that stops short, then silence", "hp": 100, "maxLen": 0.55, "fade": 0.05},
+  "sfx_whiff_2": {"src": "hf_20261128_093717_6d5154ee-d3f0-4b3b-a29f-696cf34536dd.mp3", "take": "whiff_v2", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "6d5154ee-d3f0-4b3b-a29f-696cf34536dd", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a sword swung hard through empty air and missing, a dull lazy whoosh that stops short, then silence", "hp": 100, "maxLen": 0.55, "fade": 0.05},
+  "sfx_effort_dhari_1": {"src": "hf_20261128_094857_2f194a3f-d67c-4180-9660-fe0c42b1c094.wav", "take": "effort_dhari_v2", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "2f194a3f-d67c-4180-9660-fe0c42b1c094", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a young man's short sharp grunt of effort as he swings a sword, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "cont": true},
+  "sfx_effort_dhari_2": {"src": "hf_20261128_095012_5a9c0344-e545-4460-84b0-0c64bb8b04bd.wav", "take": "effort_dhari_v3", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "5a9c0344-e545-4460-84b0-0c64bb8b04bd", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a young man's short sharp grunt of effort as he swings a sword, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "cont": true},
+  "sfx_effort_dhari_3": {"src": "hf_20261128_094856_762e8f3a-1a36-47d5-84e1-c9c9d81c76a0.wav", "take": "effort_dhari_v1", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "762e8f3a-1a36-47d5-84e1-c9c9d81c76a0", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a young man's short sharp grunt of effort as he swings a sword, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "trim": [1.054, 1.39]},
+  "sfx_hurt_dhari_1": {"src": "hf_20261128_095012_d71efa4c-1bc7-40af-94dc-a772f20d81ff.wav", "take": "hurt_dhari_v2", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "d71efa4c-1bc7-40af-94dc-a772f20d81ff", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a young man's short pained grunt as he is struck, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "trim": [0.247, 0.47]},
+  "sfx_hurt_dhari_2": {"src": "hf_20261128_095013_71318fcc-29b2-4915-8b41-41a83aa81f91.wav", "take": "hurt_dhari_v1", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "71318fcc-29b2-4915-8b41-41a83aa81f91", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a young man's short pained grunt as he is struck, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "cont": true},
+  "sfx_effort_raider_1": {"src": "hf_20261128_095055_a94fcb2e-dbab-4168-82c4-123f04341c88.wav", "take": "effort_raider_v2", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "a94fcb2e-dbab-4168-82c4-123f04341c88", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a rough middle-aged man's short fierce battle grunt as he strikes, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "trim": [0.266, 0.72]},
+  "sfx_effort_raider_2": {"src": "hf_20261128_095055_8b4bb3d7-987e-4976-8999-dfc21b61fc56.wav", "take": "effort_raider_v1", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "8b4bb3d7-987e-4976-8999-dfc21b61fc56", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a rough middle-aged man's short fierce battle grunt as he strikes, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "trim": [0.176, 0.475]},
+  "sfx_effort_raider_3": {"src": "hf_20261128_095055_d8db698e-d355-4704-b842-71a95242957f.wav", "take": "effort_raider_v3", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "d8db698e-d355-4704-b842-71a95242957f", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a rough middle-aged man's short fierce battle grunt as he strikes, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "cont": true},
+  "sfx_hurt_raider_1": {"src": "hf_20261128_095137_c411ff83-20f3-4530-aca7-20f22f5a60f5.wav", "take": "hurt_raider_v1", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "c411ff83-20f3-4530-aca7-20f22f5a60f5", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a rough middle-aged man's short pained grunt as he is hit, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "cont": true},
+  "sfx_hurt_raider_2": {"src": "hf_20261128_095135_6eb4569f-0979-4c7c-ba8b-07e73432971b.wav", "take": "hurt_raider_v2", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "6eb4569f-0979-4c7c-ba8b-07e73432971b", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a rough middle-aged man's short pained grunt as he is hit, one grunt, no words", "hp": 90, "maxLen": 0.8, "fade": 0.05, "trim": [0.355, 0.75]},
+  "sfx_warcry": {"src": "hf_20261128_095135_51ae3327-1c06-4b31-98e0-6a89bafab90f.wav", "take": "warcry_v1", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "51ae3327-1c06-4b31-98e0-6a89bafab90f", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a fierce Bedouin warrior's short loud war cry as he charges, one shout, no words", "hp": 90, "maxLen": 1.4, "fade": 0.06, "cont": true},
+  "sfx_groan_1": {"src": "hf_20261128_095211_b99415b8-ca14-4b9c-a492-a99d0e76ac26.wav", "take": "groan_v1", "type": "sfx", "cat": "effort", "pipe": "p6", "model": "seed_audio", "job": "b99415b8-ca14-4b9c-a492-a99d0e76ac26", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a beaten man's low groan as he collapses onto the sand, no words", "hp": 80, "maxLen": 1.3, "fade": 0.06, "cont": true, "swell": "a groan that rises out of the breath (enemy down: not tied to a hit frame)"},
+  "sfx_groan_2": {"src": "hf_20261128_095211_59f013bd-c72e-480d-ba5c-f68b19305443.wav", "take": "groan_v2", "type": "sfx", "cat": "effort", "pipe": "p6f", "model": "seed_audio", "job": "59f013bd-c72e-480d-ba5c-f68b19305443", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a beaten man's low groan as he collapses onto the sand, no words", "hp": 80, "maxLen": 1.3, "fade": 0.06, "trim": [1.247, 1.68]},
+  "sfx_hit_body_1": {"src": "hf_20261128_093717_f4bfc693-d19a-48ac-bf70-a108e876d634.mp3", "take": "hit_body_v1", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "f4bfc693-d19a-48ac-bf70-a108e876d634", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword striking a man's body through thick wool cloth, a heavy dull cutting thud, then silence", "hp": 60, "maxLen": 0.45, "fade": 0.05},
+  "sfx_hit_body_2": {"src": "hf_20261128_093742_2352bcc9-75e3-436b-9b25-5b467919449f.mp3", "take": "hit_body_v3", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "2352bcc9-75e3-436b-9b25-5b467919449f", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword striking a man's body through thick wool cloth, a heavy dull cutting thud, then silence", "hp": 60, "maxLen": 0.45, "fade": 0.05},
+  "sfx_clash_1": {"src": "hf_20261128_092522_93022ed5-e412-4770-b4e3-d19de8c74e30.mp3", "take": "clash_v1", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "93022ed5-e412-4770-b4e3-d19de8c74e30", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one single loud steel sword clash, two blades meeting once and ringing", "hp": 150, "maxLen": 1.1, "fade": 0.06},
+  "sfx_clash_2": {"src": "hf_20261128_114026_c5243fb3-79f8-4420-afec-bb99578aab40.mp3", "take": "clash_f1", "type": "sfx", "cat": "impact", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "c5243fb3-79f8-4420-afec-bb99578aab40", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one single loud steel sword clash, two blades meeting once and ringing, then silence", "hp": 150, "maxLen": 1.1, "fade": 0.06, "trim": [0.004, 0.55]},
+  "sfx_clash_3": {"src": "hf_20261128_093742_12093833-22c0-40fd-8c6a-c0d8ce417cd5.mp3", "take": "clash_v2", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "12093833-22c0-40fd-8c6a-c0d8ce417cd5", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one single loud steel sword clash, two blades meeting once and ringing, then silence", "hp": 150, "maxLen": 1.1, "fade": 0.06},
+  "sfx_block_1": {"src": "hf_20261128_093807_7fb87200-2122-4ab9-b4d2-b0ac0192af17.mp3", "take": "block_v2", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "7fb87200-2122-4ab9-b4d2-b0ac0192af17", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one sword blow blocked by another sword, a short metallic clank and scrape, then silence", "hp": 120, "maxLen": 0.6, "fade": 0.05},
+  "sfx_block_2": {"src": "hf_20261128_100238_733758f5-1444-46c6-b1e7-256937927ce9.mp3", "take": "block_v3", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "733758f5-1444-46c6-b1e7-256937927ce9", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one sword blow blocked by another sword, a short metallic clank and scrape, then silence", "hp": 120, "maxLen": 0.6, "fade": 0.05},
+  "sfx_dodge_1": {"src": "hf_20261128_093904_08189b3e-38e2-4d84-b875-778d8ea9a2db.mp3", "take": "dodge_v1", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "08189b3e-38e2-4d84-b875-778d8ea9a2db", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a quick sidestep on sand with a cotton robe swishing, then silence", "hp": 100, "maxLen": 0.45, "fade": 0.05},
+  "sfx_evade_1": {"src": "hf_20261128_093904_6619286e-1568-4b35-a1c5-2ff7c2350b12.mp3", "take": "evade_v1", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "6619286e-1568-4b35-a1c5-2ff7c2350b12", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a fast sliding step that sprays sand, a short sandy hiss, then silence", "hp": 120, "maxLen": 0.5, "fade": 0.05},
+  "sfx_evade_2": {"src": "hf_20261128_093931_037d6efc-9549-438f-95cc-c175d34000c8.mp3", "take": "evade_v2", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "037d6efc-9549-438f-95cc-c175d34000c8", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a fast sliding step that sprays sand, a short sandy hiss, then silence", "hp": 120, "maxLen": 0.5, "fade": 0.05},
+  "sfx_bodyfall_1": {"src": "hf_20261128_100237_8457f900-90d9-4a29-9236-e7d1d6ddb465.mp3", "take": "bodyfall_v3", "type": "sfx", "cat": "impact", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "8457f900-90d9-4a29-9236-e7d1d6ddb465", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a grown man's body falling heavily onto sand, one dull thud, then silence", "hp": 40, "maxLen": 0.9, "fade": 0.06, "trim": [0.726, 1.2]},
+  "sfx_bodyfall_2": {"src": "hf_20261128_093931_80362fce-b086-49a3-a704-f73102d589b8.mp3", "take": "bodyfall_v2", "type": "sfx", "cat": "impact", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "80362fce-b086-49a3-a704-f73102d589b8", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a grown man's body falling heavily onto sand, one dull thud, then silence", "hp": 40, "maxLen": 0.9, "fade": 0.06, "trim": [0.004, 0.31], "multi": "one fall in two contacts, the knees and then the body, 130 ms apart (the third bump of the old cut is gone)"},
+  "sfx_sword_drop": {"src": "hf_20261128_100400_459ff21b-1406-4f99-b1ed-8e17e1e04b02.mp3", "take": "sword_drop_v2", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "459ff21b-1406-4f99-b1ed-8e17e1e04b02", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a steel sword dropped onto sand, a soft metallic thud, then silence", "hp": 80, "maxLen": 0.8, "fade": 0.06, "cont": true, "multi": "the blade lands and bounces once"},
+  "sfx_sword_draw": {"src": "hf_20261128_093954_578bdc13-6840-45f4-825f-c72c1a3abbb0.mp3", "take": "sword_draw_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "578bdc13-6840-45f4-825f-c72c1a3abbb0", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword drawn quickly from a leather scabbard, a metal slide, then silence", "hp": 150, "maxLen": 0.8, "fade": 0.05},
+  "sfx_sword_sheathe": {"src": "hf_20261128_094025_8a5f50d1-723a-442d-83a3-d6c8d2105f62.mp3", "take": "sword_sheathe_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "8a5f50d1-723a-442d-83a3-d6c8d2105f62", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword slid back into a leather scabbard, ending with a click, then silence", "hp": 150, "maxLen": 0.9, "fade": 0.05, "cont": true},
+  "sfx_jambiya_draw": {"src": "hf_20261128_094025_a9b13b5d-67de-4a2a-b04e-a8ff5fc9a67e.mp3", "take": "jambiya_draw_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "a9b13b5d-67de-4a2a-b04e-a8ff5fc9a67e", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a short curved dagger drawn quickly from a leather and silver sheath, then silence", "hp": 150, "maxLen": 0.7, "fade": 0.05},
+  "sfx_musket_1": {"src": "hf_20261128_114058_b4cd7284-40c5-4e29-b831-4a17402cb69c.mp3", "take": "musket_f2", "type": "sfx", "cat": "gun", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "b4cd7284-40c5-4e29-b831-4a17402cb69c", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one antique matchlock musket shot, a single loud black-powder bang with a sharp crack, then silence", "hp": 40, "maxLen": 0.9, "fade": 0.06},
+  "sfx_musket_2": {"src": "hf_20261128_092538_eab1e8cf-53d5-4bb3-abe0-3ff4662e65be.mp3", "take": "musket_v1", "type": "sfx", "cat": "gun", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "eab1e8cf-53d5-4bb3-abe0-3ff4662e65be", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one antique matchlock musket shot, a single loud black-powder bang with a sharp crack", "hp": 40, "maxLen": 1.4, "fade": 0.06},
+  "sfx_whiz_1": {"src": "hf_20261128_100358_7b94395c-5306-4ddf-8806-b3f87791a584.mp3", "take": "whiz_v3", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "7b94395c-5306-4ddf-8806-b3f87791a584", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a musket ball whizzing closely past the ear, one short zip, then silence", "hp": 200, "maxLen": 0.6, "fade": 0.04, "cont": true},
+  "sfx_whiz_2": {"src": "hf_20261128_094059_75ed6a1c-5a27-4336-8b07-2297c51d3b19.mp3", "take": "whiz_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "75ed6a1c-5a27-4336-8b07-2297c51d3b19", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a musket ball whizzing closely past the ear, one short zip, then silence", "hp": 200, "maxLen": 0.6, "fade": 0.04, "cont": true},
+  "sfx_reload": {"src": "hf_20261128_094129_b1699c7a-7086-4c43-9229-6ff9f8dade59.mp3", "take": "reload_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "b1699c7a-7086-4c43-9229-6ff9f8dade59", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: loading an antique muzzle-loading musket: powder poured, then a ramrod pushed down the barrel", "hp": 100, "maxLen": 2.0, "fade": 0.06, "cont": true},
+  "sfx_aim": {"src": "hf_20261128_094129_8c110041-7c11-480e-896c-1341ca833b50.mp3", "take": "aim_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "8c110041-7c11-480e-896c-1341ca833b50", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: an antique matchlock musket raised to the shoulder, a wooden stock creak and the faint hiss of a burning slow match, then silence", "hp": 100, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_impact_sand": {"src": "hf_20261128_094129_66b5b952-dc3b-484e-9151-1388b4fac018.mp3", "take": "impact_sand_v1", "type": "sfx", "cat": "foley", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "66b5b952-dc3b-484e-9151-1388b4fac018", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a musket ball striking sand nearby, a short thud and spray, then silence", "hp": 80, "maxLen": 0.5, "fade": 0.04},
+  "sfx_snarl_1": {"src": "hf_20261128_094152_29cb65ef-5cb4-489b-844f-638dc4b8ea16.mp3", "take": "snarl_v4", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "29cb65ef-5cb4-489b-844f-638dc4b8ea16", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one wolf snarl, a short vicious growl, then silence", "hp": 70, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_snarl_2": {"src": "hf_20261128_094152_ec2c81ca-7b1d-4c7b-906a-91c362d9bf33.mp3", "take": "snarl_v3", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "ec2c81ca-7b1d-4c7b-906a-91c362d9bf33", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one wolf snarl, a short vicious growl, then silence", "hp": 70, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_snarl_3": {"src": "hf_20261128_094152_d29bba59-cea7-4925-be56-bca66a2b87fa.mp3", "take": "snarl_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "d29bba59-cea7-4925-be56-bca66a2b87fa", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one wolf snarl, a short vicious growl, then silence", "hp": 70, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_wolf_lunge_1": {"src": "hf_20261128_094217_57059206-145a-4853-a2d6-26e0c37f4b80.mp3", "take": "wolf_lunge_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "57059206-145a-4853-a2d6-26e0c37f4b80", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf's sharp snapping bark as it leaps to attack, then silence", "hp": 80, "maxLen": 0.6, "fade": 0.05, "cont": true},
+  "sfx_wolf_lunge_2": {"src": "hf_20261128_100358_ed18d9e3-e184-4fc4-835f-ef53d6cee8d1.mp3", "take": "wolf_lunge_v3", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "ed18d9e3-e184-4fc4-835f-ef53d6cee8d1", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf's sharp snapping bark as it leaps to attack, then silence", "hp": 80, "maxLen": 0.6, "fade": 0.05, "cont": true},
+  "sfx_wolf_yelp_1": {"src": "hf_20261128_094216_5440912d-c80a-4c98-b18b-99145ccd5ba7.mp3", "take": "wolf_yelp_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "5440912d-c80a-4c98-b18b-99145ccd5ba7", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf's short pained yelp as it is driven off, then silence", "hp": 120, "maxLen": 0.7, "fade": 0.05, "cont": true},
+  "sfx_wolf_yelp_2": {"src": "hf_20261128_094238_69eefecd-a122-48bc-b306-f61cb8553615.mp3", "take": "wolf_yelp_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "69eefecd-a122-48bc-b306-f61cb8553615", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf's short pained yelp as it is driven off, then silence", "hp": 120, "maxLen": 0.7, "fade": 0.05, "cont": true},
+  "sfx_wolf_bite": {"src": "hf_20261128_100302_20325f72-c076-44b0-b1a7-2d3757e18c36.mp3", "take": "wolf_bite_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "20325f72-c076-44b0-b1a7-2d3757e18c36", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf's snapping bite tearing at wool cloth, then silence", "hp": 80, "maxLen": 0.6, "fade": 0.05, "cont": true},
+  "sfx_wolf_close": {"src": "hf_20261128_094238_bdc8c72f-4a6e-4c6d-b4a6-c138fcf3bf79.mp3", "take": "wolf_close_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "bdc8c72f-4a6e-4c6d-b4a6-c138fcf3bf79", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf growling and snapping at close range while wrestling a man", "hp": 60, "maxLen": 2, "fade": 0.06, "cont": true, "multi": "the snarls and snaps of a grapple"},
+  "sfx_howl_1": {"src": "hf_20261128_094316_cc933960-924c-42d0-8b7b-4521ce785a85.mp3", "take": "howl_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "cc933960-924c-42d0-8b7b-4521ce785a85", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a lone wolf howling, one long clear howl", "hp": 80, "maxLen": 4, "fade": 0.06, "cont": true, "multi": "a howl in two breaths"},
+  "sfx_howl_2": {"src": "hf_20261128_094317_6c648b51-7e65-4e81-8255-a23f4a50091e.mp3", "take": "howl_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "6c648b51-7e65-4e81-8255-a23f4a50091e", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a lone wolf howling, one long clear howl", "hp": 80, "maxLen": 4.0, "fade": 0.06, "cont": true},
+  "sfx_wolf_pant": {"src": "hf_20261128_094317_8f34c5b2-df42-45a0-9101-d3c0efb29f02.mp3", "take": "wolf_pant_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "8f34c5b2-df42-45a0-9101-d3c0efb29f02", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wolf panting quickly, close", "hp": 100, "maxLen": 1.8, "fade": 0.06, "cont": true},
+  "sfx_calf_1": {"src": "hf_20261128_094343_d307eef5-426d-4d8f-bd5a-1b55cb6a776d.mp3", "take": "calf_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "d307eef5-426d-4d8f-bd5a-1b55cb6a776d", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a young camel calf's high bleating cry, then silence", "hp": 100, "maxLen": 1.3, "fade": 0.06, "cont": true},
+  "sfx_calf_2": {"src": "hf_20261128_094347_c9692a58-582d-4ac4-ab5d-9a0abd2290f4.mp3", "take": "calf_v2", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "c9692a58-582d-4ac4-ab5d-9a0abd2290f4", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a young camel calf's high bleating cry, then silence", "hp": 100, "maxLen": 1.3, "fade": 0.06, "cont": true},
+  "sfx_qata": {"src": "hf_20261128_094342_fcb90911-d3cc-47c9-b867-77d78cd4f192.mp3", "take": "qata_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "fcb90911-d3cc-47c9-b867-77d78cd4f192", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a small flock of sandgrouse taking off and flying low overhead, rapid wingbeats and soft calls", "hp": 100, "maxLen": 3.0, "fade": 0.06, "cont": true},
+  "sfx_bell_1": {"src": "hf_20261128_094414_03c07e7e-992f-427e-b98d-7095af89db3b.mp3", "take": "bell_v1", "type": "sfx", "cat": "env", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "03c07e7e-992f-427e-b98d-7095af89db3b", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one strike of a small brass bell on a camel's neck, a single dull clank, then silence", "hp": 150, "maxLen": 1, "fade": 0.06, "trim": [0.234, 0.49]},
+  "sfx_bell_2": {"src": "hf_20261128_094414_aea4c890-9937-49d2-a0f9-15f09aac8a43.mp3", "take": "bell_v2", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "aea4c890-9937-49d2-a0f9-15f09aac8a43", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one strike of a small brass bell on a camel's neck, a single dull clank, then silence", "hp": 150, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_camels_panic": {"src": "hf_20261128_094413_e6a7b333-c6b5-4c4d-a9df-0dffad16b640.mp3", "take": "camels_panic_v1", "type": "sfx", "cat": "creature", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e6a7b333-c6b5-4c4d-a9df-0dffad16b640", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: several camels groaning and bellowing in panic, feet scrambling on sand", "hp": 50, "maxLen": 3.0, "fade": 0.06, "cont": true},
+  "sfx_gust_1": {"src": "hf_20261128_094443_475a6ff8-771f-40c3-8e4b-b57a784748e3.mp3", "take": "gust_v1", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "475a6ff8-771f-40c3-8e4b-b57a784748e3", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one strong gust of desert wind rising and falling, sand hissing", "hp": 40, "maxLen": 2.5, "fade": 0.06, "cont": true, "trim": [1.799, 2.5]},
+  "sfx_gust_2": {"src": "hf_20261128_094443_69bf8c6d-e979-48a2-8691-19f25691eefd.mp3", "take": "gust_v2", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "69bf8c6d-e979-48a2-8691-19f25691eefd", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one strong gust of desert wind rising and falling, sand hissing", "hp": 40, "maxLen": 2.5, "fade": 0.06, "cont": true},
+  "sfx_gust_warn": {"src": "hf_20261128_094443_d27198dc-4f58-44c9-848f-f9e62a525cd4.mp3", "take": "gust_warn_v1", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "d27198dc-4f58-44c9-848f-f9e62a525cd4", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a distant wind moan rising slowly as a gust approaches over the dunes", "hp": 40, "maxLen": 2.5, "fade": 0.06, "cont": true},
+  "sfx_thunder": {"src": "hf_20261128_094522_add9582f-add5-449c-9c13-00901078c11d.mp3", "take": "thunder_v1", "type": "sfx", "cat": "impact", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "add9582f-add5-449c-9c13-00901078c11d", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a distant rolling thunderclap over the desert, a full rumble that dies away completely", "hp": 25, "maxLen": 5, "fade": 0.06, "cont": true, "multi": "a thunder clap and its rolls"},
+  "sfx_pulley": {"src": "hf_20261128_094522_e1677052-daf0-490f-b1b2-9057d1d44e6e.mp3", "take": "pulley_v1", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "e1677052-daf0-490f-b1b2-9057d1d44e6e", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wooden well pulley creaking as a rope runs over it", "hp": 80, "maxLen": 2, "fade": 0.06, "cont": true, "multi": "the rope and wheel creak in turns"},
+  "sfx_water_pour": {"src": "hf_20261128_094522_28e41046-9504-4f80-bedb-4cd9c5998e04.mp3", "take": "water_pour_v1", "type": "sfx", "cat": "env", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "28e41046-9504-4f80-bedb-4cd9c5998e04", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: water poured from a leather waterskin into a cupped hand, splashing, then silence", "hp": 80, "maxLen": 1.5, "fade": 0.06, "cont": true},
+  "sfx_drink": {"src": "hf_20261128_094551_acc0ffd5-7367-44d4-afe5-52f56d63eac4.mp3", "take": "drink_v1", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "acc0ffd5-7367-44d4-afe5-52f56d63eac4", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a man drinking water from a leather waterskin, two gulps, no words, then silence", "hp": 80, "maxLen": 1.5, "fade": 0.06, "cont": true},
+  "sfx_torch_1": {"src": "hf_20261128_094546_bc604196-fb96-4197-8cc2-bcd0da3c2b14.mp3", "take": "torch_v1", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "bc604196-fb96-4197-8cc2-bcd0da3c2b14", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a burning torch swung fast through the air, a fiery whoosh, then silence", "hp": 80, "maxLen": 0.8, "fade": 0.05},
+  "sfx_torch_2": {"src": "hf_20261128_094547_c5738101-896c-44c3-8374-7cbd44cabfc8.mp3", "take": "torch_v2", "type": "sfx", "cat": "swing", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "c5738101-896c-44c3-8374-7cbd44cabfc8", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a burning torch swung fast through the air, a fiery whoosh, then silence", "hp": 80, "maxLen": 0.8, "fade": 0.05},
+  "sfx_drum_1": {"src": "hf_20261128_113743_7c2fe67c-66c2-4980-b61b-a66d07e05c8d.mp3", "take": "frame_drum_m1", "type": "sfx", "cat": "impact", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "7c2fe67c-66c2-4980-b61b-a66d07e05c8d", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Solo frame drum only, unaccompanied: single deep open strikes of a large Bedouin frame drum, one strike at a time, each left to ring out with about two seconds of silence before the next strike. No rolls, no rhythm pattern, no other instrument.", "trim": [0.044, 1.3], "hp": 30, "fade": 0.06},
+  "sfx_thump": {"src": "hf_20261128_094615_f425b34a-c33d-478c-84c3-0d5b3b4551ee.mp3", "take": "thump_v1", "type": "sfx", "cat": "impact", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "f425b34a-c33d-478c-84c3-0d5b3b4551ee", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one deep cinematic low boom thump, felt more than heard, then silence", "hp": 25, "maxLen": 1.2, "fade": 0.06, "trim": [0, 0.36]},
+  "sfx_firasa_ping": {"src": "hf_20261128_094640_f9b23ac4-314d-46fd-9dce-c2d5053b9854.mp3", "take": "firasa_ping_v1", "type": "sfx", "cat": "cue", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "f9b23ac4-314d-46fd-9dce-c2d5053b9854", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a soft clear high crystal chime, one short ping, then silence", "hp": 300, "maxLen": 1.0, "fade": 0.06, "cont": true},
+  "sfx_oud_pluck_1": {"src": "hf_20261128_113742_0657ecc2-308f-4275-8675-4604e302b61c.mp3", "take": "oud_notes_m1", "type": "sfx", "cat": "cue", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "0657ecc2-308f-4275-8675-4604e302b61c", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Solo oud only, unaccompanied: single clean plucked notes of the D Hijaz scale played slowly one at a time, each note left to ring out with a pause of about one second before the next. No strumming, no chords, no tremolo, no other instrument.", "trim": [0.025, 0.229], "hp": 60, "fade": 0.03},
+  "sfx_steady_hit": {"src": "hf_20261128_113743_7c2fe67c-66c2-4980-b61b-a66d07e05c8d.mp3", "take": "frame_drum_m1", "type": "sfx", "cat": "cue", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "7c2fe67c-66c2-4980-b61b-a66d07e05c8d", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Solo frame drum only, unaccompanied: single deep open strikes of a large Bedouin frame drum, one strike at a time, each left to ring out with about two seconds of silence before the next strike. No rolls, no rhythm pattern, no other instrument.", "trim": [0.044, 0.4], "hp": 30, "lp": 500, "fade": 0.06},
+  "sfx_exhale_1": {"src": "hf_20261128_094713_72d5fe41-7df8-4958-b93e-019f7ae69206.mp3", "take": "exhale_v2", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "72d5fe41-7df8-4958-b93e-019f7ae69206", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a man's long tired exhale through the mouth, relief, no words, then silence", "hp": 80, "maxLen": 1.2, "fade": 0.06, "cont": true},
+  "sfx_exhale_2": {"src": "hf_20261128_094713_ef24de87-6d67-49af-8387-48e472b8b619.mp3", "take": "exhale_v1", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "ef24de87-6d67-49af-8387-48e472b8b619", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a man's long tired exhale through the mouth, relief, no words, then silence", "hp": 80, "maxLen": 1.2, "fade": 0.06, "cont": true},
+  "sfx_breath_dry_1": {"src": "hf_20261128_094738_8104c49f-cd90-40c8-80fe-a919bfb4a843.mp3", "take": "breath_dry_v1", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "8104c49f-cd90-40c8-80fe-a919bfb4a843", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a thirsty man's dry rasping breath, one breath in and out, no words, then silence", "hp": 90, "maxLen": 1.5, "fade": 0.06, "cont": true},
+  "sfx_breath_dry_2": {"src": "hf_20261128_094738_05d80c3a-828c-4690-8d45-48b3ecd8eb75.mp3", "take": "breath_dry_v2", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "05d80c3a-828c-4690-8d45-48b3ecd8eb75", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a thirsty man's dry rasping breath, one breath in and out, no words, then silence", "hp": 90, "maxLen": 1.5, "fade": 0.06, "cont": true},
+  "sfx_heartbeat": {"src": "hf_20261128_094738_4b79abae-af09-4c12-ab03-113423f5f1b9.mp3", "take": "heartbeat_v1", "type": "sfx", "cat": "body", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "4b79abae-af09-4c12-ab03-113423f5f1b9", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one single human heartbeat, lub-dub, deep and close, then silence", "hp": 25, "maxLen": 0.7, "fade": 0.05},
+  "sfx_cue_counter": {"src": "hf_20261128_094801_063fba0b-900b-43be-8d5a-4ea505f292a9.mp3", "take": "cue_counter_v1", "type": "sfx", "cat": "cue", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "063fba0b-900b-43be-8d5a-4ea505f292a9", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a sharp short metallic glint ring, a blade catching the light, then silence", "hp": 300, "maxLen": 0.8, "fade": 0.06, "trim": [0, 0.205]},
+  "sfx_cue_glint": {"src": "hf_20261128_094802_5d2530d9-ef95-4330-8356-56e97643a731.mp3", "take": "cue_glint_v1", "type": "sfx", "cat": "cue", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "5d2530d9-ef95-4330-8356-56e97643a731", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a quick bright blade shing, a dagger edge flashing, then silence", "hp": 300, "maxLen": 0.8, "fade": 0.06},
+  "sfx_ui_tap": {"src": "hf_20261128_100333_6a408ff3-7447-4fe5-ae06-5e48c6baf662.mp3", "take": "ui_tap_v3", "type": "sfx", "cat": "ui", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "6a408ff3-7447-4fe5-ae06-5e48c6baf662", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one tiny dry wooden click, very short, then silence", "hp": 200, "maxLen": 0.25, "fade": 0.03},
+  "sfx_ui_confirm": {"src": "hf_20261128_094827_56f45d79-ca45-40fd-b127-b2cb117b7eee.mp3", "take": "ui_confirm_v1", "type": "sfx", "cat": "ui", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "56f45d79-ca45-40fd-b127-b2cb117b7eee", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a small brass bell tink, soft and short, then silence", "hp": 300, "maxLen": 0.6, "fade": 0.05, "cont": true},
+  "sfx_ui_back": {"src": "hf_20261128_100334_d73ec12b-f0b2-48ff-af29-a1b30bdc0165.mp3", "take": "ui_back_v2", "type": "sfx", "cat": "ui", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "d73ec12b-f0b2-48ff-af29-a1b30bdc0165", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one tiny soft wooden knock, low and very short, then silence", "hp": 150, "maxLen": 0.25, "fade": 0.03},
+  "sfx_ui_hint": {"src": "hf_20261128_094827_14949ae2-89c3-436b-803d-84406e84fd83.mp3", "take": "ui_hint_v1", "type": "sfx", "cat": "ui", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "14949ae2-89c3-436b-803d-84406e84fd83", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a faint soft brass chime tick, then silence", "hp": 300, "maxLen": 0.5, "fade": 0.04, "trim": [0.03, 0.165]},
+  "sfx_ui_blip": {"src": "hf_20261128_094855_561f1153-c6fc-4a77-9c66-31349129cfc5.mp3", "take": "ui_blip_v1", "type": "sfx", "cat": "ui", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "561f1153-c6fc-4a77-9c66-31349129cfc5", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a tiny soft tick of a wooden prayer bead, then silence", "hp": 300, "maxLen": 0.15, "fade": 0.02},
+  "amb_wind_calm": {"src": "hf_20261128_095211_086caaab-ec5a-47c5-aad2-818d5d71ed4b.mp3", "take": "amb_wind_calm_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "086caaab-ec5a-47c5-aad2-818d5d71ed4b", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous calm desert wind over open dunes, a soft airy hiss with gentle movement, constant level from start to end", "hp": 30, "region": [4.0, 13.9]},
+  "amb_wind_strong": {"src": "hf_20261128_095256_75b4e3da-f148-4064-961a-d9dc1187b957.mp3", "take": "amb_wind_strong_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "75b4e3da-f148-4064-961a-d9dc1187b957", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous strong desert wind over open dunes, a full roaring hiss with sand blowing, constant level from start to end", "hp": 30},
+  "amb_sandstorm": {"src": "hf_20261128_095256_78d91f57-ec36-4cdc-a47f-fb81d4d560bc.mp3", "take": "amb_sandstorm_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "78d91f57-ec36-4cdc-a47f-fb81d4d560bc", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous heavy sandstorm, deep roaring wind and dense sand pelting, constant level from start to end", "hp": 30},
+  "amb_storm_whistle": {"src": "hf_20261128_095256_3dc232ae-ee9d-442f-8248-c9df266fd08e.mp3", "take": "amb_storm_whistle_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "3dc232ae-ee9d-442f-8248-c9df266fd08e", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous high thin wind whistling and moaning through rocks in a sandstorm, constant level from start to end", "hp": 30},
+  "amb_fire": {"src": "hf_20261128_114322_0d3226aa-928c-4639-b440-4416bd8f41cc.mp3", "take": "amb_fire_f2", "type": "loop", "cat": "amb", "pipe": "p6f", "model": "mirelo_text_to_audio", "job": "0d3226aa-928c-4639-b440-4416bd8f41cc", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous small campfire of dry desert wood burning close, a steady soft roar with small crackles and pops all the way through, no flare-ups, constant level from start to end", "hp": 30, "shuffle": {"from": 14.75, "to": 19.15, "len": 13, "min": 0.35, "max": 0.8, "xf": 0.05, "seed": 7}, "region": [0.2, 12.8]},
+  "amb_night": {"src": "hf_20261128_095325_0d95ecf9-b46a-455d-819d-41ad3d90966d.mp3", "take": "amb_night_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "0d95ecf9-b46a-455d-819d-41ad3d90966d", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous quiet desert night, faint distant insects chirping and a very soft breeze, constant level from start to end", "hp": 30},
+  "amb_rush": {"src": "hf_20261128_095325_5db7e82a-a090-4e7c-98a8-08e2bf0e6629.mp3", "take": "amb_rush_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "5db7e82a-a090-4e7c-98a8-08e2bf0e6629", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous wind rushing past the ears of a rider at speed, a steady airy roar, constant level from start to end", "hp": 30},
+  "amb_rain": {"src": "hf_20261128_095352_ff605e12-dbe5-410f-a78f-159603ae6797.mp3", "take": "amb_rain_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "ff605e12-dbe5-410f-a78f-159603ae6797", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous steady rain falling on desert sand and rocks, soft dense patter, constant level from start to end", "hp": 30},
+  "amb_bell_run": {"src": "hf_20261128_095351_294ff9ac-ff4e-49ff-9506-262f5723c53b.mp3", "take": "amb_bell_run_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "mirelo_text_to_audio", "job": "294ff9ac-ff4e-49ff-9506-262f5723c53b", "prompt": "Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous rhythmic clanking of a small brass bell on a trotting camel's neck, constant level from start to end", "hp": 30, "xfade": 0.4},
+  "amb_firasa": {"src": "hf_20261128_095801_08dd3dd3-8723-43b9-b84c-26b7c7a21e75.mp3", "take": "amb_firasa_v1", "type": "loop", "cat": "amb", "pipe": "p6", "model": "elevenlabs_music_v2", "job": "08dd3dd3-8723-43b9-b84c-26b7c7a21e75", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: a held focus drone while the hero reads tracks in the sand. Mood: mysterious, still, inward; one sustained low string and ney drone on D, no rhythm, no melody. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "hp": 30, "stereo": true},
+  "music_march": {"src": "hf_20261128_095542_30bd3a46-ba1c-4bf8-b0fb-012ca6376dce.mp3", "take": "music_march_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "30bd3a46-ba1c-4bf8-b0fb-012ca6376dce", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: the journey theme while the caravan travels by day. Mood: steady, dignified, hopeful; walking pace, 84 BPM, oud melody over frame drum and ney. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [6.509, 66.509], "xfade": 0.6},
+  "music_night": {"src": "hf_20261128_095542_ffb65809-952d-40e9-b9fc-4b5b140c5efe.mp3", "take": "music_night_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "ffb65809-952d-40e9-b9fc-4b5b140c5efe", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: the night at the campfire and under the stars. Mood: calm, intimate, a little lonely; slow, 60 BPM, low rababa drone, soft oud, sparse ney, no drums. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [0.871, 66.88], "xfade": 1},
+  "music_haya": {"src": "hf_20261128_095543_0e5d4805-8b31-4a3f-9233-6f07177a18c0.mp3", "take": "music_haya_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "0e5d4805-8b31-4a3f-9233-6f07177a18c0", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: the finale when rain comes back to the desert. Mood: warm, tender, rising relief; 72 BPM, low strings swell under oud and ney, gentle frame drum. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [4.096, 64.096], "xfade": 0.6},
+  "music_chase": {"src": "hf_20261128_095655_b2ffb105-3af2-4cf9-a8a9-f76c5c181210.mp3", "take": "music_chase_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "b2ffb105-3af2-4cf9-a8a9-f76c5c181210", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: a chase on foot and on camelback. Mood: urgent, driving; fast, 132 BPM, pounding frame drums, rapid oud ostinato, rababa stabs. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [3.041, 63.041], "xfade": 0.6},
+  "music_coldopen": {"src": "hf_20261128_095655_b863806a-7468-4286-aa8d-622203b4db56.mp3", "take": "music_coldopen_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "b863806a-7468-4286-aa8d-622203b4db56", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: a tense night ambush, the opening of the story. Mood: dark, suspended, threatening; slow, 66 BPM, low string drone, sparse muffled frame drum heartbeat, breathy ney. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [1.034, 61.034], "xfade": 1.5},
+  "music_battle": {"src": "hf_20261128_095657_6fd0c938-71a9-404b-8415-c0cd269f65ef.mp3", "take": "music_battle_v1", "type": "music", "cat": "music", "pipe": "p6f", "model": "elevenlabs_music_v2", "job": "6fd0c938-71a9-404b-8415-c0cd269f65ef", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: a sword fight against raiders and wolves. Mood: fierce, heroic, relentless; 120 BPM, heavy frame drums, aggressive oud and rababa, low strings. It plays at a steady level from the first bar to the last bar: no intro, no outro, no fade-out, no final chord, made to loop seamlessly.", "loop": true, "region": [1.089, 61.089], "xfade": 0.6},
+  "music_victory": {"src": "hf_20261128_095805_1ff1904b-56e0-4b3d-ab67-4fb17ea24172.mp3", "take": "music_victory_v1", "type": "sting", "cat": "sting", "pipe": "p6", "model": "elevenlabs_music_v2", "job": "1ff1904b-56e0-4b3d-ab67-4fb17ea24172", "prompt": "Instrumental score for a story game set in the open Arabian desert in 1899. One palette only: oud, rababa, frame drum, ney and low strings, Hijaz mode on D, warm dry close sound. Role: a short victory sting after a fight is won. Mood: proud, triumphant; one rising oud and strings phrase over a frame drum roll that resolves and rings out."}
  },
  "groups": {
-  "boot": {
-   "models": [],
-   "textures": [],
-   "audio": []
-  },
-  "common": {
-   "models": [
-    "dhari"
-   ],
-   "textures": [],
-   "audio": [
-    "sfx_camel",
-    "sfx_calf",
-    "sfx_howl",
-    "sfx_snarl",
-    "sfx_shot",
-    "sfx_water",
-    "sfx_torch",
-    "sfx_qata",
-    "sfx_thunder",
-    "sfx_pulley",
-    "sfx_drum",
-    "sfx_gust",
-    "sfx_rain"
-   ]
-  },
-  "ch1": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "camel",
-    "tent",
-    "well",
-    "campfire",
-    "acacia",
-    "waterskins",
-    "camelsit",
-    "wolf"
-   ],
-   "textures": [],
-   "audio": [
-    "music_march",
-    "music_chase",
-    "sfx_bell",
-    "sfx_wolf_close",
-    "sfx_whoosh",
-    "sfx_staff",
-    "sfx_camels_panic"
-   ]
-  },
-  "ch2": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "camel",
-    "acacia",
-    "waterskins",
-    "camelsit",
-    "campfire"
-   ],
-   "textures": [],
-   "audio": [
-    "music_march",
-    "music_chase"
-   ]
-  },
-  "ch3": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "camel",
-    "wolf",
-    "acacia",
-    "waterskins",
-    "camelsit",
-    "campfire",
-    "jambiya"
-   ],
-   "textures": [],
-   "audio": [
-    "music_night",
-    "sfx_wolf_close",
-    "sfx_whoosh",
-    "sfx_whoosh2"
-   ]
-  },
-  "ch4": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "jaber",
-    "camel",
-    "acacia",
-    "well",
-    "tent",
-    "camelsit",
-    "campfire",
-    "jambiya"
-   ],
-   "textures": [],
-   "audio": [
-    "music_march",
-    "music_night"
-   ]
-  },
-  "ch5": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "jaber",
-    "camel",
-    "acacia",
-    "well",
-    "tent",
-    "camelsit",
-    "campfire",
-    "thamer",
-    "jambiya"
-   ],
-   "textures": [],
-   "audio": [
-    "music_night",
-    "music_haya"
-   ]
-  },
-  "combat": {
-   "models": [
-    "mani",
-    "misfer",
-    "fuhaid",
-    "moudi",
-    "camel",
-    "wolf",
-    "acacia",
-    "waterskins",
-    "camelsit",
-    "campfire",
-    "raider",
-    "leader",
-    "sword",
-    "rifle",
-    "jambiya"
-   ],
-   "textures": [],
-   "audio": [
-    "music_battle",
-    "music_victory",
-    "music_chase",
-    "sfx_whoosh",
-    "sfx_whoosh2",
-    "sfx_clash",
-    "sfx_scrape",
-    "sfx_grunt",
-    "sfx_bodyfall",
-    "sfx_musket",
-    "sfx_reload",
-    "sfx_whiz",
-    "sfx_camels_panic",
-    "sfx_bell",
-    "sfx_staff",
-    "sfx_heartbeat"
-   ]
-  },
-  "coldopen": {
-   "models": [
-    "jaber",
-    "thamer",
-    "camel",
-    "acacia",
-    "well",
-    "tent",
-    "camelsit",
-    "campfire"
-   ],
-   "textures": [],
-   "audio": [
-    "music_coldopen",
-    "sfx_heartbeat",
-    "sfx_musket",
-    "sfx_whiz"
-   ]
-  }
+  "boot": {"models": [], "textures": [], "audio": []},
+  "common": {"models": ["dhari"], "textures": [], "audio": ["amb_firasa", "amb_fire", "amb_night", "amb_rush", "amb_sandstorm", "amb_storm_whistle", "amb_wind_calm", "amb_wind_strong", "sfx_bell_1", "sfx_bell_2", "sfx_bodyfall_1", "sfx_bodyfall_2", "sfx_breath_dry_1", "sfx_breath_dry_2", "sfx_calf_1", "sfx_calf_2", "sfx_camel_bellow_1", "sfx_camel_bellow_2", "sfx_camel_bellow_3", "sfx_camel_grunt_1", "sfx_camel_grunt_2", "sfx_camel_run_1", "sfx_camel_run_2", "sfx_camel_walk_1", "sfx_camel_walk_2", "sfx_camel_walk_3", "sfx_drink", "sfx_drum_1", "sfx_exhale_1", "sfx_exhale_2", "sfx_firasa_ping", "sfx_foot_gravel_1", "sfx_foot_gravel_2", "sfx_foot_gravel_3", "sfx_foot_sand_run_1", "sfx_foot_sand_run_2", "sfx_foot_sand_run_3", "sfx_foot_sand_run_4", "sfx_foot_sand_walk_1", "sfx_foot_sand_walk_2", "sfx_foot_sand_walk_3", "sfx_foot_sand_walk_4", "sfx_foot_soft_1", "sfx_foot_soft_2", "sfx_foot_soft_3", "sfx_gust_1", "sfx_gust_2", "sfx_gust_warn", "sfx_heartbeat", "sfx_howl_1", "sfx_howl_2", "sfx_hurt_dhari_1", "sfx_hurt_dhari_2", "sfx_oud_pluck_1", "sfx_pulley", "sfx_qata", "sfx_saddle_1", "sfx_saddle_2", "sfx_snarl_1", "sfx_snarl_2", "sfx_snarl_3", "sfx_steady_hit", "sfx_thump", "sfx_torch_1", "sfx_torch_2", "sfx_ui_back", "sfx_ui_blip", "sfx_ui_confirm", "sfx_ui_hint", "sfx_ui_tap", "sfx_water_pour"]},
+  "ch1": {"models": ["mani", "misfer", "fuhaid", "moudi", "camel", "tent", "well", "campfire", "acacia", "waterskins", "camelsit", "wolf"], "textures": [], "audio": ["music_march", "music_chase", "sfx_block_1", "sfx_block_2", "sfx_clash_1", "sfx_clash_2", "sfx_clash_3", "sfx_cue_counter", "sfx_cue_glint", "sfx_dodge_1", "sfx_effort_dhari_1", "sfx_effort_dhari_2", "sfx_effort_dhari_3", "sfx_effort_raider_1", "sfx_effort_raider_2", "sfx_effort_raider_3", "sfx_evade_1", "sfx_evade_2", "sfx_groan_1", "sfx_groan_2", "sfx_hit_body_1", "sfx_hit_body_2", "sfx_hurt_raider_1", "sfx_hurt_raider_2", "sfx_jambiya_draw", "sfx_swing_1", "sfx_swing_2", "sfx_swing_3", "sfx_swing_4", "sfx_swing_heavy_1", "sfx_sword_draw", "sfx_sword_drop", "sfx_sword_sheathe", "sfx_warcry", "sfx_whiff_1", "sfx_whiff_2", "sfx_wolf_bite", "sfx_wolf_close", "sfx_wolf_lunge_1", "sfx_wolf_lunge_2", "sfx_wolf_pant", "sfx_wolf_paw_1", "sfx_wolf_paw_2", "sfx_wolf_yelp_1", "sfx_wolf_yelp_2", "sfx_camels_panic", "amb_bell_run"]},
+  "ch2": {"models": ["mani", "misfer", "fuhaid", "moudi", "camel", "acacia", "waterskins", "camelsit", "campfire"], "textures": [], "audio": ["music_march", "music_chase"]},
+  "ch3": {"models": ["mani", "misfer", "fuhaid", "moudi", "camel", "wolf", "acacia", "waterskins", "camelsit", "campfire", "jambiya"], "textures": [], "audio": ["music_night", "music_battle", "sfx_block_1", "sfx_block_2", "sfx_clash_1", "sfx_clash_2", "sfx_clash_3", "sfx_cue_counter", "sfx_cue_glint", "sfx_dodge_1", "sfx_effort_dhari_1", "sfx_effort_dhari_2", "sfx_effort_dhari_3", "sfx_effort_raider_1", "sfx_effort_raider_2", "sfx_effort_raider_3", "sfx_evade_1", "sfx_evade_2", "sfx_groan_1", "sfx_groan_2", "sfx_hit_body_1", "sfx_hit_body_2", "sfx_hurt_raider_1", "sfx_hurt_raider_2", "sfx_jambiya_draw", "sfx_swing_1", "sfx_swing_2", "sfx_swing_3", "sfx_swing_4", "sfx_swing_heavy_1", "sfx_sword_draw", "sfx_sword_drop", "sfx_sword_sheathe", "sfx_warcry", "sfx_whiff_1", "sfx_whiff_2", "sfx_wolf_bite", "sfx_wolf_close", "sfx_wolf_lunge_1", "sfx_wolf_lunge_2", "sfx_wolf_pant", "sfx_wolf_paw_1", "sfx_wolf_paw_2", "sfx_wolf_yelp_1", "sfx_wolf_yelp_2"]},
+  "ch4": {"models": ["mani", "misfer", "fuhaid", "moudi", "jaber", "camel", "acacia", "well", "tent", "camelsit", "campfire", "jambiya"], "textures": [], "audio": ["music_march", "music_night"]},
+  "ch5": {"models": ["mani", "misfer", "fuhaid", "moudi", "jaber", "camel", "acacia", "well", "tent", "camelsit", "campfire", "thamer", "jambiya"], "textures": [], "audio": ["music_night", "music_haya", "sfx_thunder", "amb_rain", "sfx_aim", "sfx_impact_sand", "sfx_musket_1", "sfx_musket_2", "sfx_reload", "sfx_whiz_1", "sfx_whiz_2"]},
+  "combat": {"models": ["mani", "misfer", "fuhaid", "moudi", "camel", "wolf", "acacia", "waterskins", "camelsit", "campfire", "raider", "leader", "sword", "rifle", "jambiya"], "textures": [], "audio": ["music_battle", "music_victory", "music_chase", "sfx_block_1", "sfx_block_2", "sfx_clash_1", "sfx_clash_2", "sfx_clash_3", "sfx_cue_counter", "sfx_cue_glint", "sfx_dodge_1", "sfx_effort_dhari_1", "sfx_effort_dhari_2", "sfx_effort_dhari_3", "sfx_effort_raider_1", "sfx_effort_raider_2", "sfx_effort_raider_3", "sfx_evade_1", "sfx_evade_2", "sfx_groan_1", "sfx_groan_2", "sfx_hit_body_1", "sfx_hit_body_2", "sfx_hurt_raider_1", "sfx_hurt_raider_2", "sfx_jambiya_draw", "sfx_swing_1", "sfx_swing_2", "sfx_swing_3", "sfx_swing_4", "sfx_swing_heavy_1", "sfx_sword_draw", "sfx_sword_drop", "sfx_sword_sheathe", "sfx_warcry", "sfx_whiff_1", "sfx_whiff_2", "sfx_wolf_bite", "sfx_wolf_close", "sfx_wolf_lunge_1", "sfx_wolf_lunge_2", "sfx_wolf_pant", "sfx_wolf_paw_1", "sfx_wolf_paw_2", "sfx_wolf_yelp_1", "sfx_wolf_yelp_2", "sfx_aim", "sfx_impact_sand", "sfx_musket_1", "sfx_musket_2", "sfx_reload", "sfx_whiz_1", "sfx_whiz_2", "sfx_camels_panic", "amb_bell_run"]},
+  "coldopen": {"models": ["jaber", "thamer", "camel", "acacia", "well", "tent", "camelsit", "campfire"], "textures": [], "audio": ["music_coldopen", "sfx_aim", "sfx_impact_sand", "sfx_musket_1", "sfx_musket_2", "sfx_reload", "sfx_whiz_1", "sfx_whiz_2"]}
  }
 }

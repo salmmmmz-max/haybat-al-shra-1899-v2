@@ -283,13 +283,17 @@ export function createDirector(G) {
     for (const id of g.audio || []) if (/^music_/.test(id) === later) out.push(['audio', id]);
     return out;
   }
-  /** load these groups' start-critical items (4 at a time, in order); → the ones that failed [{kind, id}] */
+  /** load these groups' start-critical items (models / textures 4 at a time, in order; sounds all at once); → the ones that failed
+   *  [{kind, id}]. P6-SOUND: a group's sounds are many small files (common 71, ch1 45): one request round for all of them instead
+   *  of one round trip per 4 files (11 extra round trips before chapter 1 when it was not prefetched) */
   async function criticalFiles(groups, force, onProgress) {
     const items = [], seen = new Set();
     for (const g of groups) for (const it of groupItems(g)) { const k = it[0] + ':' + it[1]; if (!seen.has(k)) { seen.add(k); items.push(it); } }
     let next = 0, n = 0; const total = items.length || 1;
-    const worker = async () => { while (next < items.length) { const [k, id] = items[next++]; await G.assets[LOADER[k]](id, force); n++; if (onProgress) onProgress(n / total); } };
-    await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+    const done = () => { n++; if (onProgress) onProgress(n / total); };
+    const heavy = items.filter(it => it[0] !== 'audio');
+    const worker = async () => { while (next < heavy.length) { const [k, id] = heavy[next++]; await G.assets[LOADER[k]](id, force); done(); } };
+    await Promise.all([...items.filter(it => it[0] === 'audio').map(it => G.assets.loadAudio(it[1], force).then(done)), ...Array.from({ length: Math.min(4, heavy.length) }, worker)]);
     const bad = new Set(G.assets.failed.map(f => f.kind + ':' + f.id));
     return items.filter(([k, id]) => bad.has(k + ':' + id)).map(([kind, id]) => ({ kind, id }));
   }

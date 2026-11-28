@@ -9,9 +9,9 @@
  * A flat sand arena at dawn (r 14 m) ringed by rocks. A fight that ends restarts after 3 s (won → the same, defeat → help + 1).
  * Returns the api: { start(o), foes, fight, last, restart() } for probes; `setupArena(G)` is shared with harness/accept_combat.js.
  */
-export const assets = ['dhari', 'raider', 'leader', 'sword', 'rifle', 'jambiya', 'wolf', 'a:music_battle', 'a:music_victory', 'a:sfx_whoosh', 'a:sfx_whoosh2',
-  'a:sfx_clash', 'a:sfx_scrape', 'a:sfx_grunt', 'a:sfx_bodyfall', 'a:sfx_musket', 'a:sfx_reload', 'a:sfx_heartbeat', 'a:sfx_wolf_close', 'a:sfx_whiz',
-  'a:sfx_snarl', 'a:sfx_howl', 'a:sfx_staff', 'a:sfx_torch'];
+export const assets = ['dhari', 'raider', 'leader', 'sword', 'rifle', 'jambiya', 'wolf', 'a:music_battle', 'a:music_victory', 'a:sfx_swing', 'a:sfx_swing_heavy',
+  'a:sfx_clash', 'a:sfx_block', 'a:sfx_effort_raider', 'a:sfx_hurt_raider', 'a:sfx_hit_body', 'a:sfx_bodyfall', 'a:sfx_musket', 'a:sfx_reload', 'a:sfx_heartbeat', 'a:sfx_wolf_close', 'a:sfx_whiz',
+  'a:sfx_snarl', 'a:sfx_howl', 'a:sfx_torch', 'a:sfx_warcry'];
 
 export const ARENA = { cx: 0, cz: 0, r: 14 };
 

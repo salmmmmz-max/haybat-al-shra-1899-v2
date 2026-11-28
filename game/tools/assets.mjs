@@ -621,21 +621,84 @@ for (const [id, t] of Object.entries(SRC.textures || {})) {
   manifest.textures[id] = { url: `tex/${id}.${ext}`, stamp, bytes: fs.statSync(outFile).size, ...(t.meta || {}) };
 }
 
+/**
+ * P6-SOUND audio pipeline (every entry is a Higgsfield take; its prompt and job sit next to `src`):
+ *  - sfx (one-shot): mono, high-pass `hp`, the main event cut out (its attack within a few ms of the start, before a re-attack,
+ *    at its natural −50 dB decay or `maxLen`), a too-loud tail shaped into an exponential decay to −55 dB under the peak, 2 ms
+ *    fade-in, cubic fade-out (`fade` 10–60 ms) — audiolib.shapeOneShot. `trim: [s, e]` overrides the automatic cut.
+ *  - loop (ambience): mono (`stereo` keeps two channels), optionally rebuilt longer from a short steady stretch (`shuffle`:
+ *    audiolib.shuffleBed), a steady region (auto or `region`), its last `xfade` s crossfaded
+ *    (equal power) into its head, written PERIODIC with margins: loopStart / loopEnd in the manifest (any window of the loop's
+ *    length is seamless, so an mp3 decoder's priming offset cannot open a gap) — audiolib.makeLoop.
+ *  - music: stereo; the loop region [a, b] = two matched musical points (onset flux and spectrum around both ends, before any
+ *    fade-out: audiolib.findMusicLoop, or an explicit `region`), period exactly b − a (≥ 60 s), the head crossfaded with the
+ *    `xfade` s after b (makeLoop `aligned`: the beat runs on across the loop point); 0.25 s / 1.0 s periodic margins (the
+ *    streamed player's crossfade needs them).
+ *  - sting: stereo one-shot music (leading silence cut, natural ring-out, fade).
+ *  Loudness: measured (BS.1770), gain to the category target (one-shots by momentary max, loops and music by integrated),
+ *  then a true-peak guard: sample peak limited to −1.5 dBFS before the mp3 encode and the decoded mp3 re-measured; the gain is
+ *  corrected until the file sits within ±0.5 LU of its target with true peak ≤ −1 dBTP.
+ */
+const AL = (await import('./audiolib.cjs')).default;
+const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
+const BYINT = { amb: 1, music: 1 };
+const WORK = path.join(GAME, '.cache/p6work'); fs.mkdirSync(WORK, { recursive: true });
+function trimStereo(ch, sr, fade = 0.06) {
+  const m = AL.mono({ sr, ch: ch.length, data: ch }), e = AL.envelope({ sr, ch: 1, data: [m] }, 5, 1), mx = Math.max(...e);
+  const s = Math.max(0, e.findIndex(v => v >= mx - 24) - 3), last = e.length - 1 - [...e].reverse().findIndex(v => v >= mx - 50);
+  const a = Math.round(s * sr / 1000), b = Math.min(m.length, Math.round((last + 30) * sr / 1000)), F = Math.round(fade * sr);
+  return ch.map(c => { const x = c.slice(a, b); for (let i = 0; i < F && i < x.length; i++) { const u = i / F; x[x.length - 1 - i] *= u * u * u; } for (let i = 0; i < 88 && i < x.length; i++) x[i] *= i / 88; return x; });
+}
+function autoRegion(ch, sr) {
+  const m = AL.mono({ sr, ch: ch.length, data: ch }), e = AL.envelope({ sr, ch: 1, data: [m] }, 500, 50), med = [...e].sort((a, b) => a - b)[e.length >> 1];
+  let a = Math.max(6, e.findIndex((v, i) => i >= 6 && v >= med - 2)), b = e.length - 1; while (b > a && e[b] < med - 3) b--;
+  return [a * 0.05, Math.min(m.length / sr - 0.05, b * 0.05 + 0.25)];
+}
+const audioIds = new Set(Object.keys(SRC.audio || {}));
 for (const [id, a] of Object.entries(SRC.audio || {})) {
   if (!want(id)) continue;
   const outFile = path.join(OUT, 'audio', `${id}.mp3`);
   const stamp = JSON.stringify(a);
   if (!FORCE && fs.existsSync(outFile) && manifest.audio[id]?.stamp === stamp) continue;
   console.log(`audio ${id}`);
-  const raw = fetchRaw(`${id}${path.extname(a.src.split('?')[0]) || '.wav'}`, a.src);
-  // loudness targets (dBFS-ish, via loudnorm I): voice -16 LUFS, sfx -20, music -24 ; true peak ≤ -3 dB
-  const I = a.lufs ?? ({ music: -24, sfx: -20, voice: -16, ambience: -26 }[a.type || 'sfx']);
-  const af = [`loudnorm=I=${I}:TP=-3:LRA=11`];
-  if (a.trim) af.unshift(`atrim=${a.trim[0]}:${a.trim[1]},asetpts=PTS-STARTPTS`);
-  if (a.fade) af.push(`afade=t=in:st=0:d=${a.fade[0]}`, `areverse,afade=t=in:st=0:d=${a.fade[1]},areverse`);
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', raw, '-af', af.join(','), '-ac', a.mono ? '1' : '2', '-ar', '44100', '-b:a', a.bitrate || (a.type === 'music' ? '128k' : '96k'), outFile]);
-  manifest.audio[id] = { url: `audio/${id}.mp3`, type: a.type || 'sfx', loop: !!a.loop, stamp, bytes: fs.statSync(outFile).size };
+  const raw = fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
+  const kind = a.type, stereo = kind === 'music' || kind === 'sting' || a.stereo;
+  const pcm = AL.decode(raw, { ch: stereo ? 2 : 1 }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  let ch, info = {};
+  if (kind === 'sfx') { const r = AL.shapeOneShot(pcm.data[0], sr, a); ch = [r.x]; info = r.info; }
+  else if (kind === 'sting') ch = trimStereo(pcm.data.map(c => AL.hp4(c, sr, 30)), sr);
+  else {
+    let hp = (a.shuffle ? AL.shuffleBed(pcm.data, sr, a.shuffle) : pcm.data).map(c => AL.hp4(c, sr, a.hp ?? 25));   // `shuffle`: a longer bed from a short steady stretch
+    if (kind === 'loop' && a.level !== false) hp = AL.levelBed(hp, sr);           // a steady bed (no silent stretches / bursts)
+    const reg = kind === 'music' ? AL.findMusicLoop({ sr, ch: hp.length, data: hp }) : null;
+    const [r0, r1] = a.region || (reg ? [reg.a, reg.b] : autoRegion(hp, sr));
+    const L = AL.makeLoop(hp, sr, { a: r0, b: r1, xfade: a.xfade ?? (kind === 'music' ? 0.6 : Math.min(1.5, (r1 - r0) / 4)), pre: kind === 'music' ? 0.25 : 0.05, post: kind === 'music' ? 1.0 : 0.05, aligned: kind === 'music' });
+    ch = L.chans; Object.assign(entry, { loopStart: L.loopStart, loopEnd: L.loopEnd }); info = { region: [r0, r1], body: L.body, ...(reg ? { score: reg.score } : {}) };
+  }
+  if (id.startsWith('sfx_oud_pluck')) { const p = AL.pitch({ sr, ch: 1, data: ch }); entry.hz = p.hz; entry.clarity = p.clarity; }   // YIN f0 (note() pitches it exactly)
+  // loudness: gain to the category target, sample-peak limit, encode, re-measure the decoded mp3, correct
+  const tgt = a.lufs ?? TARGET[a.cat] ?? -20, byI = !!BYINT[a.cat], wav = path.join(WORK, `${id}.wav`);
+  const meas = p => { const l = AL.loudness(kind === 'sfx' || kind === 'sting' ? p : { sr, ch: p.ch, data: p.data.map(c => c.subarray(Math.round(entry.loopStart * sr), Math.round(entry.loopEnd * sr))) }); return { lu: byI ? l.I : l.mmax, tp: l.tp }; };
+  // loudness first; the limiter ceiling comes down while the encoded true peak is above −1 dBTP (a hit's transient is clamped,
+  // its body keeps the category's loudness)
+  let gain = tgt - meas({ sr, ch: ch.length, data: ch }).lu, lim = -1.5, res;
+  for (let it = 0; it < 24; it++) {
+    if (kind === 'sfx') { const d = AL.deepenTail(ch[0], sr, a.fade || 0.06, -61 - gain); if (d) info.deepen = +((info.deepen || 0) + d).toFixed(1); }   // noise floor ≤ −55 dBFS after the gain
+    const g = Math.pow(10, gain / 20); AL.writeWav(wav, ch.map(c => c.map(v => v * g)), sr);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-af', `alimiter=limit=${Math.pow(10, lim / 20).toFixed(4)}:attack=1:release=40:level=0:asc=1:latency=1${kind === 'sfx' ? ',highpass=f=20' : ''}`, '-ac', String(ch.length), '-ar', '44100', '-b:a', a.bitrate || (kind === 'music' ? '80k' : '96k'), outFile]);
+    const dec = AL.decode(outFile, { ch: ch.length }); res = meas(dec);
+    const dl = tgt - res.lu;
+    if (Math.abs(dl) <= 0.25 && res.tp <= -1) break;
+    if (res.tp > -1) lim -= res.tp + 1 + 0.15;
+    gain += dl;
+  }
+  entry.limit = +lim.toFixed(2);
+  Object.assign(entry, { lufs: +res.lu.toFixed(2), tp: +res.tp.toFixed(2), dur: +(ch[0].length / sr).toFixed(3), gain: +gain.toFixed(2), info, bytes: fs.statSync(outFile).size });
+  manifest.audio[id] = entry;
+  console.log(`  → ${a.cat} ${entry.lufs} LU (target ${tgt}) tp ${entry.tp} · ${entry.dur} s · ${(entry.bytes / 1024).toFixed(0)} KB`);
 }
+// files of sounds that left the list (the old synth-era set) are not shipped any more
+for (const id of Object.keys(manifest.audio)) if (!audioIds.has(id)) { delete manifest.audio[id]; const f = path.join(OUT, 'audio', `${id}.mp3`); if (fs.existsSync(f)) fs.unlinkSync(f); }
 
 manifest.groups = SRC.groups || manifest.groups || {};
 manifest.generated = SRC.version || 1;

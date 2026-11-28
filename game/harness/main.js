@@ -27,7 +27,7 @@ const H = (window.__harness = { ready: false, G: null, api: null, error: null, m
     await G.assets.loadManifest();
     for (const id of mod.assets || []) {
       if (id.startsWith('t:')) await G.assets.loadTexture(id.slice(2));
-      else if (id.startsWith('a:')) await G.assets.loadAudio(id.slice(2));
+      else if (id.startsWith('a:')) { const a = id.slice(2), m = G.assets.manifest.audio || {}; for (const k of m[a] ? [a] : Object.keys(m).filter(k => k.startsWith(a + '_') && /_\d+$/.test(k))) await G.assets.loadAudio(k); }   // P6: a variant pool loads all its files
       else await G.assets.loadModel(id);
     }
     G.ui.loading.show(false);

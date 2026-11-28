@@ -504,3 +504,20 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - GDD 1.1 alignment study: docs/STUDY-GDD-1.1.ar.md, page https://claude.ai/artifact/H6tA4XYjkduaJfTfeYTSgs. 44 items (2 exist,
   18 extend, 23 new, 1 rule). Phase 1 «مضرب البداية»: three guest nights at Mani's camp. Waiting on owner decisions د1–د6 (د6 adjusted to
   the owner's «انسى الاندرويد»: Android numbers from testers, no device from the owner). Nothing of the new direction is built before approval.
+
+## 2026-11-28 — P6-SOUND done (build → review → fix, one each): every non-dialogue sound is a Higgsfield sample
+- Owner approved credits for professional sound («شغل احترافي حتى لو كلف رصيد»). Cap 160; spent 143.84 (454.48 → 310.64), 218 jobs in
+  docs/assets-p6-jobs.json. Models: mirelo (SFX, foley, ambience), seed_audio (13 effort voices), elevenlabs_music_v2 (music, pad).
+- 132 files (6.02 MB): one-shots in 67 variant pools, 10 seamless loops, 6 music loops of 60–66 s with no fade, a 7.1 s victory sting.
+  No oscillator or noise source in src; the reverb impulse is the only code-built buffer.
+- Engine (audio.js rewritten): pools with no immediate repeat, pitch ±1.5 st (±2 steps/camel), ±1 dB; one shared reverb; limiter at
+  −1 dB ratio 20 plus a soft clip (wave 3: 0.16 dB reduction); 24 voices with stealing (0 dropped); distance-panned NPC/raider/wolf
+  steps; sting on the music bus; group sounds fetched in one round (director.js).
+- Mix measured in the game graph, all within target: gun −13.6, impacts −18.8…−15.1, swings/efforts −20.8…−18.2, steps −31.4…−29.9,
+  camel −30.3…−28.4, beds −35.6…−31.1, music −29.3…−28.9, UI −27.2…−26.9. 16 silent events → 0.
+- Review: 7 defects confirmed and fixed (per-frame GainNode, multi-hit drum/thump, false single-event claim, late main events, fire
+  flare, ch5 rain −6 dB, ch4 collapse group gap); regression found 3 more and fixed them (cold-open heartbeat crash, collapse too loud,
+  O-01 sound fetch rounds). New tools: tools/check_audio.cjs, tools/audiolib.cjs.
+- Regression set on the final code: all pass except gate_hitch P8 (known). Boot 331,107 B gzip-9.
+- Open: not heard by a person yet (listening set in game/.cache/sound-review/); iOS mp3 gapless header and music seam untested on a
+  device; music_night quiet gaps (raw take); one oud pluck so Hijaz notes fold by octave; six chapter calls pass large rates (capped).

@@ -570,7 +570,7 @@ export function createCombat(G) {
     const sc = G.scope;
     f.done = sc.task(() => (f.result ? f.result : undefined));
     sc.onEnd(() => { if (fight === f) finish('ended', true); });
-    ev('combat:start', { id: f.id, help: f.help });
+    ev('combat:start', { id: f.id, help: f.help, weapon: f.weapon });
     return f;
   }
   function finish(result, now) {
@@ -598,7 +598,7 @@ export function createCombat(G) {
     ui.mode = null; ui.strike = null; ui.guard = false; ui.flick = false; ui.counter = false; ui.offer = null;
     setTeach(null); if (juice()) juice().reset();
     P.state = 'idle';
-    ev('combat:end', { id: f.id, result });
+    ev('combat:end', { id: f.id, result, weapon: f.weapon });
     f.result = out;
   }
 

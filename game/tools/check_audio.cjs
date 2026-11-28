@@ -1,0 +1,405 @@
+#!/usr/bin/env node
+/**
+ * P6-SOUND audio checks. Exit 0 = pass. One JSON line { gate:'audio', pass, items } on stdout (verify_checks style), details on stderr.
+ *   node tools/check_audio.cjs            files + static + events + fight (needs the dev harness: node tools/build.mjs --dev --harness)
+ *   node tools/check_audio.cjs --files    per file (manifest audio): one-shots — onset ≤ 10 ms, ONE event (every one-shot; a sound that is
+ *                                         several events by nature says so with `multi: "<why>"` in its source entry), the main event
+ *                                         early (10 ms RMS within 6 dB of its max by 30 ms for impacts, gun, cues, UI, steps and camel
+ *                                         pads, 60 ms for voices; `swell: "<why>"` exempts a sound that builds up by nature), last 20 ms
+ *                                         ≤ −45 dB under the peak, loudness within ±1 LU of its category target (momentary max), true
+ *                                         peak ≤ −1 dBTP, |DC| ≤ −60 dBFS, noise floor ≤ −55 dBFS (RMS of the 30 ms the sound hands to its
+ *                                         fade-out), a pitched pluck (manifest hz) clearly pitched (YIN clarity ≥ 0.8) at its stored note
+ *                                         (± 30 cents); loops / music — integrated loudness ±1 LU, true peak, no level jump at the loop
+ *                                         point beyond the loop's own texture (≤ its 95th percentile + 1 dB) and no click (wrap step ≤ +6 dB
+ *                                         over the loop's 99.9th-percentile sample step); music — loop body ≥ 60 s, its period exactly the
+ *                                         matched region b − a (the beat runs on across the loop point) and, when the raw take is cached,
+ *                                         b on the same point of the bar as a (onset-flux lag ≤ 30 ms)
+ *   node tools/check_audio.cjs --static   src: no OscillatorNode anywhere, createBuffer only for the reverb impulse response
+ *   node tools/check_audio.cjs --events   the REAL src/audio/audio.js in Chrome's OfflineAudioContext (the game graph: buses, reverb,
+ *                                         limiter, master 0.9 / music 0.7 / sfx 1): every audit §2 event makes sound; the mix table
+ *                                         (momentary max per event, integrated for beds and music) against the brief's targets
+ *   node tools/check_audio.cjs --fight    the real game at the raid's wave 3 (harness play scene, ch 7 / r_wadi / wave 3, bot «fencer»),
+ *                                         30 game-seconds ticked in lockstep with an OfflineAudioContext: limiter gain reduction ≤ 1 dB,
+ *                                         no dropped voice (the quietest / oldest one is stolen instead), peak voices
+ *   node tools/check_audio.cjs --review   the listening set: game/.cache/sound-review/ — per event OLD (base 6d3f729: its audio.js and
+ *                                         files) and NEW mp3s rendered through each version's own graph + index.json (≤ 12 MB)
+ */
+'use strict';
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const L = require('./audiolib.cjs');
+const GAME = path.resolve(__dirname, '..'), PUB = path.resolve(GAME, '../app/public'), MAN = JSON.parse(fs.readFileSync(path.join(PUB, 'assets/manifest.json'), 'utf8'));
+const SRC = JSON.parse(fs.readFileSync(path.join(GAME, 'assets.sources.json'), 'utf8'));
+const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'fight', 'review'].some(flag);
+const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
+const BASE = '6d3f729';
+/** ms by which a one-shot's main event must have arrived (sync-critical categories; others build up by nature) */
+const MAIN = { impact: 30, gun: 30, cue: 30, ui: 30, foot: 30, camel: 30, effort: 60 };
+const items = {}; const log = (...a) => console.error(...a);
+
+// ------------------------------------------------------------------------------------------------ files
+function checkFiles() {
+  const bad = [], cats = {}, rows = [];
+  for (const [id, m] of Object.entries(MAN.audio)) {
+    const f = path.join(PUB, 'assets', m.url), src = SRC.audio[id] || {}, isLoop = m.type === 'loop' || m.type === 'music';
+    const p = L.decode(f, { ch: isLoop || m.type === 'sting' ? 2 : 1 }), l = L.loudness(p), tgt = TARGET[m.cat];
+    const r = { id, cat: m.cat, tp: l.tp, fails: [] };
+    if (l.tp > -1) r.fails.push('tp ' + l.tp);
+    if (Math.abs(L.dc(p)) > 0.001) r.fails.push('dc ' + L.dc(p).toFixed(4));
+    if (isLoop) {
+      const s = Math.round(m.loopStart * p.sr), e = Math.round(m.loopEnd * p.sr), body = { sr: p.sr, ch: p.ch, data: p.data.map(c => c.subarray(s, e)) };
+      const lb = L.loudness(body), seam = L.loopSeam(body); r.lu = lb.I; r.seam = seam;
+      if (Math.abs(lb.I - tgt) > 1) r.fails.push('I ' + lb.I);
+      if (seam.jumpDb > 1) r.fails.push(`seam jump ${seam.seamDb} dB (the loop's own 95th pct ${seam.naturalDb})`);
+      if (seam.clickDb > 6) r.fails.push('seam click ' + seam.clickDb);
+      if (m.type === 'music') {
+        const reg = (m.info && m.info.region) || src.region; r.body = +(m.loopEnd - m.loopStart).toFixed(3);
+        if (r.body < 60) r.fails.push(`loop body ${r.body} s < 60`);
+        if (reg && Math.abs(r.body - (reg[1] - reg[0])) > 0.003) r.fails.push(`loop period ${r.body} s ≠ region ${(reg[1] - reg[0]).toFixed(3)} s (the beat jumps at the loop point)`);
+        const raw = path.join(GAME, '.cache/raw/p6', src.take + '.mp3');
+        if (reg && fs.existsSync(raw)) { r.lag = L.regionLag(L.decode(raw, { ch: 1 }), reg[0], reg[1]); if (Math.abs(r.lag.lagMs) > 30) r.fails.push(`loop end ${r.lag.lagMs} ms off the bar`); }
+      }
+    } else {
+      r.lu = l.mmax; r.onset = L.onsetMs(p); r.events = L.events(p); r.main = L.mainMs(p); r.tail = L.tailRel(p, 20);
+      const fade = Math.round((src.fade || 0.06) * p.sr); r.floor = +L.preFadeDb(p.data[0], p.sr, p.data[0].length - fade).toFixed(1);
+      if (Math.abs(l.mmax - tgt) > 1) r.fails.push('Mmax ' + l.mmax);
+      if (r.onset > 10) r.fails.push('onset ' + r.onset + ' ms');
+      if (m.type === 'sfx' && !src.multi && r.events > 1) r.fails.push('events ' + r.events);
+      if (m.type === 'sfx' && MAIN[m.cat] && !src.swell && r.main > MAIN[m.cat]) r.fails.push(`main event at ${r.main} ms (> ${MAIN[m.cat]})`);
+      if (m.hz) { r.pitch = L.pitch(p); const c = Math.abs(1200 * Math.log2(r.pitch.hz / m.hz)); if (r.pitch.clarity < 0.8 || c > 30) r.fails.push(`pitch ${r.pitch.hz} Hz clarity ${r.pitch.clarity} (stored ${m.hz})`); }
+      if (r.tail > -45) r.fails.push('tail ' + r.tail);
+      if (m.type === 'sfx' && r.floor > -55) r.fails.push('floor ' + r.floor);
+    }
+    (cats[m.cat] ||= []).push(r.lu);
+    rows.push(r); if (r.fails.length) bad.push(id + ': ' + r.fails.join(', '));
+  }
+  const spread = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, { n: v.length, min: Math.min(...v), max: Math.max(...v), target: TARGET[k] }]));
+  for (const [k, s] of Object.entries(spread)) if (s.max - s.min > 2) bad.push(`category ${k}: spread ${(s.max - s.min).toFixed(2)} LU > ±1`);
+  items.files = { pass: bad.length === 0, n: rows.length, bad: bad.slice(0, 40), nBad: bad.length, spread };
+  fs.mkdirSync(path.join(GAME, '.cache/sound-review'), { recursive: true });
+  fs.writeFileSync(path.join(GAME, '.cache/sound-review/files.json'), JSON.stringify(rows, null, 1));
+  log(`files: ${rows.length}, failing ${bad.length}`); bad.slice(0, 40).forEach(b => log('  ' + b));
+}
+
+// ------------------------------------------------------------------------------------------------ static
+function checkStatic() {
+  const bad = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+  for (const f of walk(path.join(GAME, 'src'))) {
+    const s = fs.readFileSync(f, 'utf8'), rel = path.relative(GAME, f);
+    if (/createOscillator|new OscillatorNode/.test(s)) bad.push(rel + ': oscillator');
+    s.split('\n').forEach((line, i) => { if (/createBuffer\(/.test(line) && !/ir = ctx\.createBuffer\(/.test(line)) bad.push(`${rel}:${i + 1}: createBuffer (only the reverb IR may be built in code)`); });
+    if (/audio\/audio\.js$/.test(f) && /noise|burst\(|tone\(/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) bad.push(rel + ': noise/burst/tone left');
+  }
+  items.static = { pass: bad.length === 0, bad };
+  log('static: ' + (bad.length ? bad.join('; ') : 'no oscillator / noise source in src'));
+}
+
+// ------------------------------------------------------------------------------------------------ the game graph in Chrome
+/** every audit §2 event: [key, Arabic label, brief category for the mix table | null, trigger code (A, G, E) run at the window start,
+ *  window seconds]. Code runs in the page; E = G.events.emit; 'U(dt)' setup runs every tick (moving walkers, combat state). */
+const EVENTS = [
+  ['_lead', 'بداية', null, '', 1],
+  ['step_sand_walk', 'خطوة على الرمل (مشي)', 'foot', "E('player:step',{surface:'sand',run:false,foot:'L'})"],
+  ['step_sand_run', 'خطوة على الرمل (جري)', 'foot', "E('player:step',{surface:'sand',run:true,foot:'R'})"],
+  ['step_soft', 'خطوة على رمل ناعم', 'foot', "E('player:step',{surface:'soft',run:false,foot:'L'})"],
+  ['step_gravel', 'خطوة على حصى', 'foot', "E('player:step',{surface:'gravel',run:false,foot:'R'})"],
+  ['camel_walk', 'خف الجمل (مشي)', 'camel', "E('player:step',{camel:true,run:false})"],
+  ['camel_run', 'خف الجمل (عدو)', 'camel', "E('player:step',{camel:true,run:true})"],
+  ['npc_steps', 'خطوات رفيق يمشي قريبًا', null, "W('npc',4,1.4)", 3],
+  ['raider_steps', 'خطوات غازٍ يجري', null, "W('raider',6,4.5)", 3],
+  ['wolf_paws', 'أقدام الذئب', null, "W('wolf',5,3)", 3],
+  ['mount', 'الركوب على الناقة', null, "E('player:mounted',{})"],
+  ['dismount', 'النزول عن الناقة', null, "E('player:dismounted',{})"],
+  ['knockdown', 'السقوط أرضًا', 'impact', "E('player:knockdown',{})"],
+  ['rush_gallop', 'هواء الركض بالناقة', 'amb', "R(1)", 6],
+  ['swing', 'ضربة ضاري بالسيف', 'swing', "E('combat:swing',{combo:1})"],
+  ['swing_combo3', 'الضربة الثالثة', 'swing', "E('combat:swing',{combo:3})"],
+  ['strike', 'ضربة الخصم', 'swing', "E('combat:strike',{foe:F(3),kind:'slash'})"],
+  ['telegraph', 'إنذار الخصم', 'swing', "E('combat:telegraph',{foe:F(3),kind:'slash'})"],
+  ['charge', 'صيحة هجوم القائد', null, "E('combat:telegraph',{foe:F(4),kind:'charge'});E('combat:shout',{foe:F(4)})"],
+  ['feint', 'خدعة الخصم', null, "E('combat:feint',{foe:F(3)})"],
+  ['hit_player', 'إصابة ضاري', 'impact', "E('combat:hit',{on:'player',kind:'hit',foe:F(2)})"],
+  ['hit_foe', 'إصابة الخصم', 'impact', "E('combat:hit',{on:'r1',kind:'hit',foe:F(2)})"],
+  ['counter', 'الضربة المضادة', 'impact', "E('combat:hit',{on:'r1',kind:'counter',foe:F(2)})"],
+  ['block', 'صدّ', 'impact', "E('combat:hit',{on:'player',kind:'block',foe:F(2)})"],
+  ['parry', 'ردّ السيف (تصادم)', 'impact', "E('combat:parry',{foe:F(2)})"],
+  ['dodge', 'تنحٍّ', 'swing', "E('combat:dodge',{x:0,z:0})"],
+  ['evade', 'تفادٍ', null, "E('combat:evade',{perfect:false})"],
+  ['evade_perfect', 'تفادٍ متقن', null, "E('combat:evade',{perfect:true})"],
+  ['whiff', 'ضربة في الهواء', 'swing', "E('combat:whiff',{by:'player'})"],
+  ['bodyfall', 'سقوط جسد', 'impact', "E('combat:bodyfall',{x:2,z:3})"],
+  ['fight_knockdown', 'سقوط ضاري في القتال', 'impact', "E('combat:knockdown',{knockdowns:1})"],
+  ['low_poise', 'نبض القلب عند ضعف الثبات', null, "G.sys.combat={active:true,player:{poise:20,state:'idle'}}", 4],
+  ['enemy_down', 'سقوط الخصم', null, "E('combat:down',{foe:F(4)})"],
+  ['enemy_yield', 'استسلام الخصم', null, "E('combat:yield',{foe:F(4)})"],
+  ['enemy_flee', 'فرار الخصم', null, "E('combat:flee',{foe:F(5)})"],
+  ['riposte', 'نافذة الضربة المضادة', null, "E('combat:riposte',{foe:F(2)})"],
+  ['qte_glint', 'لمعة القتال القريب', null, "E('combat:qte',{glint:true})"],
+  ['qte_ok', 'نجاح القتال القريب', null, "E('combat:qte',{ok:true})"],
+  ['sword_draw', 'سلّ السيف', null, "E('combat:start',{id:'t',weapon:'sword'})"],
+  ['victory', 'لحن النصر', null, "E('combat:end',{id:'t',result:'won',weapon:'sword'})", 9],
+  ['jambiya', 'سلّ الجنبية', null, "G.state.flags.jambiya=true;E('wolf:grapple',{x:1,z:1})"],
+  ['rifle_aim', 'التصويب بالبندق', null, "E('rifle:aim',{})"],
+  ['rifle_fire', 'طلقة ضاري', 'gun', "E('rifle:fire',{hit:true,x:0,z:20})"],
+  ['reload', 'تعبئة البندق', null, "E('rifle:reload',{})", 3],
+  ['raider_fire', 'طلقة غازٍ وصفير الرصاصة', null, "E('raider:fire',{x:25,z:30})"],
+  ['shot_impact', 'رصاصة في الرمل', null, "E('shot:impact',{x:2,z:4})"],
+  ['ch5_shot', 'طلقة الفصل الخامس', null, "A.sfx('sfx_shot',{at:{x:20,z:30}})"],
+  ['wolf_telegraph', 'زمجرة الذئب', 'creature', "E('wolf:telegraph',{x:4,z:4})"],
+  ['wolf_lunge', 'وثبة الذئب', null, "E('wolf:lunge',{x:3,z:3})"],
+  ['wolf_feint', 'خدعة الذئب', null, "E('wolf:feint',{x:4,z:4})"],
+  ['wolf_whiff', 'ضربة الشعلة في الهواء', null, "E('wolf:whiff',{x:2,z:2})"],
+  ['wolf_repelled', 'صدّ الذئب بالشعلة', null, "E('wolf:repelled',{x:2,z:2})"],
+  ['wolf_bite', 'عضة الذئب', null, "E('wolf:bite',{x:2,z:2,target:'other'})"],
+  ['wolf_grapple', 'اشتباك الذئب', null, "E('wolf:grapple',{x:1,z:1})"],
+  ['wolf_driven', 'طرد الذئب', null, "E('wolf:driven',{x:5,z:5})"],
+  ['howl', 'عواء الذئب', null, "A.sfx('sfx_howl',{at:{x:40,z:-60}})", 5],
+  ['torch_swing', 'تلويح الشعلة', null, "E('player:swing',{x:0,z:1})"],
+  ['camel_bellow', 'رغاء الجمل', null, "A.sfx('sfx_camel',{at:{x:5,z:5}})", 3],
+  ['camels_panic', 'هلع الإبل', null, "A.sfx('sfx_camels_panic',{at:{x:15,z:10}})", 4],
+  ['calf', 'حنين الحوار', null, "A.sfx('sfx_calf',{at:{x:6,z:6}})"],
+  ['qata', 'سرب القطا', null, "A.sfx('sfx_qata',{at:{x:8,z:-10}})", 4],
+  ['bell', 'جرس الوضحا', null, "A.sfx('sfx_bell',{at:{x:4,z:4}})"],
+  ['wind', 'ريح هادئة', 'amb', "A.ambience({wind:0.3})", 6],
+  ['wind_strong', 'ريح قوية', 'amb', "A.ambience({wind:1})", 6],
+  ['storm', 'عاصفة رملية', 'amb', "A.ambience({wind:1,storm:1})", 6],
+  ['gust_warn', 'نذير الهبّة', null, "E('weather:gustWarn',{in:2})", 3],
+  ['gust', 'هبّة ريح', null, "E('weather:gust',{strength:1,duration:2})", 3],
+  ['fire', 'نار المخيم', 'amb', "A.ambience({fire:1})", 6],
+  ['night', 'ليل الصحراء', 'amb', "A.ambience({night:1})", 6],
+  ['rain', 'مطر الفصل الخامس', 'amb', "A.ambience({rain:null});G.world.weather.rainLevel=0.5", 6],
+  ['thunder', 'رعد', null, "A.sfx('sfx_thunder')", 5],
+  ['pulley', 'بكرة البئر', null, "A.sfx('sfx_pulley')", 3],
+  ['water', 'ماء', null, "A.sfx('sfx_water',{at:{x:2,z:2}})"],
+  ['drink', 'الشرب من القربة', null, "E('survival:drink',{})"],
+  ['firasa_pad', 'نغمة الفراسة', null, "G.sys.firasa.amount=1", 5],
+  ['firasa_ping', 'نقرة الفراسة', null, "E('firasa:ping',{bearing:90})"],
+  ['firasa_seen', 'رؤية أثر', null, "E('firasa:seen',{id:'t'})"],
+  ['star_found', 'العثور على نجم', null, "E('stars:found',{})"],
+  ['objective_done', 'إنجاز هدف', null, "E('objective:done',{})"],
+  ['steady', 'الثبات (نبض ودرجات)', null, "E('steady:start',{});E('steady:progress',{p:0.6});E('steady:stage',{})", 4],
+  ['steady_ok', 'نجاح الثبات', null, "E('steady:start',{});E('steady:end',{ok:true})", 3],
+  ['steady_fail', 'فشل الثبات', null, "E('steady:start',{});E('steady:end',{ok:false})", 3],
+  ['thirst40', 'العطش ٤٠', null, "E('survival:level',{step:40})"],
+  ['thirst30', 'العطش ٣٠', null, "E('survival:level',{step:30})"],
+  ['thirst15', 'العطش ١٥ (نبض)', null, "E('survival:level',{step:15})", 4],
+  ['breath', 'نفَس العطشان', null, "E('survival:breath',{thirst:18})", 3],
+  ['collapse', 'الانهيار', 'impact', "E('survival:collapse',{})", 3],
+  ['beat_fail', 'فشل المقطع', null, "E('beat:fail',{})"],
+  ['card', 'بطاقة الفصل', null, "E('card:show',{})"],
+  ['thump', 'ضربة سينمائية', null, "A.thump(0.9)"],
+  ['ui_tap', 'لمس زر القائمة', 'ui', "A.ui('tap')"],
+  ['ui_confirm', 'تأكيد الاختيار', 'ui', "E('choice:made',{})"],
+  ['ui_hint', 'تلميح', 'ui', "E('hint:show',{})"],
+  ['ui_blip', 'سطر حوار', 'ui', "E('dialogue:line',{})"],
+  ['ui_back', 'رجوع', 'ui', "A.ui('back')"],
+  ['music_march', 'موسيقى المسير', 'music', "A.music('music_march',{fade:0.05})", MUSICW('music_march')],
+  ['music_night', 'موسيقى الليل', 'music', "A.music('music_night',{fade:0.05})", MUSICW('music_night')],
+  ['music_haya', 'موسيقى الحيا', 'music', "A.music('music_haya',{fade:0.05})", MUSICW('music_haya')],
+  ['music_chase', 'موسيقى المطاردة', 'music', "A.music('music_chase',{fade:0.05})", MUSICW('music_chase')],
+  ['music_coldopen', 'موسيقى الافتتاح', 'music', "A.music('music_coldopen',{fade:0.05})", MUSICW('music_coldopen')],
+  ['music_battle', 'موسيقى القتال', 'music', "A.music('music_battle',{fade:0.05})", MUSICW('music_battle')],
+];
+function MUSICW(id) { const m = MAN.audio[id]; return m ? Math.ceil(m.loopEnd - m.loopStart + 2.5) : 20; }
+const MIXT = { gun: [-14, 2], impact: [-17, 2], swing: [-20, 2], foot: [-30, 3], camel: [-30, 3], amb: [-34, 3], music: [-30, 2], ui: [-28, 3] };
+
+function bundle(srcRoot) {
+  const esbuild = require(path.join(GAME, 'node_modules/esbuild'));
+  const r = esbuild.buildSync({ stdin: { contents: `export { createAudio } from './audio/audio.js'; export { createEvents } from './core/events.js';`, resolveDir: srcRoot }, bundle: true, format: 'iife', globalName: '__AE', write: false });
+  return r.outputFiles[0].text;
+}
+function oldTree() {
+  const dir = path.join(GAME, '.cache/sound-old');        // the base version's audio code + files (outside the listening set)
+  for (const d of ['src/audio', 'src/core', 'audio']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+  const show = p => execFileSync('git', ['show', `${BASE}:${p}`], { cwd: GAME, maxBuffer: 1 << 28 });
+  fs.writeFileSync(path.join(dir, 'src/audio/audio.js'), show('game/src/audio/audio.js'));
+  fs.writeFileSync(path.join(dir, 'src/core/math.js'), show('game/src/core/math.js'));
+  fs.writeFileSync(path.join(dir, 'src/core/events.js'), show('game/src/core/events.js'));
+  const man = JSON.parse(show('app/public/assets/manifest.json'));
+  for (const id of Object.keys(man.audio)) { const f = path.join(dir, 'audio', id + '.mp3'); if (!fs.existsSync(f)) fs.writeFileSync(f, show('app/public/assets/' + man.audio[id].url)); }
+  return { src: path.join(dir, 'src'), man, audioDir: path.join(dir, 'audio') };
+}
+/** in-page: build a G mock around an OfflineAudioContext, run the engine, trigger each event in its own window, return Int16 PCM */
+const PAGE = async ({ man, files, evs, gap, old }) => {
+  const SR = 44100, dt = 1 / 60;
+  const bytes = {}; for (const [id, b64] of Object.entries(files)) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); bytes[id] = u; }
+  const total = evs.reduce((a, e) => a + (e[4] || gap), 0) + 1.5;
+  const ctx = new OfflineAudioContext(2, Math.ceil(SR * total), SR);
+  Object.defineProperty(ctx, 'state', { get: () => 'running' });
+  const resume = OfflineAudioContext.prototype.resume.bind(ctx); ctx.resume = () => Promise.resolve();
+  let comp = null; const cc = ctx.createDynamicsCompressor.bind(ctx); ctx.createDynamicsCompressor = () => (comp = cc());
+  window.AudioContext = function () { return ctx; };
+  let seed = 7; const lcg = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const { createAudio, createEvents } = window.__AE;
+  const events = createEvents();
+  const G = { events, assets: { manifest: man, audioData: id => (bytes[id] ? bytes[id].slice(0).buffer : null) },
+    camera: { position: { x: 0, y: 1.6, z: 0 } }, actors: { cam: { yaw: 0 }, player: { mounted: false, pos: { x: 0, z: 0 } }, npcs: { all: [] }, raiders: { all: [] }, camels: { all: [] }, wolves: { pack: [] } },
+    state: { mode: 'play', flags: {} }, time: { frame: 1, now: 0 }, save: { settings: { master: 0.9, music: 0.7, sfx: 1, voice: 1 } }, vrng: { next: lcg },
+    world: { weather: { wind: { strength: 0.3 }, visibility: Infinity, rainLevel: 0, stormLevel: 0, gusting: false }, sky: { uniforms: { uNight: { value: 0 } } }, props: { fires: [] } },
+    sys: { firasa: { amount: 0 }, survival: { thirst: 100 }, combat: null } };
+  const Au = createAudio(G); G.audio = Au; Au.unlock(); Au.setVolumes(G.save.settings);
+  // decoding (async, before rendering): wait until it settles
+  let last = -1; for (let k = 0; k < 200; k++) { await new Promise(r => setTimeout(r, 50)); const b = Au.pcmBytes; if (b === last && b > 0) break; last = b; }
+  if (!old) Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); else Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0 });
+  const E = (n, p) => events.emit(n, p), F = d => ({ pos: { x: d * 0.6, z: d } });
+  let walk = null; const W = (kind, d, v) => { const a = { pos: { x: -6, z: d }, root: { visible: true }, x: -6, z: d, hidden: false }; walk = { a, v, kind }; if (kind === 'wolf') G.actors.wolves.pack.push(a); else if (kind === 'raider') G.actors.raiders.all.push(a); else G.actors.npcs.all.push(a); };
+  const R = v => { Object.assign(G.actors.player, { mounted: true, rideGait: 'gallop', windRush: v }); };
+  const reset = () => { G.sys.combat = null; G.sys.firasa.amount = 0; G.world.weather.rainLevel = 0; G.state.flags = {}; Object.assign(G.actors.player, { mounted: false, windRush: 0 }); G.actors.npcs.all.length = 0; G.actors.raiders.all.length = 0; G.actors.wolves.pack.length = 0; walk = null;
+    Au.ambience(old ? { wind: 0, storm: 0, fire: 0, night: 0 } : { wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); Au.music(null, { fade: 0.05 }); Au.heartbeat(0); events.emit('state:mode', { mode: 'title' }); G.state.mode = 'play'; };
+  const windows = []; let t = 0.5; for (const e of evs) { windows.push([t, e[4] || gap]); t += e[4] || gap; }   // 0.5 s lead-in
+  let wi = -1, k = 0, grMin = 0; const grW = evs.map(() => 0);
+  const step = () => {
+    const now = k * dt;
+    const nwi = windows.findIndex(([s, d]) => now >= s && now < s + d);
+    if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', evs[wi][3])(Au, G, E, F, W, R); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
+    if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; }
+    G.time.now = now; G.time.frame++; Au.update(dt);
+    if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
+    k++;
+    if ((k + 1) * dt < total - 0.05) ctx.suspend((k + 1) * dt).then(step);
+    return resume();
+  };
+  ctx.suspend(dt).then(step);
+  const buf = await ctx.startRendering();
+  const out = []; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c), q = new Int16Array(d.length); for (let i = 0; i < d.length; i++) q[i] = Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767))); let s = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); out.push(btoa(s)); }
+  return { pcm: out, windows, grMin, grW, stats: Au.stats || null, sr: SR };
+};
+async function renderEvents(browser, which, evs, gap = 2.5) {
+  const isOld = which === 'old', tree = isOld ? oldTree() : null;
+  const man = isOld ? tree.man : MAN, js = bundle(isOld ? tree.src : path.join(GAME, 'src'));
+  const files = {}; for (const [id, m] of Object.entries(man.audio)) files[id] = fs.readFileSync(isOld ? path.join(tree.audioDir, id + '.mp3') : path.join(PUB, 'assets', m.url)).toString('base64');
+  const page = await browser.newPage(); page.on('console', m => { if (m.type() === 'error') log('  [page]', m.text().slice(0, 200)); });
+  await page.setContent('<html><body></body></html>'); await page.addScriptTag({ content: js });
+  const res = [], parts = [[]]; let dur = 0;     // renders of ≤ 75 s each (keeps the transfer small)
+  for (const e of evs) { const d = e[4] || gap; if (dur + d > 75 && parts[parts.length - 1].length) { parts.push([]); dur = 0; } parts[parts.length - 1].push(e); dur += d; }
+  for (const part of parts) {
+    const r = await page.evaluate(PAGE, { man, files, evs: part, gap, old: isOld });
+    const ch = r.pcm.map(b => { const u = Buffer.from(b, 'base64'); const q = new Int16Array(u.buffer, u.byteOffset, u.byteLength / 2), f = new Float32Array(q.length); for (let j = 0; j < q.length; j++) f[j] = q[j] / 32767; return f; });
+    part.forEach((e, j) => { const [s, d] = r.windows[j], a = Math.round(s * r.sr), b = Math.round((s + d) * r.sr); res.push({ key: e[0], label: e[1], cat: e[2], pcm: { sr: r.sr, ch: 2, data: ch.map(c => c.slice(a, b)) }, grMin: r.grW[j] }); });
+  }
+  await page.close();
+  return res;
+}
+/** BS.1770 loudness of the stereo output (both versions measured the same way) */
+function measureEvent(r) {
+  const l = L.loudness(r.pcm), e = L.envelope(r.pcm, 50, 50), mx = Math.max(...e);
+  const n = r.pcm.data[0].length, a = Math.round(2 * r.pcm.sr), st = n > a * 2 ? L.loudness({ sr: r.pcm.sr, ch: 2, data: r.pcm.data.map(c => c.subarray(a)) }).I : l.I;
+  return { key: r.key, mmax: l.mmax, I: l.I, Isteady: st, peak: l.peak, sound: mx > -70, rms: +mx.toFixed(1), gr: +(r.grMin || 0).toFixed(2) };
+}
+async function checkEvents(browser) {
+  const res = await renderEvents(browser, 'new', EVENTS), rows = res.map(measureEvent), bad = [];
+  for (const r of rows) if (!r.sound && r.key[0] !== '_') bad.push(r.key + ' silent');
+  const table = {};
+  for (const [k, [tg, tol]] of Object.entries(MIXT)) {
+    const v = rows.filter((r, i) => EVENTS[i][2] === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in
+    if (!v.length) continue;
+    const lo = Math.min(...v), hi = Math.max(...v), ok = lo >= tg - tol && hi <= tg + tol;
+    table[k] = { target: tg, tol, min: +lo.toFixed(1), max: +hi.toFixed(1), n: v.length, pass: ok };
+    if (!ok) bad.push(`mix ${k}: ${lo.toFixed(1)}…${hi.toFixed(1)} (target ${tg} ±${tol})`);
+  }
+  items.events = { pass: bad.length === 0, n: rows.length, silent: rows.filter(r => !r.sound && r.key[0] !== '_').map(r => r.key), mix: table, bad };
+  fs.writeFileSync(path.join(GAME, '.cache/sound-review/events.json'), JSON.stringify(rows, null, 1));
+  log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(table)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
+  return res;
+}
+
+// ------------------------------------------------------------------------------------------------ the fight: raid wave 3 in lockstep
+async function checkFight(browser, secs = 30) {
+  const W = require('./perf/_ws.cjs');
+  const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
+  const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
+  await ctx.addInitScript(`(() => { const SR = 44100, N = ${secs + 2}; let C = null; window.__offline = () => C;
+    window.AudioContext = function () { C = new OfflineAudioContext(2, SR * N, SR); Object.defineProperty(C, 'state', { get: () => 'running' }); C.__resume = OfflineAudioContext.prototype.resume.bind(C); C.resume = () => Promise.resolve(); C.suspend = function (t) { return t === undefined ? Promise.resolve() : OfflineAudioContext.prototype.suspend.call(C, t); }; return C; }; })();`);
+  const page = await ctx.newPage(); const errors = [];
+  page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 200)));
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&q=low`, { waitUntil: 'load' });
+  await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 120000 });
+  await page.evaluate(() => { const G = window.__harness.G; G.state.fastText = false; G.state.autoPlay = true; G.state.raidWave = 3; G.state.raidBot = 'fencer';
+    const ov = G.loop.systems.findIndex(s => s.sys === G.dev.overlay); if (ov >= 0) G.loop.systems.splice(ov, 1);
+    const bot = window.__hs.bot; G.loop.add({ update: dt => { if (G.state.mode === 'play') bot.tick(dt); else G.input.feed({ move: { x: 0, y: 0 }, hold: [], press: G.state.mode === 'dialogue' ? ['skip'] : [] }); } }, 1);
+    G.sys.director.startChapter(7, 'r_wadi'); });
+  await page.waitForFunction(() => { const G = window.__harness.G; return G.state.mode === 'play' && G.state.beat === 'r_wadi' && G.sys.director.level; }, null, { timeout: 300000, polling: 250 });
+  const r = await page.evaluate(async secs => {
+    const G = window.__harness.G, dt = 1 / 60; G.loop.stop(); G.loop.render = false;
+    G.audio.unlock(); const C = window.__offline();
+    let last = -1; for (let k = 0; k < 400; k++) { await new Promise(res => setTimeout(res, 50)); const b = G.audio.pcmBytes; if (b === last && b > 0) break; last = b; }
+    const counts = {}; for (const n of ['combat:start', 'combat:hit', 'combat:strike', 'combat:swing', 'combat:parry', 'raider:fire', 'rifle:fire', 'combat:bodyfall', 'combat:telegraph']) G.events.on(n, () => { counts[n] = (counts[n] || 0) + 1; });
+    let k = 0, grMin = 0, peakV = 0; const fights = [], over = [];
+    await new Promise(done => {
+      const step = () => {
+        G.loop.tick(dt); if (k > 90) { grMin = Math.min(grMin, G.audio.gr); if (G.audio.gr < -1) over.push(k); } peakV = Math.max(peakV, G.audio.voices); fights.push(G.sys.combat && G.sys.combat.active ? 1 : 0); k++;   // (Chrome's offline compressor starts from a stale −16.6 dB that decays over ≈ 0.5 s: the first 1.5 s are not judged)
+        if ((k + 1) * dt < secs) C.suspend((k + 1) * dt).then(step); else done();
+        return C.__resume();
+      };
+      C.suspend(dt).then(step); C.startRendering().then(b => { window.__fightBuf = b; done(); });
+    });
+    const b = window.__fightBuf || await new Promise(res => { const w = () => (window.__fightBuf ? res(window.__fightBuf) : setTimeout(w, 50)); w(); });
+    const d = b.getChannelData(0), e = b.getChannelData(1); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]), Math.abs(e[i]));
+    const q = new Int16Array(d.length); for (let i = 0; i < d.length; i++) q[i] = Math.round(Math.max(-1, Math.min(1, 0.5 * (d[i] + e[i]))) * 32767);
+    let s = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return { ticks: k, grOverTicks: over.length, grOverAt: over.slice(0, 12), grMin, peakV, stats: G.audio.stats, counts, combatTicks: fights.reduce((a, b) => a + b, 0), peak: pk, beat: G.state.beat, mono: btoa(s) };
+  }, secs);
+  await ctx.close(); server.close();
+  const u = Buffer.from(r.mono, 'base64'), q = new Int16Array(u.buffer, u.byteOffset, u.byteLength / 2), f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] / 32767;
+  const l = L.loudness({ sr: 44100, ch: 1, data: [f] });
+  delete r.mono;
+  // the voice limit itself: 40 sounds in one tick (the real wave peaks well under MAX_VOICES) — the quietest / oldest are stolen,
+  // nothing new is dropped
+  const page2 = await browser.newPage(); await page2.setContent('<html></html>'); await page2.addScriptTag({ content: bundle(path.join(GAME, 'src')) });
+  const files = {}; for (const [id, m] of Object.entries(MAN.audio)) if (!/^music_/.test(id)) files[id] = fs.readFileSync(path.join(PUB, 'assets', m.url)).toString('base64');
+  const st = await page2.evaluate(PAGE, { man: MAN, files, evs: [['stress', '', null, "for (let i = 0; i < 40; i++) { E('combat:hit',{on:'r1',kind:'hit',foe:F(2 + i % 9)}); E('player:step',{surface:'sand',run:true}); }", 3]], gap: 3, old: false });
+  await page2.close();
+  r.stress = st.stats;
+  const pass = r.grMin >= -1 && r.stats && r.stats.dropped === 0 && r.combatTicks > 60 && errors.length === 0 && st.stats && st.stats.dropped === 0 && st.stats.stolen > 0;
+  items.fight = { pass, grMaxDb: +(-r.grMin).toFixed(2), grOverTicks: r.grOverTicks, grOverAt: r.grOverAt, dropped: r.stats && r.stats.dropped, stolen: r.stats && r.stats.stolen, played: r.stats && r.stats.played, peakVoices: r.peakV, combatTicks: r.combatTicks, counts: r.counts, stress: r.stress, mmax: l.mmax, I: l.I, samplePeakDb: +(20 * Math.log10(r.peak || 1e-9)).toFixed(2), beat: r.beat, errors };
+  log(`fight (r_wave3, ${secs} s): limiter GR max ${items.fight.grMaxDb} dB, voices peak ${r.peakV}, played ${items.fight.played}, stolen ${items.fight.stolen}, dropped ${items.fight.dropped}, Mmax ${l.mmax}; stress 80 sounds in one tick: ${JSON.stringify(r.stress)}`);
+  try {                                                         // the whole fight, for listening (mp3 keeps the set ≤ 12 MB)
+    const dir = path.join(GAME, '.cache/sound-review'), wav = path.join(dir, 'fight_r_wave3.wav'); fs.mkdirSync(dir, { recursive: true });
+    L.writeWav(wav, [f], 44100); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-b:a', '96k', path.join(dir, 'fight_r_wave3.mp3')]); fs.unlinkSync(wav);
+  } catch { /* ignore */ }
+}
+
+// ------------------------------------------------------------------------------------------------ listening set
+async function review(browser, newRes) {
+  const out = path.join(GAME, '.cache/sound-review'); fs.mkdirSync(out, { recursive: true });
+  for (const f of fs.readdirSync(out)) if (/^\d{3}_.*\.mp3$/.test(f)) fs.unlinkSync(path.join(out, f));   // the event pairs (the fight render stays)
+  const oldRes = await renderEvents(browser, 'old', EVENTS), nr = newRes || await renderEvents(browser, 'new', EVENTS);
+  const index = [];
+  const enc = (pcm, name) => { const wav = path.join(out, '_tmp.wav'); const mx = Math.min(pcm.data[0].length, Math.round(pcm.sr * 6)); L.writeWav(wav, pcm.data.map(c => c.slice(0, mx)), pcm.sr);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-b:a', '80k', path.join(out, name)]); fs.unlinkSync(wav); };
+  EVENTS.forEach((e, i) => {
+    if (e[0][0] === '_') return;
+    const o = measureEvent(oldRes[i]), n = measureEvent(nr[i]);
+    const of = `${String(i + 1).padStart(3, '0')}_${e[0]}_OLD.mp3`, nf = `${String(i + 1).padStart(3, '0')}_${e[0]}_NEW.mp3`;
+    enc(oldRes[i].pcm, of); enc(nr[i].pcm, nf);
+    index.push({ event: e[0], label_ar: e[1], old: of, new: nf, oldMmax: o.sound ? o.mmax : null, newMmax: n.mmax, oldSilent: !o.sound });
+  });
+  fs.writeFileSync(path.join(out, 'events_old.json'), JSON.stringify(oldRes.map(measureEvent), null, 1));
+  const fight = fs.existsSync(path.join(out, 'fight_r_wave3.mp3')) ? { file: 'fight_r_wave3.mp3', label_ar: 'قتال الموجة الثالثة في الفزعة (اللعبة الحقيقية، ٣٠ ثانية، NEW فقط)' } : null;
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ base: BASE, note: 'كل حدث: OLD = النسخة الأساسية 6d3f729، NEW = بعد جولة الصوت؛ مسجّل عبر رسم الصوت الخاص بكل نسخة (OfflineAudioContext). القيم LUFS (أقصى لحظي).', events: index, fight }, null, 1));
+  const mb = fs.readdirSync(out).filter(f => f.endsWith('.mp3')).reduce((a, f) => a + fs.statSync(path.join(out, f)).size, 0) / 1048576;
+  items.review = { pass: mb <= 12, files: index.length * 2, MB: +mb.toFixed(2), dir: path.relative(GAME, out) };
+  log(`review: ${index.length} events × OLD/NEW, ${mb.toFixed(2)} MB in ${out}`);
+}
+
+(async () => {
+  if (flag('probe')) {                           // debugging: node tools/check_audio.cjs --probe key1,key2 [--old]
+    const { chromium } = require('./perf/_ws.cjs').playwright(), br = await chromium.launch(), keys = A[A.indexOf('--probe') + 1].split(',');
+    const res = await renderEvents(br, flag('old') ? 'old' : 'new', EVENTS.filter(e => keys.includes(e[0])));
+    for (const r of res) log(JSON.stringify({ ...measureEvent(r), grMin: +r.grMin.toFixed(2) }));
+    await br.close(); return;
+  }
+  if (all || flag('files')) checkFiles();
+  if (all || flag('static')) checkStatic();
+  let browser = null, ev = null;
+  const needB = all || flag('events') || flag('fight') || flag('review');
+  if (needB) { const { chromium } = require('./perf/_ws.cjs').playwright(); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); }
+  try {
+    if (all || flag('events') || flag('review')) ev = await checkEvents(browser);
+    if (all || flag('fight')) await checkFight(browser, +(A[A.indexOf('--secs') + 1] || 30) || 30);
+    if (flag('review')) await review(browser, ev);
+  } finally { if (browser) await browser.close(); }
+  const pass = Object.values(items).every(i => i.pass);
+  console.log(JSON.stringify({ gate: 'audio', pass, items }));
+  process.exit(pass ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

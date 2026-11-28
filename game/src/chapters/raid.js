@@ -648,7 +648,7 @@ export default {
         await use(G, d, { id: 'wadha', at: wad.root, label: 'r_return.label.mount', radius: 3.2 });
         d.objectiveDone();
         await pl.mount(wad);
-        const bell = G.audio.loop('sfx_bell', { volume: 0.55 }); d.own(bell);
+        const bell = G.audio.loop('amb_bell_run', { volume: 0.55 }); d.own(bell);
         // the herd strings out behind her (a cut), مسفر rides at the back
         await d.fade(true, 0.5);
         const tints = [TINT.camelA, ...HERD.slice(1).map(h => h[1])]; if (d.flags.raid === 'ransom') tints.push(LCAMEL);

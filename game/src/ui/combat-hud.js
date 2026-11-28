@@ -4,9 +4,8 @@
  * wording on desktop), the edge glint for an attacker winding up off screen, the matchlock reticle with its steady ring, and the
  * close-quarters glint (G.sys.combat.ui.qte). Owns the CSS of the fight buttons that touch.js makes («صدّ», «تنحَّ», the counter glow).
  * p4_combat: the perfect-dodge edge flash + word (C2-05), the grandfather's offer of «قصة» after a third defeat (E4-02: combat
- * holds the fight until it is answered — combat.answerOffer), and the new fight sounds (C2-02 / C2-07: the perfect dodge's sand hiss,
- * a whiff's dull whoosh, the unguardable charge's war cry) through G.audio.sfx with the shipped samples — audio.js (p4_stable) is
- * not touched; the lead may move these four lines into audio.js's event table at the merge.
+ * holds the fight until it is answered — combat.answerOffer). P6-SOUND: its fight sounds (evade hiss, whiff, the charge's war cry)
+ * moved into audio.js's event table (one place maps every event to a sample; the charge no longer stacks three grunts).
  */
 import { Vector3 } from 'three';
 import { bearingDeg, clamp } from '../core/math.js';
@@ -71,7 +70,6 @@ export function createCombatHud(G, root, ctx) {
   const offBtn = (key, yes) => { const b = h('button', yes ? 'yes' : '', offRow, G.t(key)); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ctx.vib(8); if (G.sys.combat) G.sys.combat.answerOffer(yes); }); };
   offBtn('combat.offer.story', true); offBtn('combat.offer.keep', false);
   let offerShown = null;
-  const sfx = (id, o) => { if (G.audio && G.audio.sfx) G.audio.sfx(id, o); };
   const ret = h('div', 'ret', el); for (const c of ['a', 'b', 'c', 'd']) h('i', c, ret);
   const retRing = ring(ret, '', 23, 3), retOn = flag(ret, 'on');
   const gl = h('div', 'glint', el), glRing = ring(gl, '', 36, 3), glMove = mover(gl), glFade = fader(gl);
@@ -86,10 +84,7 @@ export function createCombatHud(G, root, ctx) {
   // C2-05 / C2-02(e): the perfect dodge — a white-gold edge, the word, a sand hiss; a plain evade only hisses softly
   G.events.on('combat:evade', e => {
     if (e && e.perfect) { flashFx('evade', 0.75, 380); pop(evw, [{ opacity: 0, transform: 'translateX(-50%) scale(.9)' }, { opacity: 1, transform: 'translateX(-50%) scale(1.05)', offset: 0.25 }, { opacity: 0, transform: 'translateX(-50%) scale(1)' }], 700); }
-    sfx('sfx_scrape', { volume: e && e.perfect ? 0.8 : 0.45, rate: 1.6 }); if (e && e.perfect) sfx('sfx_whoosh2', { volume: 0.6, rate: 0.8 });
   });
-  G.events.on('combat:whiff', e => sfx('sfx_whoosh', { volume: e && e.by === 'player' ? 0.45 : 0.55, rate: 0.66 }));   // a blow at nothing: dull
-  G.events.on('combat:shout', () => { sfx('sfx_grunt', { volume: 1, rate: 0.55 }); sfx('sfx_drum', { volume: 0.55, rate: 0.62 }); });   // C2-07: the war cry (red = step aside)
   G.events.on('combat:knockdown', () => flashFx('hit', 1, 900));
   G.events.on('wolf:grapple', () => flashFx('hit', 0.7, 500));
   // an attacker winding up off screen: a glint on that edge (the camera turns to him too)

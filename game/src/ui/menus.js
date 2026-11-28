@@ -19,7 +19,7 @@ export function createMenus(G, root, ctx) {
   function close(id) { const m = screens[id]; m.classList.remove('on'); m.classList.add('hidden'); }
   const btn = (parent, label, fn, cls) => {
     const b = h('button', 'opt ' + (cls || ''), parent, label);
-    onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); fn(); });
+    onPress(b, () => { if (G.audio && G.audio.unlock) { G.audio.unlock(); G.audio.ui('tap'); } ctx.vib(8); fn(); });
     return b;
   };
   function panel(m, title, wide) {
@@ -215,7 +215,7 @@ export function createMenus(G, root, ctx) {
       const lock = !isUnlocked(i, unlocked), num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);
       h('div', 'n', b, num ? arDigits(num) : '✦'); h('div', 't', b, t('ui.ch.' + i));
       if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, num ? t('ui.chNum') + ' ' + arDigits(num) : t('ui.chPrologue'));
-      if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) G.audio.unlock(); ctx.vib(8); startChapterPicked(i); });
+      if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) { G.audio.unlock(); G.audio.ui('confirm'); } ctx.vib(8); startChapterPicked(i); });
     });
     close(from === 'ending' ? 'ending' : from); open('chapters');
   }

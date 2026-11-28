@@ -119,8 +119,8 @@ async function run(G, L, d) {
   const t0 = G.time.now;
   // ---- black, wind, a heartbeat; the place card
   await d.fade(true, 0);
-  const hb = G.audio.loop('sfx_heartbeat', { volume: 0.5, fade: 1.2 });
-  d.onEnd(() => hb.stop(0.4));
+  G.audio.heartbeat(64, 0.6);                              // P6: one beat sample at 64 bpm (was a looped 3 s file with a gap)
+  d.onEnd(() => G.audio.heartbeat(0));
   d.onEnd(() => { cam.setDistance(null); cam.setFov(null, 0.3); });
   // from 3 s, a skip during the opening shots (a tap anywhere — the chip says so — or the skip key) goes straight to the title
   d.spawn(async d2 => {
@@ -179,7 +179,7 @@ async function run(G, L, d) {
     // the men keep their aim on him
     d.task(() => { for (const m of MEN) { const n = N(m.id); if (n) n.actor.faceTo(pl.pos.x, pl.pos.z, 4); } return undefined; });
     // the camera creeps in as he goes down; the heart beats harder
-    d.task(() => { const k = Math.min(1, along() / STOP_AT); cam.setDistance(lerp(3.7, 2.7, k)); hb.setVolume(0.5 + 0.45 * k); return undefined; });
+    d.task(() => { const k = Math.min(1, along() / STOP_AT); cam.setDistance(lerp(3.7, 2.7, k)); if (state.phase === 'walk') G.audio.heartbeat(64 + 16 * k, 0.6 + 0.4 * k); return undefined; });   // P6: faster and louder until «وقّف!» (two numbers: no allocation)
     cam.setFov(47, 24);
     // a gentle prompt again after 6 s standing still
     d.spawn(async d2 => {
@@ -212,7 +212,7 @@ async function run(G, L, d) {
     const s = N(MEN[5].id); if (s) s.actor.faceTo(pl.pos.x, pl.pos.z, 12);
     await pause(G, d, 0.45);
   }
-  music(G, null, 0.12); hb.stop(0.08);
+  music(G, null, 0.12); G.audio.heartbeat(0);
   pl.setScripted(true);
   if (pl.pose) pl.pose(state.skipped ? 'idle' : 'walk', { speed: 0, fade: 0 });
   for (const m of MEN) { const n = N(m.id); if (n) n.play(n.actor.clip === 'sit' ? 'sit' : 'aim', { speed: 0, fade: 0.05 }); }
