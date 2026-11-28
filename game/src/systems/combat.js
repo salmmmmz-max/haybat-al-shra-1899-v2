@@ -62,6 +62,16 @@
 import * as THREE from 'three';
 import { yawOf, wrapPi, clamp, damp, dampAngle, DEG, fwd, right, smoothstep, pointOf } from '../core/math.js';
 
+/**
+ * p6_motion: action → clip (the table lives in tools/check_anim.cjs, which proves each exists on Dhari, that the code plays it and
+ * that no clip serves two of these actions — kept out of the shipped code: the boot stays at the sound round's size). Every one is a generated Higgsfield / Meshy clip made for that action (docs/assets-p6-motion-jobs.json):
+ * guard 147 Sword_Parry (held) · parry 148 Sword_Parry_Backward (the blade catch, starts and ends in the guard) · block: the guard held
+ * and the blow's flinch through his spine (code — fix stage: Block5 read as a boxer's cover-up; no library sword clip absorbs a blow on a
+ * held right-hand guard: Sword_Parry_Backward_1 barely moves with the blade arm low, _2 is a flick, _3 a two-arm crouch, _4 left-handed)
+ * · counter 221 Charged_Upward_Slash · recoil 144 Block8 mirrored (his blow bounced: the sword arm flung up)
+ * · dodges 156 Stand_Dodge right / its mirror left / 162 Stand_Dodge_2 back · retreat 687 Walk_Backward_with_Sword · getup 344
+ * Stand_Up1 (from the back) · aim 104 Side_Shot (kneeling; yawed 157° in the pipeline so its hold aims ahead).
+ */
 /** ONE table: chapter authors and the help levels tune from here (seconds, metres, poise points). */
 export const TIMING = {
   // ---- foe strikes
@@ -96,11 +106,21 @@ export const TIMING = {
   dodge: { time: 0.35, iframes: 0.2, dist: 1.5, cool: 0.15 },
   move: 1.6, moveGuard: 1.0,
   strike: {               // the combo: clip, start frame, speed (impact ≈ 0.18–0.2 s after the tap), chain window
-    steps: [{ clip: 'slash', from: 0.3, hit: 0.53, speed: 1.3 }, { clip: 'slash2', from: 0.56, hit: 0.8, speed: 1.3 }, { clip: 'thrust', from: 0.62, hit: 0.86, speed: 1.2 }],
+    steps: [{ clip: 'slash', from: 0.3, hit: 0.53, speed: 1.3 }, { clip: 'slash2', from: 0.56, hit: 0.8, speed: 1.3 }, { clip: 'thrust', from: 0.51, hit: 0.75, speed: 1.2 }],
+    // p6_motion: thrust from 0.62 / hit 0.86 → 0.51 / 0.75 (its hand-speed peak is 0.74 s; same 0.2 s from tap to impact)
+    // p6_motion: a blow inside the counter window is the rising cut (not the opener); one heavy blow — no chain after it, the stance
+    // takes over `settle` s after its impact (its follow-through spins the body round: only the start of the spin is shown)
+    counter: { clip: 'counter', from: 0.82, hit: 1.06, speed: 1.3, settle: 0.3, follow: 0.25 },   // follow: clip speed after the impact (fix: at the settle the clip is at ≈ 1.14 s, before its spin)
     active: 0.1, chain: 0.5, after3: 0.45, buffer: 0.3, lunge: 0.35, cone: 70,
   },
+  // p6_motion: where each reaction clip starts and how fast it plays (clip seconds; measured contact frames in docs and NOTES):
+  // parry — 148's sword hand is driven in at 0.30–0.40 s (peak 0.33): started just before it, the catch lands with the clash (and the
+  // slow-mo stretches it) · (block: no clip — the guard held + humanoid.flinch, p6_motion fix) · recoil — mirrored Block8 flings
+  // the sword arm up at 0.30–0.45 s · dodges — 156 / its mirror from 0.12 s, Stand_Dodge_2's back-step (trimmed 0.9–1.75 s) whole
+  anim: { parry: { from: 0.24, speed: 1 }, recoil: { from: 0.22, speed: 1.3 },
+    dodge: { from: 0.12, speed: 2.4 }, dodgeB: { from: 0, speed: 2.4 }, getup: { speed: 3.6 }, aim: { from: 0.4, hold: [0.62, 1.95], rate: 0.25 }, reload: { fade: 0.6 } },
   weapons: { sword: { reach: 2.35, dmg: 1 }, staff: { reach: 2.6, dmg: 0.8 }, brand: { reach: 2.1, dmg: 0.7 }, jambiya: { reach: 1.7, dmg: 0.9 } },
-  poise: { player: 100, hit: 30, block: 8, regen: 12, regenAfter: 3, down: 1.6, getUp: 0.7, afterUp: 60 },
+  poise: { player: 100, hit: 30, block: 8, regen: 12, regenAfter: 3, down: 1.1, getUp: 1.22, afterUp: 60 },   // p6_motion: down 1.6 → 1.1 + getUp 0.7 → 1.22 (the get-up clip: 4.4 s of Stand_Up1 at ×3.6) — 2.32 s on the ground as before
   foe: { strike: 25, recover: 37, counter: 75, armor: 0.5 },   // armor: a committed attacker (closing in / winding up / striking) takes half
   helpTele: 0.2, helpPoise: 0.2, helpGap: 0.4,
   moraleTele: 0.2,        // two foes down → the rest wind up this much slower
@@ -116,12 +136,13 @@ export const TIMING = {
     challenge: { help: 0, steady: 1, steadyTol: 1, rifleTol: 1, wolfWindow: 0, wolfTele: 0, thirst: 1 },
   },
   offerAfter: 3,          // E4-02: the third defeat in one fight (balanced) offers «قصة» with the grandfather's line
-  rifle: { reload: 6, fov: 34, offset: 7, shoulder: 0.55 },   // reload s · aim FOV · the view is eased this many degrees off the target ·
+  rifle: { reload: 6, fov: 34, offset: 7, shoulder: 0.75 },   // reload s · aim FOV · the view is eased this many degrees off the target ·
                           // the aim is taken over his right shoulder: the view follows a point this many metres to his right
+                          // (p6_motion: 0.55 → 0.75 — kneeling side-on behind the gun his head sits ≈ 0.2 m further right)
 };
 
 const sessionHelp = {};                        // fight id → defeats (only when there is no save: harness pages)
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 };
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _rt = { x: 0, z: 0 };
 const LOCK = new THREE.Vector3();
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 
@@ -130,7 +151,7 @@ export function createCombat(G) {
   const juice = () => G.sys.juice;
   const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false };
   const ui = { mode: null, strike: null, guard: false, counter: false, flick: false, qte: null, hold: null, offer: null };
-  let fight = null, rifleState = null, qteState = null, rifleReadyT = -99, teach = null, offerFor = null, thirstX = 0;
+  let fight = null, teach = null, offerFor = null, thirstX = 0;
   // ---- p4_combat E4-02 + C2-14: difficulty (save.settings.difficulty) and the help saved per fight (save.data.help: id → defeats;
   // a new journey starts a fresh save.data, «تحدٍّ» clears it and never adds to it)
   const mode = () => { const d = G.save && G.save.settings && G.save.settings.difficulty; return TIMING.assist[d] ? d : 'balanced'; };
@@ -150,7 +171,8 @@ export function createCombat(G) {
   // ---- Dhari's fight state (combat clock ct = Σ juice-scaled dt)
   const D = { st: 'ready', t: 0, combo: 0, step: null, hitDone: false, queued: -99, guardPress: -99, guardHeld: false, counterUntil: -99,
     iframeUntil: -99, dodgeX: 0, dodgeZ: 0, dodgeV: 0, nextDodge: -99, lastHit: -99, vx: 0, vz: 0, downT: 0, slideX: 0, slideZ: 0, slid: 0,
-    parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0 };
+    parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0,
+    isCounter: false, rx: 0, rz: 0 };
   let ct = 0;
 
   // ------------------------------------------------------------------------------------------------ helpers
@@ -304,7 +326,7 @@ export function createCombat(G) {
         F.tip(_v); J.sparks(_v, null, 18); J.hitStop(H.parry, F); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.shake(Tr.parry); J.haptic([12, 30, 12]);
         F.stagger(TIMING.stagger); release(F);
         D.counterUntil = ct + TIMING.counter; D.counterDmg = TIMING.foe.counter; D.st = 'parry'; D.t = 0;
-        pl().actor.play('parry', { fade: 0.04, loop: false, from: 0 });
+        pl().actor.play('parry', { fade: 0.06, loop: false, from: TIMING.anim.parry.from, speed: TIMING.anim.parry.speed });   // p6_motion: the blade catch, not the guard
         ev('combat:parry', { foe: F });
         if (f.tutorial && teach === 'combat.teach.guard') { setTeach('combat.teach.dodge'); f.teachT = 5; }
         else if (f.tutorial && f.stats.parries === 1 && !teach) { setTeach('combat.teach.dodge'); f.teachT = 5; }
@@ -320,6 +342,9 @@ export function createCombat(G) {
       hurt(TIMING.poise.block);
       F.tip(_v); J.sparks(_v, null, 7); J.hitStop(H.block); J.shake(Tr.block); J.haptic(14);
       pl().push(-dx / (d || 1) * 1.2, -dz / (d || 1) * 1.2);
+      // p6_motion fix: the blow lands on his held guard and rocks him back — the guard clip stays (the blade between him and the blow) and
+      // his spine bends away from the foe (humanoid.flinch, 14°); Block5 read as a boxer's cover-up and snapped back to the guard
+      pl().actor.flinch(yawOf(dx, dz), 0.24);
       ev('combat:hit', { on: 'player', kind: 'block', foe: F });
       if (f.tutorial && teach === 'combat.teach.guard') setTeach(null);
       if (P.poise <= 0) knockdown(F);
@@ -362,8 +387,11 @@ export function createCombat(G) {
 
   // ------------------------------------------------------------------------------------------------ Dhari's blows
   function startStrike(k) {
-    const S = TIMING.strike.steps[k - 1], a = pl().actor;
-    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.queued = -99; D.tStart = ct; P.combo = k;
+    // p6_motion: inside the counter window the rising cut — fix: only when its impact lands inside the window (the damage is decided at
+    // the impact; a late tap played the cut and did normal damage)
+    const C = TIMING.strike.counter, counter = k === 1 && ct + (C.hit - C.from) / C.speed < D.counterUntil && C;
+    const S = counter || TIMING.strike.steps[k - 1], a = pl().actor;
+    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.queued = -99; D.tStart = ct; P.combo = k; D.isCounter = !!counter;
     a.overlay(null);
     a.play(S.clip, { fade: 0.06, loop: false, from: S.from, speed: S.speed });
     D.impact = (S.hit - S.from) / S.speed;
@@ -386,7 +414,7 @@ export function createCombat(G) {
       ev('combat:hit', { on: F.id, kind: 'block', foe: F });
       if (!F.riposteAt && G.rng.next() < (TIMING.riposte.chance[F.style] ?? 0.6)) F.riposteAt = ct + TIMING.riposte.delay;
       D.st = 'recoil'; D.t = 0; D.step = null; D.combo = 0; P.combo = 0;
-      pl().actor.play('hit', { fade: 0.08, loop: false, from: 0.1, speed: 1.6 });
+      pl().actor.play('recoil', { fade: 0.08, loop: false, from: TIMING.anim.recoil.from, speed: TIMING.anim.recoil.speed });   // p6_motion: bounced off his blade (not the hit reaction)
       return;
     }
     const base = counter ? (D.counterDmg || TIMING.foe.counter) : rec ? TIMING.foe.recover : TIMING.foe.strike, dmg = Math.round(base * weapon().dmg * (committed && !counter ? TIMING.foe.armor : 1));
@@ -449,7 +477,11 @@ export function createCombat(G) {
       let wx = _f.x * dd.y + _r.x * dd.x, wz = _f.z * dd.y + _r.z * dd.x; const wl = Math.hypot(wx, wz) || 1; wx /= wl; wz /= wl;
       D.st = 'dodge'; D.t = 0; D.dodgeX = wx; D.dodgeZ = wz; D.iframeUntil = ct + TIMING.dodge.iframes; D.step = null;
       D.dodgeAt = ct; D.fromX = p.x; D.fromZ = p.z;                       // C2-05: where the dodge began (the «التنحّي» test)
-      a.overlay(null); a.play('dodge', { fade: 0.05, loop: false, from: 0.12, speed: 2.4 });
+      // p6_motion: the clip by the dodge's direction against his facing — back (Stand_Dodge_2's back-step), his left (156 mirrored), his
+      // right (156); straight ahead keeps the right lean
+      const sy = Math.sin(Pl.yaw), cy0 = Math.cos(Pl.yaw), ahead = wx * sy + wz * cy0, left = wx * cy0 - wz * sy;
+      const dc = ahead < -0.6 ? 'dodgeB' : left > 0.2 ? 'dodgeL' : 'dodge', DA = dc === 'dodgeB' ? TIMING.anim.dodgeB : TIMING.anim.dodge;
+      a.overlay(null); a.play(dc, { fade: 0.05, loop: false, from: DA.from, speed: DA.speed });
       juice().dust({ x: p.x, z: p.z }, 0.45);
       ev('combat:dodge', { x: wx, z: wz });
       if (f.tutorial && teach === 'combat.teach.dodge') setTeach(null);
@@ -477,7 +509,7 @@ export function createCombat(G) {
           if (Math.abs(rel) > 1.95) { back = true; faceYaw = lockYaw + clamp(wrapPi(rel - Math.PI), -0.6, 0.6); }
           else faceYaw = lockYaw + clamp(rel, -1.05, 1.05);
         }
-        const up = D.st === 'guard' ? 'parry' : 'stance';
+        const up = D.st === 'guard' ? 'guard' : 'stance';
         if (v > 0.15) { a.locomotion(back ? -v : v); if (a.overlayClip !== up) a.overlay(up, { fade: 0.2 }); }
         else if (a.clip !== up || a.overlayClip) { a.overlay(null, { fade: 0.15 }); a.play(up, { fade: D.st === 'guard' ? 0.08 : 0.2 }); }
         vx = D.vx; vz = D.vz;
@@ -487,18 +519,20 @@ export function createCombat(G) {
         const S = D.step; faceRate = D.t < D.impact ? 22 : 4;
         // a short lunge into reach while the blade comes round
         if (L && D.t < D.impact) { const ld = Math.hypot(L.pos.x - p.x, L.pos.z - p.z); if (ld > 1.45) { const k = TIMING.strike.lunge / D.impact; vx = Math.sin(lockYaw) * k; vz = Math.cos(lockYaw) * k; } }
-        if (!D.hitDone && D.t >= D.impact) { D.hitDone = true; playerBlow(); if (D.st !== 'strike') break; }
-        const chainAt = D.impact + 0.15, endAt = D.impact + (D.combo === 3 ? TIMING.strike.after3 : TIMING.strike.chain);
-        if (D.hitDone && D.combo < 3 && D.queued > D.tStart && D.t >= chainAt) { startStrike(D.combo + 1); break; }
-        if (D.hitDone && guardH && D.t > D.impact + 0.08) { D.st = 'guard'; D.t = 0; a.play('parry', { fade: 0.08 }); break; }
-        if (D.t >= endAt) { D.st = 'ready'; D.t = 0; D.combo = 0; P.combo = 0; a.play('stance', { fade: 0.25 }); }
+        if (!D.hitDone && D.t >= D.impact) { D.hitDone = true; playerBlow(); if (D.st !== 'strike') break; if (D.isCounter) a.retime(S.follow); }
+        const chainAt = D.impact + 0.15, endAt = D.impact + (D.isCounter ? S.settle : D.combo === 3 ? TIMING.strike.after3 : TIMING.strike.chain);
+        if (D.hitDone && D.combo < 3 && !D.isCounter && D.queued > D.tStart && D.t >= chainAt) { startStrike(D.combo + 1); break; }
+        // p6_motion fix: the counter's follow-through is slowed, then frozen as it fades out over 0.5 s: past ≈ 1.2 s its body spins round,
+        // and a blend across that spin flipped the hips ≈ 120° in one frame (the cut alone turns them ≈ 120° from the stance)
+        if (D.hitDone && guardH && D.t > D.impact + 0.08) { D.st = 'guard'; D.t = 0; if (D.isCounter) a.retime(0); a.play('guard', { fade: D.isCounter ? 0.3 : 0.08 }); break; }
+        if (D.t >= endAt) { D.st = 'ready'; D.t = 0; D.combo = 0; P.combo = 0; if (D.isCounter) a.retime(0); a.play('stance', { fade: D.isCounter ? 0.5 : 0.25 }); }
         void S;
         break;
       }
       case 'parry': {                                                   // the counter can be tapped at once (buffered through the slow-mo)
         faceRate = 10;
         if (D.queued > ct - TIMING.strike.buffer && D.t > 0.06) { startStrike(1); break; }
-        if (D.t >= 0.28) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; if (!guardH) a.play('stance', { fade: 0.2 }); }
+        if (D.t >= 0.28) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; a.play(guardH ? 'guard' : 'stance', { fade: 0.25 }); }   // (fix: the guard over 0.25 s — the parry's hand is 0.49 m from it)
         break;
       }
       case 'recoil': { faceRate = 4; if (D.t >= 0.38) { D.st = 'ready'; D.t = 0; a.play('stance', { fade: 0.2 }); } break; }
@@ -507,7 +541,7 @@ export function createCombat(G) {
         faceRate = 8;
         const T = TIMING.dodge.time, v0 = 2 * TIMING.dodge.dist / T, k = Math.max(0, 1 - D.t / T);
         vx = D.dodgeX * v0 * k; vz = D.dodgeZ * v0 * k;
-        if (D.t >= T) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; D.nextDodge = ct + TIMING.dodge.cool; a.play(guardH ? 'parry' : 'stance', { fade: 0.18 }); }
+        if (D.t >= T) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; D.nextDodge = ct + TIMING.dodge.cool; a.play(guardH ? 'guard' : 'stance', { fade: 0.18 }); }
         break;
       }
       case 'down': {
@@ -516,13 +550,16 @@ export function createCombat(G) {
         vx = cdt > 0 ? D.slideX * d / cdt : 0; vz = cdt > 0 ? D.slideZ * d / cdt : 0;
         if (D.downT > 0.8 && D.downT - cdt <= 0.8) { juice().dust({ x: p.x, z: p.z }, 0.9); ev('combat:bodyfall', { x: p.x, z: p.z }); }
         if (f.endResult === 'defeat') break;                                 // he stays down: the chapter restarts the beat
-        if (D.downT >= TIMING.poise.down) { D.st = 'getup'; D.t = 0; a.play('kneel', { fade: 0.35 }); }
+        if (D.downT >= TIMING.poise.down) { D.st = 'getup'; D.t = 0; D.rx = D.rz = 0; a.play('getup', { fade: 0.3, loop: false, speed: TIMING.anim.getup.speed }); }
         break;
       }
-      case 'getup': {
+      case 'getup': {                                                   // p6_motion: a real get-up from the back (Stand_Up1), not a kneel-down
         faceRate = 3;
-        if (D.t >= TIMING.poise.getUp * 0.5 && D.t - cdt < TIMING.poise.getUp * 0.5) a.play('stance', { fade: 0.35 });
-        if (D.t >= TIMING.poise.getUp) { D.st = 'ready'; D.t = 0; P.poise = Math.max(P.poise, TIMING.poise.afterUp); D.lastHit = ct; D.stopUntil = ct + 1.0; }
+        // its hips move ≈ 0.8 m toward his feet as he rises (the pipeline pins them): the root follows, so the planted feet stay put
+        a.rootAt('getup', D.t * TIMING.anim.getup.speed, _rt);
+        const ddz = _rt.z - D.rz, ddx = _rt.x - D.rx; D.rz = _rt.z; D.rx = _rt.x;
+        if (cdt > 0) { const sy = Math.sin(Pl.yaw), cy0 = Math.cos(Pl.yaw); vx = (sy * ddz + cy0 * ddx) / cdt; vz = (cy0 * ddz - sy * ddx) / cdt; }
+        if (D.t >= TIMING.poise.getUp) { D.st = 'ready'; D.t = 0; P.poise = Math.max(P.poise, TIMING.poise.afterUp); D.lastHit = ct; D.stopUntil = ct + 1.0; a.play('stance', { fade: 0.3 }); }
         break;
       }
       case 'idle': default: D.st = 'ready'; break;
@@ -544,7 +581,8 @@ export function createCombat(G) {
     const f = fight = makeFight(o);
     P.maxPoise = TIMING.poise.player; P.poise = P.maxPoise; P.knockdowns = 0; P.combo = 0; P.state = 'ready';
     Object.assign(D, { st: 'ready', t: 0, combo: 0, step: null, queued: -99, guardPress: -99, counterUntil: -99, iframeUntil: -99, nextDodge: -99,
-      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeReq: -99, tStart: 0, dodgeAt: -99, nextPerfect: -99, counterDmg: 0 });
+      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeReq: -99, tStart: 0, dodgeAt: -99, nextPerfect: -99, counterDmg: 0,
+      isCounter: false, rx: 0, rz: 0 });
     ct = 0;
     const Pl = pl(); f.prevItem = Pl.item;
     equipFor(f.weapon);
@@ -603,122 +641,18 @@ export function createCombat(G) {
   }
 
   // ------------------------------------------------------------------------------------------------ the matchlock
-  const rifleHook = {
-    update(dt) {
-      const R = rifleState, Pl = pl(), a = Pl.actor; if (!R) return false;
-      const cam = G.actors.cam;
-      R.t += dt;
-      // sway while not steady (decays with the الثبات ring)
-      const st = G.sys.steady, prog = st && st.activeRequest ? st.progress : (R.steady ? 1 : 0);
-      if (!R.fired && cam) { const amp = 0.0045 * (1 - prog); cam.yaw += Math.sin(R.t * 1.9) * amp * dt * 8; cam.pitch += Math.sin(R.t * 2.7 + 1) * amp * dt * 5; }
-      Pl.drive(0, 0, R.fired ? Pl.yaw : dampAngle(Pl.yaw, cam ? cam.yaw : Pl.yaw, 10, dt), dt);
-      atShoulder(Pl, cam);
-      a.update(dt);
-      fitRifle(Pl);
-      return true;
-    },
-  };
-  function fitRifle(Pl) {
-    const obj = Pl.itemObject, a = Pl.actor; if (!obj || Pl.item !== 'rifle' || !rifleState || rifleState.lowered) return;
-    const grip = a.socket('gripR'), lh = a.socket('handL');
-    grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
-    _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
-    const up = _f; up.x = -_w.x * _w.y; up.y = 1 - _w.y * _w.y; up.z = -_w.z * _w.y; const ul = Math.hypot(up.x, up.y, up.z) || 1;
-    RZ.set(up.x / ul, up.y / ul, up.z / ul); RX.crossVectors(_w, RZ);
-    RM.makeBasis(RX, _w, RZ); RQ.setFromRotationMatrix(RM);
-    grip.getWorldQuaternion(RQI).invert(); RQ.premultiply(RQI);
-    if (rifleState.kick > 0) { rifleState.kick = Math.max(0, rifleState.kick - G.time.dt * 6); RQK.setFromAxisAngle(RXA, -0.35 * rifleState.kick); RQ.multiply(RQK); }
-    obj.quaternion.copy(RQ); _v.set(0, -0.40, 0).applyQuaternion(RQ); obj.position.copy(_v);
-  }
-  const RZ = new THREE.Vector3(), RX = new THREE.Vector3(), RM = new THREE.Matrix4(), RQ = new THREE.Quaternion(), RQI = new THREE.Quaternion(), RQK = new THREE.Quaternion(), RXA = new THREE.Vector3(1, 0, 0);
-  // over his right shoulder: the follow camera centres its target, so while aiming it follows a point TIMING.rifle.shoulder m to his
-  // right — the reticle (the screen centre) sits beside his head and the target is seen, never hidden behind him
-  const SHOULDER = { pos: new THREE.Vector3() }, _sr = { x: 0, y: 0, z: 0 };
-  function atShoulder(Pl, cam) { right(cam ? cam.yaw : Pl.yaw, _sr); const k = TIMING.rifle.shoulder; SHOULDER.pos.set(Pl.pos.x + _sr.x * k, Pl.pos.y, Pl.pos.z + _sr.z * k); }
-  async function rifle({ target, tolerance = 4, steady = 1.2 } = {}) {
-    const sc = G.scope, Pl = pl(), cam = G.actors.cam;
-    await sc.until(() => !rifleState && G.time.now >= rifleReadyT);        // the reload: no second shot before 6 s
-    const tol = (tolerance > 1.6 ? tolerance * DEG : tolerance) * assistOf().rifleTol;   // C2-14: «قصة» widens the aim
-    const prevItem = Pl.item;
-    const R = rifleState = { t: 0, fired: false, steady: false, kick: 0, lowered: false, target };
-    Pl.equip('rifle', { hand: true }); Pl.setScripted(false);
-    Pl.combat = rifleHook;
-    Pl.actor.overlay(null); Pl.actor.play('aim', { fade: 0.25, loop: false });
-    ui.mode = 'rifle'; ui.hold = 'combat.rifle.steady';
-    const restore = () => {
-      if (rifleState === R) rifleState = null;
-      if (Pl.combat === rifleHook) Pl.combat = null;
-      if (cam) { if (cam.setFov) cam.setFov(null, 0.5); if (cam.setDistance) cam.setDistance(null); if (cam.follow) cam.follow(); }
-      if (ui.mode === 'rifle') { ui.mode = null; ui.hold = null; }
-    };
-    sc.onEnd(restore);
-    try {
-      // ease the view NEAR the target (TIMING.rifle.offset° to one side): the last degrees are the player's aim
-      if (cam) {
-        if (cam.setFov) cam.setFov(TIMING.rifle.fov, 0.5); if (cam.setDistance) cam.setDistance(2.3);
-        if (cam.follow) { atShoulder(Pl, cam); cam.follow(SHOULDER); }
-        const tp = pointOf(target), px = tp.x, py = tp.y, pz = tp.z, dx = px - Pl.pos.x, dz = pz - Pl.pos.z, side = G.rng.next() < 0.5 ? -1 : 1;
-        const off = TIMING.rifle.offset * DEG * side, yy = yawOf(dx, dz) + off, dist = Math.hypot(dx, dz);
-        if (cam.frame) swallow(cam.frame({ x: Pl.pos.x + Math.sin(yy) * dist, y: py, z: Pl.pos.z + Math.cos(yy) * dist }, { duration: 0.6 }));
-      }
-      ev('rifle:aim', { target });
-      const ok = await G.sys.steady.hold({ target: null, seconds: steady, labelKey: 'combat.rifle.steady' });
-      if (!ok) return 'miss';
-      R.steady = true; ui.hold = 'combat.rifle.fire';
-      await sc.until(() => !G.sys.interact.held || G.state.fastText);
-      // fire
-      const err = cam ? cam.aimError(target) : 0, hit = err <= tol;
-      R.fired = true; R.kick = 1;
-      const obj = Pl.itemObject; if (obj) { obj.updateWorldMatrix(true, false); _v.set(0, 1.5, 0).applyMatrix4(obj.matrixWorld); juice().flash(_v); juice().smoke(_v); }
-      juice().shake(0.7); juice().haptic(50);
-      // where the ball strikes: the target (hit) or the sand along the line of sight
-      let ix, iz;
-      if (hit) { const tp = pointOf(target); ix = tp.x; iz = tp.z; juice().dust({ x: ix, y: tp.y, z: iz }, 0.9); _w.set(tp.x, tp.y, tp.z); juice().sparks(_w, null, 8); }
-      else { G.camera.getWorldDirection(_w); const T = G.world.terrain; let s = 4; for (; s < 160; s += 2) { const x = G.camera.position.x + _w.x * s, y = G.camera.position.y + _w.y * s, z = G.camera.position.z + _w.z * s; if (y < T.heightAt(x, z)) break; } ix = G.camera.position.x + _w.x * s; iz = G.camera.position.z + _w.z * s; juice().dust({ x: ix, z: iz }, 0.8); }
-      rifleReadyT = G.time.now + TIMING.rifle.reload;
-      ev('rifle:fire', { hit, x: ix, z: iz, err: +(err / DEG).toFixed(2) });
-      ui.hold = null;
-      // the reload: lower the gun, ramrod (the clip), then back to what he held
-      await (G.state.fastText ? sc.sleep(0.05) : sc.sleep(0.45));
-      R.lowered = true;
-      Pl.actor.play('reload', { fade: 0.3, loop: false });
-      ev('rifle:reload', {});
-      swallow((async () => {
-        try { await sc.sleep(G.state.fastText ? 0.05 : 3.2); }
-        finally { if (rifleState === R) { restore(); Pl.actor.play('idle', { fade: 0.5 }); Pl.equip(prevItem === 'rifle' ? 'rifle' : prevItem); } }
-      })());
-      if (cam) { if (cam.setFov) cam.setFov(null, 0.6); if (cam.setDistance) cam.setDistance(null); if (cam.follow) cam.follow(); }
-      ui.mode = null;
-      return hit ? 'hit' : 'miss';
-    } finally {
-      if (!R.fired) restore();
-    }
-  }
+  // p6_motion: its code lives in ./rifle.js, which only the raid chapter (and the dev harness) imports and installs here — the boot stays
+  // at the sound round's size; the state stays in this module (rifleReady, beat end, level unload)
+  const RS = { state: null, readyT: -99 }; let rifleImpl = null;
+  function installRifle(create) { if (!rifleImpl) rifleImpl = create(G, { ui, RS, juice, assistOf, swallow, pl, ev, TIMING, M: { yawOf, right, dampAngle, DEG, pointOf } }); }
+  function rifle(o) { return rifleImpl ? rifleImpl(o, G.scope) : Promise.reject(new Error('rifle not installed')); }
 
   // ------------------------------------------------------------------------------------------------ close quarters QTE
-  function qte({ at = null, window = 0.5, tries = 2, label = 'combat.qte.stab', delay = [0.35, 0.8] } = {}) {
-    const Q = qteState = { at, window, tries, left: tries, label, phase: 'wait', t: 0, wait: delay[0] + G.rng.next() * (delay[1] - delay[0]), ok: false, result: null, fails: 0 };
-    const prevMode = ui.mode;
-    ui.qte = Q; ui.mode = ui.mode || 'qte'; ui.strike = label;
-    const done = G.scope.task(dt => {
-      if (Q.result !== null) return Q.result;
-      const pressed = G.state.mode === 'play' && (G.input.pressed('strike') || G.sys.interact.pressed);
-      Q.t += dt;
-      if (Q.phase === 'wait') {
-        if (pressed) { Q.fails++; Q.left--; ev('combat:qte', { ok: false, early: true }); Q.t = 0; Q.wait = 0.45 + G.rng.next() * 0.4; if (Q.left <= 0) Q.result = false; return undefined; }
-        if (Q.t >= Q.wait) { Q.phase = 'glint'; Q.t = 0; ev('combat:qte', { glint: true }); }
-      } else if (Q.phase === 'glint') {
-        if (pressed) { Q.ok = true; Q.result = true; ev('combat:qte', { ok: true }); return undefined; }
-        if (Q.t >= Q.window) { Q.fails++; Q.left--; ev('combat:qte', { ok: false }); Q.phase = 'wait'; Q.t = 0; Q.wait = 0.45 + G.rng.next() * 0.35; if (Q.left <= 0) Q.result = false; }
-      }
-      return undefined;
-    });
-    // the button goes back to what owns it NOW (a fight's «اضرب» or nothing), whatever ui.mode says: an abort's teardown may have
-    // nulled ui.mode before this runs (a microtask), and a stale verb would keep touch.js sending 'strike' instead of 'interact'
-    const clear = () => { if (qteState === Q) { qteState = null; ui.qte = null; if (ui.mode === 'qte') ui.mode = null; ui.strike = fight ? 'combat.btn.strike' : null; } };
-    done.then(clear, clear);
-    return done;
-  }
+  // p6_motion: its code lives in ./qte.js, which the grappling chapters (ch1, ch3) and the dev harness import and install here (the boot
+  // stays at the sound round's size); uninstalled, a grapple is lost (logged), never a crash
+  const QS = { state: null }; let qteImpl = null;
+  function installQte(create) { if (!qteImpl) qteImpl = create(G, { ui, QS, ev, fightOf: () => fight }); }
+  function qte(o) { if (qteImpl) return qteImpl(o, G.scope); console.error('qte not installed'); return Promise.resolve(false); }
 
   // ------------------------------------------------------------------------------------------------ the module
   const C = {
@@ -727,9 +661,9 @@ export function createCombat(G) {
     get player() { return P; },
     get ui() { return ui; },
     get teach() { return teach; },
-    get ownsButton() { return !!fight || !!qteState; },
+    get ownsButton() { return !!fight || !!QS.state; },
     get clock() { return ct; },
-    get rifleReady() { return G.time.now >= rifleReadyT; },
+    get rifleReady() { return G.time.now >= RS.readyT; },
     helpOf,
     /** tests / chapter retries: the saved defeats of a fight (E4-02) */
     setHelp(id, n) { const h = saved(); if (n) h[id] = n; else delete h[id]; },
@@ -753,14 +687,14 @@ export function createCombat(G) {
       ui.offer = null;
       ev('combat:offer', { accept: !!accept });
     },
-    start, rifle, qte,
+    start, rifle, qte, installRifle, installQte,
     onBeatEnd() {
       if (fight) finish('ended', true);
-      if (qteState) { qteState.result = false; qteState = null; ui.qte = null; }      // a restart / quit mid-QTE: the button is free at once
+      if (QS.state) { QS.state.result = false; QS.state = null; ui.qte = null; }      // a restart / quit mid-QTE: the button is free at once
       if (!fight) ui.strike = null;
-      rifleState = null; ui.mode = null; ui.hold = null;
+      RS.state = null; ui.mode = null; ui.hold = null;
     },
-    onLevelUnload() { C.onBeatEnd(); rifleReadyT = -99; thirstX = 0; },
+    onLevelUnload() { C.onBeatEnd(); RS.readyT = -99; thirstX = 0; },
     update(dt) {
       // C2-14: thirst eased in «قصة» — a relief rate (survival.rate, "negative = relief") proportional to the drain of the moment
       const sv = G.sys.survival, k = assistOf().thirst;

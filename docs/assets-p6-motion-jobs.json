@@ -1,0 +1,273 @@
+{
+ "_note": "P6-MOTION Higgsfield job log (motion round). Model 3d_rigging (Meshy) on each character's own rigged GLB, enable_animation, one clip per job. Quoted 8 credits per clip on 2026-11-28 (get_cost, dhari base, action 138). Cap 230 credits. Result CDN: https://d8j0ntlcm91z4.cloudfront.net/user_3Ky375jjSHvERKsiNPrFj3jEWq2/ . Picks were made from the library preview frames (sandbox), see /home/user/lw/p6_motion_NOTES.md.",
+ "rigs": {
+  "dhari": {
+   "model_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Ky375jjSHvERKsiNPrFj3jEWq2/hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb",
+   "height": 1.75
+  },
+  "raider": {
+   "model_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Ky375jjSHvERKsiNPrFj3jEWq2/hf_20261120_114627_555cde18-28a6-4999-ad53-a6b4b5bb7175.glb",
+   "height": 1.76
+  },
+  "leader": {
+   "model_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Ky375jjSHvERKsiNPrFj3jEWq2/hf_20261120_114933_71586ab9-d189-4581-b8e2-3517a68a0aa4.glb",
+   "height": 1.8
+  }
+ },
+ "balance": {
+  "before": 310.64,
+  "cap": 230,
+  "floor": 80.64,
+  "price_per_clip": 8,
+  "after": 182.64,
+  "spent": 128,
+  "jobs": 16,
+  "jobs_sum": 128,
+  "rejected": "2 jobs (16 cr): 154 Sword_Parry_Backward_4, 369 Lie_Back_Leg_Swing — kept in the log, not shipped",
+  "fix_stage": "2026-11-28 fix stage: no new jobs; balance re-read 182.64 (unchanged). Total for the round: 16 jobs, 128 credits of the 230 cap. Shipped clips: 13 of 16 (rejected 154 and 369 in the build stage, Block5 dropped in the fix stage)."
+ },
+ "batches": [
+  {
+   "batch": "B1-dhari-core",
+   "jobs": 6,
+   "credits_est": 48,
+   "balance_before": 310.64,
+   "balance_after": 262.64,
+   "spent": 48
+  },
+  {
+   "batch": "B2-dhari-move-rifle",
+   "jobs": 5,
+   "credits_est": 40,
+   "balance_before": 262.64,
+   "balance_after": 222.64,
+   "spent": 40
+  },
+  {
+   "batch": "B3-raiders-leader-kick",
+   "jobs": 5,
+   "credits_est": 40,
+   "balance_before": 222.64,
+   "balance_after": 182.64,
+   "spent": 40
+  }
+ ],
+ "jobs": [
+  {
+   "id": "dfddc64b-e20a-4658-9d99-93eb6f2a1549",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 154,
+   "action": "Sword_Parry_Backward_4",
+   "clip": "parry",
+   "credits": 8,
+   "url": "hf_20261128_151140_dfddc64b-e20a-4658-9d99-93eb6f2a1549.glb",
+   "status": "completed",
+   "verdict": "rejected",
+   "why": "not shipped: a LEFT-hand parry (probe: LeftArm 53°, the right hand held back behind the hip, hips yaw −84°); its mirror would snap the hips 135° out of the guard. 148 became the parry."
+  },
+  {
+   "id": "6a719369-f96f-4e6c-8b49-5c6d2dde82ca",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 148,
+   "action": "Sword_Parry_Backward",
+   "clip": "block",
+   "credits": 8,
+   "url": "hf_20261128_151142_6a719369-f96f-4e6c-8b49-5c6d2dde82ca.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'parry' (job was named block): starts and ends in the 147 guard, the sword hand driven in 45 cm at 0.30–0.40 s (peak 0.33 s); retargeted to raider + leader 'parry' (the leader's catch)"
+  },
+  {
+   "id": "e04cc629-e556-4e9c-9fa2-ab309aed7ae0",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 344,
+   "action": "Stand_Up1",
+   "clip": "getup",
+   "credits": 8,
+   "url": "hf_20261128_151144_e04cc629-e556-4e9c-9fa2-ab309aed7ae0.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'getup' (trim 1.8–6.2 s, root travel kept as a curve); raider + leader 'situp' (trim 1.8–4.2 s, the yield) retargeted from it"
+  },
+  {
+   "id": "acfbb5a2-6380-4cf4-89bc-e6db465a1234",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 221,
+   "action": "Charged_Upward_Slash",
+   "clip": "counter",
+   "credits": 8,
+   "url": "hf_20261128_151146_acfbb5a2-6380-4cf4-89bc-e6db465a1234.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'counter' (trim 0–2 s): rising cut, hand peak 1.05 s; coded 0.82 → 1.06 at ×1.3 (0.185 s tap → impact)"
+  },
+  {
+   "id": "e0ac1a8a-5f1b-4610-a4c9-a0dff24e0a45",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 144,
+   "action": "Block8",
+   "clip": "recoil",
+   "credits": 8,
+   "url": "hf_20261128_151148_e0ac1a8a-5f1b-4610-a4c9-a0dff24e0a45.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'recoil' MIRRORED in the pipeline (trim 0–1.45 s): the sword arm flung up and back, hips start at +42° like every strike's impact pose"
+  },
+  {
+   "id": "a3b028ef-7479-4327-af9b-d082bf84532c",
+   "batch": "B1-dhari-core",
+   "character": "dhari",
+   "action_id": 366,
+   "action": "falling_down",
+   "clip": "fall",
+   "credits": 8,
+   "url": "hf_20261128_151151_a3b028ef-7479-4327-af9b-d082bf84532c.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'fall' (non-combat knockdowns): on the back by 0.95 s, held, then 'getup'"
+  },
+  {
+   "id": "6c97e826-686f-480d-a34f-d1bb6b1fe7bc",
+   "batch": "B2-dhari-move-rifle",
+   "character": "dhari",
+   "action_id": 142,
+   "action": "Block5",
+   "clip": "block",
+   "credits": 8,
+   "url": "hf_20261128_151914_6c97e826-686f-480d-a34f-d1bb6b1fe7bc.glb",
+   "status": "completed",
+   "verdict": "dropped in the fix stage (not shipped)",
+   "why": "was dhari 'block' (trim 0.3–2.1 s), retargeted to raider + leader. Fix stage (review defect 4): seen side-on it is a boxer's cover-up — both fists at the face, the blade trailing down behind him — and it snapped back to the guard. Removed from all three models; the block is now the guard held + an additive spine flinch away from the blow (humanoid.flinch). No library clip absorbs a blow on a held right-hand sword guard (Sword_Parry_Backward_1/2/3 previews looked at in the fix stage: _1 barely moves with the blade arm low, _2 a flick, _3 a two-arm crouch; _4 left-handed, generated and rejected in B1)."
+  },
+  {
+   "id": "794e7302-bb43-4107-8e7e-1caea8efdd91",
+   "batch": "B2-dhari-move-rifle",
+   "character": "dhari",
+   "action_id": 162,
+   "action": "Stand_Dodge_2",
+   "clip": "dodgeB",
+   "credits": 8,
+   "url": "hf_20261128_151916_794e7302-bb43-4107-8e7e-1caea8efdd91.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'dodgeB' (trim 0.9–1.75 s): the duck-and-step back"
+  },
+  {
+   "id": "14ba2760-1c31-4321-8535-b2237f611bd3",
+   "batch": "B2-dhari-move-rifle",
+   "character": "dhari",
+   "action_id": 687,
+   "action": "Walk_Backward_with_Sword_inplace",
+   "clip": "backstep",
+   "credits": 8,
+   "url": "hf_20261128_151918_14ba2760-1c31-4321-8535-b2237f611bd3.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'backstep' (a retreat plays it forward with its own stride 0.90 m/cycle); retargeted to raider (1.01) + leader (0.98)"
+  },
+  {
+   "id": "df10d3d1-22ff-4a36-aeb5-413fa52e16dd",
+   "batch": "B2-dhari-move-rifle",
+   "character": "dhari",
+   "action_id": 369,
+   "action": "Lie_Back_Leg_Swing",
+   "clip": "kick",
+   "credits": 8,
+   "url": "hf_20261128_151920_df10d3d1-22ff-4a36-aeb5-413fa52e16dd.glb",
+   "status": "completed",
+   "verdict": "rejected",
+   "why": "not shipped: after its jump it lies FACE DOWN swinging the lower legs (head-forward y −0.4…−0.8), not a kick at a wolf on top of him; replaced by 217 Sweeping_Kick"
+  },
+  {
+   "id": "c2e85857-c8a7-41cc-8663-b2a70ec11028",
+   "batch": "B2-dhari-move-rifle",
+   "character": "dhari",
+   "action_id": 104,
+   "action": "Side_Shot",
+   "clip": "fire",
+   "credits": 8,
+   "url": "hf_20261128_151922_c2e85857-c8a7-41cc-8663-b2a70ec11028.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'aim' (trim 0.6–2.8 s, rotate 157°: its hold aims ahead): kneeling aim held alive (0.62–1.95 s); no recoil in the mocap — a code kick in rifle.js"
+  },
+  {
+   "id": "0038d112-2a46-4606-9dfd-bca36e211acf",
+   "batch": "B3-raiders-leader-kick",
+   "character": "raider",
+   "action_id": 104,
+   "action": "Side_Shot",
+   "clip": "aim",
+   "credits": 8,
+   "url": "hf_20261128_152440_0038d112-2a46-4606-9dfd-bca36e211acf.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "raider 'aim' (trim 0.6–2.8 s, rotate 163°), own rig (two hands on the gun)"
+  },
+  {
+   "id": "c4218d03-a902-418b-98bb-935860b09b1b",
+   "batch": "B3-raiders-leader-kick",
+   "character": "raider",
+   "action_id": 179,
+   "action": "Hit_Reaction_1",
+   "clip": "stagger",
+   "credits": 8,
+   "url": "hf_20261128_152441_c4218d03-a902-418b-98bb-935860b09b1b.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "raider 'stagger' (parried); retargeted to the leader"
+  },
+  {
+   "id": "2d29393d-85aa-4ec9-a20d-742f0eaac642",
+   "batch": "B3-raiders-leader-kick",
+   "character": "leader",
+   "action_id": 101,
+   "action": "Sword_Shout",
+   "clip": "warcry",
+   "credits": 8,
+   "url": "hf_20261128_152444_2d29393d-85aa-4ec9-a20d-742f0eaac642.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "leader 'warcry' (trim 0.3–2.4 s): the blade up over his head through the charge's crouch"
+  },
+  {
+   "id": "efde90c0-fe74-44cd-ac17-2e63fdd464f3",
+   "batch": "B3-raiders-leader-kick",
+   "character": "leader",
+   "action_id": 220,
+   "action": "Shield_Push_Left",
+   "clip": "shove",
+   "credits": 8,
+   "url": "hf_20261128_152446_efde90c0-fe74-44cd-ac17-2e63fdd464f3.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "leader 'shove' (trim 0.4–2.4 s): the charge's impact, left-hand peak 0.73 s"
+  },
+  {
+   "id": "854b46b9-02a5-4b45-bc16-a6f88e97cfbc",
+   "batch": "B3-raiders-leader-kick",
+   "character": "dhari",
+   "action_id": 217,
+   "action": "Sweeping_Kick",
+   "clip": "kick",
+   "credits": 8,
+   "url": "hf_20261128_152448_854b46b9-02a5-4b45-bc16-a6f88e97cfbc.glb",
+   "status": "completed",
+   "verdict": "chosen",
+   "why": "dhari 'kick' (trim 0.9–2.37 s): the grapple win. Fix stage (review defect 3): its start stands in a crouch (hips 0.72 m) and the old blend popped him up off the ground; the game now blends from lying into its low phase (0.35 s: propped on both hands, the leg lashing up and forward, then the spin up to a crouch) over 0.4 s. No kick-from-the-back clip exists in the library (searched kip / lie / kick / WorkingOut in the fix stage)."
+  }
+ ],
+ "free_retargets": {
+  "raider/leader parry, block, situp, backstep, slash2": "dhari's 148 / 142 / 344 / 687 / 97 files merged by name (mergeClip, rest-corrected)",
+  "leader stagger": "raider's 179",
+  "mani + fuhaid kneel": "dhari's 365 (kneelDownAndHold re-cut per model)",
+  "talk": "misfer's → dhari, jaber's → raider + leader, mani's → fuhaid + moudi",
+  "dodgeL": "156 mirrored",
+  "recoil": "144 mirrored"
+ }
+}

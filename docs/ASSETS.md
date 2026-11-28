@@ -54,3 +54,20 @@ Preview GIFs: https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/
 - One GLB per animation clip → merge in sandbox: `python3 $HF_WORKFLOWS/website-builder-flow/scripts/glb_merge_anims.py rigged.glb walk.glb:Walk idle.glb:Idle out.glb` (fixes root scale + OPAQUE).
 - Inspect: `python3 $HF_WORKFLOWS/website-builder-flow/scripts/glb_inspect.py file.glb`.
 - Auto-rig is humanoid-only → camel & wolf: static mesh + procedural rig in engine code.
+
+## P6-MOTION clips (2026-11-28; jobs and verdicts: docs/assets-p6-motion-jobs.json, picked from the library preview frames)
+Clip specs in game/assets.sources.json may be `{ src, trim: [t0, t1], mirror: true, rotate: deg, root: true }` (tools/assets.mjs: cut, left ↔ right
+mirror on each bone's world rotation from rest, yaw of the whole clip, hips travel kept in the manifest as `root.<clip>`). A source may be another
+character's clip file: mergeClip retargets it by bone name (rest-corrected). Orphan samplers of removed tracks are dropped (≈ 165 KB off dhari).
+| character | clip | id | name | note |
+|---|---|---|---|---|
+| dhari | guard / parry | 147 / 148 | Sword_Parry / Sword_Parry_Backward | 148 starts and ends in the 147 guard; the block is the guard held + a spine flinch (code: Block5 dropped in the fix stage, a boxer's cover-up) |
+| dhari | counter / recoil | 221 / 144 | Charged_Upward_Slash / Block8 (mirrored) | |
+| dhari | dodge / dodgeL / dodgeB | 156 / 156 mirrored / 162 | Stand_Dodge / — / Stand_Dodge_2 (trim .9–1.75) | by the dodge's direction |
+| dhari | backstep / fall / getup / kick | 687 / 366 / 344 / 217 | Walk_Backward_with_Sword_inplace / falling_down / Stand_Up1 (trim 1.8–6.2, root) / Sweeping_Kick (trim .9–2.37) | fall played from 0.35 s; the kick win from 0.35 s (propped on the hands, the leg lashing up) |
+| dhari, raider | aim | 104 | Side_Shot (rotate 157 / 163) | kneeling; own rig each (two hands on the gun) |
+| raider (+ leader) | stagger | 179 | Hit_Reaction_1 | |
+| leader | warcry / shove | 101 / 220 | Sword_Shout / Shield_Push_Left | the charge's crouch / impact |
+| raider, leader | parry, situp, backstep, slash2 | — | dhari's 148, 344 (trim 1.8–4.2), 687, 97 retargeted | the block: guard + flinch (code) |
+| mani, fuhaid | kneel | — | dhari's 365 retargeted | |
+| dhari / raider, leader / fuhaid, moudi | talk | — | misfer's / jaber's / mani's talk retargeted | |

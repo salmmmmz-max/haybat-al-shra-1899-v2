@@ -521,3 +521,24 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Regression set on the final code: all pass except gate_hitch P8 (known). Boot 331,107 B gzip-9.
 - Open: not heard by a person yet (listening set in game/.cache/sound-review/); iOS mp3 gapless header and music seam untested on a
   device; music_night quiet gaps (raw take); one oud pluck so Hijaz notes fold by octave; six chapter calls pass large rates (capped).
+- 2026-11-28 15:30: P6-SOUND (e00b48d) live on Cloudflare (auto-deploy) and Higgsfield (pack 79fa579f8089caeb, website status deployed). Listening page https://claude.ai/artifact/B1x7ACaPccriYASch91K5M (music NEW clips in game/.cache/sound-review were silent: the 6 s render ends before the stream starts; the page uses 20 s excerpts of the files instead).
+
+## 2026-11-28 — P6-MOTION done (build → review → fix, one each): the weak human motions now use fitting Higgsfield clips
+- Cap 230; spent 128 (310.64 → 182.64), 16 `3d_rigging` jobs at 8 in docs/assets-p6-motion-jobs.json; 13 ship. Rejected after
+  paying: 154 Sword_Parry_Backward_4 (left-handed), 369 Lie_Back_Leg_Swing (face down), 142 Block5 (reads as a boxer's cover-up).
+- Picks made from library preview frames before paying. New clips: parry 148, back dodge 162, counter 221, recoil 144 (mirrored),
+  get-up 344 (also the raider sit-up / yield), fall 366, retreat 687, aim 104 (dhari + raider), kick win 217, leader war cry 101 and
+  shove 220. Retargeted for free: raider slash2 from dhari's 97, kneel 365 to mani/fuhaid, talk clips to dhari/fuhaid/moudi/raider/
+  leader, parry/back-step to raider/leader. Left dodge = 156 mirrored.
+- Still code (no library clip): block = guard + spine flinch (`humanoid.flinch`), feint = raise played backwards, hitch ×0.08,
+  circling, rifle recoil, jambiya stab (thrust upper body over the sit-up).
+- Timing re-measured by hand-speed peak (all within 0.5 frame): thrust 0.62/0.86 → 0.51/0.75; raider slash2 1.03/1.18 → 0.57/0.80;
+  thrust hit 0.86 → 0.75; counter 0.82/1.06; shove 0.65/0.73; poise down/getUp 1.6/0.7 → 1.1/1.22; rifle.shoulder 0.55 → 0.75.
+- QTE and matchlock code moved out of the boot into qte.js / rifle.js (installed by ch1, ch3, raid). New tools/check_anim.cjs
+  (names, one clip per action, hit timing); harness `m=motion` contact sheets.
+- Review: 9 defects confirmed (slash2 never played, counter hip flip, kick-win pop, block look, back-step slide, upright skate before a
+  fall, get-up swivel, shove late, rifle kick allocations) + 3 suspected; all fixed. GLBs: dhari +50 KB, raider +45, leader +81;
+  first-play growth +62 KB raw. Boot 331,097 B gzip-9.
+- Regression set: all pass except gate_hitch P8 (known); accept_p1_anim fixed to apply trim/mirror/rotation (8/8).
+- Open: kick win springs off the hands (no kick-from-the-back clip); aim drops to one knee by a 0.3 s crossfade; strikes start with a
+  0.06 s fade; counter settle foot slide ≤ 3.8 m/s for 0.1 s; raider wrist 8 cm in the sand at the sit-up end; not seen on iOS.

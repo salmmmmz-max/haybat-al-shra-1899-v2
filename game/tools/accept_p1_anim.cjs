@@ -63,12 +63,19 @@ async function glbChecks(items) {
       const srcFile = path.join(GAME, '.cache/raw', `${id}__${clip}.glb`);
       if (m.clips && m.clips[clip] && !synth.includes(clip) && fs.existsSync(srcFile)) {     // merged clips (not the ones made in code)
         const S = rig(await io.read(srcFile)), restS = pose(S, null, 0), sa = Object.values(S.anims)[0]; let dh = 0, dl = 0;
+        // p6_motion fix stage: a clip spec { src, trim, mirror, rotate } (tools/assets.mjs) is applied to the SOURCE before comparing —
+        // trim: the shipped clip's t = source t − t0 over [t0, t1]; mirror: each bone's world delta is its mate's, reflected (x, −y, −z, w);
+        // rotate: every world delta yawed by deg. (Comparing shipped trimmed / mirrored / yawed clips against the raw take failed by design.)
+        const spec = typeof m.clips[clip] === 'object' ? m.clips[clip] : {}, t0 = spec.trim ? spec.trim[0] : 0, t1 = Math.min(sa.dur, spec.trim ? spec.trim[1] : sa.dur);
+        const mateOf = b => spec.mirror ? (b.startsWith('Left') ? 'Right' + b.slice(4) : b.startsWith('Right') ? 'Left' + b.slice(5) : b) : b;
+        const Ry = new THREE.Quaternion().setFromAxisAngle(UP, (spec.rotate || 0) * Math.PI / 180);
+        const srcDelta = (Ws, b) => { const q = rot(Ws, S, mateOf(b)).multiply(rot(restS, S, mateOf(b)).invert()); if (spec.mirror) q.set(q.x, -q.y, -q.z, q.w); return Ry.clone().multiply(q); };
         for (let k = 0; k < 16; k++) {
-          const t = sa.dur * (k + 0.5) / 16, Ws = pose(S, sa, t), Wo = pose(R, a, Math.min(t, a.dur));
-          const Ds = rot(Ws, S, 'Head').multiply(rot(restS, S, 'Head').invert()), Do = rot(Wo, R, 'Head').multiply(rot(rest, R, 'Head').invert());
+          const t = t0 + (t1 - t0) * (k + 0.5) / 16, Ws = pose(S, sa, t), Wo = pose(R, a, Math.min(t - t0, a.dur));
+          const Ds = srcDelta(Ws, 'Head'), Do = rot(Wo, R, 'Head').multiply(rot(rest, R, 'Head').invert());
           dh = Math.max(dh, u.clone().applyQuaternion(Ds).angleTo(u.clone().applyQuaternion(Do)) * 57.3);
           for (const b of ['LeftHand', 'RightHand', 'LeftForeArm', 'RightForeArm', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']) {
-            const x = rot(Ws, S, b).multiply(rot(restS, S, b).invert()), y = rot(Wo, R, b).multiply(rot(rest, R, b).invert());
+            const x = srcDelta(Ws, b), y = rot(Wo, R, b).multiply(rot(rest, R, b).invert());
             dl = Math.max(dl, 2 * Math.acos(Math.min(1, Math.abs(x.dot(y)))) * 57.3);
           }
         }

@@ -18,11 +18,12 @@
 import * as THREE from 'three';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
 
-export const CLIPS = ['idle', 'walk', 'run', 'sit', 'kneel', 'drink', 'torch', 'swing', 'call', 'steady', 'talk', 'lie', 'aim', 'wave'];
+// (p6_motion: every clip the fight asks for exists on each fighter — tools/check_anim.cjs — so it needs no fallback row; an unknown
+// name still resolves to the idle, never throws)
 const FALLBACK = { run: 'walk', steady: 'idle', talk: 'idle', call: 'idle', torch: 'idle', aim: 'idle', wave: 'idle', drink: 'idle', kneel: 'sit', sit: 'idle', lie: 'sit', swing: 'idle', pull: 'idle', idle: 'walk', walk: 'idle' };
 const BONES = { handR: 'RightHand', handL: 'LeftHand', head: 'Head', hips: 'Hips', back: 'Spine01' };
 const POSES = { sit: 1, kneel: 1, lie: 1, ride: 1 };
-const HOLD = { kneel: 1, down: 1 };            // ج٣: plays once and stays on its last frame (kneeling / p2_combat: knocked down) until another clip
+const HOLD = { kneel: 1, down: 1, fall: 1, situp: 1 };   // ج٣: plays once and stays on its last frame (kneeling / p2_combat: knocked down / p6_motion: fallen, sat up to yield) until another clip
 const PROC = { torch: 1, swing: 1 };           // أ٥: overlays done by the procedural right arm (armLayer)
 const UPRIGHT = { idle: 1, walk: 1, run: 1, sit: 1, call: 1, steady: 1, talk: 1 }, HEAD_MAX = 0.52;   // ج٤: head ≤ 30° from vertical there
 const LOWER = /^(Hips|.*UpLeg|.*Leg|.*Foot|.*ToeBase)$/;
@@ -82,13 +83,13 @@ export function humanoidMeasure(G, id) {
     // mesh — 1 % of its vertices may touch the sand (the joint rule left مانع lying 54 % under the sand)
     let skin = null; inst.traverse(o => { if (o.isSkinnedMesh && !skin) skin = o; });
     const meshLow = () => { if (!skin) return lowest(); const P = skin.geometry.attributes.position, hs = []; for (let i = 0; i < P.count; i += 4) { _v.fromBufferAttribute(P, i); skin.applyBoneTransform(i, _v); _v.applyMatrix4(skin.matrixWorld); hs.push(_v.y); } hs.sort((a, b) => a - b); return hs[Math.floor(hs.length * 0.01)]; };
-    const stride = (clip, fallback) => {
+    const stride = (clip, fallback, k = 0.3) => {
       if (!clip || !lf) return { stride: fallback, ph: 0 };
       const N = 32, T = clip.duration, z = [], y = []; let best = 0;
       for (let i = 0; i < N; i++) { sample(clip, T * i / N); lf.getWorldPosition(_v); z.push(_v.z); y.push(_v.y); if (z[i] > z[best]) best = i; }
       const ymin = Math.min(...y), yr = Math.max(...y) - ymin; let sum = 0, n = 0;
-      for (let i = 0; i < N; i++) { const j = (i + 1) % N; if (y[i] < ymin + 0.3 * yr && y[j] < ymin + 0.45 * yr) { sum += -(z[j] - z[i]) / (T / N); n++; } }
-      let s = n ? sum / n : fallback; if (!(s > 0.3 && s < 9)) s = fallback;
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N; if (y[i] < ymin + k * yr && y[j] < ymin + k * 1.5 * yr) { sum += -(z[j] - z[i]) / (T / N); n++; } }
+      let s = n ? Math.abs(sum / n) : fallback; if (!(s > 0.3 && s < 9)) s = fallback;   // (abs: a back-step's planted foot moves forward)
       // p4_move M1-03: gait cycles in one loop of the clip (dhari's walk clip holds 3, the run 1) — the forward swings of the foot
       const zm = z.reduce((a, b) => a + b, 0) / N; let cyc = 0;
       for (let i = 0; i < N; i++) if (z[i] < zm && z[(i + 1) % N] >= zm) cyc++;
@@ -100,6 +101,10 @@ export function humanoidMeasure(G, id) {
     const w = stride(clips.walk, WALK_SPEED * (clips.walk ? clips.walk.duration : 1)), r = clips.run ? stride(clips.run, RUN_SPEED * clips.run.duration) : null;
     M.walk = { stride: w.stride, ph: w.ph, cycles: w.cycles || 1 }; if (w.ankle > 0 && w.ankle < 0.3) M.ankle = w.ankle;
     if (r) M.run = { stride: r.stride, ph: r.ph, cycles: r.cycles || 1 };
+    // p6_motion: the back-step (Walk_Backward_with_Sword) has its own stride: a retreat plays it forward instead of the walk backwards
+    // (p6_motion fix: its planted phase measured on the lowest 10 % of the foot's lift — at 30 % the heel lift and the end of the swing
+    // were counted as planted and halved the speed: 0.90 m/cycle measured against ≈ 1.2 m stepped, the cadence 30 % fast, the feet slid)
+    if (clips.backstep) { const b = stride(clips.backstep, WALK_SPEED * clips.backstep.duration * 0.8, 0.1); M.back = { stride: b.stride, cycles: b.cycles || 1 }; }
     // pose offsets: lowest joint of the pose vs the standing pose (ground); hips height/forward (saddle)
     const idle = clips.idle || clips.walk;
     const base = idle ? (sample(idle, 0), lowest()) : 0;
@@ -226,7 +231,10 @@ export function createHumanoid(G, modelId, opts = {}) {
   // ---- state
   let curName = null, baseLoop = 'idle', yawTarget = 0, yawRate = 0, skip = false, acc = 0, lastX = 1e9, lastZ = 1e9;
   let drop = 0, dropT = 0, dropZ = 0, dropZT = 0, dropX = 0, dropXT = 0, seated = false, baseRate = 12;
-  let loco = false, locoSpeed = 0, phase = 0, locoW = { idle: 1, walk: 0, run: 0 };
+  let loco = false, locoSpeed = 0, phase = 0, bphase = 0;
+  // p6_motion: a "living hold" (the playing clip bounces between two of its own times at `rate` instead of freezing on a frame: the
+  // rifle's aimed hold)
+  const pp = { on: false, a: 0, b: 0, rate: 0.3 };
   // p4_stable P8: built in one go (keys added one by one put an object with more than ≈ 20 clips in V8's dictionary mode, where
   // every weight write allocated a number: ≈ 1 KB per fighter per frame)
   const bw = Object.fromEntries(Object.keys(raw).map(n => [n, 0])), bt = Object.fromEntries(Object.keys(raw).map(n => [n, 0]));   // base weights / targets (by raw clip name)
@@ -235,7 +243,8 @@ export function createHumanoid(G, modelId, opts = {}) {
   const legs = LEGS.every(l => l.every(n => bones[n])) ? LEGS.map(l => l.map(n => bones[n])) : null;
   const footOff = [0, 0], planted = [0, 0]; let pelvis = 0, ikW = 0, fitW = 0, fitLift = 0;
   const FK = { lo: 0, ankle: 0.08, ry: 0 };       // p5_smooth S2: footIK's per-tick values for its per-leg functions (fields, in place)
-  let ovRate = 8, ovName = null, onceTimer = 0, onceOn = null, onceBack = null, gesW = 0, gesT = 0, lookW = 0, lookWT = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, gtime = G.vrng.next() * 10;
+  let ovRate = 8, ovName = null, onceTimer = 0, onceOn = null, onceBack = null, lookW = 0, lookWT = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, gtime = G.vrng.next() * 10;
+  let flT = 9, flA = 0, flY = 0;                 // p6_motion fix: the additive spine flinch (raiders' blows, Dhari's block)
   for (const n in raw) { bw[n] = bt[n] = 0; }
   const idleName = raw.idle ? 'idle' : raw.walk ? 'walk' : Object.keys(raw)[0];
   if (idleName) bw[idleName] = bt[idleName] = 1;
@@ -403,6 +412,9 @@ export function createHumanoid(G, modelId, opts = {}) {
     /** V01 astride riding pose while seated on a saddle (on by default) */
     astride: true,
     has: name => !!raw[name],
+    /** p6_motion fix: an additive spine bend toward world yaw y (the top goes away from a blow), a rad at its peak (≈ 0.06 s), settled in
+     *  ≈ 0.3 s — a(t) = a·16t·e^(1−16t), exact at any dt; applied after the mixer each tick, so nothing piles up (was raiders.js feel()) */
+    flinch(y, a) { flY = y; flA = a; flT = 0; },
 
     place(x, z, yaw) {
       if (root.parent === G.scene) root.position.set(x, G.world.terrain.heightAt(x, z), z);
@@ -410,7 +422,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     },
     /** Loop a logical clip (ends locomotion mode). */
     play(name, { fade = 0.25, loop = true, speed = 1, from = 0 } = {}) {
-      loco = false;
+      loco = false; pp.on = false;
       const n = resolve(seatClip(name));
       if (loop) baseLoop = name;
       curName = name; baseRate = 3 / Math.max(0.03, fade);
@@ -434,11 +446,22 @@ export function createHumanoid(G, modelId, opts = {}) {
       let t = 0;
       return G.scope.task(dt => { t += dt; if (t < dur) return undefined; if (!hold) actor.play(back, { fade: 0.25 }); return true; });
     },
-    /** p2_combat: change the speed of the playing base clip (no restart) */
-    retime(speed) { if (!mixer || loco) return; const r = raw[resolve(seatClip(curName))]; if (r) r.L.timeScale = r.U.timeScale = speed; },
+    /** p2_combat: change the speed of the playing base clip (no restart; p6_motion: a negative speed plays it back toward its start) */
+    retime(speed) { if (!mixer || loco) return; pp.on = false; const r = raw[resolve(seatClip(curName))]; if (r) r.L.timeScale = r.U.timeScale = speed; },
+    /** p6_motion: hold the playing clip alive — once it reaches `b` it plays back and forth between a and b at `rate` (the clip's own
+     *  held stretch: breathing, sway) instead of a frozen frame */
+    holdBetween(a, b, rate = 0.3) { const r = mixer && !loco ? raw[resolve(seatClip(curName))] : null; if (!r) return; pp.on = true; pp.a = a; pp.b = Math.min(b, r.dur - 0.05); pp.rate = rate; },
+    /** p6_motion: the hips' travel the pipeline took out of a clip (manifest root.<clip>, metres, actor space: +z forward, +x its left)
+     *  at clip time t → out {x, z} (zero when the clip has none) — the game replays it on the root so planted feet do not slide */
+    rootAt(name, t, out) {
+      const c = meta.root && meta.root[name]; out.x = 0; out.z = 0; if (!c || !c.length) return out;
+      let i = 0; while (i < c.length - 2 && c[i + 1][0] <= t) i++;
+      const A = c[i], B = c[Math.min(c.length - 1, i + 1)], u = B[0] > A[0] ? clamp((t - A[0]) / (B[0] - A[0]), 0, 1) : 0;
+      out.x = (A[1] + (B[1] - A[1]) * u) * scale; out.z = (A[2] + (B[2] - A[2]) * u) * scale; return out;
+    },
     /** Idle / walk / run blended by ground speed with a shared phase; call every tick while moving. */
     locomotion(speed) {
-      if (!loco) { loco = true; baseRate = 6; for (const k in bt) bt[k] = 0; if (mixer) for (const n of ['walk', 'run', 'idle']) if (raw[n]) { raw[n].L.reset(); raw[n].U.reset(); raw[n].L.timeScale = raw[n].U.timeScale = n === 'idle' ? 1 : 0; } }
+      if (!loco) { loco = true; pp.on = false; baseRate = 6; for (const k in bt) bt[k] = 0; if (mixer) for (const n of ['walk', 'run', 'idle', 'backstep']) if (raw[n]) { raw[n].L.reset(); raw[n].U.reset(); raw[n].L.timeScale = raw[n].U.timeScale = n === 'idle' ? 1 : 0; } }
       locoSpeed = speed; const sa = Math.abs(speed); curName = sa < 0.15 ? 'idle' : sa > 3.2 && raw.run ? 'run' : 'walk';
       dropT = 0; dropZT = 0; dropXT = 0;
     },
@@ -481,11 +504,9 @@ export function createHumanoid(G, modelId, opts = {}) {
     },
     /** Damped neck/head turn toward a target (point | Object3D | humanoid | fn) — ≤ 60° yaw, ≤ 30° pitch. */
     lookAt(target) { lookTarget = target || null; lookWT = target ? 1 : 0; },
-    /** Small talking gesture while a dialogue line is theirs (talk clip as overlay, else procedural head/hand). */
-    gesture(on) {
-      gesT = on ? 1 : 0;
-      if (raw.talk) actor.overlay(on ? 'talk' : null, { fade: 0.3 });
-    },
+    /** Small talking gesture while a dialogue line is theirs: the talk clip as an upper-body overlay (p6_motion: every humanoid has one) —
+     *  never over another overlay (Dhari's torch arm, a fighter's stance): it would take the arm and drop that overlay at the line's end */
+    gesture(on) { if (raw.talk && (on ? !ovName : ovName === 'talk')) actor.overlay(on ? 'talk' : null, { fade: 0.3 }); },
     face(yaw, rate = 8) { yawTarget = yaw; yawRate = rate; },
     faceTo(x, z, rate = 8) { yawTarget = yawOf(x - root.position.x, z - root.position.z); yawRate = rate; },
     /** Socket object parented to a bone; children use world units. */
@@ -539,9 +560,10 @@ export function createHumanoid(G, modelId, opts = {}) {
         const kIdle = smoothstep(0.05, 0.6, s), kRun = hasRun ? smoothstep(2.6, 3.9, s) : 0;
         const wMove = Math.min(kIdle, 1);
         const tw = raw.walk ? wMove * (1 - kRun) : 0, tr = hasRun ? wMove * kRun : 0, ti = 1 - tw - tr;
+        const back = locoSpeed < 0 && raw.backstep && M && M.back;   // p6_motion: a retreat steps back with the back-step clip
         for (const k in bt) bt[k] = 0;
         if (raw.idle) bt.idle = ti; else bt[idleName] += ti;
-        if (raw.walk) bt.walk += tw; if (hasRun) bt.run += tr;
+        if (back) bt.backstep += tw + tr; else { if (raw.walk) bt.walk += tw; if (hasRun) bt.run += tr; }
         // p4_move M1-03: ONE gait-cycle phase shared by both clips, strides per cycle (walk ≈ 0.84 m, run ≈ 2.43 m for dhari), cadence
         // capped at CADENCE_CAP — the feet follow the ground up to ≈ 6.5 m/s and the run's cadence is above the walk's
         const Lw = M ? M.walk.stride : WALK_SPEED, Lr = M ? M.run.stride : RUN_SPEED;
@@ -550,6 +572,7 @@ export function createHumanoid(G, modelId, opts = {}) {
         phase = (phase + (locoSpeed < 0 ? 12 - (f * step) % 12 : f * step)) % 12;   // p2_combat: a negative speed steps backwards (12 = a multiple of 1…4 cycles)
         if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = ((phase / cw) % 1) * a.dur; }
         if (hasRun) { const a = raw.run, ph = ((phase + (M.run.ph - M.walk.ph) + 12) / cr) % 1; a.L.time = a.U.time = ph * a.dur; }
+        if (back) { const a = raw.backstep, cb = M.back.cycles || 1; bphase = (bphase + clamp(s / M.back.stride, 0, CADENCE_CAP) * step) % 12; a.L.time = a.U.time = ((bphase / cb) % 1) * a.dur; }
       }
       // P1-10: an astride pose never shows on the ground (an NPC's instant unride, a fast dismount, land while it blends out)
       if (raw.ride && bw.ride > 0 && !bt.ride && !seated && !airborne()) { let k = idleName, m = -1; for (const n in bt) if (bt[n] > m) { m = bt[n]; k = n; } bw[k] = Math.min(1, bw[k] + bw.ride); bw.ride = 0; }
@@ -569,15 +592,19 @@ export function createHumanoid(G, modelId, opts = {}) {
       for (let i = 0; i < boneList.length; i++) boneList[i].quaternion.copy(clean[i]);
       mixer.update(step);
       for (let i = 0; i < boneList.length; i++) clean[i].copy(boneList[i].quaternion);
+      if (pp.on && !loco) {                                            // p6_motion: the living hold bounces inside [a, b]
+        const r = raw[resolve(seatClip(curName))];
+        if (r) { const t = r.L.time, ts = r.L.timeScale; if (ts >= 0 && t >= pp.b) r.L.timeScale = r.U.timeScale = -pp.rate; else if (ts < 0 && t <= pp.a) r.L.timeScale = r.U.timeScale = pp.rate; }
+      }
       if (legs) { footIK(step, c); seatFit(step); }
       if (arm) armLayer(step);
 
+      if (flT < 0.6) { flT += step; const x = 16 * flT, k = -flA * x * Math.exp(1 - x); if (bones.Spine01) rotateWorld(bones.Spine01, 0, k * 0.6, flY); if (bones.Spine02) rotateWorld(bones.Spine02, 0, k * 0.4, flY); }
       // additive head look / talking gesture (only right after a mixer update, so it never accumulates)
       gtime += step;
       lookW += (lookWT - lookW) * (1 - Math.exp(-5 * step));
-      gesW += (gesT - gesW) * (1 - Math.exp(-4 * step));
       const head = bones.Head;
-      if (head && (lookW > 0.01 || gesW > 0.01)) {
+      if (head && lookW > 0.01) {
         let ty = 0, tp = 0;
         root.updateWorldMatrix(true, false); const me = root.matrixWorld.elements, myaw = Math.atan2(me[8], me[10]);
         if (lookTarget && lookW > 0.01) {
@@ -590,9 +617,8 @@ export function createHumanoid(G, modelId, opts = {}) {
           tp = clamp(Math.atan2(py - (_wp.y + height * 0.9), Math.hypot(px - _wp.x, pz - _wp.z)), -0.52, 0.52);
         }
         lookYaw += (ty - lookYaw) * (1 - Math.exp(-6 * step)); lookPitch += (tp - lookPitch) * (1 - Math.exp(-6 * step));
-        const gy = Math.sin(gtime * 2.3) * 0.12 * gesW, gp = (Math.sin(gtime * 4.1) * 0.07 - 0.03) * gesW;
-        if (raw.talk) { /* clip provides the gesture */ } else if (bones.RightForeArm && !(arm && arm.w > 0.5)) bones.RightForeArm.rotation.x += Math.sin(gtime * 3.3) * 0.25 * gesW;
-        const yaw = lookYaw * lookW + gy * (raw.talk ? 0 : 1), pitch = lookPitch * lookW + gp * (raw.talk ? 0 : 1);
+        // (p6_motion: every humanoid has a talk clip now — the overlay is the gesture; the old sine head / forearm stand-in is gone)
+        const yaw = lookYaw * lookW, pitch = lookPitch * lookW;
         if (bones.neck) rotateWorld(bones.neck, yaw * 0.4, pitch * 0.4, myaw);
         rotateWorld(head, yaw * 0.6, pitch * 0.6, myaw);
         // ج٤: looking at someone never tips an upright head past 30° (clip tilt + look pitch: a sitter looking at a kneeling man)

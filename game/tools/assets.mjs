@@ -59,11 +59,15 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 
 function fetchRaw(name, src) {
   const url = /^https?:/.test(src) ? src : SRC.cdn + src;
-  const file = path.join(RAW, name);
-  if (!fs.existsSync(file) || fs.statSync(file).size === 0) {
+  const file = path.join(RAW, name), side = file + '.src';
+  // p6_motion: the cache is keyed by name — a name re-pointed to another file (a clip renamed / replaced) is fetched again; the
+  // sidecar remembers the source (files cached before it existed are taken as matching and get one)
+  const stale = fs.existsSync(side) && fs.readFileSync(side, 'utf8') !== src;
+  if (stale || !fs.existsSync(file) || fs.statSync(file).size === 0) {
     process.stdout.write(`  ↓ ${name}\n`);
     execFileSync('curl', ['-fsSL', '--retry', '3', '-o', file, url], { stdio: 'inherit' });
   }
+  if (!fs.existsSync(side) || stale) fs.writeFileSync(side, src);
   return file;
 }
 const want = id => ONLY.length === 0 || ONLY.includes(id);
@@ -304,6 +308,103 @@ function sampleInto(c, t, L) {
 }
 const channelsOf = (anim, K) => anim.listChannels().filter(c => c.getTargetNode() && K.by[c.getTargetNode().getName()] !== undefined)
   .map(c => ({ i: K.by[c.getTargetNode().getName()], path: c.getTargetPath(), smp: c.getSampler(), inp: c.getSampler().getInput().getArray(), out: c.getSampler().getOutput().getArray() }));
+/** replace a channel's keys: times (seconds) and values (Float32Array, 4 or 3 per key) */
+function setKeys(doc, c, times, vals) {
+  c.smp.setInput(doc.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(c.smp.getInput().getBuffer()));
+  c.smp.setOutput(doc.createAccessor().setType(c.smp.getOutput().getType()).setArray(new Float32Array(vals)).setBuffer(c.smp.getOutput().getBuffer()));
+}
+
+/**
+ * p6_motion: cut every clip of a single-clip file to [t0, t1] (exact boundary values sampled, times start at 0) — a long library
+ * clip keeps only the part the game plays (Stand_Up1 lies 1.8 s before it moves: the get-up is its 1.8 → 6.1 s).
+ */
+function trimAnim(doc, [t0, t1]) {
+  const K = skelOf(doc);
+  for (const anim of doc.getRoot().listAnimations()) {
+    for (const c of channelsOf(anim, K)) {
+      const w = c.path === 'rotation' ? 4 : 3, L = restLocals(K), times = [], vals = [];
+      const at = t => { sampleInto(c, t, L); const v = w === 4 ? L[c.i].r.toArray() : L[c.i].t.toArray(); times.push(t - t0); vals.push(...v); };
+      at(t0);
+      for (let k = 0; k < c.inp.length; k++) if (c.inp[k] > t0 + 1e-4 && c.inp[k] < t1 - 1e-4) at(c.inp[k]);
+      at(Math.min(t1, c.inp[c.inp.length - 1]));
+      setKeys(doc, c, times, vals);
+    }
+  }
+}
+
+/**
+ * p6_motion: mirror every clip left ↔ right (the YZ plane of the rig, which faces +Z with its left on +X). Each bone takes the
+ * world rotation-from-rest of its mirror bone (Left* ↔ Right*), reflected: D'(b) = M · D(mate b) · M with q → (x, −y, −z, w); the
+ * local rotations are rebuilt top-down from those world rotations on the bone's OWN rest, so an auto-rig whose two sides have
+ * slightly different bone rolls still mirrors exactly. The hips' travel from rest is reflected in x. Used where the library only
+ * has the motion on the wrong side: Block8's recoil throws the left arm (the sword is in the right hand), Stand_Dodge leans
+ * only to the right (the left dodge is its mirror).
+ */
+function mirrorAnim(doc) {
+  const K = skelOf(doc), B = K.by, N = K.S.length, L0 = restLocals(K), W0 = fkWorld(K, L0);
+  const restQ = K.S.map((s, i) => wrot(W0, i)), restQi = restQ.map(q => q.clone().invert());
+  const mate = K.S.map(s => { const n = s.name, m = n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n; return B[m] ?? B[n]; });
+  const hips = B.Hips, hp = K.S[hips].p, Pw = hp >= 0 ? W0[hp].clone().invert() : new THREE.Matrix4(), h0 = wpos(W0, hips);
+  for (const anim of doc.getRoot().listAnimations()) {
+    const chans = channelsOf(anim, K), set = new Set(chans.map(c => c.i));
+    const times = [...new Set(chans.flatMap(c => Array.from(c.inp)))].sort((a, b) => a - b);
+    const outR = new Map(chans.filter(c => c.path === 'rotation').map(c => [c.i, []])), outT = [];
+    const D = new Array(N), Wq = new Array(N), q = new THREE.Quaternion();
+    for (const t of times) {
+      const L = restLocals(K); for (const c of chans) sampleInto(c, t, L);
+      const W = fkWorld(K, L);
+      for (let i = 0; i < N; i++) D[i] = wrot(W, i).multiply(restQi[i]);
+      for (let i = 0; i < N; i++) Wq[i] = null;
+      const worldOf = i => {                                          // mirrored world rotation of bone i (animated bones only)
+        if (Wq[i]) return Wq[i];
+        if (!set.has(i) || !outR.has(i)) { const p = K.S[i].p; return (Wq[i] = (p >= 0 ? worldOf(p).clone() : new THREE.Quaternion()).multiply(L0[i].r)); }
+        const d = D[mate[i]]; q.set(d.x, -d.y, -d.z, d.w);
+        return (Wq[i] = q.clone().multiply(restQ[i]));
+      };
+      for (const [i, arr] of outR) {
+        const p = K.S[i].p, pw = p >= 0 ? worldOf(p) : new THREE.Quaternion();
+        arr.push(...pw.clone().invert().multiply(worldOf(i)).normalize().toArray());
+      }
+      const hw = wpos(W, hips).sub(h0); hw.x = -hw.x;
+      outT.push(...h0.clone().add(hw).applyMatrix4(Pw).toArray());
+    }
+    for (const c of chans) {
+      if (c.path === 'rotation' && outR.has(c.i)) setKeys(doc, c, times, outR.get(c.i));
+      else if (c.path === 'translation' && c.i === hips) setKeys(doc, c, times, outT);
+    }
+  }
+}
+
+/** p6_motion: turn the whole clip about the vertical by `deg` (+ = toward the rig's left): Side_Shot kneels and turns round to
+ *  aim behind itself (its gun line at the hold points 157° to the right) — yawed, its hold aims along the actor's facing */
+function rotateAnim(doc, deg) {
+  const K = skelOf(doc), hips = K.by.Hips, p = K.S[hips].p, W0 = fkWorld(K, restLocals(K));
+  const Pm = p >= 0 ? W0[p].clone() : new THREE.Matrix4(), Pmi = Pm.clone().invert(), Pq = p >= 0 ? wrot(W0, p) : new THREE.Quaternion();
+  const Ry = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180), C = Pq.clone().invert().multiply(Ry).multiply(Pq);
+  const My = new THREE.Matrix4().makeRotationFromQuaternion(Ry), v = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (const anim of doc.getRoot().listAnimations()) for (const c of channelsOf(anim, K)) {
+    if (c.i !== hips) continue;
+    const o = c.out.slice();
+    if (c.path === 'rotation') for (let k = 0; k < o.length; k += 4) { q.fromArray(o, k).premultiply(C).normalize().toArray(o, k); }
+    else if (c.path === 'translation') for (let k = 0; k < o.length; k += 3) { v.fromArray(o, k).applyMatrix4(Pm).applyMatrix4(My).applyMatrix4(Pmi).toArray(o, k); }
+    c.smp.getOutput().setArray(o);
+  }
+}
+
+/** p6_motion: the hips' horizontal travel from the clip's first key, in metres of the rig's facing frame (+Z forward, +X its
+ *  left), every 1/15 s: [[t, x, z], …] — the game replays it on the actor's root where the clip's own steps must not slide
+ *  (the get-up's hips move ≈ 0.8 m toward the feet as he rises; the pipeline pins them in place) */
+function rootCurve(doc) {
+  const K = skelOf(doc), hips = K.by.Hips, anim = doc.getRoot().listAnimations()[0]; if (!anim) return [];
+  const chans = channelsOf(anim, K), tr = chans.find(c => c.i === hips && c.path === 'translation'); if (!tr) return [];
+  const T = tr.inp[tr.inp.length - 1], out = []; let x0 = 0, z0 = 0;
+  for (let k = 0; k <= Math.ceil(T * 15); k++) {
+    const t = Math.min(T, k / 15), L = restLocals(K); sampleInto(tr, t, L);
+    const p = wpos(fkWorld(K, L), hips); if (k === 0) { x0 = p.x; z0 = p.z; }
+    out.push([r3(t), r3(p.x - x0), r3(p.z - z0)]);
+  }
+  return out;
+}
 
 /**
  * ج٣: Dhari's kneel ('Kneel_on_One_Knee_and_Stand') starts kneeling (0–0.45 s), then stands up (to ≈ 1.35 s): a held kneel
@@ -414,15 +515,21 @@ function alignTipUp(doc) {
  * not stand higher than a body pivoting on its feet allows: y ≤ 0.15 m + (rest − 0.15 m) · max(0, cos tilt), tilt = the
  * hips' up axis from vertical at that key (lying on the back the hip joints rest 0.15 m up, as the clip's own end pose).
  */
+/** p6_motion: remove a channel AND its sampler (prune() keeps samplers: every removed scale / translation track used to ship its
+ *  keys in the file — on dhari ≈ 2/3 of the samplers, ≈ 165 KB of the encoded GLB) */
+function drop(anim, ch) {
+  const s = ch.getSampler(); anim.removeChannel(ch); ch.dispose();
+  if (s && !anim.listChannels().some(c => c.getSampler() === s)) { anim.removeSampler(s); s.dispose(); }
+}
 function sanitizeClips(doc, rootBone = 'Hips', fall = []) {
   const travel = {};
   for (const anim of doc.getRoot().listAnimations()) {
     for (const ch of anim.listChannels()) {
       const node = ch.getTargetNode(); if (!node) continue;
       const p = ch.getTargetPath();
-      if (p === 'scale') { anim.removeChannel(ch); ch.dispose(); continue; }
+      if (p === 'scale') { drop(anim, ch); continue; }
       if (p === 'translation') {
-        if (node.getName() !== rootBone) { anim.removeChannel(ch); ch.dispose(); continue; }
+        if (node.getName() !== rootBone) { drop(anim, ch); continue; }
         // keep vertical bob, pin X/Z to the first key — or to the bone's rest when the clip STARTS displaced (phase 2: the
         // generated Knock_Down starts 1.6 m behind the rig origin, Combat_Stance 0.45 m, Thrust 0.35 m, Stand_Up 0.9 m, and
         // مسفر's old talk 0.61 m: pinned to its first key the body stood that far from the actor's root, off its shadow and
@@ -559,10 +666,20 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     const anims = doc.getRoot().listAnimations();
     if (anims[0]) anims[0].setName(m.baseClip || 'walk');
     for (const a of anims.slice(1)) a.dispose();
-    for (const [clip, src] of Object.entries(m.clips || {})) {
-      const extra = await io.read(fetchRaw(`${id}__${clip}.glb`, src));
+    const rootCurves = {};
+    for (const [clip, spec] of Object.entries(m.clips || {})) {
+      // p6_motion: a clip source is a file name / URL, or { src, trim: [t0, t1], mirror: true, rotate: deg, root: true } — the clip
+      // cut to a time range, mirrored left ↔ right, turned about the vertical, and/or its hips' horizontal travel kept as a curve
+      // for the game to replay on the root. A source may be another character's clip file: mergeClip retargets it by bone name
+      const c = typeof spec === 'string' ? { src: spec } : spec;
+      const extra = await io.read(fetchRaw(`${id}__${clip}.glb`, c.src));
+      if (c.trim) trimAnim(extra, c.trim);
+      if (c.mirror) mirrorAnim(extra);
+      if (c.rotate) rotateAnim(extra, c.rotate);
+      if (c.root) rootCurves[clip] = rootCurve(extra);
       mergeClip(doc, extra, clip);
     }
+    if (Object.keys(rootCurves).length) entry.root = rootCurves;
     const travel = sanitizeClips(doc, 'Hips', m.fall || []);
     if (Object.keys(travel).length) entry.travel = travel;
     // clips made in code from each character's own skeleton (functions above): the cross-legged ground sit and the astride

@@ -31,6 +31,7 @@ export function setupArena(G, { preset = 'dawn' } = {}) {
 const RTINTS = [null, 0xb4c0ff, 0xf0d0b0];                 // the raider in three looks: as made · indigo · brown (hue-only tints: a darker hex blacked the litham out)
 
 export async function run(G, p) {
+  G.sys.combat.installQte((await import('../src/systems/qte.js')).createQte);   // p6_motion: the QTE is installed by its users
   setupArena(G);
   G.state.mode = 'play'; G.state.fastText = false;               // a real-time playground (tests step it with fastText off)
   const pl = G.actors.player, C = G.sys.combat, R = G.actors.raiders, W = G.actors.wolves;
@@ -74,6 +75,7 @@ export async function run(G, p) {
     api.shots = [];
     const shoot = async () => {
       for (;;) {
+        C.installRifle((await import('../src/systems/rifle.js')).createRifle);   // p6_motion: the matchlock is installed by its user
         const r = await C.rifle({ target: rock, tolerance: 4, steady: 1.2 });
         api.shots.push(r); if (G.ui.hud && G.ui.hud.toast) G.ui.hud.toast(r === 'hit' ? '✓' : '✗', 2);
         if (!loop) return;

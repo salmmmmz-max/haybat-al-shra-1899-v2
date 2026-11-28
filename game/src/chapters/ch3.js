@@ -11,6 +11,7 @@ import { LEVELS } from './levels.js';
 import { cast, camel, toast, prompt, hud, goal as kitGoal, use, music, pause } from './kit.js';
 import { bearingDeg, yawOf, wrapPi, DEG } from '../core/math.js';
 import { wearJambiya } from './jambiya.js';
+import { createQte } from '../systems/qte.js';   // p6_motion: installed in setup (the close-quarters QTE left the boot)
 
 const NIGHT_LST = 18.0, DAWN_LST = 3.3;
 const BOUNDS = 30;                                       // darkness + a howl 30 m from the fire (c3.bounds)
@@ -279,7 +280,7 @@ export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch3', index: 3, assets: 'ch3', level: LEVELS.jal, sky: 'night', lst: NIGHT_LST,
   survival: { thirst: 100, sips: 0, drain: false },
-  setup(G) { if (G.assets.loadAudio) G.assets.loadAudio('music_battle').catch(() => {}); },   // p2_combat C3-25: the waves get their music
+  setup(G) { G.sys.combat.installQte(createQte); if (G.assets.loadAudio) G.assets.loadAudio('music_battle').catch(() => {}); },   // p2_combat C3-25: the waves get their music
   beats: [
     // ---------------------------------------------------------------------------------------------- 1. the fire
     {

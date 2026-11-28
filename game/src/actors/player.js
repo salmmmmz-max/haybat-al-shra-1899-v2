@@ -55,6 +55,21 @@ const TOWARD_BACK = 120 * DEG;                       // limit {toward}: a stick 
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 /** p2_combat: real weapon models (tip up, grip end on y = 0) — grip centre height from the bottom, metres */
 const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
+/**
+ * p6_motion: a knockdown outside the fight is a real fall and a real get-up (no more a held kneel frame tilted 77°): 'fall' (366
+ * falling_down: on the back by ≈ 0.95 s), held, then 'getup' (344 Stand_Up1 from the back, 4.4 s at ×GETUP_SPEED, its hips' travel
+ * replayed on the root). The rise starts so that he is up at T + 0.4 s as before, but never before the fall has landed. A won grapple
+ * kicks the wolf off from the ground ('kick' = 217 Sweeping_Kick's ground phase: he rolls into the sweep and comes up with it) or
+ * stabs up from his back (the jambiya: the thrust's upper body over the fall), then rises.
+ */
+/* p6_motion fix: the fall starts from 0.45 s (its first 0.35 s stand still — he skated upright through the knock-back slide); it lands
+ * 0.5 s later and is settled by 0.9 s, when the get-up may start (it started mid-landing). The fall ends turned ≈ 50° from where the
+ * get-up starts lying: the root turns those 0.88 rad in step with the 0.4 s blend (same exponential rate), so the body stays where it lies.
+ * The kick win blends from lying into Sweeping_Kick's low phase (0.35 s: propped on both hands, the leg lashing up and forward at the wolf
+ * over him, then the spin up to a crouch) — its start pose stood in a crouch at 0.72 m and he popped up off the ground. */
+const FALL = { from: 0.45, land: 0.5, up: 0.9 }, GETUP_SPEED = 3.6, GETUP_DUR = 4.4 / GETUP_SPEED, GETUP_FADE = 0.4, GETUP_TURN = 0.88;
+const KICK = { from: 0.35, speed: 1.25, fade: 0.4, turn: 0.25, dur: (1.47 - 0.35) / 1.25 }, STAB = { dur: 0.6, speed: 1.8 };
+const _rt = { x: 0, z: 0 };
 const _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _o = { x: 0, z: 0 };
 const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 }, _dp = { x: 0, z: 0 };
 
@@ -312,14 +327,21 @@ export function createPlayer(G) {
         if (sl > 1e-3) { dx = slide.x / sl; dz = slide.z / sl; }
         slide = sl;
       }
-      dn = { t: 0, T, dx, dz, slide: mounted ? 0 : slide, prev: mode };
+      const fast = !!G.state.fastText, upAt = fast ? T : Math.max(FALL.up, T + 0.4 - GETUP_DUR);
+      dn = { t: 0, T, dx, dz, slide: mounted ? 0 : slide, prev: mode, fast, upAt, up: -1, rx: 0, rz: 0, strike: null, tw: 0, tr: 0 };
       mode = 'down'; speed = 0; job = null;
-      if (!mounted) actor.play('kneel', { fade: 0.12, from: 99 });   // the held kneeling frame at once (the made kneel starts standing); a rider stays in the saddle pose
+      if (!mounted) actor.play('fall', { fade: 0.2, from: FALL.from });   // p6_motion: he falls (a rider stays in the saddle pose)
       G.events.emit('player:knockdown', { seconds, slide });
-      return G.scope.sleep(T + 0.4);
+      return G.scope.sleep(mounted || fast ? T + 0.4 : upAt + GETUP_DUR);   // resolves when he is back on his feet
     },
     /** p2_combat: end a running knockdown early (he starts to get up after `after` s) */
-    rise(after = 0) { if (dn) dn.T = Math.min(dn.T, dn.t + Math.max(0, after)); },
+    rise(after = 0) { if (dn) { dn.T = Math.min(dn.T, dn.t + Math.max(0, after)); dn.upAt = dn.fast ? dn.T : Math.max(FALL.up, Math.min(dn.upAt, dn.T)); } },
+    /** p6_motion: a won close-quarters fight (wolves.js grapple): 'kick' = the sweep from the ground that brings him up; 'stab' = the
+     *  jambiya driven up from his back, then the get-up */
+    groundStrike(kind) {
+      if (!dn || mounted || !actor || dn.strike || dn.up >= 0) return;
+      dn.strike = { kind, t: Math.max(dn.t, FALL.land), on: 0 };     // (fix: once the fall has landed — the update starts it)
+    },
     /** 'torch' | 'staff' (right hand) | 'rifle' (slung on the back) | null */
     equip(item, { lit = true, hand = false } = {}) {
       ensure();
@@ -421,16 +443,33 @@ export function createPlayer(G) {
 
       if (mode === 'down') {
         const d = dn; d.t += dt;
-        const tilt = d.t < 0.2 ? d.t / 0.2 : d.t > d.T ? Math.max(0, 1 - (d.t - d.T) / 0.4) : 1;
-        const sl = d.t < 0.7 ? d.slide * 2 * (1 - d.t / 0.7) / 0.7 : 0;
+        const u = d.t - 0.12, sl = u > 0 && u < 0.7 ? d.slide * 2 * (1 - u / 0.7) / 0.7 : 0;   // (fix: the knock-back slide waits for the fall to leave his feet)
         _o.x += (d.dx * sl + pv.x) * dt; _o.z += (d.dz * sl + pv.z) * dt;
+        let done = mounted || d.fast ? d.t >= d.T + 0.4 : false;
+        if (!mounted && !d.fast) {
+          const st = d.strike;
+          if (st && !st.on && d.t >= st.t) {
+            st.on = 1;
+            if (st.kind === 'kick') { actor.play('kick', { fade: KICK.fade, loop: false, from: KICK.from, speed: KICK.speed }); d.tw = KICK.turn; d.tr = 3 / KICK.fade; }
+            else { actor.overlayOnce('thrust', { fade: 0.06, speed: STAB.speed }); d.upAt = Math.max(d.t, FALL.up); }   // the thrust's arm drives up at the wolf (peak ≈ 0.44 s); fix: the get-up's sit-up under it (over the side-lying fall the overlay pressed his head into the sand)
+          }
+          if (st && st.kind === 'kick') { if (d.t >= st.t + KICK.dur) done = true; }      // the sweep ends on his feet
+          else {
+            if (st && st.on === 1 && d.t >= st.t + STAB.dur) { st.on = 2; actor.overlay(null, { fade: 0.2 }); }   // the stab's arm back
+            if (d.up < 0 && d.t >= d.upAt && !(st && !st.on)) { d.up = d.t; d.rx = d.rz = 0; d.tw = GETUP_TURN; d.tr = 3 / GETUP_FADE; actor.play('getup', { fade: GETUP_FADE, loop: false, speed: GETUP_SPEED }); }
+            if (d.up >= 0) {                                                              // the get-up's hips travel, replayed on the root
+              actor.rootAt('getup', (d.t - d.up) * GETUP_SPEED, _rt);
+              const ddz = _rt.z - d.rz, ddx = _rt.x - d.rx, sy = Math.sin(yaw), cy = Math.cos(yaw); d.rz = _rt.z; d.rx = _rt.x;
+              _o.x += sy * ddz + cy * ddx; _o.z += cy * ddz - sy * ddx;
+              if (d.t >= d.up + GETUP_DUR) done = true;
+            } else if (actor.clip !== 'fall' && !st) actor.play('fall', { fade: 0.1, from: 9 });   // (re-issued only if something else took the clip: lying, not its standing start)
+          }
+          if (d.tw) { const k = d.tw * (1 - Math.exp(-d.tr * dt)); d.tw -= k; yaw += k; }   // the root turns in step with the blend
+        }
         edge(pos.x, pos.z, dt); collide(_o); bounds(_o.x, _o.z, dt);
         pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
-        if (!mounted) {
-          actor.place(pos.x, pos.z, yaw); if (actor.clip !== 'kneel') actor.play('kneel', { fade: 0.1, from: 99 });   // release review: re-issuing kneel each tick (after locomotion) restarted it at its standing frame
-          actor.root.rotation.x = -tilt * 1.35; actor.root.position.y += 0.12 * tilt;
-        }
-        if (d.t >= d.T + 0.4) { actor.root.rotation.x = 0; actor.play(mounted ? 'sit' : 'idle', { fade: 0.25 }); mode = mounted ? 'mounted' : (d.prev === 'down' ? 'foot' : d.prev === 'scripted' ? 'foot' : d.prev); dn = null; }
+        if (!mounted) actor.place(pos.x, pos.z, yaw);
+        if (done) { actor.root.rotation.x = 0; actor.play(mounted ? 'sit' : 'idle', { fade: 0.45 }); mode = mounted ? 'mounted' : (d.prev === 'down' ? 'foot' : d.prev === 'scripted' ? 'foot' : d.prev); dn = null; }
         pv.x = pv.z = 0; actor.update(dt); return;
       }
 

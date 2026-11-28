@@ -24,6 +24,7 @@ import { at, yawTo, toast, prompt, hud, goal, use, music, pause } from './kit.js
 import { pointOf, yawOf, clamp, lerp, wrapPi } from '../core/math.js';
 import { createQuadruped } from '../actors/quadruped.js';
 import { SPEEDS } from '../actors/player.js';
+import { createQte } from '../systems/qte.js';   // p6_motion: installed in setup (the close-quarters QTE left the boot)
 
 const ORDER = ['c1_scream', 'c1_chase', 'c1_trail', 'c1_ridge', 'c1_calm', 'c1_ride', 'c1_mud'];
 const WADHA_TINT = 0xf2ead8;
@@ -863,6 +864,7 @@ export default {
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {
+    G.sys.combat.installQte(createQte);                           // p6_motion: the grapple's QTE rides in this chunk (systems/qte.js)
     // (the Sheikh's call at the edge of the playable area, c1.bounds, is the director's)
     const p = places(L);
     // the rocky ledge that corners her, a bitten bush on her trail

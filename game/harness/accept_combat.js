@@ -19,6 +19,8 @@ const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000
 const wall = ms => new Promise(r => setTimeout(r, ms));
 
 export async function run(G, params) {
+  G.sys.combat.installQte((await import('../src/systems/qte.js')).createQte);   // p6_motion: the QTE / the matchlock are installed by their users
+  G.sys.combat.installRifle((await import('../src/systems/rifle.js')).createRifle);
   const H = window.__hs;
   const only = params.only ? String(params.only).split(',') : null;
   const want = id => !only || only.includes(id);
@@ -130,7 +132,7 @@ export async function run(G, params) {
     o1(); o2(); o3(); o4();
     const order = clips.filter(c => c === 'slash' || c === 'slash2' || c === 'thrust');
     const ok = order.join(',') === 'slash,slash2,thrust' && swings.slice(0, 3).join(',') === '1,2,3' && poise3 === 25 && downT !== null && hy.length > 0 &&
-      Math.max(...hy) < 0.5 && held.every(c => c === 'down') && yieldT !== null && F.state === 'yielded' && F.actor.clip === 'sit';
+      Math.max(...hy) < 0.5 && held.every(c => c === 'down') && yieldT !== null && F.state === 'yielded' && F.actor.clip === 'situp';   // p6_motion: he sits up from the fall (Stand_Up1's sit-up, held), no crossfade to the made sit
     return { pass: ok, detail: { clipsPlayed: order, swings: swings.slice(0, 4), hitsOnFoe: hits, poiseAfter3: poise3, downAfterStrike4: downT !== null ? r2(downT) : null,
       hipsWhileDown: hy.length ? [r2(Math.min(...hy)), r2(Math.max(...hy))] : null, clipWhileDown: [...new Set(held)], yieldAt: yieldT !== null ? r2(yieldT) : null, state: F.state, clip: F.actor.clip } };
   }

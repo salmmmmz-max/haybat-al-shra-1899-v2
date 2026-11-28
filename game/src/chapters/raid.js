@@ -18,6 +18,7 @@ import { cast, camel, toast, prompt, hud, goal as kitGoal, use, music, pause } f
 import { yawOf, DEG, smoothstep, damp, right, fwd } from '../core/math.js';
 import { buildPolyline, projectOnPolyline } from '../systems/tracks.js';
 import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
+import { createRifle } from '../systems/rifle.js';   // p6_motion: the matchlock's code rides in this chapter's chunk (installed before the first shot)
 
 const ORDER = ['r_alarm', 'r_pursuit', 'r_rifle', 'r_wadi', 'r_duel', 'r_return'];
 const SKY = { r_alarm: 'dawn', r_pursuit: 'dawn', r_rifle: 'morning', r_wadi: 'morning', r_duel: 'morning', r_return: 'morning' };
@@ -472,6 +473,7 @@ export default {
         // the shot: hold to steady (الثبات), release to fire — one ball, 6 s to reload; warning shots only (the rock above them)
         goal(G, d, 'r_rifle.obj', { at: () => target });
         prompt(G, 'combat.teach.rifle'); d.onEnd(() => prompt(G, null));
+        C.installRifle(createRifle);
         let res = await C.rifle({ target, tolerance: 4, steady: 1.2 });                         // (aimed over his right shoulder)
         prompt(G, null);
         if (G.state.raidBotMiss > 0 && res === 'miss') G.state.raidBotMiss--;

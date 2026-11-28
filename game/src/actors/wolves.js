@@ -276,6 +276,7 @@ export function createWolves(G) {
       const head = body && body.head ? body.head : null;
       won = await C.qte({ at: head || { x: w.x, y: p.y + 0.6, z: w.z }, window: 0.5, tries: 2, label: mode === 'jambiya' ? 'combat.qte.stab' : 'combat.qte.kick' });
     }
+    if (won && pl.groundStrike) pl.groundStrike(mode === 'jambiya' ? 'stab' : 'kick');   // p6_motion: he kicks / stabs it off from the ground
     if (pl.rise) pl.rise(won ? 0 : 0.9);
     return won;
   }
