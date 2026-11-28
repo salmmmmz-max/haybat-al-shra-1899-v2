@@ -46,15 +46,19 @@ npx serve ../app/public
 
 أضف `?perf=1` في آخر الرابط عشان تظهر لوحة الأداء.
 
-## النشر على Cloudflare Pages
+## النشر على Cloudflare (Workers، ملفات ثابتة)
 
-اربط المستودع من لوحة Cloudflare: **Workers & Pages ← Create ← Pages ← Connect to Git**، واختر الإعدادات هذي:
+الإعداد موجود في `wrangler.jsonc`: اسم المشروع `haybat-alsahra`، والملفات المنشورة من `app/public`، بدون كود خادم.
 
+اربط المستودع من لوحة Cloudflare: **Workers & Pages ← Create application ← GitHub**، واختر المستودع، وحط الإعدادات هذي:
+
+- **Project name:** `haybat-alsahra`. لازم يطابق الاسم اللي في `wrangler.jsonc`.
 - **Build command:** `cd game && npm ci && node tools/build.mjs`
-- **Build output directory:** `app/public`
-- **Environment variable:** `NODE_VERSION` = `22`
+- **Deploy command:** `npx wrangler deploy` (الافتراضي)
 
-كل تحديث يوصل للفرع `main` يبني ويتنشر تلقائيًا.
+إصدار Node محدد في `.node-version`، وهو 22. وكل تحديث يوصل للفرع `main` يبني ويتنشر تلقائيًا.
+
+**عشان تخليها خاصة:** افتح المشروع في Cloudflare، وروح تبويب **Access**، واضغط **Protect this Worker behind Access**. اختر **All traffic**، وحدد إيميلك في سياسة الدخول.
 
 ## قواعد الشغل
 

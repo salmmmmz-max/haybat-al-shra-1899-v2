@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers (static assets only): the game is the built folder app/public. No Worker script.
+  // Build command (Workers Builds): cd game && npm ci && node tools/build.mjs · deploy command: npx wrangler deploy
+  "name": "haybat-alsahra",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./app/public"
+  }
+}
