@@ -3,6 +3,8 @@
   // Build command (Workers Builds): cd game && npm ci && node tools/build.mjs · deploy command: npx wrangler deploy
   "name": "haybat-alsahra",
   "compatibility_date": "2026-11-27",
+  "workers_dev": true,     // the haybat-alsahra.<account>.workers.dev link stays on across deploys
+  "preview_urls": false,   // no public per-version preview links (the game stays private until the owner opens it)
   "assets": {
     "directory": "./app/public"
   }
