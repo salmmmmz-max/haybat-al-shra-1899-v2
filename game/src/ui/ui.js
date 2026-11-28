@@ -3,7 +3,7 @@
  * ('ui:choice', 'ui:start', 'settings:changed'). Views live in hud.js, touch.js, dialogue.js, cards.js, menus.js.
  */
 import './styles.css';
-import { h, icon, flag } from './dom.js';
+import { h, icon, flag, flushNext } from './dom.js';
 import { ICONS, installSadu } from './art.js';
 import { createHud } from './hud.js';
 import { createTouch } from './touch.js';
@@ -78,6 +78,8 @@ export function createUI(G) {
   const ui = {
     hud, touch, dialogue, menus, cards, loading, root,
     runWhenPaused: true,
+    /** p5_smooth S3: first in the tick (loop.js early): every layout read of the frame, then the class changes deferred from the last one */
+    early() { hud.measure(); flushNext(); },
     update(dt) {
       const mode = G.state.mode;
       // pause UX: the UI owns it

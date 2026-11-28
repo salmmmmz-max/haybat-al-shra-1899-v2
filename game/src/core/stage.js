@@ -7,7 +7,7 @@
  *   G.stage.delta(dx, dy, out) → out {x, y}               viewport delta → stage delta
  * CSS variables on #stage: --sw, --sh (px) and --sa-t/-r/-b/-l (safe-area insets mapped to the stage's orientation).
  * Emits 'resize' { w, h, rotated }. p4_stable PF-18: resize events are coalesced to one layout per frame, and a layout at an unchanged
- * size (the iOS toolbar sliding) calls neither renderer.setSize nor 'resize'.
+ * size (the iOS toolbar sliding) calls neither renderer.setSize nor 'resize' — an orientation change always does (the insets move).
  */
 export function createStage(G) {
   const el = document.getElementById('stage') || document.body;
@@ -39,7 +39,9 @@ export function createStage(G) {
   // p4_stable PF-18: a burst of resize events (the iOS bar, a rotation) costs one layout, at the next frame
   const later = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; layout(); }); };
   window.addEventListener('resize', later);
-  window.addEventListener('orientationchange', () => setTimeout(later, 150));
+  // p5_smooth fix: a turn at an unchanged size (landscape ↔ the other landscape) moves the safe-area insets — and with them the buttons
+  // the HUD measured (S3 caches their rects): lay out and emit 'resize' all the same
+  window.addEventListener('orientationchange', () => setTimeout(() => { laidOut = false; later(); }, 150));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
   return S;
 }

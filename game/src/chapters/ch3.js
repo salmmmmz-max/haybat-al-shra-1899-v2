@@ -5,6 +5,7 @@
  *
  * Geometry is derived from the poi `fire` (L.poi) — seats, the ring of kneeling camels (south half), the wolves' arc (north half).
  */
+import STRINGS from '../content/story/c3.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { cast, camel, toast, prompt, hud, goal as kitGoal, use, music, pause } from './kit.js';
@@ -275,6 +276,7 @@ function stage(G, L, id, resumed) {
 
 // ------------------------------------------------------------------------------------------------ the chapter
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch3', index: 3, assets: 'ch3', level: LEVELS.jal, sky: 'night', lst: NIGHT_LST,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G) { if (G.assets.loadAudio) G.assets.loadAudio('music_battle').catch(() => {}); },   // p2_combat C3-25: the waves get their music

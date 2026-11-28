@@ -136,9 +136,15 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
             const G = __hs.G, st = G.stage, el = document.getElementById('stage');
             const ins = n ? { l: 44, r: 44, b: 21, t: 0 } : { l: 0, r: 0, b: 0, t: 0 };
             for (const k of ['l', 'r', 'b', 't']) el.style.setProperty('--sa-' + k, ins[k] + 'px');
+            // p5_smooth: insets that change at an unchanged size = the phone turned to the other landscape: the browser fires
+            // orientationchange and the stage emits 'resize' (what the HUD's cached rects listen to) — as on the device
+            if (n) await new Promise(r => { const off = G.events.on('resize', () => { off(); r(); }); dispatchEvent(new Event('orientationchange')); setTimeout(r, 2000); });
             G.sys.objectives.set('c3_wolves.fight.obj', {});
             for (let i = 0; i < 6; i++) { G.loop.tick(1 / 60); await null; }
             await new Promise(r => requestAnimationFrame(() => r()));
+            // p5_smooth S3: the prompt pill turns 'on' in the tick that places it (here: the first of these ticks, the harness does not
+            // tick before) and fades in over 0.3 s — wait for the fade (≤ 3 s) so its box is read once it is shown
+            for (const t0 = performance.now(); performance.now() - t0 < 3000;) { const p = document.querySelector('.prompt-w.on'); if (!p || +getComputedStyle(p).opacity > 0.95) break; await new Promise(r => requestAnimationFrame(() => r())); }
             const box = sel => { const e = document.querySelector(sel); if (!e) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) return null; const b = e.getBoundingClientRect(); if (!b.width) return null;
               const a = st.toLocal(b.left, b.top, { x: 0, y: 0 }), c = st.toLocal(b.right, b.bottom, { x: 0, y: 0 }); return { x0: Math.min(a.x, c.x), y0: Math.min(a.y, c.y), x1: Math.max(a.x, c.x), y1: Math.max(a.y, c.y) }; };
             const L = { strike: box('.tb.ctx'), guard: box('.tb.guard'), dodge: box('.tb.dodge'), pause: box('.tb.pause'), poise: box('.chud .poise'), obj: box('.hud .obj .o'), prompt: box('.prompt-w.on') };

@@ -11,7 +11,14 @@
  *   go (their materials are the G.assets templates' own: programs and uploads stay; a quadruped makes its own material per body, so
  *   the first throwaway of each quadruped model keeps its material undisposed — rig B's camel no longer shares the wolf's program).
  *   await prewarm.stage(groups, stale?) → { finish() } (one model per macrotask; stale() → stop early) · prewarm.textures() → textures
- *   initialised · prewarm.stats → last run {models, textures, ms}
+ *   initialised · prewarm.stats → last run {models, textures, ms, hidden} + dms (all drawAll ms so far)
+ * p5_smooth S6: finish() also draws the scene once more with everything shown — hidden objects (unlit fires and beacons, staged
+ *   props, cinematic pieces) and objects outside the view, frustum culling off, lights never touched — so their geometry is
+ *   uploaded and their program's first use (three's uniform / attribute queries, which wait for the link) happens behind the cover,
+ *   then calls getUniforms() on every program (a program compiled for a material that is never drawn here). The first tick of a
+ *   cold-started beat (raid wave 3: 9.4 ms) no longer pays for them. It leaves renderer.info reset (the next reader — the ?perf=1
+ *   panel — sees the game's own render, not this everything-drawn one) and adds its ms to stats.dms (the director calls it outside
+ *   the loop's measured tick: the panel adds it to that frame's work, so a long frame it causes is filed as ours).
  * Cosmetic randomness is kept: the throwaways draw from a forked G.vrng.
  */
 import * as THREE from 'three';
@@ -25,7 +32,23 @@ export function createPrewarm(G) {
   let keeper = null;                      // the level's glow (props.clear() removes it with the level)
   const keptQuad = new Set();             // quadruped models whose throwaway material is kept (its program stays linked)
   G.events.on('level:unload', () => { keeper = null; });
-  const stats = { models: 0, textures: 0, ms: 0 };
+  const stats = { models: 0, textures: 0, ms: 0, hidden: 0, dms: 0 };
+
+  /** S6: one render of the whole scene — hidden subtrees without a light shown, frustum culling off — then every program's first use */
+  function drawAll() {
+    const t0 = performance.now(), shown = [], uncull = [], r = G.renderer;
+    G.scene.traverse(o => {
+      if (!o.visible && !o.isLight) { let light = false; o.traverse(c => { if (c.isLight) light = true; }); if (!light) { o.visible = true; shown.push(o); } }
+      if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; uncull.push(o); }
+    });
+    try { r.render(G.scene, G.camera); }
+    catch (e) { console.warn('[prewarm] draw', e); }
+    finally { for (let i = 0; i < shown.length; i++) shown[i].visible = false; for (let i = 0; i < uncull.length; i++) uncull[i].frustumCulled = true; }
+    const progs = r.info.programs || [];
+    for (let i = 0; i < progs.length; i++) { try { progs[i].getUniforms(); progs[i].getAttributes(); } catch (e) { /* a failed program: three reports it */ } }
+    r.info.reset(); stats.dms += performance.now() - t0;
+    return shown.length;
+  }
 
   /** every texture of every material in the scene → GPU now */
   function textures() {
@@ -79,6 +102,7 @@ export function createPrewarm(G) {
     stats.models = warm.length;
     return {
       finish() {
+        stats.hidden = drawAll();
         stats.textures = textures();
         for (const f of warm) { try { f(); } catch (e) { console.warn('[prewarm] dispose', e); } }
         warm.length = 0;
@@ -87,5 +111,5 @@ export function createPrewarm(G) {
     };
   }
 
-  return { stage, textures, get stats() { return stats; } };
+  return { stage, textures, drawAll, get stats() { return stats; } };
 }

@@ -13,6 +13,6 @@ const outs=r.metafile.outputs;
 const agg={};
 for(const [f,o] of Object.entries(outs)){ if(!f.endsWith('.js'))continue; const isCh=/chunks\/(ch\d|raid|perfpanel)-/.test(f);
  for(const [inp,v] of Object.entries(o.inputs)){ let k=inp.includes('node_modules/three/examples')?'three/addons':inp.includes('node_modules/three')?'three core':inp.replace(/^.*game\/src\//,'src/').replace(/\/[^/]+$/,'/');
-  if(inp.includes('story.ar'))k='src/content/story.ar.js'; if(inp.includes('stars-data'))k='src/world/stars-data.js';
+  if(inp.includes('story.ar'))k='src/content/story.ar.js'; if(inp.includes('content/story/'))k='src/content/story/*.ar.js'; if(inp.includes('stars-data'))k='src/world/stars-data.js';
   const key=(isCh?'[lazy] ':'[boot] ')+k; agg[key]=(agg[key]||0)+v.bytesInOutput; } }
 console.log(Object.entries(agg).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${(v/1024).toFixed(1).padStart(7)} KiB  ${k}`).join('\n'));

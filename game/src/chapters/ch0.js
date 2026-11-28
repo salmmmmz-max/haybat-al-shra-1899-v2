@@ -9,6 +9,7 @@
  * walk: there the screen is the stick, and Space is also «interact» on a keyboard.
  * The men, their rifles and the shots are ch5's (walk-lib.js). Text: story.ar.js keys c0_*.
  */
+import STRINGS from '../content/story/c0.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, prompt, hud, music, pause } from './kit.js';
@@ -236,6 +237,7 @@ async function run(G, L, d) {
 }
 
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch0', index: 6, assets: 'coldopen', level: LEVELS.haya, sky: 'night', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {

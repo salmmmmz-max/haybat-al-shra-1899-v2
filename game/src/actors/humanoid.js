@@ -234,6 +234,7 @@ export function createHumanoid(G, modelId, opts = {}) {
   // F21 foot placement: per-leg bones, damped ground offsets under each ankle, pelvis drop, blend weight
   const legs = LEGS.every(l => l.every(n => bones[n])) ? LEGS.map(l => l.map(n => bones[n])) : null;
   const footOff = [0, 0], planted = [0, 0]; let pelvis = 0, ikW = 0, fitW = 0, fitLift = 0;
+  const FK = { lo: 0, ankle: 0.08, ry: 0 };       // p5_smooth S2: footIK's per-tick values for its per-leg functions (fields, in place)
   let ovRate = 8, ovName = null, onceTimer = 0, onceOn = null, onceBack = null, gesW = 0, gesT = 0, lookW = 0, lookWT = 0, lookYaw = 0, lookPitch = 0, lookTarget = null, gtime = G.vrng.next() * 10;
   for (const n in raw) { bw[n] = bt[n] = 0; }
   const idleName = raw.idle ? 'idle' : raw.walk ? 'walk' : Object.keys(raw)[0];
@@ -295,46 +296,51 @@ export function createHumanoid(G, modelId, opts = {}) {
     ikW += ((on ? 1 : 0) - ikW) * (1 - Math.exp(-8 * dt));
     if (ikW < 0.002) { ikW = 0; pelvis = footOff[0] = footOff[1] = 0; return; }
     root.updateMatrixWorld(true);
-    let lo = 0;
-    const ankle = M ? M.ankle : 0.08, yaw = root.rotation.y;
-    for (let i = 0; i < 2; i++) {
-      // ground under the ankle; a swinging foot also clears the ground under its toe (a planted sole tilts instead)
-      legs[i][2].getWorldPosition(_f); legs[i][3].getWorldPosition(_k);
-      const gA = T.heightAt(_f.x, _f.z), gT = T.heightAt(_k.x, _k.z);
-      planted[i] = 1 - smoothstep(ankle + 0.02, ankle + 0.3, _f.y - ry);
-      let off = clamp((gT > gA ? gA + (gT - gA) * (1 - planted[i]) : gA) - ry, -0.45, 0.45);
-      if (off < lo) lo = off;                                               // the pelvis is lowered ahead of a landing foot …
-      if (off < 0) off *= 0.3 + 0.7 * planted[i];                           // … which itself reaches down only as it lands
-      footOff[i] = off;
-    }
+    FK.lo = 0; FK.ankle = M ? M.ankle : 0.08; FK.ry = ry;
+    for (let i = 0; i < 2; i++) footGround(i);                            // p5_smooth S2: per-leg parts are small functions (FK: scratch)
+    let lo = FK.lo;
     T.normalAt(p.x, p.z, _nrm);
     lo -= 0.1 * Math.min(1, Math.sqrt(Math.max(0, 1 - _nrm.y * _nrm.y)) / _nrm.y / 0.65);  // softer knees on steep sand
     pelvis = lo < pelvis ? Math.max(lo, pelvis - 2 * dt) : pelvis + (lo - pelvis) * (1 - Math.exp(-10 * dt));   // drops at once (≤ 2 m/s), rises softly
     inst.position.y = drop + pelvis * ikW; inst.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) {
-      const up = legs[i][0], kn = legs[i][1], ft = legs[i][2];
-      up.getWorldPosition(_h); kn.getWorldPosition(_k); ft.getWorldPosition(_f);
-      ft.getWorldQuaternion(_qf);                                           // keep the clip's foot orientation through the IK
-      _t.copy(_f); _t.y += (footOff[i] - pelvis) * ikW;
-      const a = _h.distanceTo(_k), b = _k.distanceTo(_f), s1 = (a + b) * 0.999, s0 = Math.min(Math.max((a + b) * 0.95, _h.distanceTo(_f)), s1 - 1e-3);
-      let d = Math.max(_h.distanceTo(_t), Math.abs(a - b) + 1e-3);
-      if (d > s0) d = s0 + (s1 - s0) * (1 - Math.exp(-(d - s0) / (s1 - s0)));   // soft reach beyond the clip's own: no knee snap
-      _u.subVectors(_k, _h); _w.subVectors(_f, _k); _ax.crossVectors(_u, _w);
-      // knee hinge: the animated bend plane, blended continuously toward the actor's left as the leg straightens (bend forward)
-      _ax.multiplyScalar(1 / (a * b)); _ax.x += Math.cos(yaw) * 0.25; _ax.z -= Math.sin(yaw) * 0.25; _ax.normalize();
-      const cur = Math.PI - _u.angleTo(_w), want = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
-      _qi.setFromAxisAngle(_ax, cur - want); worldRotate(kn, _qi); kn.updateMatrixWorld(true);
-      ft.getWorldPosition(_f); _u.subVectors(_f, _h).normalize(); _w.subVectors(_t, _h).normalize();
-      _qi.setFromUnitVectors(_u, _w); worldRotate(up, _qi); up.updateMatrixWorld(true);
-      // sole: back to the clip's world orientation, tilted toward the slope while planted
-      const pw = planted[i] * ikW;
-      _w.set(_nrm.x, _nrm.y, _nrm.z); _qs.setFromUnitVectors(_up, _w); _qi.identity().slerp(_qs, pw);
-      _qf.premultiply(_qi); kn.getWorldQuaternion(_qs); ft.quaternion.copy(_qs.invert().multiply(_qf)); ft.updateMatrixWorld(true);
-      // a planted toe never ends under the sand (side-on to a steep slope the rolled sole swung the uphill toe ≈ 2 cm deep)
-      if (pw > 0.01) {
-        legs[i][3].getWorldPosition(_k); const gk = T.heightAt(_k.x, _k.z);
-        if (_k.y < gk) { ft.getWorldPosition(_h); _u.subVectors(_k, _h); _w.copy(_u); _w.y += (gk - _k.y) * pw; _qi.setFromUnitVectors(_u.normalize(), _w.normalize()); worldRotate(ft, _qi); ft.updateMatrixWorld(true); }
-      }
+    for (let i = 0; i < 2; i++) legIK(i);
+  }
+  /** ground under leg i's ankle (a swinging foot also clears the ground under its toe; a planted sole tilts instead) → footOff[i], FK.lo */
+  function footGround(i) {
+    const T = G.world.terrain, ry = FK.ry, ankle = FK.ankle;
+    legs[i][2].getWorldPosition(_f); legs[i][3].getWorldPosition(_k);
+    const gA = T.heightAt(_f.x, _f.z), gT = T.heightAt(_k.x, _k.z);
+    planted[i] = 1 - smoothstep(ankle + 0.02, ankle + 0.3, _f.y - ry);
+    let off = clamp((gT > gA ? gA + (gT - gA) * (1 - planted[i]) : gA) - ry, -0.45, 0.45);
+    if (off < FK.lo) FK.lo = off;                                         // the pelvis is lowered ahead of a landing foot …
+    if (off < 0) off *= 0.3 + 0.7 * planted[i];                           // … which itself reaches down only as it lands
+    footOff[i] = off;
+  }
+  /** two-bone IK of leg i onto its target (knee in its animated bend plane, soft reach), the sole tilted toward the slope while planted */
+  function legIK(i) {
+    const T = G.world.terrain, yaw = root.rotation.y;
+    const up = legs[i][0], kn = legs[i][1], ft = legs[i][2];
+    up.getWorldPosition(_h); kn.getWorldPosition(_k); ft.getWorldPosition(_f);
+    ft.getWorldQuaternion(_qf);                                           // keep the clip's foot orientation through the IK
+    _t.copy(_f); _t.y += (footOff[i] - pelvis) * ikW;
+    const a = _h.distanceTo(_k), b = _k.distanceTo(_f), s1 = (a + b) * 0.999, s0 = Math.min(Math.max((a + b) * 0.95, _h.distanceTo(_f)), s1 - 1e-3);
+    let d = Math.max(_h.distanceTo(_t), Math.abs(a - b) + 1e-3);
+    if (d > s0) d = s0 + (s1 - s0) * (1 - Math.exp(-(d - s0) / (s1 - s0)));   // soft reach beyond the clip's own: no knee snap
+    _u.subVectors(_k, _h); _w.subVectors(_f, _k); _ax.crossVectors(_u, _w);
+    // knee hinge: the animated bend plane, blended continuously toward the actor's left as the leg straightens (bend forward)
+    _ax.multiplyScalar(1 / (a * b)); _ax.x += Math.cos(yaw) * 0.25; _ax.z -= Math.sin(yaw) * 0.25; _ax.normalize();
+    const cur = Math.PI - _u.angleTo(_w), want = Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+    _qi.setFromAxisAngle(_ax, cur - want); worldRotate(kn, _qi); kn.updateMatrixWorld(true);
+    ft.getWorldPosition(_f); _u.subVectors(_f, _h).normalize(); _w.subVectors(_t, _h).normalize();
+    _qi.setFromUnitVectors(_u, _w); worldRotate(up, _qi); up.updateMatrixWorld(true);
+    // sole: back to the clip's world orientation, tilted toward the slope while planted
+    const pw = planted[i] * ikW;
+    _w.set(_nrm.x, _nrm.y, _nrm.z); _qs.setFromUnitVectors(_up, _w); _qi.identity().slerp(_qs, pw);
+    _qf.premultiply(_qi); kn.getWorldQuaternion(_qs); ft.quaternion.copy(_qs.invert().multiply(_qf)); ft.updateMatrixWorld(true);
+    // a planted toe never ends under the sand (side-on to a steep slope the rolled sole swung the uphill toe ≈ 2 cm deep)
+    if (pw > 0.01) {
+      legs[i][3].getWorldPosition(_k); const gk = T.heightAt(_k.x, _k.z);
+      if (_k.y < gk) { ft.getWorldPosition(_h); _u.subVectors(_k, _h); _w.copy(_u); _w.y += (gk - _k.y) * pw; _qi.setFromUnitVectors(_u.normalize(), _w.normalize()); worldRotate(ft, _qi); ft.updateMatrixWorld(true); }
     }
   }
 
@@ -552,6 +558,8 @@ export function createHumanoid(G, modelId, opts = {}) {
       const oK = sumO > 1 ? 1 / sumO : 1, oSum = Math.min(1, sumO);
       for (const n in raw) {
         const r = raw[n];
+        // p5_smooth S2: a clip that stays at zero and is already off needs no writes (no setEffectiveWeight every frame for every clip)
+        if (bw[n] === 0 && bt[n] === 0 && !r.L.enabled && !r.U.enabled && (!r.O || (!r.O.enabled && !(ow[n] > 0)))) continue;
         bw[n] += (bt[n] - bw[n]) * kb; if (bw[n] < 0.002 && bt[n] === 0) bw[n] = 0;
         r.L.setEffectiveWeight(bw[n]); r.U.setEffectiveWeight(bw[n] * (1 - oSum));
         r.L.enabled = r.U.enabled = bw[n] > 0;

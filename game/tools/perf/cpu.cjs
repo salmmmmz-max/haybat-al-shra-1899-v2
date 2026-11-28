@@ -13,6 +13,7 @@ const W = require('./_ws.cjs'); const { chromium } = W.playwright();
 const A = process.argv.slice(2); const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; }; const flag = k => A.includes('--' + k);
 const ch = +arg('ch', 7), beat = arg('beat', null), wave = +arg('wave', 0), dpr = +arg('dpr', 2), q = arg('q', 'medium'), sec = +arg('sec', 20);
 const sysProf = flag('sys'); // p4_stable: per-system / event / render / post-tick (microtask) split of the slowest ticks
+const stopAtPlay = flag('stopAtPlay');   // p5_smooth S6: stop the rAF loop on the tick the chapter leaves 'loading' (tick 0 = the beat's first stepped tick)
 const noRender = flag('norender'), prof = arg('prof', null), heapProf = arg('heapprof', null), out = arg('out', null), untilNext = flag('untilNext'), pre = +arg('pre', 0), cpuWall = +arg('cpuwall', 0);
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 const GAME = W.GAME;
@@ -32,7 +33,7 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
   const cdp = await ctx.newCDPSession(page);
   await page.goto(`${base}/${W.HARNESS}/harness.html?m=play&q=${q}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 120000 });
-  await page.evaluate(({ ch, beat, wave }) => {
+  await page.evaluate(({ ch, beat, wave, stopAtPlay }) => {
     const G = window.__harness.G;
     const ov = G.loop.systems.findIndex(s => s.sys === G.dev.overlay); if (ov >= 0) G.loop.systems.splice(ov, 1);
     document.querySelectorAll('body > pre').forEach(e => e.remove());
@@ -61,8 +62,9 @@ const INIT = `(() => { const H = window.__glh = { links: 0, linkLog: [], tex: 0 
     };
     G.loop.add({ update: dt => S.tick(dt) }, 1);
     window.__glh.loadStart = performance.now();
+    if (stopAtPlay) { const off = G.events.on('state:mode', e => { if (e && e.mode !== 'loading' && e.mode !== 'boot') { G.loop.stop(); window.__stoppedAt = { frame: G.time.frame, mode: e.mode, beat: G.state.beat }; off(); } }); }
     G.sys.director.startChapter(ch, beat);
-  }, { ch, beat, wave });
+  }, { ch, beat, wave, stopAtPlay });
   if (sysProf) await page.evaluate(() => {   // p4_stable: wraps every system's update/lateUpdate, the scopes (beat scripts), events and render
     const G = window.__harness.G, T = window.__sysT = {}, add = (k, t) => { T[k] = (T[k] || 0) + performance.now() - t; };
     const nameOf = sys => { for (const grp of ['actors', 'sys', 'world']) for (const k in G[grp]) if (G[grp][k] === sys) return k; return sys === G.audio ? 'audio' : sys === G.ui ? 'ui' : sys === G.lod ? 'lod' : 'other'; };

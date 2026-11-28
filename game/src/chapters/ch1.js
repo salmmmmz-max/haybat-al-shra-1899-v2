@@ -17,6 +17,7 @@
  * Seeds kept: the القطا line (ch4), sawWolfPrint (inspecting the wolf's print at the fork, by the gravel — ch3: «اللي شفتها عند الحصا»).
  * Text: story.ar.js keys c1_* (never Arabic here). Places: levels.js L1 pois. Pace marks: G.events 'pace' (tools/deadtime.cjs).
  */
+import STRINGS from '../content/story/c1.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { at, yawTo, toast, prompt, hud, goal, use, music, pause } from './kit.js';
@@ -858,6 +859,7 @@ const BOTS = {
 const ridgeBot = { leap: -1, swung: false };
 
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {

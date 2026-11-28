@@ -284,10 +284,91 @@ export function createQuadruped(G, modelId, opts = {}) {
     let kap = 0;
     if (D < lg.Dmax) { let k = 0; while (k < KN && lg.D[k + 1] > D) k++; const d0 = lg.D[k], d1 = lg.D[Math.min(KN, k + 1)]; kap = KMAX * (k + (d0 > d1 ? (d0 - D) / (d0 - d1) : 0)) / KN; }
     const kk = Math.min(KN, kap / KMAX * KN), k0 = Math.floor(kk), phi = lerp(lg.Phi[k0], lg.Phi[Math.min(KN, k0 + 1)], kk - k0);
-    const [ce, ck] = COUPLE[lg.front ? 0 : 1], A = pd.A;
+    const cpl = COUPLE[lg.front ? 0 : 1], ce = cpl[0], ck = cpl[1], A = pd.A;   // p5_smooth S2: no array destructuring (an iterator per call)
     A[0] = Math.atan2(dz, -dy) - phi; A[1] = ce * kap; A[2] = ck * kap;
     A[3] = pitchS - (A[0] + A[1] + A[2]) - tau + (curl || 0);
     pd.ab = ab; pd.tp = tau;
+  }
+
+  // p5_smooth S2: updateB's per-pad loops as small functions (inline, a big mid-tier function boxed their numbers every frame);
+  // QB carries this tick's values (fields, written in place)
+  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity };
+  /** pad i: planted / swinging / stepping this tick */
+  function padFoot(i) {
+    const p = root.position, T = G.world.terrain, dt = QB.dt, kneelK = QB.kneelK, wasIdle = QB.wasIdle, duty = QB.duty, sweep = QB.sweep, f = QB.f;
+    const sy = QB.sy, cy = QB.cy, td = QB.td, sw = QB.sw, v = QB.v;
+    const lg = R.legs[i], pd = pads[i], fr = lg.front ? 0 : 1;
+    if (kneelK > 0.02) { pd.stance = true; pd.step = -1; pd.s = -1; return; }
+    if (idle) {
+      if (!wasIdle && !pd.stance) { pd.step = 0; pd.stepT = 0; pd.stepD = 0.32; pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }   // a swing in flight lands under her
+      pd.stance = true;
+      restWorld(lg, p.x, p.z, yaw + wS * 0.3, _rw);
+      if (pd.step < 0) {
+        const dev = Math.hypot(pd.x - _rw.x, pd.z - _rw.z); let busy = false;
+        for (let j = 0; j < 4; j++) if (j !== i && pads[j].step >= 0 && R.legs[j].front === lg.front) busy = true;
+        if (dev > 0.16 * scale && !busy) { pd.step = 0; pd.stepT = 0; pd.stepD = 0.38; pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }
+      }
+      if (pd.step >= 0) {
+        pd.stepT += dt; const s = clamp01(pd.stepT / pd.stepD), e = s * s * (3 - 2 * s);
+        pd.x = lerp(pd.sx, _rw.x, e); pd.z = lerp(pd.sz, _rw.z, e); pd.y = T.heightAt(pd.x, pd.z) + Math.sin(Math.PI * s) * 0.07 * scale;
+        pd.tx = _rw.x; pd.tz = _rw.z; pd.ty = _rw.y;
+        pd.s = s;
+        if (s >= 1) { pd.step = -1; pd.y = T.heightAt(pd.x, pd.z); pd.s = -1; }
+      } else pd.s = -1;
+      return;
+    }
+    pd.step = -1;
+    const lp = ((phase - off[i]) % 1 + 1) % 1, st = lp < duty;
+    if (st && !pd.stance) { pd.y = T.heightAt(pd.x, pd.z); }                 // touchdown: plant where the swing put it
+    if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }      // lift-off
+    pd.stance = st;
+    if (st) {
+      // a planted pad dragged out of reach (an owner's sudden turn of speed) slides back to the edge of its sweep
+      _v.set(pd.x, pd.y, pd.z).applyMatrix4(bodyMI);
+      const lim = sweep * 0.75 + 0.35, dzb = _v.z - lg.pz;
+      if (Math.abs(dzb) > lim) { _v.z = lg.pz + Math.sign(dzb) * lim; _v.applyMatrix4(bodyM); pd.x = _v.x; pd.z = _v.z; pd.y = T.heightAt(pd.x, pd.z); }
+    } else {
+      const s = (lp - duty) / (1 - duty), tau = (1 - s) * (1 - duty) / Math.max(0.2, f);
+      // land at the spot the body will carry over by then: rest spot + half the sweep ahead, at the predicted place and heading
+      // predicted place on the arc she is turning on (speed vS, yaw rate wS): forward v·sin(ωτ)/ω, toward the turn v·(1 − cos ωτ)/ω
+      const yp = yaw + wS * tau, c2 = Math.cos(yp), s2 = Math.sin(yp), wt = wS * tau, vv = vS * scale;
+      const fw = Math.abs(wS) > 1e-3 ? vv * Math.sin(wt) / wS : vv * tau, sd = Math.abs(wS) > 1e-3 ? vv * (1 - Math.cos(wt)) / wS : 0;
+      const ox = p.x + sy * fw + cy * sd, oz = p.z + cy * fw - sy * sd;
+      const bx = lg.px * scale, bz = (lg.pz + td * sweep) * scale, tx = ox + bx * c2 + bz * s2, tz = oz - bx * s2 + bz * c2;
+      const e = s * s * (3 - 2 * s), lift = (WALK.lift[fr] * gw[0] + PACE.lift[fr] * gw[1] + GALLOP.lift[fr] * gw[2]) / sw * scale * clamp01(v / 1.2);
+      pd.x = lerp(pd.sx, tx, e); pd.z = lerp(pd.sz, tz, e); pd.tx = tx; pd.tz = tz; pd.ty = T.heightAt(tx, tz);
+      pd.y = lerp(pd.sy, pd.ty, e) + Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.15)), 0.8) * lift;
+      pd.s = s;
+    }
+    if (pd.stance) pd.s = -1;
+  }
+  /** pad i: how high the trunk may sit for it to reach (lowers QB.hmax) */
+  function padReach(i) {
+    const p = root.position, cy = QB.cy, sy = QB.sy, td = QB.td, sweep = QB.sweep;
+    const lg = R.legs[i], pd = pads[i], s = pd.s;
+    // a swinging pad counts where it is while it lifts (first half) and where it will land (second half), joining the limit gradually
+    // (zero slope at the stance ends: no single-tick change)
+    // (the landing spot is taken where it will be under the body at touchdown: rest spot + td · sweep ahead)
+    const land = s >= 0.5 && pd.step < 0, qy = land ? pd.ty : pd.y;
+    const extra = s < 0 ? 0 : land ? 0.25 * (1 - smoothstep(0.5, 1, s)) : 0.15 * smoothstep(0, 0.5, s);
+    const lx = land ? lg.px * scale : (pd.x - p.x) * cy - (pd.z - p.z) * sy, lz = land ? (lg.pz + td * sweep) * scale : (pd.x - p.x) * sy + (pd.z - p.z) * cy;   // pad in the heading frame (lx = body +x)
+    const hz0 = lz / scale - lg.gz, tl = Math.min(TILT, 0.8 * Math.abs(Math.atan2(hz0, lg.gy))), Lp = lg.fy - PADJ;
+    const hz = Math.sign(hz0) * Math.max(0, Math.abs(hz0) - Lp * Math.sin(tl)), hx = lx / scale - lg.px, reach = lg.Dmax * 0.995;
+    const h2 = reach * reach - hz * hz - (2 * (lg.px - lg.x) * hx + hx * hx), need = (h2 > 0 ? Math.sqrt(h2) : 0) + PADJ + Lp * Math.cos(tl) - lg.gy;   // girdle may sit this far above rest
+    const gyW = (qy - p.y) / scale;                                       // the pad's ground relative to the root
+    QB.hmax = Math.min(QB.hmax, gyW + need + extra);
+  }
+  /** leg i: IK to its pad, the swing curl, the fold while she kneels → shader uniforms */
+  function legPose(i) {
+    const duty = QB.duty, sw = QB.sw, v = QB.v;
+    const lg = R.legs[i], pd = pads[i], fr = lg.front ? 0 : 1;
+    let curl = 0;
+    if (!idle && !pd.stance) { const lp = ((phase - off[i]) % 1 + 1) % 1, s = (lp - duty) / (1 - duty); curl = Math.sin(Math.PI * s) * (WALK.curl[fr] * gw[0] + PACE.curl[fr] * gw[1] + GALLOP.curl[fr] * gw[2]) / sw * clamp01(v / 1.5); }
+    if (pd.step >= 0) curl = -0.35 * Math.sin(Math.PI * clamp01(pd.stepT / pd.stepD));
+    solve(i, curl);
+    const fk = lg.front ? kneelF : kneelH;
+    if (fk > 0.001) { const A = pd.A, F = foldA[i], e = fk * fk * (3 - 2 * fk); for (let k = 0; k < 4; k++) A[k] = lerp(A[k], F[k], e); pd.ab = lerp(pd.ab, 0, e); }
+    U.uLA.value[i].set(pd.A[0], pd.A[1], pd.A[2], pd.A[3]); U.uLB.value[i].x = pd.ab; U.uLB.value[i].z = pd.tp;
   }
 
   function updateB(dt) {
@@ -337,68 +418,12 @@ export function createQuadruped(G, modelId, opts = {}) {
       trunkY = baseY; fresh = false;
     }
     const kneelK = Math.max(kneelF, kneelH);
-    for (let i = 0; i < 4; i++) {
-      const lg = R.legs[i], pd = pads[i], fr = lg.front ? 0 : 1;
-      if (kneelK > 0.02) { pd.stance = true; pd.step = -1; pd.s = -1; continue; }
-      if (idle) {
-        if (!wasIdle && !pd.stance) { pd.step = 0; pd.stepT = 0; pd.stepD = 0.32; pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }   // a swing in flight lands under her
-        pd.stance = true;
-        restWorld(lg, p.x, p.z, yaw + wS * 0.3, _rw);
-        if (pd.step < 0) {
-          const dev = Math.hypot(pd.x - _rw.x, pd.z - _rw.z); let busy = false;
-          for (let j = 0; j < 4; j++) if (j !== i && pads[j].step >= 0 && R.legs[j].front === lg.front) busy = true;
-          if (dev > 0.16 * scale && !busy) { pd.step = 0; pd.stepT = 0; pd.stepD = 0.38; pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }
-        }
-        if (pd.step >= 0) {
-          pd.stepT += dt; const s = clamp01(pd.stepT / pd.stepD), e = s * s * (3 - 2 * s);
-          pd.x = lerp(pd.sx, _rw.x, e); pd.z = lerp(pd.sz, _rw.z, e); pd.y = T.heightAt(pd.x, pd.z) + Math.sin(Math.PI * s) * 0.07 * scale;
-          pd.tx = _rw.x; pd.tz = _rw.z; pd.ty = _rw.y;
-          pd.s = s;
-          if (s >= 1) { pd.step = -1; pd.y = T.heightAt(pd.x, pd.z); pd.s = -1; }
-        } else pd.s = -1;
-        continue;
-      }
-      pd.step = -1;
-      const lp = ((phase - off[i]) % 1 + 1) % 1, st = lp < duty;
-      if (st && !pd.stance) { pd.y = T.heightAt(pd.x, pd.z); }                 // touchdown: plant where the swing put it
-      if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }      // lift-off
-      pd.stance = st;
-      if (st) {
-        // a planted pad dragged out of reach (an owner's sudden turn of speed) slides back to the edge of its sweep
-        _v.set(pd.x, pd.y, pd.z).applyMatrix4(bodyMI);
-        const lim = sweep * 0.75 + 0.35, dzb = _v.z - lg.pz;
-        if (Math.abs(dzb) > lim) { _v.z = lg.pz + Math.sign(dzb) * lim; _v.applyMatrix4(bodyM); pd.x = _v.x; pd.z = _v.z; pd.y = T.heightAt(pd.x, pd.z); }
-      } else {
-        const s = (lp - duty) / (1 - duty), tau = (1 - s) * (1 - duty) / Math.max(0.2, f);
-        // land at the spot the body will carry over by then: rest spot + half the sweep ahead, at the predicted place and heading
-        // predicted place on the arc she is turning on (speed vS, yaw rate wS): forward v·sin(ωτ)/ω, toward the turn v·(1 − cos ωτ)/ω
-        const yp = yaw + wS * tau, c2 = Math.cos(yp), s2 = Math.sin(yp), wt = wS * tau, vv = vS * scale;
-        const fw = Math.abs(wS) > 1e-3 ? vv * Math.sin(wt) / wS : vv * tau, sd = Math.abs(wS) > 1e-3 ? vv * (1 - Math.cos(wt)) / wS : 0;
-        const ox = p.x + sy * fw + cy * sd, oz = p.z + cy * fw - sy * sd;
-        const bx = lg.px * scale, bz = (lg.pz + td * sweep) * scale, tx = ox + bx * c2 + bz * s2, tz = oz - bx * s2 + bz * c2;
-        const e = s * s * (3 - 2 * s), lift = (WALK.lift[fr] * gw[0] + PACE.lift[fr] * gw[1] + GALLOP.lift[fr] * gw[2]) / sw * scale * clamp01(v / 1.2);
-        pd.x = lerp(pd.sx, tx, e); pd.z = lerp(pd.sz, tz, e); pd.tx = tx; pd.tz = tz; pd.ty = T.heightAt(tx, tz);
-        pd.y = lerp(pd.sy, pd.ty, e) + Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.15)), 0.8) * lift;
-        pd.s = s;
-      }
-      if (pd.stance) pd.s = -1;
-    }
+    QB.v = v; QB.duty = duty; QB.f = f; QB.sweep = sweep; QB.td = td; QB.sw = sw; QB.sy = sy; QB.cy = cy; QB.dt = dt; QB.wasIdle = wasIdle; QB.kneelK = kneelK;
+    for (let i = 0; i < 4; i++) padFoot(i);
     // trunk height: the gait's nominal height, lowered where a planted (or landing / lifting) pad would be out of reach
-    let hmax = Infinity;
-    for (let i = 0; i < 4; i++) {
-      const lg = R.legs[i], pd = pads[i], s = pd.s;
-      // a swinging pad counts where it is while it lifts (first half) and where it will land (second half), joining the limit gradually
-      // (zero slope at the stance ends: no single-tick change)
-      // (the landing spot is taken where it will be under the body at touchdown: rest spot + td · sweep ahead)
-      const land = s >= 0.5 && pd.step < 0, qy = land ? pd.ty : pd.y;
-      const extra = s < 0 ? 0 : land ? 0.25 * (1 - smoothstep(0.5, 1, s)) : 0.15 * smoothstep(0, 0.5, s);
-      const lx = land ? lg.px * scale : (pd.x - p.x) * cy - (pd.z - p.z) * sy, lz = land ? (lg.pz + td * sweep) * scale : (pd.x - p.x) * sy + (pd.z - p.z) * cy;   // pad in the heading frame (lx = body +x)
-      const hz0 = lz / scale - lg.gz, tl = Math.min(TILT, 0.8 * Math.abs(Math.atan2(hz0, lg.gy))), Lp = lg.fy - PADJ;
-      const hz = Math.sign(hz0) * Math.max(0, Math.abs(hz0) - Lp * Math.sin(tl)), hx = lx / scale - lg.px, reach = lg.Dmax * 0.995;
-      const h2 = reach * reach - hz * hz - (2 * (lg.px - lg.x) * hx + hx * hx), need = (h2 > 0 ? Math.sqrt(h2) : 0) + PADJ + Lp * Math.cos(tl) - lg.gy;   // girdle may sit this far above rest
-      const gyW = (qy - p.y) / scale;                                       // the pad's ground relative to the root
-      hmax = Math.min(hmax, gyW + need + extra);
-    }
+    QB.hmax = Infinity;
+    for (let i = 0; i < 4; i++) padReach(i);
+    const hmax = QB.hmax;
     const want = Math.min(baseY / scale + bob - crouch, kneelK > 0.02 ? Infinity : hmax);
     trunkY = jump ? want : Math.min(damp(trunkY, want, 30, dt), want + 0.012);   // (never more than 1.2 cm above what the planted pads reach)
     pitchS = dampAngle(pitchS, -slope + pitch, 10, dt);
@@ -410,16 +435,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     saddle.rotation.set(-(pitchS + slope) * 0.6 * kneelK, 0, -roll * 0.5);
     bodyMatrix();
     // ---- legs: IK for every pad, blended into the fold while she kneels
-    for (let i = 0; i < 4; i++) {
-      const lg = R.legs[i], pd = pads[i], fr = lg.front ? 0 : 1;
-      let curl = 0;
-      if (!idle && !pd.stance) { const lp = ((phase - off[i]) % 1 + 1) % 1, s = (lp - duty) / (1 - duty); curl = Math.sin(Math.PI * s) * (WALK.curl[fr] * gw[0] + PACE.curl[fr] * gw[1] + GALLOP.curl[fr] * gw[2]) / sw * clamp01(v / 1.5); }
-      if (pd.step >= 0) curl = -0.35 * Math.sin(Math.PI * clamp01(pd.stepT / pd.stepD));
-      solve(i, curl);
-      const fk = lg.front ? kneelF : kneelH;
-      if (fk > 0.001) { const A = pd.A, F = foldA[i], e = fk * fk * (3 - 2 * fk); for (let k = 0; k < 4; k++) A[k] = lerp(A[k], F[k], e); pd.ab = lerp(pd.ab, 0, e); }
-      U.uLA.value[i].set(pd.A[0], pd.A[1], pd.A[2], pd.A[3]); U.uLB.value[i].x = pd.ab; U.uLB.value[i].z = pd.tp;
-    }
+    for (let i = 0; i < 4; i++) legPose(i);
     U.uQPhase.value = phase; U.uQGait.value.w = amt;
     // neck: nod twice a stride at the walk, level at the pace, pumping at the gallop; head low in the first kneel stage
     headPitch = damp(headPitch, headPitchT + (kneelF > kneelH ? 0.5 * kneelF * (1 - kneelH) : 0), 4, dt);

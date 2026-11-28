@@ -1,5 +1,5 @@
 /** Dialogue panel with typewriter, and the choices overlay (0.7 s input lock; `confirm` options need a 0.5 s hold). */
-import { h, icon, flag, ring, onPress } from './dom.js';
+import { h, icon, flag, ring, onPress, nextFrame } from './dom.js';
 import { ICONS, SPEAKER } from './art.js';
 
 export function createDialogue(G, root, ctx) {
@@ -26,8 +26,10 @@ export function createDialogue(G, root, ctx) {
     const o = opts[holdIdx]; holdIdx = -1;
     if (!nudge || chosen) { o.el.style.setProperty('--p', 0); return; }
     o.p0 = Math.max(0.34, Math.min(1, holdT / holdTime())); o.nudge = NUDGE; o.el.classList.add('nudge'); ctx.vib(10);
-    if (holdHint) { holdHint.classList.remove('nudge'); void holdHint.offsetWidth; holdHint.classList.add('nudge'); }
+    if (holdHint) { holdHint.classList.remove('nudge'); nextFrame(nudgeOn); }   // p5_smooth S3: restarted next frame (no forced layout)
   }
+  const nudgeOn = () => { if (holdHint) holdHint.classList.add('nudge'); };
+  const onT = () => { if (vis) on(true); };
   const holdTime = () => (G.state.fastText ? 0.05 : 0.5);
 
   const dialogue = {
@@ -37,7 +39,11 @@ export function createDialogue(G, root, ctx) {
       tA.textContent = ''; tB.textContent = full; done(false);
       if (G.state.fastText) dialogue.finishTyping();
       if (!vis && ctx.lbSnap) ctx.lbSnap();                       // p1_ui C2-18: no black bar still sliding out under a new panel
-      vis = true; ctx.dlgOn = true; hideT = 0; el.classList.remove('hidden'); tap.classList.toggle('hidden', boxOn); void el.offsetWidth; on(true);
+      // p5_smooth S3: a hidden panel fades in from the next frame (it was `void el.offsetWidth` — a forced layout on every line);
+      // the HUD re-reads its height then (ctx.dlgDirty)
+      const wasHidden = el.classList.contains('hidden');
+      vis = true; ctx.dlgOn = true; ctx.dlgDirty = true; hideT = 0; el.classList.remove('hidden'); tap.classList.toggle('hidden', boxOn);
+      if (wasHidden) nextFrame(onT); else on(true);
     },
     hide() { vis = false; ctx.dlgOn = false; on(false); tap.classList.add('hidden'); hideT = 0.25; },
     finishTyping() { shown = full.length; tA.textContent = full; tB.textContent = ''; done(true); },

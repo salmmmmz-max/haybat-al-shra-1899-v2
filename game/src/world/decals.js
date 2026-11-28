@@ -243,29 +243,32 @@ export function createDecals(G) {
     if (list.length < BLOB_MAX) list.push(e);
     return { remove() { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); } };
   }
+  // p5_smooth S2: one blob per call of a small function (the loop body was inline: a mid-tier loop whose numbers were heap-boxed per
+  // blob per frame); the per-frame values travel in BL (fields written in place)
+  const BL = { sx: 0, sz: 0, base: 0 };
+  function blobAt(e, n, t) {
+    e.obj.getWorldPosition(_p);
+    const gh = t.heightAt(_p.x, _p.z), up = Math.max(0, _p.y - gh), sx = BL.sx, sz = BL.sz;
+    t.normalAt(_p.x, _p.z, _n);
+    // axes: stretched along the shadow direction (away from the sun)
+    _f.set(sx, 0, sz); if (_f.lengthSq() < 0.01) _f.set(0, 0, 1);
+    _f.addScaledVector(_n, -_f.dot(_n)).normalize();
+    _r.crossVectors(_n, _f);
+    _m.makeBasis(_r, _n, _f);
+    const s = e.r * 2 * (1 + up * 0.15), st = 1 + 0.25 * (sx || sz ? 1 : 0);
+    _s.makeScale(s, 1, s * st); _m.multiply(_s);
+    _m.setPosition(_p.x + sx * 0.08 * e.r, gh + 0.045, _p.z + sz * 0.08 * e.r);
+    blobs.setMatrixAt(n, _m);
+    bA[n] = BL.base * Math.max(0, 1 - up / 2.5);
+  }
   function updateBlobs() {
     const sky = G.world.sky, t = G.world.terrain;
     const night = sky && sky.uniforms ? sky.uniforms.uNight.value : 0;
     let sx = 0, sz = 0;
     if (sky && sky.sunDir) { sx = -sky.sunDir.x; sz = -sky.sunDir.z; const l = Math.hypot(sx, sz); if (l > 1e-3) { sx /= l; sz /= l; } else sx = sz = 0; }
-    const base = 0.5 * (1 - 0.6 * night);
+    BL.sx = sx; BL.sz = sz; BL.base = 0.5 * (1 - 0.6 * night);
     let n = 0;
-    for (let i = 0; i < list.length; i++) {
-      const e = list[i];
-      e.obj.getWorldPosition(_p);
-      const gh = t.heightAt(_p.x, _p.z), up = Math.max(0, _p.y - gh);
-      t.normalAt(_p.x, _p.z, _n);
-      // axes: stretched along the shadow direction (away from the sun)
-      _f.set(sx, 0, sz); if (_f.lengthSq() < 0.01) _f.set(0, 0, 1);
-      _f.addScaledVector(_n, -_f.dot(_n)).normalize();
-      _r.crossVectors(_n, _f);
-      _m.makeBasis(_r, _n, _f);
-      const s = e.r * 2 * (1 + up * 0.15), st = 1 + 0.25 * (sx || sz ? 1 : 0);
-      _s.makeScale(s, 1, s * st); _m.multiply(_s);
-      _m.setPosition(_p.x + sx * 0.08 * e.r, gh + 0.045, _p.z + sz * 0.08 * e.r);
-      blobs.setMatrixAt(n, _m);
-      bA[n++] = base * Math.max(0, 1 - up / 2.5);
-    }
+    for (let i = 0; i < list.length; i++) blobAt(list[i], n++, t);
     blobs.count = n; blobs.visible = n > 0;
     blobs.instanceMatrix.needsUpdate = true; bGeo.attributes.aA.needsUpdate = true;
   }

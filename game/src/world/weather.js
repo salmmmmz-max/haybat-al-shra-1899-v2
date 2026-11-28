@@ -200,31 +200,35 @@ export function createWeather(G) {
   }
 
   const _c = new THREE.Vector3();
+  // p5_smooth S2: one ribbon per call of a small function (inline, the loop's numbers were heap-boxed every frame); RB = this frame's values
+  const RB = { wx: 0, wz: 0, px: 0, pz: 0, spd: 0, dt: 0 };
+  function ribbonAt(r, cam, T) {
+    const wx = RB.wx, wz = RB.wz, px = RB.px, pz = RB.pz, R = 26, spd = RB.spd, dt = RB.dt;
+    rb.x[r] += wx * spd * rb.v[r] * dt; rb.z[r] += wz * spd * rb.v[r] * dt;
+    const dx = rb.x[r] - cam.x, dz = rb.z[r] - cam.z;
+    if (dx * wx + dz * wz > R || dx * dx + dz * dz > R * R * 1.6) {
+      const l = (G.vrng.next() * 2 - 1) * R;
+      rb.x[r] = cam.x - wx * R * (0.6 + 0.4 * G.vrng.next()) + px * l;
+      rb.z[r] = cam.z - wz * R * (0.6 + 0.4 * G.vrng.next()) + pz * l;
+    }
+    const seg = 0.55 + 0.25 * rb.v[r];
+    for (let j = 0; j < K; j++) {
+      const w = Math.sin(rb.ph[r] + time * 1.3 * rb.v[r] + j * 0.6) * (0.25 + 0.5 * j / K);
+      const x = rb.x[r] - wx * j * seg + px * w, z = rb.z[r] - wz * j * seg + pz * w;
+      const y = T.heightAt(x, z) + 0.03, o = (r * K + j) * 6, hh = rb.h[r] * Math.sin(Math.PI * (j + 0.5) / K);
+      rPos[o] = x + px * 0.06; rPos[o + 1] = y; rPos[o + 2] = z + pz * 0.06;
+      rPos[o + 3] = x - px * 0.06; rPos[o + 4] = y + hh; rPos[o + 5] = z - pz * 0.06;
+    }
+  }
   function updateRibbons(dt, amt) {
     const n = amt < 0.01 ? 0 : Math.max(1, Math.ceil(RIBBONS[tier] * Math.min(1, amt)));
     ribbons.visible = n > 0; rg.setDrawRange(0, n * (K - 1) * 6);
     if (!n) return;
     ribMat.uniforms.uAmt.value = Math.min(1, 0.45 + amt);
-    const cam = G.camera.position, T = G.world.terrain, R = 26;
-    const wx = wind.x, wz = wind.z, px = -wz, pz = wx;
-    const spd = (2 + 9 * wind.strength) * (1 + storm * 1.8 + gust.surge * 1.5);
-    for (let r = 0; r < n; r++) {
-      rb.x[r] += wx * spd * rb.v[r] * dt; rb.z[r] += wz * spd * rb.v[r] * dt;
-      const dx = rb.x[r] - cam.x, dz = rb.z[r] - cam.z;
-      if (dx * wx + dz * wz > R || dx * dx + dz * dz > R * R * 1.6) {
-        const l = (G.vrng.next() * 2 - 1) * R;
-        rb.x[r] = cam.x - wx * R * (0.6 + 0.4 * G.vrng.next()) + px * l;
-        rb.z[r] = cam.z - wz * R * (0.6 + 0.4 * G.vrng.next()) + pz * l;
-      }
-      const seg = 0.55 + 0.25 * rb.v[r];
-      for (let j = 0; j < K; j++) {
-        const w = Math.sin(rb.ph[r] + time * 1.3 * rb.v[r] + j * 0.6) * (0.25 + 0.5 * j / K);
-        const x = rb.x[r] - wx * j * seg + px * w, z = rb.z[r] - wz * j * seg + pz * w;
-        const y = T.heightAt(x, z) + 0.03, o = (r * K + j) * 6, hh = rb.h[r] * Math.sin(Math.PI * (j + 0.5) / K);
-        rPos[o] = x + px * 0.06; rPos[o + 1] = y; rPos[o + 2] = z + pz * 0.06;
-        rPos[o + 3] = x - px * 0.06; rPos[o + 4] = y + hh; rPos[o + 5] = z - pz * 0.06;
-      }
-    }
+    const cam = G.camera.position, T = G.world.terrain;
+    RB.wx = wind.x; RB.wz = wind.z; RB.px = -wind.z; RB.pz = wind.x; RB.dt = dt;
+    RB.spd = (2 + 9 * wind.strength) * (1 + storm * 1.8 + gust.surge * 1.5);
+    for (let r = 0; r < n; r++) ribbonAt(r, cam, T);
     rg.attributes.position.needsUpdate = true;
   }
 

@@ -460,3 +460,47 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   → boot ≤ 330 KB, S5 wind at speed, S6 r_wave3 tick 0), workflow p5-smooth-lean run wf_9cbff1ed-c89 (task w9swtyt92): build → review
   → fix, sequential, notes /home/user/lw/p5_smooth_NOTES.md; (2) then the GDD 1.1 alignment study (working assumption: the player is a
   stranger arriving at Sheikh Mani's camp; Dhari a main NPC; chapter events retold from the player's view). No GDD build before approval.
+
+## 2026-11-28 — code moved to the owner's GitHub (private): https://github.com/salmmmmz-max/haybat-al-shra-1899-v2
+- Pushed main fb8c20e: the whole history (47 commits) rewritten in a scratch clone with two model-id lines scrubbed (docs/STATE.md
+  apply.sh line, docs/study/D-motion-diagnosis.json "model"), merged with the GitHub initial commit, plus an Arabic README (local run,
+  Cloudflare Pages settings: build `cd game && npm ci && node tools/build.mjs`, output `app/public`, NODE_VERSION 22). Session
+  workspace clone: /home/user/haybat-al-shra-1899-v2 (registered).
+- Local hashes now differ from GitHub. AFTER the smoothness workflow ends: in /home/user/haybat-alsahra-1899 add remote gh, fetch,
+  apply the scrub (scratchpad ghsync/scrub.sh) to the working tree, `git reset --mixed gh/main`, commit, push. From then on GitHub
+  main is canonical. Next: Cloudflare Pages (owner creates the account and connects the repo; Higgsfield link stays until verified).
+- 2026-11-28: hosting changed from Pages to **Cloudflare Workers static assets** (Cloudflare recommends Workers for new projects; Access
+  is a per-Worker toggle). GitHub dd02570 adds wrangler.jsonc (name haybat-alsahra, assets ./app/public, no script), .node-version 22,
+  README steps; `wrangler deploy --dry-run` read 114 files. Owner connects: Create application → GitHub → repo; build
+  `cd game && npm ci && node tools/build.mjs`; deploy `npx wrangler deploy`; Access tab → All traffic → owner's email. README.md,
+  wrangler.jsonc, .node-version are copied (untracked) into this checkout so the later reset onto gh/main keeps them.
+- 2026-11-28 LIVE on Cloudflare: https://haybat-alsahra.salmmmmz.workers.dev (Workers static assets, auto-deploy from GitHub main;
+  workers.dev on, preview URLs off). Checked from here: title in 2.9 s, cold open plays, 0 console errors, 0 failed requests
+  (15 glb + 22 LOD bins + 24 mp3 + fonts). New personal environment `haybat-al-shra-1899-v2` (env_01J12XipNuYrP7ZXmodyG4bc, saved for
+  the repo; hosts: the workers.dev link, upload.higgsfield.ai, haybat-alsahra-1899.higgsfield.app) — this session uses its network.
+  Owner to lock with Access (Worker → Access → All traffic → owner email); after that this session cannot open the link.
+- 2026-11-28: owner keeps the Cloudflare link open for now (not locked with Access). GitHub c484570 adds app/public/_headers
+  (X-Robots-Tag: noindex, nofollow on every file) and app/public/robots.txt (Disallow: /); verified live after the auto-deploy
+  (build 0.0.0-mwzorf83). Both files are copied (untracked) into this checkout for the later reset onto gh/main. Lock with Access
+  before sharing widely or before reading Higgsfield's terms on generated assets outside their platform.
+
+## 2026-11-28 — P5-SMOOTH done (build → review → fix, one each); GDD 1.1 alignment study ready
+- Local checkout reset onto GitHub main (scrub applied, hashes now match GitHub). GitHub main is canonical from here.
+- Smoothness round, numbers from the fix stage (base cccc050):
+  - S1 `?perf=1` long-frame attribution: JSON v2 with `lf` {ours ≥ 12 ms work, mid, out < 6 ms, ev}, `lfb` top beats, `lfw` 3 longest,
+    `wk` work p50/p95/p99, `rs` resize bursts. check_perfpanel P-1..P-7 pass.
+  - S2 garbage: 1–18 % lower at every moment (e.g. r_duel 3.93 → 3.11 MB/s, c3 3.37 → 3.04); P8 (halve) still fails at all 8.
+    three.js now carries > 50 % (uniform setters, AnimationMixer). Closure-double conversion parked in /home/user/lw/p5_smooth/s2/.
+  - S3 HUD forced layouts: `ui.update` on mode-change ticks 6.7 → 0.8 ms; c1_trail forced layouts 48 → 4, raid 2 → 0. New loop
+    `early()` hook; hud `measure()` is the only layout read.
+  - S4 story text per chapter (src/content/story/*.ar.js): boot 348,846 → 329,952 B gzip-9 (margin ≈ 45 B). `c5_end.sum.*` moved to the
+    ch5 chunk (ending falls back to `ui.recap.generic`). New tools/check_story.cjs passes for all 7 chapters.
+  - S5 wind layer `bed.rush` from `player.windRush` while pacing/galloping on the camel.
+  - S6 r_wave3 tick 0: 9.2–9.4 → 3.3 ms (prewarm `drawAll()` after a cold-started beat's `enter`). T26 ok at all 8 moments alone.
+  - Review defects fixed: drawAll leaking into perf calls/tris and lf buckets; prompt pill placed with the previous text's size;
+    per-frame projection while the HUD is hidden; pill on a button after a landscape flip (stage.js orientationchange → resize).
+  - Regression set on the final code: all pass except P8 (known); p1_ui 19/19 and r_wave3 T26 re-run alone after load noise.
+  - Open: P8; boot margin ≈ 45 B; late Tajawal font swap (suspected); drawAll swallows a render exception (suspected).
+- GDD 1.1 alignment study: docs/STUDY-GDD-1.1.ar.md, page https://claude.ai/artifact/H6tA4XYjkduaJfTfeYTSgs. 44 items (2 exist,
+  18 extend, 23 new, 1 rule). Phase 1 «مضرب البداية»: three guest nights at Mani's camp. Waiting on owner decisions د1–د6 (د6 adjusted to
+  the owner's «انسى الاندرويد»: Android numbers from testers, no device from the owner). Nothing of the new direction is built before approval.

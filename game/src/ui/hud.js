@@ -1,8 +1,14 @@
-/** HUD — read-only view of game state. World-tracking things move by transform only; DOM is written on change. */
+/**
+ * HUD — read-only view of game state. World-tracking things move by transform only; DOM is written on change.
+ * p5_smooth S3: no layout read after a DOM write in the same frame. Every read happens in hud.measure() (G.ui.early, first in the
+ * tick, before anything writes: the geometry the browser laid out after the last frame), and only when something changed — the
+ * strip's size on a resize / text-size change / its showing, the dialogue panel's height when a line changes, the pill's free spot
+ * when it has to be placed (on change and 4× a second). A CSS restart (toast, subtitle, hint pulse) re-adds its class next frame.
+ */
 import { Vector3 } from 'three';
 import { bearingDeg, pointOf, clamp, DEG } from '../core/math.js';
 import { arDigits } from '../core/strings.js';
-import { h, icon, flag, mover, fader, texter, numAttr, ring, pop } from './dom.js';
+import { h, icon, flag, mover, fader, texter, numAttr, ring, pop, nextFrame } from './dom.js';
 import { ICONS, SPEAKER } from './art.js';
 
 const PPD = 4;                         // strip pixels per degree
@@ -39,8 +45,12 @@ export function createHud(G, root, ctx) {
 
   // ---- objective + hint
   const objW = h('div', 'obj', el), objBox = h('div', 'o none', objW);
-  icon(ICONS.diamond, '', objBox); const objTx = h('span', '', objBox), setObj = texter(objTx);
-  const hintEl = h('div', 'hint', objW), setHint = texter(hintEl), hintOn = flag(hintEl, 'on'), hintL2 = flag(hintEl, 'l2');
+  icon(ICONS.diamond, '', objBox); const objTx = h('span', '', objBox);
+  const hintEl = h('div', 'hint', objW), hintOn = flag(hintEl, 'on'), hintL2 = flag(hintEl, 'l2');
+  // S3: a text change moves what the prompt pill keeps clear of: the rects are read again (next frame) only then
+  let objLast = null, hintLast = null, occDirty = true;
+  const setObj = s => { if (s !== objLast) { objLast = s; objTx.textContent = s; occDirty = true; } };
+  const setHint = s => { if (s !== hintLast) { hintLast = s; hintEl.textContent = s; occDirty = true; } };
   objW.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const O = G.sys.objectives; if (O && O.poke) O.poke(); });
   let lastObjKey = null, evHint = null, evHintT = 0;
 
@@ -53,10 +63,11 @@ export function createHud(G, root, ctx) {
   }
   const moveTrk = mover(trk), setStrip = flag(strip, 'off', true), setLite = flag(strip, 'lite'), setDim = flag(strip, 'dim');
   let stripLite = false, stripB = NaN, skyT = 0;   // p1_ui و٣: paper band under a dark sky · the heading the strip shows (smoothed)
+  let stripW = 0, stripTop = 0, stripDirty = true, dlgH = 0;   // S3: measured in hud.measure() (strip size / position, dialogue panel height)
   /** relative luminance of the sky right behind the strip: the dome's own horizon→zenith mix along the camera ray through the strip */
   function skyLumAtStrip() {
     const u = G.world.sky && G.world.sky.uniforms; if (!u || !u.uZenithColor) return 0.3;
-    _sd.set(0, 1 - 2 * (strip.offsetTop + 20) / G.stage.h, 0.5).unproject(G.camera).sub(G.camera.position).normalize();
+    _sd.set(0, 1 - 2 * (stripTop + 20) / G.stage.h, 0.5).unproject(G.camera).sub(G.camera.position).normalize();
     const zc = u.uZenithColor.value, hc = u.uHorizonColor.value, k = _sd.y > 0 ? Math.pow(_sd.y, 0.42) : 0, g = _sd.y > 0 ? 1 : 0.82;
     return g * (0.2126 * (hc.r + (zc.r - hc.r) * k) + 0.7152 * (hc.g + (zc.g - hc.g) * k) + 0.0722 * (hc.b + (zc.b - hc.b) * k));
   }
@@ -103,17 +114,18 @@ export function createHud(G, root, ctx) {
   //      emptied after its fade, so it takes no room in the stack and holds no stale text.
   const toastW = h('div', 'toasts off', root), slots = [];
   for (let i = 0; i < 2; i++) slots.push({ el: h('div', 'toast', toastW), t: 0, clr: 0, on: null, bark: false, load: false });
-  slots.forEach(s => { s.on = flag(s.el, 'on'); });
+  slots.forEach(s => { s.on = flag(s.el, 'on'); s.onT = () => { if (s.t > 0) s.on(true); }; });   // S3: onT re-adds 'on' next frame
   const twOff = flag(toastW, 'off', true), twDlg = flag(toastW, 'over-dlg'), setDlgH = numAttr(toastW, '--dlg-h', 1, true, 'px');
-  const cutToast = s => { s.t = 0; s.clr = 0; s.el.classList.add('cut'); s.on(false); s.el.textContent = ''; };
+  const cutToast = s => { s.t = 0; s.clr = 0; s.el.classList.add('cut'); s.on(false); s.el.textContent = ''; occDirty = true; };
   // ---- cinematic subtitles and the «تجاوز» chip (p1_ui UX-01 / P1-04): a voice sent during a cinematic is a subtitle over it
   const cineW = h('div', 'cine-ui', root);
   const sub = h('div', 'sub', cineW), subNm = h('span', 'nm', sub), subTx = h('span', 'tx', sub), subOn = flag(sub, 'on');
   const chip = h('div', 'skip-chip', cineW), chipTx = h('span', '', chip); icon(ICONS.next, '', chip); const chipOn = flag(chip, 'on');
   let subT = 0, chipKey = null;
+  const subOnT = () => { if (subT > 0 && G.state.mode === 'cine') subOn(true); }, pulseOn = () => objBox.classList.add('pulse');
   const promptEl = h('div', 'prompt-w', el), glyphEl = h('span', 'gl', promptEl), promptTx = h('span', 'tx', promptEl), pOn = flag(promptEl, 'on');
   const pNoGlyph = flag(promptEl, 'nogl');
-  let pKind = 'C', pDirty = false, pT = 0, pNew = false, pAge = 0;
+  let pKind = 'C', pDirty = false, pT = 0, pNew = false, pAge = 0, pG = '', pTx = '';   // pG / pTx: the text the pill shows once placed
   const countEl = h('div', 'count', el), setCountOp = fader(countEl), setCountTx = texter(countEl);
   const dlgUp = () => G.state.mode === 'dialogue' || !!ctx.dlgOn;
   const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
@@ -124,7 +136,7 @@ export function createHud(G, root, ctx) {
       const who = msg && typeof msg === 'object' ? msg.who : null, text = typeof msg === 'string' ? msg : (msg && msg.text) || '';
       if (G.state.mode === 'cine') {                        // one subtitle at a time, held for its reading time
         subNm.textContent = (msg && msg.name) || ''; subTx.textContent = text; sub.style.setProperty('--plate', (who && SPEAKER[who]) || '');
-        subT = Math.max(seconds, 1.2 + 0.3 * words(text)); sub.classList.remove('cut'); subOn(false); void sub.offsetWidth; subOn(true);
+        subT = Math.max(seconds, 1.2 + 0.3 * words(text)); sub.classList.remove('cut'); subOn(false); nextFrame(subOnT);
         return;
       }
       if (who && dlgUp()) return;                           // ambient chatter never talks over an open dialogue
@@ -140,14 +152,15 @@ export function createHud(G, root, ctx) {
       // keep slot order stable: newest at the bottom
       toastW.appendChild(s.el); const i = slots.indexOf(s); slots.splice(i, 1); slots.push(s);
       s.bark = !!who; s.load = G.state.mode === 'loading'; s.sticky = sticky; s.el.classList.remove('cut');
-      s.t = Math.max(0.5, seconds); s.on(false); void s.el.offsetWidth; s.on(true); pDirty = true;
+      s.t = Math.max(0.5, seconds); s.on(false); nextFrame(s.onT); pDirty = true; occDirty = true;
     },
     prompt(key, glyph) {
       if (key && /(^|\.)skip$/.test(key)) { chipKey = key; chipTx.textContent = t(key); return; }   // the cinematic's skip label
-      if (!key) { pOn(false); pShown = false; chipKey = null; return; }
-      const g = glyph !== undefined ? glyph : glyphOf(key);
-      glyphEl.innerHTML = g ? ICONS[g] || '' : ''; pNoGlyph(!g); promptTx.textContent = t(key);
-      pKind = g === 'thumb' ? 'L' : g === 'swipe' ? 'R' : 'C'; pDirty = true; pNew = true; pShown = true; pOn(true);
+      if (!key) { pOn(false); pShown = false; pWait = false; chipKey = null; return; }
+      const g = glyph !== undefined ? glyph : glyphOf(key), tx = t(key);
+      pG = g; pTx = tx;                                     // fix (review 2): the pill takes the new text when it is placed for it
+      pKind = g === 'thumb' ? 'L' : g === 'swipe' ? 'R' : 'C'; pDirty = true; pNew = true; pShown = true;
+      measFill(!g, tx); pWait = true;                       // S3: shown once placed (next frame, from the copies' measured sizes)
     },
     count(n) {
       if (n === null || n === undefined) { setCountOp(0); return; }
@@ -161,10 +174,10 @@ export function createHud(G, root, ctx) {
     },
     show(v) {
       if (!v) return;
-      if ('eye' in v) vis.eye = !!v.eye; if ('water' in v) vis.water = !!v.water; if ('strip' in v) vis.strip = !!v.strip;
+      if ('eye' in v) vis.eye = !!v.eye; if ('water' in v) vis.water = !!v.water; if ('strip' in v) { if (vis.strip !== !!v.strip) stripDirty = true; vis.strip = !!v.strip; }
       setStrip(!vis.strip);
     },
-    pulseHint() { objBox.classList.remove('pulse'); void objBox.offsetWidth; objBox.classList.add('pulse'); },
+    pulseHint() { objBox.classList.remove('pulse'); nextFrame(pulseOn); },
   };
   G.events.on('hint:show', e => {
     const lvl = e.level || 1;
@@ -183,7 +196,7 @@ export function createHud(G, root, ctx) {
   G.events.on('steady:stage', () => ctx.vib(12));
   G.events.on('steady:start', () => ctx.vib(10));
 
-  const _gp = { x: 0, y: 0 };
+  const _gp = { x: 0, y: 0 }, _pp = { x: 0, y: 0, z: 0 };   // _pp: the point handed to project() (no literal per call)
   function project(p, out) {
     _v.set(p.x, p.y, p.z).project(G.camera);
     if (_v.z > 1) return false;
@@ -191,12 +204,34 @@ export function createHud(G, root, ctx) {
   }
 
   // ---- prompt pill placement (p1_ui P1-05 / UX-07): next to its thumb (move: above the stick · look: the right side · others:
-  //      the top band), then the nearest spot that covers no HUD element, toast, button, the stick or the current target
+  //      the top band), then the nearest spot that covers no HUD element, toast, button, the stick or the current target.
+  //      S3: what it must keep clear of and its own size at both candidate widths are read in hud.measure() (two hidden copies of
+  //      the pill carry its text at those widths), so placePill() itself only computes and writes.
   const occ = []; let nOcc = 0;
   for (let i = 0; i < 24; i++) occ.push({ l: 0, t: 0, r: 0, b: 0, w: 1 });
-  const cand = { l: 0, t: 0, r: 0, b: 0 }, best = { x: 0, y: 0, w: 0, s: 0 };
+  const cand = { l: 0, t: 0, r: 0, b: 0 }, best = { x: 0, y: 0, w: 0, s: 0, wi: 0 };
   const setPL = numAttr(promptEl, 'left', 2, true, 'px'), setPT = numAttr(promptEl, 'top', 2, true, 'px'), setPW = numAttr(promptEl, 'max-width', 1, true, 'px');
-  let tbs = null;
+  let tbs = null, stk = null;
+  const meas = [0, 1].map(() => { const e = h('div', 'prompt-w', el); e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'visibility:hidden;pointer-events:none;transition:none'; h('span', 'gl', e); h('span', 'tx', e); return { e, nogl: flag(e, 'nogl'), mw: numAttr(e, 'max-width', 1, true, 'px'), w: 0, h: 0 }; });
+  const widths = [0, 0]; let measAt = -1, measW = -1, measK = '', pWait = false, fresh = false, wantPlace = false, measV = 0, measRead = -1, nD = 0, occS = -1;
+  /** what is on screen for the pill to avoid, from class flags only (no layout): the DOM rects are read again only when it changes */
+  function occSig() {
+    let g = (objBox.classList.contains('none') ? 0 : 1) * 2 + (hintEl.classList.contains('on') ? 1 : 0); g = g * 2 + (vis.strip ? 1 : 0);
+    for (let i = 0; i < slots.length; i++) g = g * 2 + (slots[i].t > 0 ? 1 : 0);
+    for (let i = 0; i < tbs.length; i++) { const c = tbs[i].classList; g = g * 2 + (c.contains('hidden') || c.contains('none') ? 0 : 1); }
+    if (stk) g = g * 4 + (stk.closest('.touch.off') ? 0 : stk.classList.contains('on') ? 2 : 1);
+    return g;
+  }
+  function widthsFor(W) {
+    if (pKind === 'C') { widths[0] = Math.min(W * 0.6, 470); widths[1] = Math.min(W * 0.46, 360); }
+    else if (pKind === 'L') { widths[0] = Math.min(W * 0.5, 380); widths[1] = Math.min(W * 0.4, 300); }
+    else { widths[0] = Math.min(W * 0.44, 380); widths[1] = Math.min(W * 0.36, 300); }
+  }
+  /** write the pill's text into the measuring copies at both candidate widths (read next frame) */
+  function measFill(nogl, tx) {
+    widthsFor(G.stage.w); measW = G.stage.w; measK = pKind; measAt = G.time.frame; measV++; fresh = false;   // review 2: sizes read next frame
+    for (let i = 0; i < 2; i++) { const m = meas[i]; m.nogl(nogl); m.e.lastChild.textContent = tx; m.mw(widths[i]); }
+  }
   // weights: what must never be covered first (buttons 3, HUD text and the target 2, toasts 1, the faint resting stick ring ¼)
   function occAdd(l, t, r, b, pad, w = 2) { if (nOcc >= occ.length) return; const o = occ[nOcc++]; o.l = l - pad; o.t = t - pad; o.r = r + pad; o.b = b + pad; o.w = w; }
   function occEl(e, pad = 6, w = 2) {
@@ -204,58 +239,78 @@ export function createHud(G, root, ctx) {
     const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return;
     if (G.stage.rotated) { const H = G.stage.h; occAdd(q.top, H - q.right, q.bottom, H - q.left, pad, w); } else occAdd(q.left, q.top, q.right, q.bottom, pad, w);
   }
-  function placePill() {
-    const W = G.stage.w, H = G.stage.h, O = G.sys.objectives;
-    nOcc = 0;
+  /**
+   * S3: every layout read of the frame — called first in the tick (G.ui.early), before scopes, systems and the UI write anything, so
+   * each read returns the browser's last layout without forcing a new one. Reads only what changed or what a placement needs.
+   */
+  hud.measure = function measure() {
+    fresh = false;
+    if (stripDirty && vis.strip && !el.classList.contains('off')) { stripW = strip.clientWidth; stripTop = strip.offsetTop; stripDirty = false; }
+    if (ctx.dlgDirty && ctx.dlgEl && ctx.dlgOn) { dlgH = ctx.dlgEl.offsetHeight || 0; ctx.dlgDirty = false; }
+    if (!pShown || !wasLive || !(wantPlace || pDirty || pWait)) return;   // review 3: nothing placed while the HUD is off (dialogue, cine)
+    if (measAt >= G.time.frame) return;                    // the copies were written this frame: next frame
+    if (measW !== G.stage.w || measK !== pKind) { measFill(!pG, pTx); return; }
+    if (measRead !== measV) { measRead = measV; for (let i = 0; i < 2; i++) { const m = meas[i]; m.w = m.e.offsetWidth; m.h = m.e.offsetHeight; } }
+    const O = G.sys.objectives;
     if (!tbs) tbs = Array.from(root.querySelectorAll('.tb'));
-    if (!objBox.classList.contains('none')) occEl(objBox);
-    if (hintEl.classList.contains('on')) occEl(hintEl);
-    if (vis.strip) occEl(strip);
-    for (let i = 0; i < slots.length; i++) if (slots[i].t > 0) occEl(slots[i].el, 6, 1);
-    for (let i = 0; i < tbs.length; i++) { const b = tbs[i]; if (!b.classList.contains('hidden') && !b.classList.contains('none')) occEl(b, 8, 3); }
-    const stk = root.querySelector('.touch:not(.off) .stick'); if (stk) occEl(stk, 10, stk.classList.contains('on') ? 3 : 0.25);
+    if (!stk) stk = root.querySelector('.touch .stick');
+    const sg = occSig();
+    if (occDirty || sg !== occS) {                                   // the rects of the HUD things on screen (only after a change)
+      occDirty = false; occS = sg; nOcc = 0;
+      if (!objBox.classList.contains('none')) occEl(objBox);
+      if (hintEl.classList.contains('on')) occEl(hintEl);
+      if (vis.strip) occEl(strip);
+      for (let i = 0; i < slots.length; i++) if (slots[i].t > 0) occEl(slots[i].el, 6, 1);
+      for (let i = 0; i < tbs.length; i++) { const b = tbs[i]; if (!b.classList.contains('hidden') && !b.classList.contains('none')) occEl(b, 8, 3); }
+      if (stk && !stk.closest('.touch.off')) occEl(stk, 10, stk.classList.contains('on') ? 3 : 0.25);
+      nD = nOcc;
+    }
+    nOcc = nD;                                                       // + the objective's target: projected every time (no layout)
     const at = O && O.current && O.current.at;                        // never over the thing the objective points at
     if (at) {
       const p = pointOf(at), x = p.x, z = p.z, y0 = p.y || G.world.terrain.heightAt(x, z);
-      if (project({ x, y: y0 + 1.85, z }, _gp)) {
-        const hx = _gp.x, hy = _gp.y;
-        if (project({ x, y: y0, z }, _gp) && hx > -40 && hx < W + 40) occAdd(Math.min(hx, _gp.x) - 34, hy - 26, Math.max(hx, _gp.x) + 34, Math.max(hy, _gp.y) + 8, 0);
+      _pp.x = x; _pp.y = y0 + 1.85; _pp.z = z;
+      if (project(_pp, _gp)) {
+        const hx = _gp.x, hy = _gp.y; _pp.y = y0;
+        if (project(_pp, _gp) && hx > -40 && hx < G.stage.w + 40) occAdd(Math.min(hx, _gp.x) - 34, hy - 26, Math.max(hx, _gp.x) + 34, Math.max(hy, _gp.y) + 8, 0);
       }
     }
+    fresh = true;
+  };
+  function placePill() {
+    const W = G.stage.w, H = G.stage.h;
     const m = 12;
     // the spot it holds stays while it is free; once a second a clearly better free spot (nearer its thumb) may take over
     let keepS = Infinity;
     if (!pNew && best.w) {
-      cand.l = best.x; cand.t = best.y; cand.r = best.x + promptEl.offsetWidth; cand.b = best.y + promptEl.offsetHeight;
+      const sz = meas[best.wi];
+      cand.l = best.x; cand.t = best.y; cand.r = best.x + sz.w; cand.b = best.y + sz.h;
       let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]);
       if (a < 1 && cand.r <= W - 4 && cand.b <= H - 4) { if (pAge < 1) return; keepS = best.s; }
     }
     pNew = false; pAge = 0;
-    const widths = pKind === 'C' ? [Math.min(W * 0.6, 470), Math.min(W * 0.46, 360)] : pKind === 'L' ? [Math.min(W * 0.5, 380), Math.min(W * 0.4, 300)] : [Math.min(W * 0.44, 380), Math.min(W * 0.36, 300)];
-    let bs = Infinity, bx = 0, by = 0, bw = 0;
-    for (let wi = 0; wi < widths.length; wi++) {
-      setPW(widths[wi]);
-      const pw = promptEl.offsetWidth, ph = promptEl.offsetHeight;
+    let bs = Infinity, bx = 0, by = 0, bw = 0, bi = 0;
+    for (let wi = 0; wi < 2; wi++) {
+      const pw = meas[wi].w, ph = meas[wi].h;
       const xp = pKind === 'L' ? m + 4 : pKind === 'R' ? W - pw - m - 4 : (W - pw) / 2;
       const yp = pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
-      const xs = [xp, (W - pw) / 2, m + 4, W - pw - m - 4];
       for (let k = 0; k <= 40; k++) {
         const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8, y = clamp(yp + dy, m, H - ph - m);
-        for (let j = 0; j < xs.length; j++) {
-          const x = clamp(xs[j], m, W - pw - m);
+        for (let j = 0; j < 4; j++) {
+          const x = clamp(j === 0 ? xp : j === 1 ? (W - pw) / 2 : j === 2 ? m + 4 : W - pw - m - 4, m, W - pw - m);
           cand.l = x; cand.t = y; cand.r = x + pw; cand.b = y + ph;
           let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]) * occ[i].w;
           const sc = a * 50 + Math.abs(y - yp) + Math.abs(x - xp) * 0.6 + wi * 30;
-          if (sc < bs) { bs = sc; bx = x; by = y; bw = widths[wi]; }
+          if (sc < bs) { bs = sc; bx = x; by = y; bw = widths[wi]; bi = wi; }
         }
         if (bs < 1) break;
       }
     }
-    if (bs < keepS - 40) { best.x = bx; best.y = by; best.w = bw; best.s = bs; }
+    if (bs < keepS - 40) { best.x = bx; best.y = by; best.w = bw; best.s = bs; best.wi = bi; }
     setPW(best.w); setPL(best.x); setPT(best.y);
   }
 
-  let wasLive = false, pShown = false;
+  let wasLive = false, pShown = false;   // (both read by hud.measure, defined above: hoisted by the closure)
   hud.update = function update(dt) {
     const S = G.sys, W = G.stage.w, Hh = G.stage.h;
     const mode = G.state.mode, cardUp = !!(ctx.cardUp && ctx.cardUp());
@@ -268,14 +323,14 @@ export function createHud(G, root, ctx) {
       const s = slots[i];
       if (s.t <= 0) { if (s.clr > 0) { s.clr -= dt; if (s.clr <= 0) s.el.textContent = ''; } continue; }
       if (s.bark && dlg) { cutToast(s); pDirty = true; continue; }
-      s.t -= s.sticky && !seen ? 0 : sdt; if (s.t <= 0) { s.on(false); s.clr = 0.3; pDirty = true; } else nT++;   // a sticky notice waits out cinematics and cards (release review: 'save failed' expired unseen behind ch1's intro)
+      s.t -= s.sticky && !seen ? 0 : sdt; if (s.t <= 0) { s.on(false); s.clr = 0.3; pDirty = true; occDirty = true; } else nT++;   // a sticky notice waits out cinematics and cards (release review: 'save failed' expired unseen behind ch1's intro)
     }
     twDlg(dlg); twOff(!(live || dlg));
-    if (dlg && nT && ctx.dlgEl) setDlgH(ctx.dlgEl.offsetHeight || 0);   // narration carried into a dialogue sits above its panel
+    if (dlg && nT && ctx.dlgEl) setDlgH(dlgH);                 // narration carried into a dialogue sits above its panel (height: measure())
     if (mode === 'cine') { if (subT > 0) { subT -= sdt; if (subT <= 0) subOn(false); } }
     else { if (subT > 0) { subT = 0; sub.classList.add('cut'); subOn(false); } chipKey = null; }
     chipOn(mode === 'cine' && !!chipKey);
-    if (live !== wasLive) { wasLive = live; pDirty = true; }
+    if (live !== wasLive) { wasLive = live; pDirty = true; stripDirty = true; occDirty = true; }
     if (!live) { if (ripFn) { ripOn(false); } return; }
     const cam = G.actors.cam, camB = cam ? bearingDeg(cam.yaw) : 0;
 
@@ -317,7 +372,7 @@ export function createHud(G, root, ctx) {
         if (!m || b === null || b === undefined) { M.shown(true); continue; }
         M.shown(false);
         if (M.icon !== m.icon) { M.icon = m.icon; M.ic.innerHTML = ICONS[m.icon] || ICONS.diamond; M.ic.className = 'ic'; }
-        const x = wrap180(b - camS) * PPD, lim = strip.clientWidth ? strip.clientWidth / 2 - 30 : 130;   // an edge mark stays clear of the faded ends
+        const x = wrap180(b - camS) * PPD, lim = stripW ? stripW / 2 - 30 : 130;   // an edge mark stays clear of the faded ends (S3: measured)
         M.edge(Math.abs(x) > lim); M.mv(clamp(x, -lim, lim), 0);
         M.txt(typeof dist === 'number' && isFinite(dist) ? arDigits(Math.round(dist / 10) * 10) : '');
       }
@@ -328,7 +383,7 @@ export function createHud(G, root, ctx) {
     if (req && req.target) {
       const p = pointOf(req.target); let py = p.y;
       if (!py) py = G.world.terrain.heightAt(p.x, p.z) + 1.2;
-      ok = project({ x: p.x, y: py, z: p.z }, _gp);
+      _pp.x = p.x; _pp.y = py; _pp.z = p.z; ok = project(_pp, _gp);
       if (ok) { sMove(_gp.x, _gp.y); sRing.set(S.steady.progress || 0); sTense((S.steady.tension || 0) > 0.35); }
     }
     sOn(ok);
@@ -378,22 +433,30 @@ export function createHud(G, root, ctx) {
     // the prompt pill keeps clear of whatever else is on screen (re-measured on change and 4× a second); on a tiny stage a
     // tutorial pill leaves room for one toast only (the newest)
     if (pShown && Hh <= 350 && slots[0].t > 0 && slots[1].t > 0) { cutToast(slots[0]); pDirty = true; }
-    if (pShown) { pT -= dt; pAge += dt; if (pDirty || pT <= 0) { placePill(); pDirty = false; pT = 0.25; } }
+    // S3: the spot is computed from what measure() read at the start of this frame; a need that arose this frame waits for the next
+    if (pShown) {
+      pT -= dt; pAge += dt; if (pDirty || pT <= 0 || pWait) wantPlace = true;
+      if (wantPlace && fresh) {
+        placePill(); pDirty = false; wantPlace = false; pT = 0.25; fresh = false;
+        if (pWait) { pWait = false; glyphEl.innerHTML = pG ? ICONS[pG] || '' : ''; pNoGlyph(!pG); promptTx.textContent = pTx; pOn(true); }
+      }
+    }
     // vignettes
     setVigF(clamp(S.firasa ? S.firasa.amount || 0 : 0, 0, 1) * 0.95);
     const th = S.survival ? S.survival.thirst : 100;
     const tv = clamp((55 - th) / 55, 0, 1); setVigT(tv * tv * 0.85 + (th < 25 ? 0.1 : 0)); pulseT(th < 25);
   };
   function ar_rot(rel) { const st = ripAr.style; const r = Math.round(rel / 3) * 3; if (ripAr._r !== r) { ripAr._r = r; st.transform = 'rotate(' + r + 'deg)'; } }
-  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; setCountOp(0); slots.forEach(s => { if (!(s.sticky && s.t > 0)) cutToast(s); }); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
+  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; pWait = false; setCountOp(0); slots.forEach(s => { if (!(s.sticky && s.t > 0)) cutToast(s); }); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
   const cutBarks = () => { for (let i = 0; i < slots.length; i++) if (slots[i].bark && slots[i].t > 0) cutToast(slots[i]); };
   // the title / a chapter load: nothing from before may linger. A cold (re)start of a beat (a retry, a jump) is a new take:
   // every line of the old run goes — only a notice raised during the chapter load (e.g. stand-in characters) waits for the story.
   // A new beat or an opening dialogue drops the barks (narration finishes its own time).
   G.events.on('state:mode', e => { if (e && (e.mode === 'title' || e.mode === 'loading')) hud.reset(); });
-  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; subT = 0; subOn(false); chipKey = null; });
+  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; pWait = false; subT = 0; subOn(false); chipKey = null; });
   G.events.on('beat:start', cutBarks);
   G.events.on('dialogue:open', cutBarks);
-  G.events.on('resize', () => { pDirty = true; });
+  G.events.on('resize', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; });
+  G.events.on('settings:changed', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; });   // the text size
   return hud;
 }

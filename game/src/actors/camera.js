@@ -20,10 +20,12 @@ const _t = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3
 const _e = new THREE.Vector3(), _f = new THREE.Vector3(), _pp = new THREE.Vector3(), _c = new THREE.Vector3(), _k = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 const NONE = [];
-let _tout = 0;
+/** p5_smooth S2: the spring arm's inputs / outputs between lateUpdate and its loops (fields only: written in place every frame) */
+const AR = { want: 0, dx: 0, dy: 0, dz: 0, rx: 0, rz: 0, sh: 0, allowed: 0, swing: false };
+const TOUT = new Float64Array(1);   // p5_smooth S2: segBox's exit t (a typed slot: a module `let` double was a new heap number per write)
 /**
  * Segment P(t) = (fx,fy,fz) + (vx,vy,vz)·t, t ∈ [0,tmax], against a prop's oriented box (props.camBlockers entry) grown by m.
- * Returns the entry t (0 when the start is already inside) or -1 when it misses; the exit t is left in _tout.
+ * Returns the entry t (0 when the start is already inside) or -1 when it misses; the exit t is left in TOUT[0].
  */
 function segBox(b, m, fx, fy, fz, vx, vy, vz, tmax) {
   const dx = fx - b.x, dz = fz - b.z;
@@ -37,7 +39,7 @@ function segBox(b, m, fx, fy, fz, vx, vy, vz, tmax) {
     if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
     if (t0 > t1) return -1;
   }
-  _tout = t1; return t0;
+  TOUT[0] = t1; return t0;
 }
 
 function vecOf(v, out) {
@@ -525,6 +527,55 @@ export function createCam(G) {
     return best;
   }
 
+  // ------------------------------------------------------------------------------------------ p5_smooth S2: the follow rig's loops
+  // (were inline in lateUpdate: a function too big to leave the mid tier, whose temporaries were heap numbers every frame)
+  /** spring arm, ground and colliders: AR.allowed = the arm length before the first sample under the dunes / inside a collider */
+  function armTerrain(Tr, cols) {
+    const A = AR, want = A.want, fx = focus.x, fy = focus.y, fz = focus.z;
+    let allowed = want;
+    for (let i = 1; i <= 8; i++) {
+      const t = want * i / 8, k = i / 8, px = fx + A.dx * t + A.rx * A.sh * k, pz = fz + A.dz * t + A.rz * A.sh * k, py = fy + A.dy * t;
+      const g = Tr.heightAt(px, pz) + 0.6; let bad = py < g;
+      if (!bad && py < g + 3) for (let j = 0; j < cols.length; j++) { const c = cols[j]; if (c.nc) continue; const ex = px - c.x, ez = pz - c.z, r = c.r + 0.35; if (ex * ex + ez * ez < r * r) { bad = true; break; } }
+      if (bad) { allowed = Math.max(0.9, want * (i - 1) / 8); break; }
+    }
+    A.allowed = allowed;
+  }
+  /** spring arm, large props (oriented boxes): the arm stops 0.45 m before the cloth (AR.allowed), AR.swing = the used prop is in the way */
+  function armProps(BLK, ub) {
+    const A = AR, want = A.want, sx0 = focus.x + A.rx * A.sh, sz0 = focus.z + A.rz * A.sh, fy = focus.y;
+    for (let i = 0; i < BLK.length; i++) {
+      const b = BLK[i]; if (b.soft) continue;
+      if ((sx0 - b.x) * (sx0 - b.x) + (sz0 - b.z) * (sz0 - b.z) > (want + b.hx + b.hz + 1) * (want + b.hx + b.hz + 1)) continue;
+      let lim = segBox(b, 0.45, sx0, fy, sz0, A.dx, A.dy, A.dz, want);
+      if (lim < 0) continue;
+      if (lim === 0) {                                     // he stands within 0.45 m of the cloth: only the box itself counts
+        lim = segBox(b, 0.05, sx0, fy, sz0, A.dx, A.dy, A.dz, want);
+        if (lim === 0 && TOUT[0] < 0.3) lim = -1;           // P1-17: right at its edge with the arm pointing away from it — clear
+        lim = lim < 0 ? want : lim - 0.1;
+      }
+      if (b === ub && lim < want * 0.75) A.swing = true;   // the prop he is using: the view swings off it instead of collapsing into it
+      lim = Math.max(0.9, lim); if (lim < A.allowed) A.allowed = lim;
+    }
+  }
+  /** fade the boxes between the lens (_p) and the hero (never the used prop, nothing in sky mode) */
+  function fadeBlockers(BLK, ub) {
+    const px = _p.x, py = _p.y, pz = _p.z, fx = focus.x, fy = focus.y, fz = focus.z;
+    for (let i = 0; i < BLK.length; i++) {
+      const b = BLK[i]; b.want = 0; if (sky || b === ub) continue;
+      // only boxes near the sight line lens → hero (P1-11: with the 7.5 m riding arm a canopy between them can be 11 m from the lens)
+      const lx = fx - px, lz = fz - pz, u = clamp(((b.x - px) * lx + (b.z - pz) * lz) / (lx * lx + lz * lz || 1), 0, 1);
+      const qx = px + lx * u - b.x, qz = pz + lz * u - b.z;
+      if (qx * qx + qz * qz > (b.hx + b.hz + 1) * (b.hx + b.hz + 1)) continue;
+      if (segBox(b, 0.45, px, py, pz, 0, 0, 0, 0) >= 0) { b.want = 1; continue; }             // the lens itself is inside / right at the cloth
+      for (let k = 0; k < 2; k++) {                                                            // head and chest of the hero behind the cloth
+        const ty = fy - k * 0.6;
+        const t = segBox(b, 0.05, px, py, pz, fx - px, ty - py, fz - pz, 1);
+        if (t >= 0 && t < 0.92) { b.want = 1; break; }                                        // (a box he only stands against is not between)
+      }
+    }
+  }
+
   // ------------------------------------------------------------------------------------------ public API
   const C = {
     get yaw() { return yaw; }, set yaw(v) { yaw = v; basis = v; },
@@ -766,31 +817,13 @@ export function createCam(G) {
         const g = Tr.heightAt(_p.x, _p.z) + 0.6; if (_p.y < g) _p.y = g;
         arm = want;
       } else {
-        // spring arm: shorten at the first sample under the dunes / inside a prop, grow back slowly
+        // spring arm: shorten at the first sample under the dunes / inside a prop, grow back slowly (p5_smooth S2: the two loops are
+        // small functions reading one scratch object — armTerrain / armProps — so the engine optimises them early and keeps their numbers unboxed)
         const dx = -sy * cp, dy = sp, dz = -cy * cp, rx = -cy, rz = sy;
-        let allowed = want; const cols = G.world.props.colliders;
-        for (let i = 1; i <= 8; i++) {
-          const t = want * i / 8, k = i / 8, px = focus.x + dx * t + rx * sh * k, pz = focus.z + dz * t + rz * sh * k, py = focus.y + dy * t;
-          const g = Tr.heightAt(px, pz) + 0.6; let bad = py < g;
-          if (!bad && py < g + 3) for (let j = 0; j < cols.length; j++) { const c = cols[j]; if (c.nc) continue; const ex = px - c.x, ez = pz - c.z, r = c.r + 0.35; if (ex * ex + ez * ez < r * r) { bad = true; break; } }
-          if (bad) { allowed = Math.max(0.9, want * (i - 1) / 8); break; }
-        }
-        // large props (tents, well, sitting camels) are oriented boxes: the arm stops 0.45 m before the cloth; when the hero stands
-        // against it (nothing fits in front) the arm keeps 0.9 m and the box fades (below). Tree canopies (soft) only fade.
-        for (let i = 0; i < BLK.length; i++) {
-          const b = BLK[i]; if (b.soft) continue;
-          const sx0 = focus.x + rx * sh, sz0 = focus.z + rz * sh;
-          if ((sx0 - b.x) * (sx0 - b.x) + (sz0 - b.z) * (sz0 - b.z) > (want + b.hx + b.hz + 1) * (want + b.hx + b.hz + 1)) continue;
-          let lim = segBox(b, 0.45, sx0, focus.y, sz0, dx, dy, dz, want);
-          if (lim < 0) continue;
-          if (lim === 0) {                                     // he stands within 0.45 m of the cloth: only the box itself counts
-            lim = segBox(b, 0.05, sx0, focus.y, sz0, dx, dy, dz, want);
-            if (lim === 0 && _tout < 0.3) lim = -1;             // P1-17: right at its edge with the arm pointing away from it — clear
-            lim = lim < 0 ? want : lim - 0.1;
-          }
-          if (b === ub && lim < want * 0.75) swing = true;     // the prop he is using: the view swings off it instead of collapsing into it
-          lim = Math.max(0.9, lim); if (lim < allowed) allowed = lim;
-        }
+        AR.want = want; AR.dx = dx; AR.dy = dy; AR.dz = dz; AR.rx = rx; AR.rz = rz; AR.sh = sh; AR.swing = false;
+        armTerrain(Tr, G.world.props.colliders);
+        armProps(BLK, ub);
+        const allowed = AR.allowed; swing = AR.swing;
         arm = allowed < arm ? damp(arm, allowed, 16, dt) : damp(arm, allowed, swingK > 0.05 ? 7 : 2.5, dt);
         if (arm > want) arm = want;
         _p.set(focus.x + dx * arm + rx * sh, focus.y + dy * arm, focus.z + dz * arm + rz * sh);
@@ -800,19 +833,7 @@ export function createCam(G) {
       swingK = damp(swingK, swing ? 1 : 0, 6, dt);
       if (ub && !lock && (swing || swingK > 0.05)) yaw = dampAngle(yaw, yawOf(ub.x - tp.x, ub.z - tp.z), 7 * Math.max(swingK, swing ? 0.6 : 0), dt);
       cam.position.copy(_p);
-      for (let i = 0; i < BLK.length; i++) {
-        const b = BLK[i]; b.want = 0; if (sky || b === ub) continue;
-        // only boxes near the sight line lens → hero (P1-11: with the 7.5 m riding arm a canopy between them can be 11 m from the lens)
-        const lx = focus.x - _p.x, lz = focus.z - _p.z, u = clamp(((b.x - _p.x) * lx + (b.z - _p.z) * lz) / (lx * lx + lz * lz || 1), 0, 1);
-        const qx = _p.x + lx * u - b.x, qz = _p.z + lz * u - b.z;
-        if (qx * qx + qz * qz > (b.hx + b.hz + 1) * (b.hx + b.hz + 1)) continue;
-        if (segBox(b, 0.45, _p.x, _p.y, _p.z, 0, 0, 0, 0) >= 0) { b.want = 1; continue; }             // the lens itself is inside / right at the cloth
-        for (let k = 0; k < 2; k++) {                                                                    // head and chest of the hero behind the cloth
-          const ty = focus.y - k * 0.6;
-          const t = segBox(b, 0.05, _p.x, _p.y, _p.z, focus.x - _p.x, ty - _p.y, focus.z - _p.z, 1);
-          if (t >= 0 && t < 0.92) { b.want = 1; break; }                                                // (a box he only stands against is not between)
-        }
-      }
+      fadeBlockers(BLK, ub);
       if (sky) _t.set(_p.x + Math.sin(yaw) * Math.cos(-pitch), _p.y + Math.sin(-pitch), _p.z + Math.cos(yaw) * Math.cos(-pitch));
       else if (lockK > 0.01) {
         const syy = Math.sin(yaw), cyy = Math.cos(yaw);

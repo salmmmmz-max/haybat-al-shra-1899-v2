@@ -65,10 +65,10 @@ export function createAudio(G) {
   let track = null;                    // { id, buffer, gain, nextAt, dur, x, wanted }
   let wantedMusic = null, wantedFade = 2;
   // beds
-  const bed = { wind: null, whistle: null, storm: null, fire: null, crackle: null, chirp: null, focus: null };
+  const bed = { wind: null, whistle: null, storm: null, fire: null, crackle: null, chirp: null, focus: null, rush: null };
   const manual = { wind: null, storm: null, fire: null, night: null };
-  const cur = { wind: -1, storm: -1, fire: -1, night: -1, focus: -1 };
-  let bedClock = 0, lfo = 0, nextChirp = 2, nextCrackle = 0;
+  const cur = { wind: -1, storm: -1, fire: -1, night: -1, focus: -1, rush: -1 };
+  let bedClock = 0, lfo = 0, nextChirp = 2, nextCrackle = 0, rush = 0, rushF = -1;
   // heartbeat / duck
   let bpm = 0, nextBeat = 0, duckUntil = Infinity, duckDb = 0, steadyOn = false, thirstBeat = false;
   let noteIx = 0, paused = false;
@@ -114,6 +114,7 @@ export function createAudio(G) {
     bed.storm = noiseBed('lowpass', 240, 0.4);
     bed.fire = noiseBed('lowpass', 900, 0.3);
     bed.crackle = noiseBed('highpass', 2400, 0.7);
+    bed.rush = noiseBed('bandpass', 800, 0.8);           // p5_smooth S5: air rushing past a trotting / galloping rider (the same noise buffer)
     // night: a faint insect chirp (pulsed sine) — the desert night is nearly silent
     const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = 4300;
     const cg = ctx.createGain(); cg.gain.value = 0; osc.connect(cg); cg.connect(ambBus); osc.start();
@@ -407,6 +408,13 @@ export function createAudio(G) {
     }
     const fz = (G.sys && G.sys.firasa && G.sys.firasa.amount) || 0;
     setBed('focus', bed.focus, fz, 0.035, 0.25);
+    // p5_smooth S5: wind at speed — player.windRush (0..1, p4_move) while she trots or gallops under him, smoothed (≈ 0.4 s here, then
+    // the gain's own 0.3 s glide); it rides the ambience bus, so the master / effects volumes and the pause dip apply
+    const pl = G.actors && G.actors.player, gait = pl && pl.mounted ? pl.rideGait : null;
+    const rushT = G.state.mode === 'play' && (gait === 'pace' || gait === 'gallop') ? clamp01(pl.windRush || 0) : 0;
+    rush += (rushT - rush) * 0.32; if (rush < 0.005 && rushT === 0) rush = 0;
+    setBed('rush', bed.rush, rush, 0.3, 0.3);
+    const rf = 650 + 1100 * rush; if (Math.abs(rf - rushF) > 20) { rushF = rf; bed.rush.f.frequency.setTargetAtTime(rf, now(), 0.3); }
   }
 
   // ---------------------------------------------------------------------------------------------------- API
@@ -420,6 +428,8 @@ export function createAudio(G) {
       return Math.sqrt(s / analyserBuf.length);
     },
     get state() { return ctx ? ctx.state : 'none'; },
+    /** p5_smooth S5: the wind-at-speed layer's level (0..1, before the bus volumes) */
+    get rush() { return rush; },
     unlock() {
       if (!ctx && !build()) return;
       if (ctx.state !== 'running' && !suspendedByApp) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }

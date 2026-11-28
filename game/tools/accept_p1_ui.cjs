@@ -624,6 +624,16 @@ async function checkPanel(page) {
   rec('و٧', ok, res);
 }
 
+/** p5_smooth S4: the story text is split per chapter (each chapter's lines arrive with its chunk), but these checks borrow lines of
+ *  other chapters while ch1 plays (ch5's reactions as toasts, the ch3 card, ch2–ch5 prompts, the longest line of the story): merge
+ *  every chapter's part into the page's STORY first, as their chunks would */
+async function mergeStory(page) {
+  const { pathToFileURL } = require('url'), dir = path.join(__dirname, '../src/content/story');
+  const parts = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.ar.js')).sort()) parts.push((await import(pathToFileURL(path.join(dir, f)).href)).default);
+  await ev(page, (G, P, parts) => { for (const p of parts) { Object.assign(G.story.talk, p.talk); Object.assign(G.story.text, p.text); if (p.cards) Object.assign(G.story.cards, p.cards); } }, parts);
+}
+
 // ================================================================================================ main
 (async () => {
   const { createServer } = await import(path.join(__dirname, 'serve.mjs'));
@@ -634,7 +644,7 @@ async function checkPanel(page) {
     if (want('UX-01') || want('P1-04')) { const page = await openPage({ width: 844, height: 390 }); await checkIntro(page); await page.context().close(); }
     const inGame = ['bark', 'C3-17', 'C5-08', 'C2-18', 'UX-09', 'UX-06', 'C2-09', 'P1-05', 'UX-07'];
     if (inGame.some(want)) {
-      const page = await openPage({ width: 844, height: 390 });
+      const page = await openPage({ width: 844, height: 390 }); await mergeStory(page);
       if (want('bark') || want('C3-17') || want('C5-08')) await checkToasts(page);
       if (want('C2-18')) await checkLetterbox(page);
       if (want('UX-09')) await checkCardInPlay(page);
@@ -664,7 +674,7 @@ async function checkPanel(page) {
       await page.context().close();
     }
     if (want('UX-03') || want('UX-04') || want('و٧')) {
-      const page = await openPage({ width: 844, height: 390 });
+      const page = await openPage({ width: 844, height: 390 }); await mergeStory(page);
       if (want('و٧')) await checkPanel(page);
       if (want('UX-03')) await checkMenus(page);
       if (want('UX-04')) await checkSettings(page);

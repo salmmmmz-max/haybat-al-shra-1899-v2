@@ -6,6 +6,7 @@
  * Water (DESIGN §4, rule in systems/survival.js): the قربة is locked (toast «water.locked.c2») until the c2_ration decision; the choice moves
  * the single sip to its recipient — «اشرب» drinks it now (+35), «فهيد» / «جدّك» take it (sips = 0). The only later sip is the giver's reward at c2_dusk.
  */
+import STRINGS from '../content/story/c2.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import { LEVELS } from './levels.js';
 import { toast, prompt, hud, use, pause, yawTo } from './kit.js';
 import { dist, clamp01, DEG, bearingDeg } from '../core/math.js';
@@ -117,6 +118,7 @@ function roadEvents(G, L, d, st) {
 }
 
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch2', index: 2, assets: 'ch2', level: LEVELS.jal, sky: 'noon', lst: undefined,
   survival: { thirst: 55, sips: 1, drain: true },
 

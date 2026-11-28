@@ -11,6 +11,8 @@
  * timing never depends on the cap — tools/gate_fps.cjs). loop.cap · loop.vsync · loop.frameTarget (ms: max(1000/cap, vsync),
  * the cadence quality.js measures against; the display part is the measured cadence on iOS — Low Power Mode paces rAF at 30 Hz —
  * and the fastest period seen elsewhere, at most 16.7 ms) · loop.workMs (main-thread ms of the last drawn frame).
+ * p5_smooth S3: a system may have `early()` — run first in every tick (paused too), before input, scopes and updates write anything:
+ *   the UI reads layout there (the browser laid the page out after the last frame) and applies its deferred class changes.
  */
 import { clamp } from './math.js';
 
@@ -28,7 +30,7 @@ export const snapPeriod = ms => { for (const p of PERIODS) if (Math.abs(ms - p) 
 
 export function createLoop(G) {
   /** @type {{sys:any, order:number}[]} */
-  const systems = [];
+  const systems = [], early = [];
   let raf = 0, last = 0, lastDraw = 0, running = false, renderOn = true;
   // ---- p4_stable PF-03: frame cap state
   const raw = new Float32Array(32), rawS = new Float32Array(32); let rn = 0, rk = 0, vsync = 1000 / 60, fastest = 1000 / 60, work = 0;
@@ -60,12 +62,14 @@ export function createLoop(G) {
     if (!sys) return sys;
     systems.push({ sys, order });
     systems.sort((a, b) => a.order - b.order);
+    if (typeof sys.early === 'function') early.push(sys);
     return sys;
   }
 
   function tick(dt) {
     const t = G.time;
     t.dt = dt; t.frame++;
+    for (let i = 0; i < early.length; i++) early[i].early();
     G.input.sample(dt);
     const paused = t.scale === 0;
     if (!paused) {

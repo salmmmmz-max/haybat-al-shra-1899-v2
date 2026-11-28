@@ -11,6 +11,7 @@
  * poise −20 % per lost try on top). Test hooks: G.state.raidBot = 'fencer' | 'masher' | 'idle' (the fights' bot), G.state.raidWave
  * = 2|3 (r_wadi starts at that wave), G.state.raidBotMiss = n (the rifle bot misses n shots).
  */
+import STRINGS from '../content/story/raid.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { cast, camel, toast, prompt, hud, goal as kitGoal, use, music, pause } from './kit.js';
@@ -342,6 +343,7 @@ function clearFloor(G, g) {
 
 // ------------------------------------------------------------------------------------------------ the chapter
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'raid', index: 7, assets: 'combat', level: LEVELS.jal, sky: 'dawn', lst: undefined,
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {

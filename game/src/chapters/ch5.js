@@ -3,6 +3,7 @@
  * Beats: c5_scout · c5_walk · c5_words · c5_stare · c5_verdict · c5_signal · c5_staff · c5_end   (DESIGN §5, SCRIPT ch5).
  * No Arabic literals here: every line is a story key.
  */
+import STRINGS from '../content/story/c5.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, steadyLadder, music, pause } from './kit.js';
@@ -243,6 +244,7 @@ function stage(G, L, id, resumed) {
 
 // ---------------------------------------------------------------------------------------------------- chapter
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch5', index: 5, assets: 'ch5', level: LEVELS.haya, sky: 'night', lst: undefined, survival: { thirst: 100, sips: 0, drain: false },
 
   setup(G, L) {

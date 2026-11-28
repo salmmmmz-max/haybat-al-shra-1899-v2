@@ -332,6 +332,9 @@ export function createDirector(G) {
       G.setMode(beat.startBlack && cold ? 'cine' : 'play');
       G.events.emit('beat:start', { chapter: n, beat: beat.id, resumed: cold });
       if (beat.enter) beat.enter(G, L, { resumed: cold, cold, flags: G.state.flags });
+      // p5_smooth S6: a cold start stages the beat under the black fade, outside the frame loop: draw what it staged once now (new
+      // materials' first use, geometry uploads — prewarm.drawAll), so the first frame of play does not pay for it (raid wave 3: 9.4 ms)
+      if (cold && G.prewarm && G.prewarm.drawAll && !G.opts.test) G.prewarm.drawAll();
       if (cold) { await sc.sleep(0.05); if (!beat.startBlack) await d.fade(false, 0.9); }
       await beat.run(G, L, d);
       sc.end();

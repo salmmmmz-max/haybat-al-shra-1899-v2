@@ -5,6 +5,7 @@
  * Water (DESIGN §4, rule in systems/survival.js): the قربة is locked (toast «water.locked.c4») until the c4_stranger decision; the choice moves
  * the single sip — «اسقِه» gives it to جابر (sips = 0, no benefit for Dhari), «امضِ» keeps it for Dhari (he may drink it in c4_search).
  */
+import STRINGS from '../content/story/c4.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, music, pause } from './kit.js';
 import { circler, ribbon, hookLines } from './ch4-fx.js';
@@ -274,6 +275,7 @@ async function visitCairn(G, L, d, i, o) {
 
 // ------------------------------------------------------------------------------------------------ the chapter
 export default {
+  strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch4', index: 4, assets: 'ch4', level: LEVELS.haya, sky: 'morning', lst: undefined,
   survival: { thirst: 36, sips: 1, drain: true },
   setup(G, L) {

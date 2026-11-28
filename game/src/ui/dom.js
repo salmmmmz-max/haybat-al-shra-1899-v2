@@ -89,6 +89,21 @@ export function onPress(el, fn) {
   el.addEventListener('pointerdown', e => e.stopPropagation());
 }
 
+/**
+ * p5_smooth S3: run `fn` at the start of the next frame (G.ui.early, after the browser has laid this frame out) — restarts a CSS
+ * transition / animation (class off now, on next frame) without reading layout right after a write (`void el.offsetWidth`, a forced
+ * layout). Pass a function made once (no closure per call); a function queued twice runs once. Guards inside `fn` re-check the state.
+ */
+let qA = [], qB = [];
+export function nextFrame(fn) { if (qA.indexOf(fn) < 0) qA.push(fn); }
+/** run what was queued for this frame (what these functions queue runs on the next one) */
+export function flushNext() {
+  if (!qA.length) return;
+  const q = qA; qA = qB; qB = q;
+  for (let i = 0; i < q.length; i++) q[i]();
+  q.length = 0;
+}
+
 /** one-shot keyframe animation (Web Animations API; silently skipped where it is missing) */
 export function pop(el, frames, ms, easing = 'ease-out') {
   if (!el.animate) return null;

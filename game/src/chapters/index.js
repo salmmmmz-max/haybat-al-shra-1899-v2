@@ -9,6 +9,7 @@
  * `save.data.unlocked` counts story POSITIONS (save v2): unlocked = 3 → ORDER[0..2] are open.
  */
 import { LEVELS } from './levels.js';
+import { addStory } from '../content/story.ar.js';
 
 /**
  * p2_pacing (boot size): the chapter CODE is loaded on demand — `loadChapter(n)` (an ESM dynamic import per chapter module: a lazy
@@ -16,6 +17,8 @@ import { LEVELS } from './levels.js';
  * metadata the director, chapter select and the tests need before a chapter's code is here: id, index, level, assets, sky, lst,
  * survival, stub. `loadChapter` merges the module's definition INTO the same object, so after it resolves `CHAPTERS[n - 1]` is the
  * full chapter (setup, beats). The director loads it while the level loads; the next chapter's code is fetched with its assets.
+ * p5_smooth S4: each chapter module carries its own lines and text (`strings`, content/story/<chapter>.ar.js) — merged into STORY here,
+ * so the PF-01 prefetch (main.js loadChapter) and every retry fetch them with the code; boot keeps only the shared story keys.
  * tests/unit/chapters.test.js checks that every module agrees with its metadata.
  */
 const S0 = { thirst: 100, sips: 0, drain: false };
@@ -38,7 +41,8 @@ export function loadChapter(n) {
   if (!meta) return Promise.resolve(null);
   if (meta.beats) return Promise.resolve(meta);
   if (!loading.has(n)) {
-    loading.set(n, IMPORT[n - 1]().then(m => { Object.assign(meta, m.default); return meta; }, e => { loading.delete(n); throw e; }));
+    // p5_smooth S4: the chapter's lines and text come in the same chunk (its `strings`): merged into STORY before anything can use them
+    loading.set(n, IMPORT[n - 1]().then(m => { addStory(m.default.strings); Object.assign(meta, m.default); return meta; }, e => { loading.delete(n); throw e; }));
   }
   return loading.get(n);
 }
