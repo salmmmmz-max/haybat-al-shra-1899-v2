@@ -11,7 +11,7 @@ realism (hand-painted matte textures). We need our own camel and wolf models rig
 (GLB) with animation clips. The game blends clips by speed and adjusts feet to the ground in code.
 
 ## What we send you
-- `camel.glb` (standing, 11,422 triangles, ≈ 2.55 m tall, ≈ 2.54 m long) and `camelsit.glb` (the same camel lying down, for reference).
+- `camel.glb` (standing, 11,422 triangles, ≈ 2.55 m tall, ≈ 2.54 m long) and `camelsit.glb` (a separate lying-camel model, for reference only).
 - `wolf.glb` (8,536 triangles, ≈ 1.0 m tall at the head, ≈ 1.2 m long).
 
 ## Technical requirements (both animals)
