@@ -567,3 +567,35 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   sidestep clip or wolf leg solver (phase 2); no howl clip; camel idle has no spine breathing; couched camel tail tip under the sand
   (pre-existing); 35 shader programs at c1_ridge (warning); not seen on iOS.
 - Phase 2 later: remaining camel one-shots (bellow, shake, panic, turns), wolf idle/yelp_flee/howl, wolf mouth, chapter mapping.
+
+## 2026-11-29 — GDD 1.1 execution plan approved by the owner (slice first)
+- Plan (Arabic): /root/.claude/plans/fuzzy-marinating-journal.md. Eight rules:
+  1. A small complete slice plays first (the GDD's promise in 10 minutes: arrival, الوضحا through the stranger's eyes, a skill-up
+     notice, the standing line, the progress panel, one repeatable activity, free play), on real phones, before any credit; then grow.
+  2. No credits before fun is proven: the slice uses Jaber's recoloured body; motion lending is tested for free (all humans share the
+     24-bone skeleton) before ≈ 40 credits go on a new body.
+  3. A real reference for every asset and an approval page on the owner's iPhone: reference → concept the owner approves → pay.
+  4. Independent review measured from ground truth (bones, pixels, audio peaks); every new checker comes with a broken case it must catch.
+  5. Sound is part of the owner's slice judgement: the first scene's sounds (night, fire, shot, wolf, camel, steps) come from real
+     recordings before the gate, worked in the gaps while waiting on the owner, not as a heavy parallel job.
+  6. Telemetry runs beside the work and never blocks it: it serves the live story's numbers; testers' counts are < 5 and hidden, so
+     they use a free local "tester line" (beat times, hints, help steps, performance).
+  7. The owner's time is the scarcest: one page per round, ≤ 3 questions, each with a default; engineering decisions are the lead's.
+  8. A clean base: close and commit the timing round before world code; every round starts from a committed version.
+- Decisions: د1 adopted by the lead (the order was delegated); د2 adopted except the DESIGN §4 water change (two decision sips), which
+  waits for the owner; د3 adopted with the slice on path B (Jaber recoloured, 0 credits) and the paid body only after the gate (the
+  timing of the female-character decision stays with the owner); د6 adopted. د4 (telemetry in its current form, the world K set, announcing the story) and د5 (revenue model, S10) wait for the owner's
+  explicit confirmation. Correction: on 2026-11-28 the lead told the owner that all six were decided; the owner's delegation covered
+  the order and the protagonist question only.
+- Boot rule (lead): story-entry boot ≤ 335,000 B gzip-9 (base ≈ 333,972 B once the timing round is committed; the study's 330,000 B
+  line dates from a 348,847 B boot); each round adds ≤ 1,024 B over its base unless the lead approves; hard cap 350,000 B unchanged.
+  The world entry gets its own cap, set from measurement, and its own gate_budget check (today the gate measures only the game.js closure).
+- Phase 0 (privacy, anonymous telemetry, save-export code) runs alongside Phase 1, between rounds, and blocks none of them; the
+  endpoint goes live only after د4 is confirmed and the privacy text approved.
+- Papers written (documents only; nothing under game/ or app/; no credits; no cloud writes; the timing round's uncommitted changes
+  untouched): docs/PRIVACY-REVIEW.ar.md (new); docs/BUSINESS-RULES.md (story and world K sets, the world set proposed pending د4;
+  S10 proposed pending د5; three measurement rules); docs/briefs/GDD-P0.md (new); docs/briefs/GDD-P1.md (new: slice S1–S3 → gate →
+  P1–P8). Notes: /home/user/lw/gdd_p0_NOTES.md.
+- Next: (1) the R0 owner page (one page, every pending ask, a default each: sound timing A/B, the animals round, the landscape
+  performance reading, د4 and د5, privacy questions, sound sources incl. the Freesound key, tester recruiting); (2) commit the
+  sound-timing round after the owner's A/B approval; (3) slice round S1.
