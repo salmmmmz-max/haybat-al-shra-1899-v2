@@ -6,16 +6,19 @@ definitions (`docs/BUSINESS-RULES.md` §1, sets `s` and `w`), and a save-export 
 for this round: where it and this brief disagree, the review wins.
 
 Decision status (STATE 2026-11-29): the owner delegated the order of work and the protagonist question only. The lead adopted د1,
-د2 (except the DESIGN §4 water change, which waits for the owner), د3 (Phase 1 slice on path B, the paid body only after the slice
-gate; the timing of the female-character decision stays with the owner) and د6. **د4 (telemetry in its current form, the world K set, announcing the story) and د5 (revenue model, rule S10) wait for
-the owner's explicit confirmation** on the R0 owner page. The world K set (BUSINESS-RULES 1.2) and S10 are written as proposals.
-The endpoint does not go live before د4 is confirmed and the privacy text is approved. Android numbers come from testers (د6); the
-owner tests on an iPhone 15 Pro Max.
+د2, د3 (Phase 1 slice on path B, the paid body only after the slice gate) and د6. On 2026-11-29 the owner approved the DESIGN §4
+water change (د2), set the female-character decision before Phase 2 writing, and **confirmed د4 (anonymous counts with a notice and
+an opt-out switch, and the world K set; the live story is shared with chosen people now, the public announcement comes after
+telemetry runs and Higgsfield's terms are read) and د5 (revenue model, rule S10)**. The world K set (BUSINESS-RULES 1.2) and S10 are
+approved. The endpoint does not go live before the privacy text is approved, the contact email arrives and the owner's Cloudflare
+steps are done. No outside testers and no Android reading (owner, 2026-11-29); the owner tests on an iPhone 15 Pro Max.
 
-Scheduling: Phase 0 runs alongside the Phase 1 rounds, in the gaps between them, and blocks none of them (`docs/briefs/GDD-P1.md`).
-Its value is data on the live story (story K set, `m=s`). Phase 1 testers do not use telemetry: their counts are under 5 and hidden
-(item 12). They use the local "tester line", built in Phase 1 slice round S1. It shares one encoder with this round's export code
-(item 18): whichever of the two rounds comes first builds it, so neither waits on the other.
+Scheduling: Phase 0 runs between the Phase 1 slice rounds, in the gaps, and blocks none of them (`docs/briefs/GDD-P1.md`). It
+must be live before the slice is shared after the slice gate: with no outside testers, new-player understanding and return come
+from the anonymous world counts of the people the owner shares the slice with. It also gives data on the live story (story K set,
+`m=s`). The owner's own play does not use telemetry: his counts are under 5 and hidden (item 12). He uses the local "tester line",
+built in Phase 1 slice round S1. It shares one encoder with this round's export code (item 18): whichever of the two rounds comes
+first builds it, so neither waits on the other.
 
 Base: the commit the lead names after the owner's P7 decision. Work in main: `/home/user/haybat-alsahra-1899`. Run tools from
 `game/`. Notes: `/home/user/lw/gdd_p0_build_NOTES.md`.
@@ -47,7 +50,7 @@ Base: the commit the lead names after the owner's P7 decision. Work in main: `/h
      WebGL context loss. Tier = `G.quality.tier` (l/m/h). Sample rate `pfs` in `tm.json` (default 1). This serves PF-11 (tier
      choice after two weeks). Still left out of strategic-study PF-07(أ): CPU tick time, render scale, screen×density, reload flag,
      errors — the lead approves this cut or adds them in a later round.
-   - world `m=w` (validated now, wired in Phase 1 only after the owner confirms د4; the world K set is a proposal until then):
+   - world `m=w` (validated now, wired in Phase 1; the owner confirmed د4 and the world K set on 2026-11-29):
      `ws1` · `fiw1` · `tn1` + `tn_t:<minute 0-15>` · `kh1` · `ac1` · `k5w` · `pp1` · `sc1` · `bs/rt/df/dfx/rd/hs1` as above.
    - K formulas (by cohort week): K1 `fi1/st1` · K2s `ce1:1/st1` · K3s `ge1/st1` · K4s `k4s/(st1−fin0)` · K5s `k5s/ge1` · K6s
      `k6s/ge1` · K7 worst beat Σ`rt`/Σ`bs` · K8 `dfx/df` · K1w `fiw1/ws1` · K2w `tn1/ws1` · K3w `kh1/ws1` · K4w `rd:1/ws1` · K5w
@@ -66,7 +69,7 @@ Base: the commit the lead names after the owner's P7 decision. Work in main: `/h
 7. UI: notice card on the first title visit, before any send; settings row «مشاركة أرقام اللعب» (story & fight tab) with
    «التفاصيل»; static `privacy.html` (AR then EN, 0 B of boot); end-credits link next to «الرخص». Texts from the review §11,
    after the owner's approval, in the strings files; the card renders through menus (LEAN glue rule). `tm.json` `consent`:
-   `optout` (recommended) or `optin`.
+   `optout` (the owner's choice, د4, 2026-11-29).
 8. Safari: after the card, call `navigator.storage.persist()` once (effect on Safari [unverified]). State in the report that day-7
    and day-30 returns on iPhone are a lower bound (7-day storage purge outside the home screen; review §14).
 
@@ -100,8 +103,8 @@ Base: the commit the lead names after the owner's P7 decision. Work in main: `/h
     Upsert: INSERT … ON CONFLICT (wk, cohort, mode, rel, os, k) DO UPDATE SET n = n + excluded.n. `wk` = ISO week of receipt (UTC).
     (node:sqlite on Node 22.23.4 runs this with no flag; tested in memory in the review round.)
 12. Small cells: every query hides cells with n < 5 (shown as «< 5») and computes a K only when numerator and denominator are both
-    ≥ 5. Results with < 300 starters are marked directional (اتجاهي). The tester round reads its results from the questionnaire and
-    the observer, not from cells.
+    ≥ 5. Results with < 300 starters are marked directional (اتجاهي). There is no tester round (owner, 2026-11-29): the owner's own
+    play is read from his tester line, not from cells.
 13. Capacity [estimate, computed]: a full story run writes ≈ 65 rows (≈ 38 first-beat keys + ≈ 10 milestones + ≈ 14 performance
     keys + retries); first-time keys are sent once, so later sessions add few rows. Upserts count as rows written. → ≈ 1,500 full
     runs/day within D1 Free's 100,000 rows written/day. Requests ≈ 8–15 per full run, plus stray 404 traffic [unknown: measure in
@@ -112,7 +115,8 @@ Base: the commit the lead names after the owner's P7 decision. Work in main: `/h
     ≈ 30× the expected peak. A flood can stop counting in one location for minutes; counts wait on the devices. Accepted (written in
     the review §14): a retry after a lost response counts twice; anyone can post fake counts inside the schema (bounded by n ≤ 20,
     40 keys, the schema and the rate limit).
-15. Owner steps (written as exact clicks in the report):
+15. Owner steps (the owner does them himself, 2026-11-29; written as exact clicks in the report, which becomes the lead's
+    step-by-step guide):
     a. Create D1 database `haybat-tm`, jurisdiction **EU**, free plan; leave read replication off.
     b. In the D1 console, paste and run `worker/migrations/0001_init.sql` once. Reason: the token Workers Builds creates by default
        has Account Settings read, Workers Scripts/KV/R2 edit, Workers Routes edit and User read only — no D1. Deploying a Worker
@@ -152,18 +156,22 @@ Base: the commit the lead names after the owner's P7 decision. Work in main: `/h
 ## What "done" means (study §8 Phase 0 exit, with the boot line the lead reset on 2026-11-29)
 - Story-entry boot ≤ 335,000 B gzip-9 and ≤ its base + 1,024 B; this phase's own boot cost ≤ 600 B; hard cap 350,000 B.
 - Events arrive: T33 ≥ 95 % of completion events counted against a scripted run (local Worker + local D1); T48 frame time unchanged.
-- Decisions recorded in STATE: the owner's confirmation of د4 (and د5), privacy text, opt-out or opt-in, D1 location. (د1, د2, د3
-  and د6 were recorded on 2026-11-29.)
+- Decisions recorded in STATE: privacy text, D1 location. (د1, د2, د3 and د6, and the owner's confirmation of د4 in the opt-out
+  form and of د5, were recorded on 2026-11-29.)
 - A new reading from the owner on the iPhone after the smoothness and P7 rounds.
 - Privacy checklist (review §12) all ticked; export-code tests pass.
 
 ## Owner approvals (before the endpoint goes live)
-0. Explicit confirmation of د4: telemetry in its current form (Worker + D1 on Cloudflare, privacy notice) and the world K set.
-1. Privacy text AR + EN, and opt-out (recommended) or opt-in.
-2. Contact channel and responsible party for the notice.
-3. D1 creation (EU, free), the one-time SQL paste, the database id.
-4. Pinned deploy command, and go for the merge (= live).
-5. Paid and optional: a legal opinion (review §13); Workers Paid 5 $/month only if free limits bind (study §7.3).
+0. د4: confirmed by the owner on 2026-11-29 — telemetry in its current form (Worker + D1 on Cloudflare, privacy notice) with an
+   opt-out switch, and the world K set.
+1. Privacy text AR + EN: still needs the owner's approval (opt-out chosen on 2026-11-29).
+2. Responsible party: chosen — «هيبة الصحراء ١٨٩٩ — فريق التطوير» ("Haybat Al-Sahra 1899 — development team"). Contact channel: the
+   game's email, which the owner creates and sends later; until then the notice keeps its placeholder and is not published.
+3. D1 creation (EU, free), the one-time SQL paste, the database id: the owner does these Cloudflare steps himself with the lead's
+   step-by-step guide (item 15).
+4. Pinned deploy command, and go for the merge (= live): also by the owner with the guide.
+5. Paid and optional: a legal opinion (review §13) — the owner said no lawyer (2026-11-29); Workers Paid 5 $/month only if free
+   limits bind (study §7.3).
 6. No Higgsfield credits in this phase.
 
 ## Rules
