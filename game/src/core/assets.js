@@ -5,7 +5,7 @@
  *   await assets.loadGroup('ch1', p => …)        // p: 0..1
  *   assets.model(id)     → { scene, animations, meta } | null     (template — do not add to the scene)
  *   assets.instance(id)  → Object3D | null   static models: wrapped so they sit on y=0, centred, facing +Z, real size
- *                                            humanoids: SkeletonUtils clone (own skeleton), `.animations` on userData
+ *                                            humanoids / animals: SkeletonUtils clone (own skeleton), `.animations` on userData
  *   assets.meta(id)      → manifest entry | null
  *   assets.texture(id)   → THREE.Texture | null
  *   assets.audioData(id) → ArrayBuffer | null  (encoded bytes; audio.js decodes after the AudioContext is unlocked)
@@ -211,7 +211,7 @@ export function createAssets(G) {
   function instance(id) {
     const m = models.get(id); if (!m) { if (failed.has('model:' + id)) standIns.add('model:' + id); return null; }
     const meta = m.meta;
-    if (meta.kind === 'humanoid') {
+    if (meta.kind === 'humanoid' || meta.kind === 'animal') {      // (P6-ANIMALS: the rigged camel / wolf take the same path)
       const c = SkeletonUtils.clone(m.scene);
       c.userData.animations = m.animations; c.userData.meta = meta;
       return c;

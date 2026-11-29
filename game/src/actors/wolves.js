@@ -24,12 +24,16 @@
  *   wolf:grapple · wolf:driven
  * The pack = 5-6 "proxy" wolves at the firelight rim: ONE instanced eye mesh + ONE instanced dark silhouette mesh. Exactly one full
  * skinned wolf (the "skin") is lent to whichever wolf is stepping into the light / lunging.
+ * P6-ANIMALS: the full wolves are hero bodies (animal.js: our rigged wolf with gait and fight clips) made at level load —
+ *   prepare() the duel body, prepare({ pack: true }) also the lent "skin" and the alpha (ch3); spawnPack / clear then reuse / hide
+ *   them. Poses: a repelled lunge plays 'hit' (the clip's flinch replaces most of the whole-body roll), a landed one 'bite'.
  */
 import * as THREE from 'three';
-import { createQuadruped } from './quadruped.js';
+import { createQuadruped, skinBind, loadAnimal } from './quadruped.js';
 import { yawOf, wrapPi, damp, lerp, pointOf, DEG, clamp, smoothstep } from '../core/math.js';
 
 const MAXW = 6, ALPHA = MAXW, EYES = (MAXW + 1) * 2;
+const SKIN = { name: 'wolfFull', tint: 0x6e6258 }, ALPHA_O = { name: 'alpha', scale: 1.3, tint: 0x8a8078 };
 export const WINDOW = 0.6;       // a lunge is repelled only by a swing in its last 0.6 s (was 1.1 s)
 export const WHIFF = 0.8;        // a swing at nothing / in a feint / too early: no swing for 0.8 s
 const TURN_MAX = 10;             // rad/s — the fastest any wolf turns (C3-09)
@@ -118,8 +122,8 @@ export function createWolves(G) {
     let mesh = null; inst.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
     if (!mesh) return;
     const src = (G.assets.lodGeometry && G.assets.lodGeometry('wolf')) || mesh.geometry, pos = src.attributes.position, n = pos.count;
-    const out = new Float32Array(n * 3), v = new THREE.Vector3();
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+    const out = new Float32Array(n * 3), v = new THREE.Vector3(), M = mesh.isSkinnedMesh ? skinBind(mesh, new THREE.Matrix4()) : mesh.matrixWorld;   // (P6: a skinned wolf's metres are its bind)
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(M); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); if (src.index) g.setIndex(src.index);
     g.setAttribute('aTrot', trotAttr);
     sils.geometry = g; silReal = true;
@@ -127,7 +131,8 @@ export function createWolves(G) {
 
   // ---- state ----------------------------------------------------------------------------------------------
   let cx = 0, cz = 0, radius = 14, centerYaw = 0, width = Math.PI;
-  const pack = []; let skin = null, skinOwner = null, skinWaiters = 0, alphaW = null, alphaBody = null, duelBody = null;
+  const pack = []; let skin = null, skinOwner = null, skinWaiters = 0, alphaW = null, alphaBody = null, duelBody = null, heroSkin = null, heroAlpha = null;
+  const rollK = b => (b.hero ? 0.3 : 1);                        // a hero's hit clip flinches: most of the old whole-body roll goes
   const swings = []; for (let i = 0; i < NSW; i++) swings.push({ t: -99, x: 0, z: 0, yaw: 0, used: true });
   let swHead = 0, wt = 0, alphaGen = 0, fleeP = null, fled = false;
   // the running waves / duels (tokens, not a counter: a wave aborted by a beat restart finishes its `finally` AFTER the next beat's
@@ -327,15 +332,15 @@ export function createWolves(G) {
     if (W.next === w) W.next = null;
     w.flareT = 0;
     let driven = false;
-    if (hit) { res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'cower', { duration: 0.4 }); }
+    if (hit) { res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'hit', { duration: 0.45 }); }
     else {
       const pl = G.actors.player, near = Math.hypot(pl.pos.x - ix, pl.pos.z - iz) < 3.5;
       if (o.grapple && (onPlayer || near) && pl.mode !== 'down') {
         const won = await grappleWith(w, skin, o.grapple);
         if (won) { driven = o.grapple === 'jambiya'; if (driven) { res.driven++; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); } else { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); } }
-        else { res.missed++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); }
+        else { res.missed++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); pose(skin, 'bite', { duration: 0.5 }); }
       } else {
-        res.missed++; ev('wolf:bite', { wolf: w, x: ix, z: iz, target: onPlayer ? 'player' : 'other' }); pose(skin, 'snarl', { duration: 0.5 });
+        res.missed++; ev('wolf:bite', { wolf: w, x: ix, z: iz, target: onPlayer ? 'player' : 'other' }); pose(skin, 'bite', { duration: 0.5 });
         if (onPlayer && pl.mode !== 'down') swallow(pl.knockdown(1.4));
       }
     }
@@ -364,7 +369,14 @@ export function createWolves(G) {
     get clock() { return wt; },
     /** tests: what presses now (counts) */
     get debug() { return { fights: running.size, crouching: crouching.length, feinting: feinting.length, lunging: lunging.length, wt }; },
-    prepare() { if (!duelBody) { duelBody = createQuadruped(G, 'wolf', { name: 'wolfDuel' }); duelBody.setVisible(false); } },
+    /** the level's hero wolves (animal.js, a lazy chunk) — awaited by the director at level load: the duel body, or with { pack } the
+     *  lent full wolf and the alpha (ch3: it has no duel — no skeleton made for nothing) */
+    prepare({ pack = false } = {}) {
+      return loadAnimal(G).then(A => {
+        if (!pack && !duelBody) { duelBody = A.createAnimal(G, 'wolf', { name: 'wolfDuel' }); duelBody.setVisible(false); }
+        if (pack && !heroSkin) { heroSkin = A.createAnimal(G, 'wolf', SKIN); heroAlpha = A.createAnimal(G, 'wolf', ALPHA_O); heroSkin.setVisible(false); heroAlpha.setVisible(false); }
+      });
+    },
     spawnPack({ cx: x = 0, cz: z = 0, radius: r = 14, arc } = {}) {
       ensureSilhouette();
       W.clear();
@@ -375,8 +387,9 @@ export function createWolves(G) {
         const a = centerYaw + ((i + 0.5) / n - 0.5) * width + (G.rng.next() - 0.5) * 0.1;
         const w = mk(i, a, radius + (G.rng.next() - 0.5) * 2); polar(w); w.yaw = w.tYaw = a; w.px = w.x; w.pz = w.z; pack.push(w);
       }
-      skin = createQuadruped(G, 'wolf', { name: 'wolfFull', tint: 0x6e6258 }); skin.setVisible(false); skin.place(cx, cz + radius + 8, 0);   // C3-09: a darker coat — no brown pop among the black shapes
-      alphaBody = createQuadruped(G, 'wolf', { name: 'alpha', scale: 1.3, tint: 0x8a8078 }); alphaBody.setVisible(false);
+      skin = heroSkin || createQuadruped(G, 'wolf', SKIN); skin.setVisible(false); skin.place(cx, cz + radius + 8, 0);   // C3-09: a darker coat (SKIN) — no brown pop among the black shapes
+      alphaBody = heroAlpha || createQuadruped(G, 'wolf', ALPHA_O); alphaBody.setVisible(false);
+      if (skin.pose) pose(skin, 'neutral', { duration: 0 }); if (alphaBody.pose) pose(alphaBody, 'neutral', { duration: 0 });
       alphaW = mk(ALPHA, 0, radius + 8); alphaW.isAlpha = true; alphaW.body = alphaBody; alphaW.hidden = true; alphaW.ctrl = true;
       alphaW.x = cx + Math.sin(centerYaw) * (radius + 8); alphaW.z = cz + Math.cos(centerYaw) * (radius + 8); alphaW.yaw = centerYaw + Math.PI;
       W.threat = true; fled = false; fleeP = null;
@@ -434,7 +447,7 @@ export function createWolves(G) {
       const res = { result: null, swings: 0, whiffs: 0, feints: 0, grapples: 0, bites: 0, repelled: 0, missed: 0, driven: 0 };
       const pl = G.actors.player;
       let body = wolf && wolf.root ? wolf : null;
-      if (!body) { W.prepare(); body = duelBody; }
+      if (!body) body = duelBody || (duelBody = createQuadruped(G, 'wolf', { name: 'wolfDuel' }));   // (no prepared hero: the crowd body)
       // a passed body turns on him from where it stands, facing as it was (no jump, no snap); a point is where the wolf appears
       const p0 = body === wolf ? wolf.pos : wolf || { x: pl.pos.x + Math.sin(pl.yaw) * 5, z: pl.pos.z + Math.cos(pl.yaw) * 5 };
       const w = mk(9, 0, 4.5); w.duel = true; w.full = true; w.ctrl = true; w.x = w.px = p0.x; w.z = w.pz = p0.z;
@@ -452,7 +465,7 @@ export function createWolves(G) {
           const p = pl.pos, dist = Math.hypot(w.x - p.x, w.z - p.z), k = Math.min(1, r / Math.max(dist, 1e-3));
           const a = Math.atan2(w.x - p.x, w.z - p.z) + orbit * 0.45 * k * d, rr = dist - clamp(dist - damp(dist, r, 1.5, d), -3.5 * d, 3.5 * d);
           w.x = p.x + Math.sin(a) * rr; w.z = p.z + Math.cos(a) * rr;
-          const face = yawOf(p.x - w.x, p.z - w.z) + orbit * 0.9 * k; turn(w, face, 5, d);
+          const face = yawOf(p.x - w.x, p.z - w.z) - orbit * 0.9 * k; turn(w, face, 5, d);   // (turned toward its way round: it sidles, never backs)
           return t >= sec && (rr < r + 1.2 || t >= sec + 6 || G.state.fastText) ? true : undefined;
         });
       };
@@ -483,14 +496,14 @@ export function createWolves(G) {
           w.lift = 0; w.flareT = 0;
           const hit = swingHits(w, sx, sz, L.impact); { const i = lunging.indexOf(L); if (i >= 0) lunging.splice(i, 1); }
           if (hit) {
-            res.swings++; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z }); pose(body, 'cower', { duration: 0.4 });
+            res.swings++; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z }); pose(body, 'hit', { duration: 0.45 });
             const fx = w.x, fz = w.z, bx = fx - dx * 3.2, bz = fz - dz * 3.2;
             await stween(D(0.6), (k, raw) => { w.x = lerp(fx, bx, k); w.z = lerp(fz, bz, k); w.roll = Math.sin(raw * Math.PI) * 1.0; w.lift = Math.sin(raw * Math.PI) * 0.4; });
             w.roll = 0; w.lift = 0;
           } else {
             const won = await grappleWith(w, body, grapple);
             if (won) { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); }
-            else { res.bites++; res.missed++; fails++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); }
+            else { res.bites++; res.missed++; fails++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); pose(body, 'bite', { duration: 0.5 }); }
             const fx = w.x, fz = w.z, bx = fx - dx * 3.5, bz = fz - dz * 3.5;
             await stween(D(0.7), (k, raw) => { w.x = lerp(fx, bx, k); w.z = lerp(fz, bz, k); w.roll = won ? Math.sin(raw * Math.PI) * 0.9 : 0; w.lift = 0; });
             w.roll = 0;
@@ -580,7 +593,8 @@ export function createWolves(G) {
     clear() {
       alphaGen++;
       for (const w of pack) { w.hidden = true; }
-      pack.length = 0; if (skin) skin.dispose(); if (alphaBody) alphaBody.dispose();
+      pack.length = 0;
+      for (const b of [skin, alphaBody]) if (b) { if (b.hero) b.setVisible(false); else b.dispose(); }   // (hero bodies stay for the level)
       skin = null; skinOwner = null; skinWaiters = 0; alphaBody = null; alphaW = null; W.next = null; W.threat = false;
       for (let i = 0; i < NSW; i++) swings[i].used = true;
       lunging.length = 0; feinting.length = 0; crouching.length = 0; fleeP = null; fled = false;
@@ -588,12 +602,15 @@ export function createWolves(G) {
       eyes.count = 0; sils.count = 0;
     },
     onBeatEnd() { W.clear(); running.clear(); },
-    onLevelUnload() { W.clear(); running.clear(); if (duelBody) { duelBody.dispose(); duelBody = null; } },
+    onLevelUnload() {
+      W.clear(); running.clear(); if (duelBody) { duelBody.dispose(); duelBody = null; }
+      for (const b of [heroSkin, heroAlpha]) if (b) b.dispose(); heroSkin = heroAlpha = null;
+    },
     update(dt) {
       wt += jdt(dt);
       if (duelW && duelB) { const w = duelW; w.pos.x = w.x; w.pos.z = w.z; w.pos.y = G.world.terrain.heightAt(w.x, w.z) + w.lift;   // (the swing marker sits on it)
         const mv = Math.hypot(w.x - w.px, w.z - w.pz); w.px = w.x; w.pz = w.z; w.vel = damp(w.vel, dt > 0 ? mv / Math.max(1e-4, jdt(dt) || dt) : 0, 8, dt); w.flare = damp(w.flare, w.flareT || 0, 6, dt);
-        duelB.place(w.x, w.z, w.yaw); duelB.root.position.y += w.lift; duelB.root.rotation.z = w.roll; duelB.setSpeed(w.vel > 0.3 ? w.vel : 0); duelB.update(jdt(dt)); }
+        duelB.place(w.x, w.z, w.yaw); duelB.root.position.y += w.lift; duelB.root.rotation.z = w.roll * rollK(duelB); duelB.setSpeed(w.vel > 0.3 ? w.vel : 0); duelB.update(jdt(dt)); }
       if (!pack.length && !alphaW) return;
       for (let i = 0; i < pack.length; i++) updateWolf(pack[i], dt);
       if (alphaW) {
@@ -602,7 +619,7 @@ export function createWolves(G) {
         updateWolf(w, dt);
         if (!w.hidden) { alphaBody.place(w.x, w.z, w.yaw); alphaBody.root.position.y += w.lift; alphaBody.setSpeed(w.vel > 0.15 ? w.vel : 0); alphaBody.update(dt); }
       }
-      if (skinOwner) { const w = skinOwner; skin.place(w.x, w.z, w.yaw); skin.root.position.y += w.lift; skin.root.rotation.z = w.roll; skin.setSpeed(w.vel > 0.3 ? w.vel : 0); skin.update(jdt(dt)); }
+      if (skinOwner) { const w = skinOwner; skin.place(w.x, w.z, w.yaw); skin.root.position.y += w.lift; skin.root.rotation.z = w.roll * rollK(skin); skin.setSpeed(w.vel > 0.3 ? w.vel : 0); skin.update(jdt(dt)); }
       render(G.time.now);
     },
   };

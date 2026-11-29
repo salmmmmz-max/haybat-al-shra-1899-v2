@@ -542,3 +542,28 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Regression set: all pass except gate_hitch P8 (known); accept_p1_anim fixed to apply trim/mirror/rotation (8/8).
 - Open: kick win springs off the hands (no kick-from-the-back clip); aim drops to one knee by a 0.3 s crossfade; strikes start with a
   0.06 s fade; counter settle foot slide ≤ 3.8 m/s for 0.1 s; raider wrist 8 cm in the sand at the sit-up end; not seen on iOS.
+
+## 2026-11-29 — P6-ANIMALS phases 0+1 done (build → review → fix, one each, 0 credits): our own rigged camel and wolf
+- Route C as revised by the critique (docs/study/ANIMALS-MOTION-STUDY.md); brief docs/briefs/P6-ANIMALS.md.
+- Phase 0: knee pin on rig B (carpus 0.162–0.417 → 0.212–0.225 m through the hind stage, every kneel length 0.6–2.4 s; rise dip
+  gone); crouched/cowering wolves step (2.22 / 2.53 strides/s) instead of gliding; tails on their own clock; heads now turn toward
+  look targets (uQHead.y sign was inverted).
+- Rigs by script: game/tools/blender/{common,rig_camel,rig_wolf}.py (bpy 5.3.0) → game/assets-src/animals/*_rigged.glb + .json.
+  Camel 37 bones (saddle on spine_02, 4 foot ends, ears), wolf 34; ≤ 4 weights, 0 cross-leg vertices. Asset kind `animal`, pipe p6a.
+- game/src/actors/animal.js is a lazy chunk (no static imports; `quadruped.loadAnimal(G)`): camel legs/trunk/gaits/kneel from the
+  runtime solver, upper-body clips (idle, kneel_idle, head_down, head_up) by mixer, spring chain for neck/tail/ears; wolf gait clips
+  (walk, trot, run, stalk) on one phase from ground speed, duel clips snarl/lunge/bite/hit/cower. Rider layer on Dhari (spine 60 %
+  counter-roll, head level, 0.2 s fade). Knee pin and rider layer run as `G.p6` hooks once the chunk loads.
+- Static hero lists per chapter (`heroes`), awaited by director.js before setup; prewarm compiles them hidden.
+- Review: 7 defects (held poses dropped after 4.5 s, head clip pops, hero lunge lost its leap, wolf thigh tearing, rider pop on
+  mount, hidden heroes' blob shadows, ridge wolf stepping speed) + suspected (frozen hero reuse, unused ch3 duel wolf, pin release,
+  walk↔trot skate, duel orbit facing backwards); all fixed. rig_wolf.py had a parse bug (shipped wolf was an older export) — fixed.
+- Sizes: camel.glb 172,384 → 225,956 B; wolf.glb 119,996 → 239,644 B; animal chunk 12,899 B raw. First play +65.8 KB raw; ch1 adds
+  the wolf +119.6 KB. Boot 332,076 B gzip-9 (+979 B; 45 B of the 1 KB allowance left). Skinned ≤ 9 at every gate moment.
+- Hero cost per frame (browser): camel 0.035–0.046 ms, wolf 0.020–0.032 ms. check_quad 7/7 (pad drift 5.2/7.1/9.1 mm).
+- Regression set: all pass except accept_p1_camera P1-01 (c5_verdict framing, test mesh now includes the baked neck; image
+  unchanged), gate_hitch T26 rounding at c0_full and P8 (known).
+- Open: wolf thigh still stretches 9–11 cm at full stride; sideways paw slip on the ridge (0.95 m/s) and duel orbit (1.08 m/s) needs a
+  sidestep clip or wolf leg solver (phase 2); no howl clip; camel idle has no spine breathing; couched camel tail tip under the sand
+  (pre-existing); 35 shader programs at c1_ridge (warning); not seen on iOS.
+- Phase 2 later: remaining camel one-shots (bellow, shake, panic, turns), wolf idle/yelp_flee/howl, wolf mouth, chapter mapping.

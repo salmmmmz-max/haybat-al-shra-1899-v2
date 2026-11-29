@@ -28,14 +28,20 @@
  *   body.feet(out[4]) → world positions of the four pad soles (the same maths the shader runs) + .stance — for tests;
  *   body.stridePeriod() → seconds per stride of the current gait.
  * The wolf keeps the older rig (hip swing + knee from one phase) with two cheap fixes: no flight-phase pop, hind hock folds forward.
+ * P6-ANIMALS: the camel / wolf GLBs are skinned now (kind "animal"); this crowd body draws their geometry as a plain Mesh (the skin is
+ *   ignored: 0 skinned meshes, 1 draw). opts.hero = { inst } — animal.js's skinned body: this module then only measures the rig on it
+ *   and runs the solver (trunk into `rig`, leg angles into body.pads, head / tail into body.rigU); animal.js writes the bones.
+ *   Phase 0: the knee pin, the tail's own clock, crouched wolves keep stepping; the head turns TOWARD a look target (the sign was
+ *   inverted: uQHead.y is the yaw itself).
  */
 import * as THREE from 'three';
 import { damp, dampAngle, clamp, clamp01, lerp, pointOf, yawOf, angleDelta, smoothstep } from '../core/math.js';
 
 const SPEC = {
-  camel: { rig: 'B', neck: [0.42, 1.5, 0.72, 0.85], saddle: [0, 2.13, -0.3], head: [0.08, 2.3, 1.1], tailZ: -0.99, blob: 1.0, lod: 16,
-    // V02: a longer, higher-carried neck (stretched 0.2 m along its own axis, head lifted 4.5°)
-    neckExt: [0, 0.82, 0.57, 0.2], headRest: -0.08,
+  camel: { rig: 'B', neck: [0.42, 1.5, 0.72, 0.85], saddle: [0, 2.13, -0.3], head: [0.08, 2.464, 1.214], tailZ: -0.99, blob: 1.0, lod: 16,
+    // V02: a longer, higher-carried neck (head lifted 4.5°); P6: its 0.2 m stretch along the neck is baked into the mesh by
+    // tools/blender/rig_camel.py (was neckExt [0, 0.82, 0.57, 0.2] here — the head mark above includes it)
+    headRest: -0.08,
     // landmarks (body space, metres): girdle height front / hind, elbow-stifle, carpus-hock, fetlock; front/hind split (z); belly band
     girdle: [1.45, 1.60], elbow: 1.12, knee: 0.72, fetlock: 0.25, split: -0.15, band: [1.10, 1.42], tailCut: -1.0,
     roll: 1.1,                                     // the trunk rolls about this height (belly), not the ground
@@ -60,7 +66,7 @@ const COUPLE = [[0.45, -1], [-0.5, 1]];
 const KMAX = 2.2, KN = 96;
 
 const QUAD_PARS = /* glsl */`
-uniform mat4 uQN, uQNI; uniform vec4 uQ, uQLeg, uQOff, uQGait, uQNeck, uQNeckX; uniform vec2 uQHead; uniform float uQPhase, uQStretch, uQSquash, uQFront;
+uniform mat4 uQN, uQNI; uniform vec4 uQ, uQLeg, uQOff, uQGait, uQNeck; uniform vec2 uQHead; uniform float uQPhase, uQStretch, uQSquash, uQFront, uQTail;
 `;
 // legacy rig (the wolf): hip swing + one knee from the gait phase; p4_move: the hind knee folds the other way (hock forward)
 const QUAD_VERT = /* glsl */`
@@ -87,14 +93,13 @@ const QUAD_VERT = /* glsl */`
 const NECK_TAIL = /* glsl */`
   float nk = smoothstep(uQNeck.y - 0.12, uQNeck.y + uQNeck.w, q.y) * step(uQNeck.x, q.z);
   if (nk > 0.0) {
-    q.yz += uQNeckX.yz * (uQNeckX.w * nk);                                   // neck stretch (the head moves rigidly)
     float a = uQHead.x * nk, c = cos(a), s = sin(a); vec2 d = vec2(q.y - uQNeck.y, q.z - uQNeck.z);
     d = vec2(d.x * c - d.y * s, d.x * s + d.y * c); q.y = uQNeck.y + d.x; q.z = uQNeck.z + d.y;
     float b = uQHead.y * nk, cb = cos(b), sb = sin(b); vec2 h = vec2(q.x, q.z - uQNeck.z);
     h = vec2(h.x * cb + h.y * sb, -h.x * sb + h.y * cb); q.x = h.x; q.z = uQNeck.z + h.y;
   }
   float tl = step(q.z, uQ.z) * (uQ.z - q.z);
-  q.x += sin(uQPhase * 12.566 + q.y * 5.0) * 0.25 * tl * (0.3 + uQGait.w);
+  q.x += sin(uQTail + q.y * 5.0) * 0.25 * tl * (0.45 + 0.85 * uQGait.w);   // P6 phase 0: its own clock (it swishes while she stands)
 `;
 // rig B (the camel): per leg four rotations about rest pivots (fetlock → carpus/hock → elbow/stifle → girdle), then the sideways
 // swing about the girdle. uLA[i] = (girdle, elbow, knee, fetlock) angles (+ = the part below swings forward) · uLB[i] = (sideways
@@ -178,7 +183,7 @@ function rigOf(G, modelId, mesh, toBody, S) {
 function rot(p, cz, cy, a) { const dz = p[0] - cz, dy = p[1] - cy, c = Math.cos(a), s = Math.sin(a); p[0] = cz + dz * c - dy * s; p[1] = cy + dz * s + dy * c; }
 const _zy = [0, 0];
 /** forward kinematics of one rest point (body space) through a leg's angles — mirrors QUADB_VERT (weight 1 below every joint) */
-function legFK(lg, A, ab, x, y, z, out, tp = 0) {
+export function legFK(lg, A, ab, x, y, z, out, tp = 0) {
   _zy[0] = z; _zy[1] = y;
   if (y < PADJ) rot(_zy, lg.pz, PADJ, tp);
   if (y < lg.fy) rot(_zy, lg.fz, lg.fy, A[3]);
@@ -188,6 +193,23 @@ function legFK(lg, A, ab, x, y, z, out, tp = 0) {
   const dx = x - lg.x, dy = _zy[1] - lg.gy, c = Math.cos(ab), s = Math.sin(ab);
   out.set(lg.x + dx * c - dy * s, lg.gy + dx * s + dy * c, _zy[0]);
   return out;
+}
+
+/** P6-ANIMALS: the hero body module (animal.js) is a lazy chunk with no static import (boot size): loadAnimal(G) → the module (cached;
+ *  its extras for every body — the knee pin, the rider response — go on G.p6); animalModule() → it or null */
+let animalMod = null;
+export function loadAnimal(G) {
+  const done = m => { if (G && !G.p6) G.p6 = m.hooks; return m; };
+  if (animalMod) return Promise.resolve(done(animalMod));
+  return import('./animal.js').then(m => { m.init([THREE.Quaternion, THREE.Vector3, THREE.Matrix4, THREE.Euler, THREE.Sphere, THREE.Group, THREE.AnimationMixer, THREE.LoopOnce, THREE.LoopRepeat], [createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta]); animalMod = m; return done(m); });
+}
+export const animalModule = () => animalMod;
+
+/** P6: where a skinned mesh's geometry sits at its bind pose — the pipeline's position quantisation lives in the inverse bind
+ *  matrices (gltf-transform quantize), so a plain read of `position` is not metres: world = bone · boneInverse · bindMatrix · p
+ *  (matrices of the current scene graph: update the root's matrixWorld first) → out */
+export function skinBind(sk, out) {
+  const s = sk.skeleton; return out.multiplyMatrices(s.bones[0].matrixWorld, s.boneInverses[0]).multiply(sk.bindMatrix);
 }
 
 export function createQuadruped(G, modelId, opts = {}) {
@@ -201,16 +223,25 @@ export function createQuadruped(G, modelId, opts = {}) {
     uQ: { value: new THREE.Vector4(S.belly || 1.06, S.hip || 1.3, S.tailZ, S.knee || 0.56) }, uQLeg: { value: new THREE.Vector4(S.legZ ? S.legZ[0] : 0, S.legZ ? S.legZ[1] : 0, S.legZ ? (S.legZ[0] + S.legZ[1]) / 2 : 0, 0) },
     uQOff: { value: new THREE.Vector4().fromArray(S.off ? S.off[0] : [0, 0, 0, 0]) }, uQGait: { value: new THREE.Vector4(S.A ? S.A[0] : 0, S.flex ? S.flex[0] : 0, 0.6, 0) },
     uQNeck: { value: new THREE.Vector4().fromArray(S.neck) }, uQHead: { value: new THREE.Vector2() }, uQPhase: { value: 0 }, uQStretch: { value: 0 }, uQSquash: { value: 0 },
-    uQNeckX: { value: new THREE.Vector4().fromArray(S.neckExt || [0, 1, 0, 0]) }, uQFront: { value: S.frontFlex || 1 },
+    uQFront: { value: S.frontFlex || 1 }, uQTail: { value: 0 },
     uLA: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uLB: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uLP: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4()) },
   };
-  const inst = G.assets.instance(modelId);
+  const hero = opts.hero || null;
+  let inst = hero ? hero.inst : G.assets.instance(modelId);
+  if (inst && !hero) {                                  // a skinned source (kind "animal"): the crowd draws its geometry as a plain Mesh
+    let sk = null; inst.traverse(o => { if (o.isSkinnedMesh && !sk) sk = o; });
+    if (sk) { inst.updateMatrixWorld(true); const g = new THREE.Group(), pm = new THREE.Mesh(sk.geometry, sk.material); skinBind(sk, mTmp).decompose(pm.position, pm.quaternion, pm.scale); g.add(pm); inst = g; }
+  }
   const meshes = []; let lodReg = null, blob = null, mat = null, R = null;
   if (inst) {
     rig.add(inst); root.updateMatrixWorld(true);
     const lodGeo = G.assets.lodGeometry(modelId);
     inst.traverse(o => {
       if (!o.isMesh) return;
+      if (hero) {                                       // the skinned hero: measure the rig on its bind pose; animal.js owns the material
+        if (!R && B) { mTmp.copy(root.matrixWorld).invert(); U.uQN.value.multiplyMatrices(mTmp, skinBind(o, _m)); R = rigOf(G, modelId, o, U.uQN.value, S); }
+        meshes.push({ o, full: o.geometry, lod: lodGeo }); return;
+      }
       if (!mat) {
         // mesh space → normalised body space (metres, feet on y = 0, facing +Z)
         mTmp.copy(root.matrixWorld).invert(); U.uQN.value.multiplyMatrices(mTmp, o.matrixWorld);
@@ -233,7 +264,6 @@ export function createQuadruped(G, modelId, opts = {}) {
   }
   const saddle = new THREE.Group(); saddle.position.fromArray(S.saddle); saddle.scale.setScalar(1 / scale); rig.add(saddle);
   const head = new THREE.Group(); head.position.fromArray(S.head); rig.add(head);
-  if (S.neckExt) { head.position.y += S.neckExt[1] * S.neckExt[3]; head.position.z += S.neckExt[2] * S.neckExt[3]; }
   G.scene.add(root);
   if (G.world.decals && G.world.decals.blob) blob = G.world.decals.blob(root, S.blob * scale);
   if (R) R.legs.forEach((lg, i) => { U.uLP.value[i * 2].set(lg.gy, lg.gz, lg.ey, lg.ez); U.uLP.value[i * 2 + 1].set(lg.ky, lg.kz, lg.fy, lg.fz); U.uLB.value[i].set(0, lg.x, 0, lg.pz); });
@@ -241,6 +271,7 @@ export function createQuadruped(G, modelId, opts = {}) {
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true;
   let squash = 0, headPitch = 0, headPitchT = 0, headYaw = 0, lookTarget = null, stretch = 0, hop = 0, shake = 0, tilt = 0, t = G.vrng.next() * 10;
   let lastDrop = 0;                                    // wolf: the body height held through a flight phase (no pop)
+  let tailT = G.vrng.next() * 6.28, trunkRoll = 0;                    // P6 phase 0: the tail's own clock (two swings a stride moving, a slow swish standing)
   const L = S.hip || 1.3;
 
   // ---- rig B state
@@ -249,6 +280,8 @@ export function createQuadruped(G, modelId, opts = {}) {
   const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1 })) : null;
   const off = [0, 0, 0, 0], foldA = R ? R.legs.map(() => [0, 0, 0, 0]) : null;
   const bodyM = new THREE.Matrix4(), bodyMI = new THREE.Matrix4(), rigM = new THREE.Matrix4();
+  // P6 phase 0 knee pin (critique M2): animal.js's G.p6.pin holds each front carpus on the sand through the kneel's hind stage and
+  // the rise's (loaded with every story level; see loadAnimal)
   if (R) {
     // couched pose per leg (kneel end): front — knee on the sand ahead of the elbow, cannon folded back under the forearm; hind —
     // stifle on the sand, hock behind it, cannon folded forward. Solved once as angles about the rest pivots.
@@ -368,6 +401,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     solve(i, curl);
     const fk = lg.front ? kneelF : kneelH;
     if (fk > 0.001) { const A = pd.A, F = foldA[i], e = fk * fk * (3 - 2 * fk); for (let k = 0; k < 4; k++) A[k] = lerp(A[k], F[k], e); pd.ab = lerp(pd.ab, 0, e); }
+    if (lg.front && G.p6) G.p6.pin(R, i, pd.A, foldA, kneelF, pitchS, rig.matrix, S.roll);
     U.uLA.value[i].set(pd.A[0], pd.A[1], pd.A[2], pd.A[3]); U.uLB.value[i].x = pd.ab; U.uLB.value[i].z = pd.tp;
   }
 
@@ -391,6 +425,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     for (let i = 0; i < 4; i++) { const o = SPEC.camel.gaits; off[i] = (o.walk.off[i] * gw[0] + o.pace.off[i] * gw[1] + o.gallop.off[i] * gw[2]) / sw; }
     const wasIdle = idle; idle = v < IDLE_V;
     if (!idle) phase = (phase + f * dt) % 1;
+    tailT += (idle ? 1.9 + 0.8 * Math.sin(t * 0.37) : 4 * Math.PI * f) * dt;   // two swings a stride; a lazy swish standing
     const sweep = (v / Math.max(0.2, f)) * duty / scale;                  // stance sweep of a pad under the body (body metres)
     // ---- trunk pose (gait part): bob, pitch, roll toward the swinging side, sway toward the stance side
     const amt = idle ? 0 : clamp01(v / 0.8), TAU = Math.PI * 2, ph = phase;
@@ -404,6 +439,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     const sway = amt * ((gw[0] / sw) * -0.01 * Math.cos(TAU * (ph - 0.875)) + (gw[1] / sw) * -0.015 * Math.cos(TAU * (ph - 0.7)));
     let pitch = amt * ((gw[0] / sw) * 0.026 * Math.sin(2 * TAU * ph) + (gw[1] / sw) * 0.017 * Math.sin(2 * TAU * (ph - 0.1)) + (gw[2] / sw) * 0.087 * Math.cos(TAU * (ph - 0.5)));
     roll += -clamp(0.035 * v * wS, -0.105, 0.105) + shake;                 // lean into the turn (≤ 6°)
+    trunkRoll = roll;
     // ---- slope: ground under the front and the hind legs
     const sy = Math.sin(yaw), cy = Math.cos(yaw), lf = R.Lfh * scale * 0.5;
     const hF = T.heightAt(p.x + sy * (lf + 0.3), p.z + cy * (lf + 0.3)), hH = T.heightAt(p.x - sy * (lf + 0.2), p.z - cy * (lf + 0.2));
@@ -436,7 +472,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     bodyMatrix();
     // ---- legs: IK for every pad, blended into the fold while she kneels
     for (let i = 0; i < 4; i++) legPose(i);
-    U.uQPhase.value = phase; U.uQGait.value.w = amt;
+    U.uQPhase.value = phase; U.uQGait.value.w = amt; U.uQTail.value = tailT;
     // neck: nod twice a stride at the walk, level at the pace, pumping at the gallop; head low in the first kneel stage
     headPitch = damp(headPitch, headPitchT + (kneelF > kneelH ? 0.5 * kneelF * (1 - kneelH) : 0), 4, dt);
     let hy = 0;
@@ -444,7 +480,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     hy += clamp(wS * 0.5, -0.43, 0.43);                                     // the neck leads the turn
     headYaw = damp(headYaw, hy, 4, dt);
     const nod = amt * ((gw[0] / sw) * 0.06 * Math.cos(2 * TAU * (ph - 0.25)) + (gw[2] / sw) * 0.18 * Math.sin(TAU * (ph - 0.3)) - (gw[1] / sw) * 0.1);
-    U.uQHead.value.set(headPitch + (S.headRest || 0) + nod + Math.sin(t * 0.9) * 0.015, -headYaw);
+    U.uQHead.value.set(headPitch + (S.headRest || 0) + nod + Math.sin(t * 0.9) * 0.015, headYaw);
   }
 
   const body = {
@@ -454,10 +490,13 @@ export function createQuadruped(G, modelId, opts = {}) {
     get gait() { if (B) return idle ? 'idle' : ['walk', 'pace', 'gallop'][gait]; return speedCur < 0.25 ? 'idle' : speedCur > S.walk * 1.3 ? 'run' : 'walk'; },
     get kneeling() { return squash > 0.5; },
     get speed() { return speedCur; },
+    /** animal.js (the skinned hero reads the solver) and tools/check_quad.cjs: the measured rig, leg angles per pad {A[4], ab, tp},
+     *  the uniforms (uQHead pitch / yaw, uQTail, uQPhase, uQGait.w), kneel progress, trunk roll, the rig group */
+    R, pads, rigU: U, rig, get kneelK() { return Math.max(kneelF, kneelH); }, get trunkRoll() { return trunkRoll; },
     place(x, z, y2) { root.position.set(x, G.world.terrain.heightAt(x, z), z); if (y2 !== undefined) { yaw = y2; root.rotation.y = y2; yawTarget = null; } },
     face(y2, rate = 6) { yawTarget = y2; yawRate = rate; },
     setSpeed(v) { speed = Math.max(0, v || 0); },
-    setScale(s) { scale = s; root.scale.setScalar(s); saddle.scale.setScalar(1 / s); },
+    setScale(s) { scale = s; root.scale.setScalar(s); saddle.scale.setScalar(1 / s); if (blob) blob.r = S.blob * s; },
     setTint(hex) { if (mat) mat.color.set(hex === null || hex === undefined ? 0xffffff : hex); },
     setVisible(b) { visible = !!b; root.visible = visible; if (visible) fresh = true; },
     freeze(b) { frozen = !!b; },
@@ -491,10 +530,10 @@ export function createQuadruped(G, modelId, opts = {}) {
       switch (name) {
         case 'kneel': { const s0 = squash; return tweenTo(d === undefined ? 1.6 : d, k => { squash = lerp(s0, 1, k); tilt = Math.sin(Math.PI * k) * 0.16; }); }
         case 'rise': { const s0 = squash; return tweenTo(d === undefined ? 1.8 : d, k => { squash = lerp(s0, 0, k); tilt = -Math.sin(Math.PI * k) * 0.14; }); }
-        case 'crouch': case 'cower': { const s0 = squash; headPitchT = 0.35; return tweenTo(d === undefined ? 0.5 : d, k => { squash = lerp(s0, name === 'cower' ? 0.75 : 0.55, k); }); }
+        case 'crouch': case 'cower': case 'hit': { const s0 = squash; headPitchT = 0.35; return tweenTo(d === undefined ? 0.5 : d, k => { squash = lerp(s0, name === 'crouch' ? 0.55 : 0.75, k); }); }
         case 'lunge': { const s0 = squash; headPitchT = -0.1; return tweenTo(d === undefined ? 0.55 : d, k => { squash = lerp(s0, 0, Math.min(1, k * 4)); stretch = Math.sin(Math.PI * k) * 0.85; hop = Math.sin(Math.PI * k) * 0.55; }); }
         case 'shake': return tweenTo(d === undefined ? 0.9 : d, k => { shake = Math.sin(k * 38) * (1 - k) * 0.07; });
-        case 'snarl': headPitchT = 0.3; return tweenTo(d === undefined ? 0.4 : d, k => { shake = Math.sin(k * 50) * 0.02 * (1 - k); });
+        case 'snarl': case 'bite': headPitchT = 0.3; return tweenTo(d === undefined ? 0.4 : d, k => { shake = Math.sin(k * 50) * 0.02 * (1 - k); });
         case 'howl': headPitchT = -0.95; return tweenTo(d === undefined ? 1.2 : d, () => {});
         case 'raiseHead': headPitchT = -0.28; return tweenTo(d === undefined ? 0.7 : d, () => {});
         case 'lowerHead': headPitchT = 0.95; return tweenTo(d === undefined ? 1.0 : d, () => {});
@@ -508,14 +547,19 @@ export function createQuadruped(G, modelId, opts = {}) {
       else yaw = root.rotation.y;
       if (frozen || !visible) return;
       t += dt;
-      speedCur = damp(speedCur, squash > 0.3 ? 0 : speed, 5, dt);
+      // P6 phase 0 (study §3.6 item 6): a crouched / cowering / circling wolf keeps stepping — only rig B's kneel stops the legs
+      speedCur = damp(speedCur, B && squash > 0.3 ? 0 : speed, 5, dt);
       if (B) { if (R) updateB(dt); return; }                              // (no model: the box stand-in just slides)
       const amt = clamp01(speedCur / 0.5), runK = clamp01((speedCur - S.walk * 1.15) / (S.run - S.walk * 1.15));
       const A = lerp(S.A[0], S.A[1], runK), duty = lerp(0.6, 0.45, runK);
-      phase = (phase + dt * (speedCur / scale) * duty / (2 * L * Math.sin(A))) % 1;
+      // (crouched, the legs are shorter: shorter, quicker creeping steps)
+      const Lc = L * (1 - 0.45 * clamp01(squash));
+      const dph = dt * (speedCur / scale) * duty / (2 * Lc * Math.sin(A));
+      phase = (phase + dph) % 1;
+      tailT += amt < 0.05 ? (2.6 + Math.sin(t * 0.5)) * dt : 4 * Math.PI * dph;
       const g = U.uQGait.value; g.x = A; g.y = lerp(S.flex[0], S.flex[1], runK); g.z = duty; g.w = amt;
       const o = U.uQOff.value, o0 = S.off[0], o1 = S.off[1]; o.set(lerp(o0[0], o1[0], runK), lerp(o0[1], o1[1], runK), lerp(o0[2], o1[2], runK), lerp(o0[3], o1[3], runK));
-      U.uQPhase.value = phase; U.uQSquash.value = squash; U.uQStretch.value = stretch;
+      U.uQPhase.value = phase; U.uQSquash.value = squash; U.uQStretch.value = stretch; U.uQTail.value = tailT;
       // the supporting leg pair decides how far the body sinks; in a flight phase (no pair down) it holds its height (no pop)
       let drop = 1;
       for (let i = 0; i < 2; i++) { const ph = (phase + i * 0.5) % 1; if (ph < duty) { const a = lerp(A, -A, ph / duty); drop = Math.min(drop, 1 - Math.cos(a)); } }
@@ -528,7 +572,7 @@ export function createQuadruped(G, modelId, opts = {}) {
       let hy = 0;
       if (lookTarget) { const q = pointOf(lookTarget); hy = clamp(angleDelta(yaw, yawOf(q.x - p.x, q.z - p.z)), -1.1, 1.1) * 0.85; }
       headYaw = damp(headYaw, hy, 4, dt);
-      U.uQHead.value.set(headPitch + (S.headRest || 0) + Math.sin(phase * Math.PI * 4 + 0.7) * 0.07 * amt + Math.sin(t * 0.9) * 0.015, -headYaw);
+      U.uQHead.value.set(headPitch + (S.headRest || 0) + Math.sin(phase * Math.PI * 4 + 0.7) * 0.07 * amt + Math.sin(t * 0.9) * 0.015, headYaw);
     },
     dispose(keepMaterial = false) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat && !keepMaterial) mat.dispose(); },   // keepMaterial: prewarm.js
   };

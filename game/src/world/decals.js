@@ -238,10 +238,10 @@ export function createDecals(G) {
   blobs.frustumCulled = false; blobs.renderOrder = 40; blobs.count = 0;
   G.scene.add(blobs);
   const list = [];
-  function blob(obj, radius = 0.6) {
-    const e = { obj, r: radius };
+  function blob(obj, radius = 0.6) {   // → the entry: .r (the radius, set by a body's setScale) · .remove()
+    const e = { obj, r: radius, remove() { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); } };
     if (list.length < BLOB_MAX) list.push(e);
-    return { remove() { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); } };
+    return e;
   }
   // p5_smooth S2: one blob per call of a small function (the loop body was inline: a mid-tier loop whose numbers were heap-boxed per
   // blob per frame); the per-frame values travel in BL (fields written in place)
@@ -268,7 +268,7 @@ export function createDecals(G) {
     if (sky && sky.sunDir) { sx = -sky.sunDir.x; sz = -sky.sunDir.z; const l = Math.hypot(sx, sz); if (l > 1e-3) { sx /= l; sz /= l; } else sx = sz = 0; }
     BL.sx = sx; BL.sz = sz; BL.base = 0.5 * (1 - 0.6 * night);
     let n = 0;
-    for (let i = 0; i < list.length; i++) blobAt(list[i], n++, t);
+    for (let i = 0; i < list.length; i++) if (list[i].obj.visible) blobAt(list[i], n++, t);   // (a hidden / parked body casts none)
     blobs.count = n; blobs.visible = n > 0;
     blobs.instanceMatrix.needsUpdate = true; bGeo.attributes.aA.needsUpdate = true;
   }

@@ -17,6 +17,11 @@
  *     needed to put the model on the ground (y=0), centered, facing +Z, at its real-world size.
  *   - "humanoid": rigged GLB (+ extra single-clip GLBs merged in by node name). Never re-scaled:
  *     the manifest carries height + clip names.
+ *   - "animal" (P6-ANIMALS): the camel / wolf rigged, skinned and keyed by our own Blender scripts (game/tools/blender/rig_*.py →
+ *     the committed game/assets-src/animals/<id>_rigged.glb, already in body space: metres, on y = 0, centred, facing +Z). The same
+ *     animated path as a humanoid (skinned clone with userData.animations); the texture is the raw source's (`src`), so the shipped
+ *     look is unchanged; a channel that never leaves the rest pose is dropped (the clip then leaves that bone to the game's solver /
+ *     look / spring chain, critique M7); every clip must start at t = 0 (Blender's export_anim_slide_to_zero, Nit 1).
  * Textures are resized + converted to WebP (EXT_texture_webp); geometry is meshopt-compressed.
  * A source entry's JSON is its stamp: `"pipe"` is a marker bumped when this script's processing of the entry changes, so a
  * plain run rebuilds exactly those files ("p1": retargeted / made clips, seam-clean prop LOD).
@@ -25,6 +30,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, prune, resample, textureCompress, meshopt, getBounds, weld, quantize } from '@gltf-transform/functions';
@@ -652,10 +658,40 @@ async function writeLod(id, glbFile, kind) {
   return res;
 }
 
+/** P6-ANIMALS: the raw source's base-colour texture onto the rigged model (Blender exports it without materials) — one material */
+function animalTexture(rigged, raw) {
+  const rawMat = raw.getRoot().listMaterials().find(mm => mm.getBaseColorTexture()) || raw.getRoot().listMaterials()[0];
+  const img = rawMat && rawMat.getBaseColorTexture();
+  const mat = rigged.createMaterial('animal').setBaseColorFactor(rawMat ? rawMat.getBaseColorFactor() : [1, 1, 1, 1]);
+  if (img) mat.setBaseColorTexture(rigged.createTexture(img.getName() || 'base').setImage(img.getImage()).setMimeType(img.getMimeType()));
+  for (const mesh of rigged.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) prim.setMaterial(mat);
+}
+/** P6-ANIMALS (critique M7): drop every animation channel whose keys never leave the node's rest value, and scale channels that stay 1 —
+ *  three's mixer then leaves that bone alone (the runtime solver, look and spring chain write it). Returns the number dropped. */
+function pruneRestChannels(doc) {
+  let n = 0;
+  for (const a of doc.getRoot().listAnimations()) {
+    for (const ch of a.listChannels()) {
+      const node = ch.getTargetNode(), pth = ch.getTargetPath(), out = ch.getSampler().getOutput().getArray();
+      const rest = pth === 'rotation' ? node.getRotation() : pth === 'translation' ? node.getTranslation() : pth === 'scale' ? node.getScale() : null;
+      if (!rest) continue;
+      const k = rest.length; let same = true;
+      for (let i = 0; i < out.length && same; i++) {
+        const r = rest[i % k], v = out[i];
+        if (pth === 'rotation') { const j = i - (i % 4), dot = out[j] * rest[0] + out[j + 1] * rest[1] + out[j + 2] * rest[2] + out[j + 3] * rest[3]; if (1 - Math.abs(dot) > 1e-7) same = false; i = j + 3; }
+        else if (Math.abs(v - r) > 1e-5) same = false;
+      }
+      if (same) { const smp = ch.getSampler(); ch.dispose(); if (!smp.listParents().some(p => p.propertyType === 'AnimationChannel')) smp.dispose(); n++; }
+    }
+  }
+  return n;
+}
+
 for (const [id, m] of Object.entries(SRC.models || {})) {
   if (!want(id)) continue;
   const outFile = path.join(OUT, 'models', `${id}.glb`);
-  const stamp = JSON.stringify(m);
+  // (an animal's stamp also carries its committed rigged GLB's hash: a re-run Blender script rebuilds the shipped model)
+  const stamp = JSON.stringify(m.kind === 'animal' ? { ...m, rigSha1: createHash('sha1').update(fs.readFileSync(path.resolve(GAME, m.rig))).digest('hex') } : m);
   if (!FORCE && fs.existsSync(outFile) && manifest.models[id]?.stamp === stamp) continue;
   console.log(`model ${id}`);
   const doc = await io.read(fetchRaw(`${id}.glb`, m.src));
@@ -696,6 +732,21 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     entry.bones = doc.getRoot().listSkins()[0]?.listJoints().map(j => j.getName()) || [];
     if (m.texFilter) await filterTextures(doc, m.texFilter, m.texSize || 1024);
     await optimize(doc, { texSize: m.texSize || 1024, animated: true });
+  } else if (m.kind === 'animal') {
+    const rigged = await io.read(path.resolve(GAME, m.rig));
+    animalTexture(rigged, doc);
+    const pruned = pruneRestChannels(rigged);
+    const late = rigged.getRoot().listAnimations().filter(a => Math.min(...a.listChannels().map(c => c.getSampler().getInput().getArray()[0])) > 1e-6).map(a => a.getName());
+    if (late.length) throw new Error(`${id}: clips not starting at t = 0 (${late.join(', ')}) — export with export_anim_slide_to_zero`);
+    for (const mat of rigged.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setDoubleSided(false).setMetallicFactor(0).setRoughnessFactor(1);
+    const { min, max } = getBounds(rigged.getRoot().listScenes()[0]);
+    entry.size = [r3(max[0] - min[0]), r3(max[1] - min[1]), r3(max[2] - min[2])];
+    entry.spec = m.spec || id;
+    entry.clips = rigged.getRoot().listAnimations().map(a => a.getName());
+    entry.bones = rigged.getRoot().listSkins()[0]?.listJoints().map(j => j.getName()) || [];
+    entry.pruned = pruned;
+    await optimize(rigged, { texSize: m.texSize || 1024, animated: true });
+    m.__out = rigged;
   } else {
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setMetallicFactor(0).setRoughnessFactor(1);
     if (m.align === 'tip-up') entry.align = alignTipUp(doc);
@@ -712,13 +763,13 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     if (m.spec) entry.spec = m.spec;
     await optimize(doc, { texSize: m.texSize || 1024, animated: false });
   }
-  const glb = await io.writeBinary(doc), pin = pinProblems(inspectGlb(glb));          // p4_base OSS-02: never write what r170 cannot decode
+  const glb = await io.writeBinary(m.__out || doc), pin = pinProblems(inspectGlb(glb)); delete m.__out;          // p4_base OSS-02: never write what r170 cannot decode
   if (pin.length) throw new Error(`${id}: mesh pipeline pin broken (three r170): ${pin.join('; ')}`);
   fs.writeFileSync(outFile, glb);
   entry.bytes = fs.statSync(outFile).size;
   Object.assign(entry, await writeLod(id, outFile, m.kind));
   manifest.models[id] = entry;
-  console.log(`  → ${(entry.bytes / 1024).toFixed(0)} KB`, entry.kind === 'humanoid' ? `clips: ${entry.clips.join(', ')}` : `size ${entry.size.join('×')} m`);
+  console.log(`  → ${(entry.bytes / 1024).toFixed(0)} KB`, entry.clips ? `clips: ${entry.clips.join(', ')}` : `size ${entry.size.join('×')} m`);
 }
 
 for (const [id, t] of Object.entries(SRC.textures || {})) {

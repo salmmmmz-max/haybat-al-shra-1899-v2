@@ -120,6 +120,7 @@ function roadEvents(G, L, d, st) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch2', index: 2, assets: 'ch2', level: LEVELS.jal, sky: 'noon', lst: undefined,
+  heroes: { camels: ['wadha'] },             // P6-ANIMALS: the level's skinned animals (director, at load)
   survival: { thirst: 55, sips: 1, drain: true },
 
   setup(G, L) {

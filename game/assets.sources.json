@@ -45,7 +45,9 @@
   },
   "camel": {
    "src": "hf_20261115_060022_15f3d2dc-634c-47bc-b48d-48a178a38715.glb",
-   "kind": "quadruped",
+   "kind": "animal",
+   "pipe": "p6a",
+   "rig": "assets-src/animals/camel_rigged.glb",
    "spec": "camel",
    "fit": {
     "axis": "y",
@@ -56,7 +58,9 @@
   },
   "wolf": {
    "src": "hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb",
-   "kind": "quadruped",
+   "kind": "animal",
+   "pipe": "p6a",
+   "rig": "assets-src/animals/wolf_rigged.glb",
    "spec": "wolf",
    "fit": {
     "axis": "x",

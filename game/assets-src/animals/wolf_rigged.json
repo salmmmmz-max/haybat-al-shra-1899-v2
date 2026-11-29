@@ -1,0 +1,193 @@
+{
+ "bones_total": 34,
+ "bones_deform": 33,
+ "bones": [
+  "root",
+  "hips",
+  "spine_01",
+  "spine_02",
+  "neck_01",
+  "neck_02",
+  "head",
+  "jaw",
+  "ear_l",
+  "ear_r",
+  "tail_01",
+  "tail_02",
+  "tail_03",
+  "tail_04",
+  "l_front_upper",
+  "l_front_lower",
+  "l_front_cannon",
+  "l_front_foot",
+  "l_front_foot_end",
+  "r_front_upper",
+  "r_front_lower",
+  "r_front_cannon",
+  "r_front_foot",
+  "r_front_foot_end",
+  "l_hind_upper",
+  "l_hind_lower",
+  "l_hind_cannon",
+  "l_hind_foot",
+  "l_hind_foot_end",
+  "r_hind_upper",
+  "r_hind_lower",
+  "r_hind_cannon",
+  "r_hind_foot",
+  "r_hind_foot_end"
+ ],
+ "verts": 5859,
+ "leg_verts": 1887,
+ "leg_leak_verts": 0,
+ "tail_verts": 804,
+ "tail_verts_on_legs": 0,
+ "max_influences": 4,
+ "gaits": {
+  "walk": {
+   "v": 1.3,
+   "frames": 20,
+   "stride_m": 0.8667,
+   "duty": 0.6,
+   "off": [
+    0.25,
+    0.75,
+    0.0,
+    0.5
+   ]
+  },
+  "trot": {
+   "v": 3.2,
+   "frames": 14,
+   "stride_m": 1.4933,
+   "duty": 0.42857142857142855,
+   "off": [
+    0.5,
+    0.0,
+    0.0,
+    0.5
+   ]
+  },
+  "run": {
+   "v": 8.0,
+   "frames": 10,
+   "stride_m": 2.6667,
+   "duty": 0.3,
+   "off": [
+    0.5,
+    0.4,
+    0.0,
+    0.1
+   ]
+  },
+  "stalk": {
+   "v": 0.7,
+   "frames": 30,
+   "stride_m": 0.7,
+   "duty": 0.7333333333333333,
+   "off": [
+    0.26666666666666666,
+    0.7666666666666667,
+    0.0,
+    0.5
+   ]
+  }
+ },
+ "drift_mm": {
+  "walk": 0.01,
+  "trot": 0.01,
+  "run": 0.11,
+  "stalk": 0.0
+ },
+ "clips": {
+  "walk": 20.0,
+  "trot": 14.0,
+  "run": 10.0,
+  "stalk": 30.0,
+  "snarl": 36.0,
+  "bite": 15.0,
+  "lunge": 18.0,
+  "hit": 15.0,
+  "cower": 30.0
+ },
+ "legs": [
+  {
+   "front": true,
+   "x": 0.056,
+   "gy": 0.66,
+   "gz": 0.291,
+   "ey": 0.42,
+   "ez": 0.206,
+   "ky": 0.14,
+   "kz": 0.245,
+   "fy": 0.045,
+   "fz": 0.283,
+   "px": 0.073,
+   "pz": 0.314,
+   "py": 0.018,
+   "l1": 0.255,
+   "l2": 0.283,
+   "l3": 0.102,
+   "l4": 0.041
+  },
+  {
+   "front": true,
+   "x": -0.058,
+   "gy": 0.66,
+   "gz": 0.291,
+   "ey": 0.42,
+   "ez": 0.206,
+   "ky": 0.14,
+   "kz": 0.24,
+   "fy": 0.045,
+   "fz": 0.279,
+   "px": -0.071,
+   "pz": 0.312,
+   "py": 0.018,
+   "l1": 0.255,
+   "l2": 0.282,
+   "l3": 0.102,
+   "l4": 0.043
+  },
+  {
+   "front": false,
+   "x": 0.061,
+   "gy": 0.61,
+   "gz": -0.328,
+   "ey": 0.4,
+   "ez": -0.248,
+   "ky": 0.25,
+   "kz": -0.377,
+   "fy": 0.045,
+   "fz": -0.358,
+   "px": 0.093,
+   "pz": -0.326,
+   "py": 0.018,
+   "l1": 0.225,
+   "l2": 0.198,
+   "l3": 0.206,
+   "l4": 0.042
+  },
+  {
+   "front": false,
+   "x": -0.064,
+   "gy": 0.61,
+   "gz": -0.332,
+   "ey": 0.4,
+   "ez": -0.252,
+   "ky": 0.25,
+   "kz": -0.379,
+   "fy": 0.045,
+   "fz": -0.362,
+   "px": -0.098,
+   "pz": -0.325,
+   "py": 0.018,
+   "l1": 0.225,
+   "l2": 0.197,
+   "l3": 0.206,
+   "l4": 0.046
+  }
+ ],
+ "bytes": 607588,
+ "seconds": 0.9
+}

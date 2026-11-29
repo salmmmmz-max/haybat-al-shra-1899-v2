@@ -398,6 +398,12 @@ export function createDirector(G) {
         if (!(await code()) || my !== token) return;
         if (ch.sky) G.world.sky.setPreset(ch.sky, { duration: 0 });
         if (ch.lst !== undefined && G.world.sky.stars) G.world.sky.stars.setLST(ch.lst, { duration: 0 });
+        // P6-ANIMALS (critique H1): the chapter's static hero list — its skinned animal bodies made now, at level load, behind the cover
+        // (prewarm draws them once; before setup: a chapter's own hero, ch1's ridge wolf, uses the loaded module); every other animal stays on the crowd body for the whole level
+        const H = ch.heroes || {};
+        try { await Promise.all([H.camels && G.actors.camels.heroes(H.camels), H.wolves && G.actors.wolves.prepare(H.wolves)]); }
+        catch (e) { console.warn('[director] heroes', e); }                    // (a lost chunk: the crowd bodies serve)
+        if (my !== token) return;
         loadedKey = key;
         if (ch.setup) ch.setup(G, L);
         G.ui.loading.set(0.92);

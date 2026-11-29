@@ -87,7 +87,9 @@ export function createPrewarm(G) {
           if (meta.kind === 'humanoid') {
             humanoidMeasure(G, id);
             const a = createHumanoid(G, id, { name: 'warm:' + id }); a.update(1 / 60); put(a.root); warm.push(() => a.dispose());
-          } else if (meta.kind === 'quadruped') {
+          } else if (meta.kind === 'quadruped' || meta.kind === 'animal') {
+            // (P6-ANIMALS, critique M8: the skinned hero program needs no throwaway — the level's hero bodies are made before this, hidden
+            // in the scene, so finish()'s draw-all links it; a model with no hero in the level never draws skinned)
             const b = createQuadruped(G, id, { name: 'warm:' + id }), keep = !keptQuad.has(id); keptQuad.add(id); put(b.root); warm.push(() => b.dispose(keep));
           } else {
             const o = A.instance(id); if (!o) continue;

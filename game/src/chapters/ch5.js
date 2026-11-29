@@ -246,6 +246,7 @@ function stage(G, L, id, resumed) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch5', index: 5, assets: 'ch5', level: LEVELS.haya, sky: 'night', lst: undefined, survival: { thirst: 100, sips: 0, drain: false },
+  heroes: { camels: ['wadha'] },             // P6-ANIMALS: the level's skinned animals (director, at load)
 
   setup(G, L) {
     thamerModel = null;

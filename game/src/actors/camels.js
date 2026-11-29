@@ -4,9 +4,12 @@
  *   camel.goTo(x, z, {speed, stop}) → Promise · follow(target, {dist, speed}) · flee(from, dist) → Promise · stop()
  *   camel.ridden (brain suspended; rider calls place/setSpeed) · camel.driven (caravan drives it) · camel.kneeling
  *   camels.get · all · remove · clear · onLevelUnload
+ *   P6-ANIMALS: await camels.heroes([ids]) at level load (a chapter's setup) makes those camels' skinned hero bodies once (animal.js) — the
+ *   level's static hero list (critique H1). spawn(id) of a hero id hands its hero body out (reset, re-placed), remove / clear park it
+ *   hidden; every other camel is quadruped.js's crowd body for the whole level. The bodies go at level unload.
  */
 import * as THREE from 'three';
-import { createQuadruped } from './quadruped.js';
+import { createQuadruped, loadAnimal } from './quadruped.js';
 import { damp, dampAngle, yawOf, clamp } from '../core/math.js';
 
 const IDLE_POSES = ['shake', 'lowerHead', 'raiseHead'];
@@ -15,10 +18,13 @@ const WADHA_WHITE = new THREE.Color(1.34, 1.31, 1.24);
 export function createCamels(G) {
   const map = new Map(); const list = [];
 
+  const heroes = new Map();                         // id → its hero body (parked hidden while not spawned)
   function brainify(c) {
-    const bodyUpdate = c.update.bind(c);
-    const bodyPose = c.pose ? c.pose.bind(c) : null;
-    const bodyLook = c.lookAt ? c.lookAt.bind(c) : null;
+    const r = c._raw || (c._raw = { update: c.update, pose: c.pose, lookAt: c.lookAt });   // (a hero body is brainified again on each spawn)
+    const bodyUpdate = r.update.bind(c);
+    const bodyPose = r.pose ? r.pose.bind(c) : null;
+    const bodyLook = r.lookAt ? r.lookAt.bind(c) : null;
+    if (c.hero) bodyPose('neutral', { duration: 0 });                 // (a hero handed out again starts fresh: standing, head neutral)
     c.root.rotation.order = 'YXZ';
     let mode = 'idle', tx = 0, tz = 0, tgt = null, fdist = 3, fspeed = 2.4, stopD = 1, spd = 2.4;
     let token = 0, resolve = null, cur = 0, pitch = 0, idleT = 2 + G.vrng.next() * 5, fx = 0, fz = 0, kneel = false, posing = false;
@@ -111,10 +117,19 @@ export function createCamels(G) {
     return c;
   }
 
+  const park = a => { a.setVisible(false); a.ridden = a.driven = false; a.lookAt(null); };
+  const drop = a => (heroes.get(a.id) === a ? park(a) : a.dispose());
   return {
+    /** the level's hero camels (skinned, animal.js — a lazy chunk) — awaited once at level load; ids already made are kept */
+    async heroes(ids) {
+      const A = await loadAnimal(G);
+      for (const id of ids) if (!heroes.has(id)) { const a = A.createAnimal(G, 'camel', { name: id }); a.id = id; if (a.hero) { park(a); heroes.set(id, a); } else a.dispose(); }   // (no rigged model: crowd bodies on spawn)
+    },
     spawn(id, { x = 0, z = 0, yaw = 0, scale = 1, tint = null, rig = 'skinned', model = 'camel' } = {}) {
       if (map.has(id)) this.remove(id);
-      const a = createQuadruped(G, model, { tint: tint || undefined, scale, rig, name: id });
+      let a = model === 'camel' ? heroes.get(id) : null;
+      if (a) { a.setVisible(true); a.setScale(scale); a.setTint(tint); }
+      else a = createQuadruped(G, model, { tint: tint || undefined, scale, rig, name: id });
       // الوضحا is the WHITE camel: lift the cream coat (material colour above 1 brightens the painted texture)
       if (id === 'wadha' && !tint && a.setTint) a.setTint(WADHA_WHITE);
       a.id = id; a.place(x, z, yaw);
@@ -124,9 +139,9 @@ export function createCamels(G) {
     },
     get: id => map.get(id) || null,
     get all() { return list; },
-    remove(id) { const a = map.get(id); if (!a) return; a.dispose(); map.delete(id); list.splice(list.indexOf(a), 1); },
-    clear() { for (const a of list) a.dispose(); map.clear(); list.length = 0; },
-    onLevelUnload() { this.clear(); },
+    remove(id) { const a = map.get(id); if (!a) return; drop(a); map.delete(id); list.splice(list.indexOf(a), 1); },
+    clear() { for (const a of list) drop(a); map.clear(); list.length = 0; },
+    onLevelUnload() { this.clear(); for (const a of heroes.values()) a.dispose(); heroes.clear(); },
     update(dt) { for (let i = 0; i < list.length; i++) list[i].update(dt); },
   };
 }

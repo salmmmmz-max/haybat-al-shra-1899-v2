@@ -346,6 +346,7 @@ function clearFloor(G, g) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'raid', index: 7, assets: 'combat', level: LEVELS.jal, sky: 'dawn', lst: undefined,
+  heroes: { camels: ['camelA', 'wadha'] },   // P6-ANIMALS: his mount in the chase, الوضحا on the way home (director, at load)
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {
     const P = G.world.props, g = geo(L);

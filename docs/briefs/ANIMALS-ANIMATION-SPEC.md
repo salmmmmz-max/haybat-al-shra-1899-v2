@@ -11,7 +11,8 @@ realism (hand-painted matte textures). We need our own camel and wolf models rig
 (GLB) with animation clips. The game blends clips by speed and adjusts feet to the ground in code.
 
 ## What we send you
-- `camel.glb` (standing, 11,422 triangles, ≈ 2.55 m tall, ≈ 2.54 m long) and `camelsit.glb` (a separate lying-camel model, for reference only).
+- `camel.glb` (standing, 11,422 triangles, ≈ 2.55 m tall, ≈ 2.54 m long) and `camelsit.glb` — a different camel (its own Higgsfield
+  source, not ours lying down), for reference only.
 - `wolf.glb` (8,536 triangles, ≈ 1.0 m tall at the head, ≈ 1.2 m long).
 
 ## Technical requirements (both animals)
@@ -61,3 +62,23 @@ No death clip: the wolves are driven off, never killed.
 - Every clip listed, with these names, in one GLB per animal; loops seamless; feet do not slide in the walk, pace and trot loops.
 - The pace clearly shows same-side legs moving together.
 - The game team checks the delivery in the game and may ask for one round of fixes.
+
+## In-house rig (P6-ANIMALS, phase 1) and toolchain record
+Until an animator is hired, our own scripts rig, skin and key both animals: `game/tools/blender/rig_camel.py`, `rig_wolf.py` (shared
+`common.py`) write `game/assets-src/animals/<id>_rigged.glb`; `game/tools/assets.mjs` (kind `animal`) ships them as `models/<id>.glb`.
+No `.blend` is kept (the scripts regenerate everything). The camel's walk / pace / gallop / turns / kneel / rise are NOT clips in this
+route: the game's runtime solver drives the legs and trunk (so a delivered locomotion clip would not be used without a code change);
+an animator's work applies to the one-shots, idles and the upper body. The wolf's gait loops ARE clips (no wolf leg solver).
+
+| Tool | Version used | Support end | Source |
+|---|---|---|---|
+| Blender as a Python module (`bpy`) | 5.3.0 (wheel `bpy-5.3.0-cp313-cp313-manylinux_2_28_x86_64.whl`, 427.5 MB) | unverified (5.3 is not an LTS line; the lead confirms) | PyPI `bpy` |
+| glTF exporter in that wheel | Khronos glTF Blender I/O 5.3.43 | follows Blender | bundled |
+| Python | 3.13.18 | 2029-10 (PEP 719) | python.org |
+| numpy (pulled by bpy) | 2.5.5 | unverified | PyPI |
+| gltf-transform (the repo's pipeline) | 4.5.1 | unverified | npm `@gltf-transform/*` |
+| Node.js (the repo's tools) | 22 | 2027-04-30 (LTS) | nodejs.org |
+| three.js (runtime) | r170, pinned | n/a (pinned) | npm `three` |
+
+Install outside the repo: `python3.13 -m venv venv-bpy && venv-bpy/bin/pip install bpy==5.3.0` — the wheel's sha256 is unverified here
+(the install cache is gone): record it at the next install and pin it with `--require-hashes`.

@@ -279,6 +279,7 @@ function stage(G, L, id, resumed) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch3', index: 3, assets: 'ch3', level: LEVELS.jal, sky: 'night', lst: NIGHT_LST,
+  heroes: { camels: ['wadha', 'hwar'], wolves: { pack: true } },   // P6-ANIMALS: الوضحا, the calf the wolves go for, the lent wolf and the alpha
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G) { G.sys.combat.installQte(createQte); if (G.assets.loadAudio) G.assets.loadAudio('music_battle').catch(() => {}); },   // p2_combat C3-25: the waves get their music
   beats: [

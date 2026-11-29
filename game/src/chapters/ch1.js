@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { LEVELS } from './levels.js';
 import { at, yawTo, toast, prompt, hud, goal, use, music, pause } from './kit.js';
 import { pointOf, yawOf, clamp, lerp, wrapPi } from '../core/math.js';
-import { createQuadruped } from '../actors/quadruped.js';
+import { createQuadruped, animalModule } from '../actors/quadruped.js';
 import { SPEEDS } from '../actors/player.js';
 import { createQte } from '../systems/qte.js';   // p6_motion: installed in setup (the close-quarters QTE left the boot)
 
@@ -526,14 +526,16 @@ const BEATS = {
     // the lone wolf circles her, crouched, snarling — then turns on him
     const body = wolfBody;
     const wc = { x: p.ledge.x + 4.2, z: p.ledge.z - 2.6 };
-    let circ = 0, circlingOn = !!body;
+    let circ = 0, circlingOn = !!body, cx = null, cz = 0;
     if (body) d.task(dt => {
       if (!circlingOn) return true;
       circ += dt * 0.7;
-      // it paces a half-circle in front of her at 3 m, head low toward her; she backs against the rock
+      // it paces a half-circle in front of her at 3 m, head low toward her; she backs against the rock — stepping at the speed it
+      // really moves (the measured displacement: slows to a stop at each turn, ≈ 1.95 m/s at the middle; the feet do not skate)
       const r = 3.1, a = 0.75 + Math.sin(circ) * 0.9, x = p.ledge.x + Math.sin(a) * r, z = p.ledge.z - Math.cos(a) * r;
+      const v = cx === null || dt <= 0 ? 0 : Math.hypot(x - cx, z - cz) / dt; cx = x; cz = z;
       body.setVisible(true); body.place(x, z); body.face(yawOf(p.ledge.x - x, p.ledge.z - z) + Math.sign(Math.cos(circ)) * 0.9, 5);
-      body.setSpeed(1.2 + Math.abs(Math.cos(circ)) * 1.2); body.update(dt);
+      body.setSpeed(v); body.update(dt);
       if (body.lookAt) body.lookAt(w.pos);
       return undefined;
     });
@@ -862,6 +864,7 @@ const ridgeBot = { leap: -1, swung: false };
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch1', index: 1, assets: 'ch1', level: LEVELS.camp, sky: 'dawn', lst: undefined,
+  heroes: { camels: ['wadha'] },             // P6-ANIMALS: the level's skinned animals (director, at load) — and the ridge wolf (setup)
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {
     G.sys.combat.installQte(createQte);                           // p6_motion: the grapple's QTE rides in this chunk (systems/qte.js)
@@ -872,7 +875,8 @@ export default {
     G.world.props.rockOutcrop(p.rockB.x, p.rockB.z, { r: 3.6, h: 3.2, seed: 11 });
     G.world.props.scatter('shrub', { count: 4, x: 20, z: 124, r: 2.5, seed: 17 });
     // level-lifetime staging objects (LEAN: made at level load, never lazily)
-    wolfBody = createQuadruped(G, 'wolf', { name: 'ridgeWolf', scale: 1.22, tint: 0x6e6258 }); wolfBody.setVisible(false);
+    const A = animalModule();                                       // P6: a hero body (the director loaded animal.js for wadha)
+    wolfBody = (A ? A.createAnimal : createQuadruped)(G, 'wolf', { name: 'ridgeWolf', scale: 1.22, tint: 0x6e6258 }); wolfBody.setVisible(false);
     rig = makeRig(G, L); drift = makeDrift(G);
     calmProxy = new THREE.Object3D(); calmProxy.name = 'calmTarget'; G.scene.add(calmProxy);
     L.own(() => { if (wolfBody) wolfBody.dispose(); wolfBody = null; if (rig) rig.remove(); rig = null; if (drift) drift.remove(); drift = null; if (calmProxy) G.scene.remove(calmProxy); calmProxy = null; });

@@ -14,6 +14,9 @@
  * Seats (p1_anim): 'sit' is the cross-legged ground sit made by tools/assets.mjs (fitted to sloped sand here); seated on a
  * parent (or in the air while mounting) it plays the astride 'ride' clip. 'kneel' is held on its last frame. The torch
  * ('torch' overlay, 'swing' one-shot) is a procedural right-arm layer; the torch goes in socket('gripR').
+ * P6-ANIMALS rider response (critique H4): seated on a saddle, the spine counter-rolls 60 % of the saddle's roll, the neck and head keep
+ * level with the horizon, and the hips take the bob — animal.js's G.p6.rider (bones only: the saddle, the seat and the camera are
+ * untouched, so the tuned ride feel stays).
  */
 import * as THREE from 'three';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
@@ -255,6 +258,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     while (n && !raw[n] && guard++ < 4) n = FALLBACK[n];
     return raw[n] ? n : idleName;
   };
+  const riderState = {};                                            // P6-ANIMALS: the rider response's own state (animal.js G.p6.rider)
   /** P1-10: a sit on a saddle (or in the air while mounting) is the astride 'ride' clip */
   const airborne = () => root.parent === G.scene && root.position.y > G.world.terrain.heightAt(root.position.x, root.position.z) + 0.05;
   const seatClip = name => (name === 'sit' && raw.ride && actor.astride && (seated || airborne()) ? 'ride' : name);
@@ -600,6 +604,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (arm) armLayer(step);
 
       if (flT < 0.6) { flT += step; const x = 16 * flT, k = -flA * x * Math.exp(1 - x); if (bones.Spine01) rotateWorld(bones.Spine01, 0, k * 0.6, flY); if (bones.Spine02) rotateWorld(bones.Spine02, 0, k * 0.4, flY); }
+      if (G.p6 && bones.Spine01) G.p6.rider(riderState, root, bones, step, seated);   // (fades in on a sit, out on the dismount)
       // additive head look / talking gesture (only right after a mixer update, so it never accumulates)
       gtime += step;
       lookW += (lookWT - lookW) * (1 - Math.exp(-5 * step));

@@ -277,6 +277,7 @@ async function visitCairn(G, L, d, i, o) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch4', index: 4, assets: 'ch4', level: LEVELS.haya, sky: 'morning', lst: undefined,
+  heroes: { camels: ['wadha'] },             // P6-ANIMALS: the level's skinned animals (director, at load)
   survival: { thirst: 36, sips: 1, drain: true },
   setup(G, L) {
     const w = places(G, L);
@@ -409,10 +410,13 @@ export default {
         const wad = cams.get('wadha'), gave = !!d.flags.gaveWater;
         const mani = N.get('mani'), spots = restSpots();
         let settleBranch = null, getOff = null;
+        // the rest stop: once he is down she lies back with the caravan (a standing camel's idle turns would move her left side —
+        // where he mounts — away from him: a long scripted walk round her, dead time; P6-ANIMALS fix stage, C4-09)
+        const offRest = () => bg(pl.dismount().then(() => { if (!pl.mounted && G.state.beat === 'c4_collapse') wad.pose('kneel', { duration: 1.4 }); }));
         const settle = () => { settleBranch = d.spawn(async d2 => {
           C.members.forEach(c => c.pose('kneel', { duration: 1.4 }));
           // p1_flow أ٤ / C4-09: Dhari gets down WITH her kneel — never left in the saddle of a kneeling camel when the talk ends
-          if (pl.mounted === wad) { if (!getOff) getOff = bg(pl.dismount()); } else wad.pose('kneel', { duration: 1.4 });
+          if (pl.mounted === wad) { if (!getOff) getOff = offRest(); } else wad.pose('kneel', { duration: 1.4 });
           await d2.wait(G.state.fastText ? 0.1 : 1.9);
           const goes = [];
           for (const id of Object.keys(spots)) {
@@ -456,7 +460,7 @@ export default {
         // and he walks to his grandfather himself
         const near = { x: w.acacia.x + 1.4, z: w.acacia.z + 6.6 };
         goal(d, 'c4_collapse.near.obj', { at: near });
-        if (!getOff && pl.mounted) getOff = bg(pl.dismount());
+        if (!getOff && pl.mounted) getOff = offRest();
         if (getOff) await d.wrap(getOff);
         pl.setScripted(false);
         await d.near(near, 1.7);

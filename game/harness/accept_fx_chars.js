@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from '../src/actors/humanoid.js';
+import { skinBind } from '../src/actors/quadruped.js';
 
 export const assets = ['dhari', 'mani', 'jaber', 'camel'];
 
@@ -322,16 +323,21 @@ async function checkV02(G) {
   const c = G.actors.camels.spawn('fx_v02', { x: 0, z: 0 }); c.place(0, 0, 0); c.ridden = true;
   const S = c.spec, N = S.neck, E = S.neckExt || [0, 1, 0, 0], out = [], fails = [];
   const inst = G.assets.instance('camel'); inst.updateMatrixWorld(true); let mesh = null; inst.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  // P6-ANIMALS: the camel is a skinned model now — its metres are its bind (skinBind), and the V02 neck stretch is baked into the mesh
+  // (SPEC.neckExt is gone; tools/blender/rig_camel.py moves the head up 0.82 · 0.2 m): the audited reference is then the pre-V02 nose
+  // tip, as measured on the audited mesh, and the nose is looked for above the same raised line (the same vertex as before)
+  const baked = !S.neckExt, MW = mesh.isSkinnedMesh ? skinBind(mesh, new THREE.Matrix4()) : mesh.matrixWorld, lift = baked ? 0.82 * 0.2 : 0;
   const P = mesh.geometry.attributes.position, v = new THREE.Vector3(), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   let nose = null;
-  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld); if (v.y > N[1] + N[3] && (!nose || v.z > nose.z)) nose = v.clone(); }
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(MW); if (v.y > N[1] + N[3] + lift && (!nose || v.z > nose.z)) nose = v.clone(); }
   const carry = (ext, rest) => {
     let y = nose.y, z = nose.z; const nk = sm(N[1] - 0.12, N[1] + N[3], y) * (z >= N[0] ? 1 : 0);
     y += E[1] * E[3] * nk * ext; z += E[2] * E[3] * nk * ext;
     const a = rest * nk, cs = Math.cos(a), sn = Math.sin(a), dy = y - N[1], dz = z - N[2];
     return [N[1] + dy * cs - dz * sn, N[2] + dy * sn + dz * cs];
   };
-  const [y0, z0] = carry(0, 0), [y1, z1] = carry(1, S.headRest || 0);
+  const AUDIT = [2.36, 1.23];                                          // (the audited nose tip: accept_fx_chars V02 on the pre-P6 mesh)
+  const [y0, z0] = baked ? AUDIT : carry(0, 0), [y1, z1] = carry(baked ? 0 : 1, S.headRest || 0);
   out.push(`nose tip at rest: ${y0.toFixed(2)} m high, ${z0.toFixed(2)} m ahead (audited) → ${y1.toFixed(2)} m, ${z1.toFixed(2)} m`);
   if (y1 - y0 < 0.1) fails.push('neck carriage unchanged');
   if (z1 < z0 - 0.05) fails.push('head pulled back');

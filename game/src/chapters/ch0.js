@@ -239,6 +239,7 @@ async function run(G, L, d) {
 export default {
   strings: STRINGS,                          // p5_smooth S4: merged into STORY by chapters/index.js loadChapter
   id: 'ch0', index: 6, assets: 'coldopen', level: LEVELS.haya, sky: 'night', lst: undefined,
+  heroes: { camels: ['wadha'] },             // P6-ANIMALS: the level's skinned animals (director, at load)
   survival: { thirst: 100, sips: 0, drain: false },
   setup(G, L) {
     // «fires below»: a second, smaller fire by the tent (L3's level fire burns at the Sheikh's place)
