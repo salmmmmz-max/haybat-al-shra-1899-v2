@@ -8,15 +8,25 @@
  *   audio.sfx(id, { volume = 1, rate = 1, pan?, at?: {x,z} })   id = a file or a variant pool (sfx_foo → sfx_foo_1…n, no repeat)
  *   audio.loop(id, { volume = 1, fade = 0.4 }) → { setVolume(v, t = 0.3), stop(t = 0.4) }
  *   audio.ambience({ wind, storm, fire, night, rain })   0..1 overrides (null → automatic from weather / fires / sky)
- *   audio.step(surface, weight) · heartbeat(bpm | 0, volume = 1) · duck(db, seconds) · note(i, volume = 1) · ui(kind) · thump(volume)
+ *   audio.heartbeat(bpm | 0, volume = 1) · duck(db, seconds) · note(i, volume = 1) · ui(kind) · thump(volume) · installMotion() → Promise
  *   audio.level (RMS of the master bus) · pcmBytes (decoded PCM held now, PF-04) · musicMode 'stream'|'buffer' · gr (limiter dB)
  *   audio.stats { played, stolen, dropped, peak } — voices: at MAX_VOICES the quietest / oldest voice is stolen (never the new sound)
  * Mix: files are loudness-matched per category in tools/assets.mjs (manifest `cat`); MIX below = per-category gain and reverb
- * send. Variety: pools with no immediate repeat (G.vrng), pitch jitter ≤ ±1.5 st (±2 for steps, every caller rate is folded into
- * that range), volume jitter ±1 dB. Steps of NPCs, raiders, free camels and wolves are made here from their movement
- * (stride accumulators), panned and attenuated by distance. Music streams (PF-04) through <audio> elements; `?music=buffer`
- * decodes it instead. Every call is safe before unlock and with missing buffers (silent no-op). Nothing allocates per frame;
- * nodes are created per sound event only.
+ * send. Variety: pools with no immediate repeat (G.vrng), pitch jitter ±1 st (every caller rate is folded into that range), volume
+ * jitter ±1.5 dB. Music streams (PF-04) through <audio> elements; `?music=buffer` decodes it instead. Every call is safe before
+ * unlock and with missing buffers (silent no-op). Nothing allocates per frame; nodes are created per sound event only.
+ * P7-TIMING — every motion sound fires on the frame of its own motion:
+ *   - ./motion.js (a lazy chunk installed at the first unlock: the boot keeps its size) maps the contacts and the fight / wolf / gun events.
+ *   - `anim:contact` {actor, kind, foot, clip, layer, in} (humanoid.js / animal.js / the camel solver / player.js / raiders.js announce
+ *     each contact a little ahead: `in` real s) and the hero's player:step drive the steps of everyone (each foot plant, camel pad, wolf
+ *     paw), the whooshes (the blow's hand-speed peak), the falls (the hips impact), the kick, the stab, the bite (jaw closure), the bark
+ *     (jaw opening), the camel's kneel / rise, the mount (the saddle) and the dismount (the landing). Two contacts of one kind on one
+ *     actor within 80 ms are ONE sound (a pace couplet). Others' contacts beyond 30 m are not heard.
+ *   - An event plays the layers of manifest.sounds (game/assets-src/sound-map.json → tools/sound_markers.mjs): {ids, pk (each file's
+ *     decoded peak delay inside its play window, ms), seg / segs (play window), gain, off (s from the contact), rate, j (±st), g (±dB)}.
+ *     Each layer is scheduled on the AudioContext clock so its PEAK lands on the contact (+ off); a start already past skips into the
+ *     buffer (4 ms fade-in). Impacts decided by the fight (hit, block, parry) fire on their event with windows that start at the transient.
+ *   - The report of a distant gun lags its flash by d / 343 s; the whiz and the sand impact land when the ball does (BALL m/s).
  */
 import { clamp, clamp01 } from '../core/math.js';
 
@@ -32,6 +42,8 @@ const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 const RAIN_FULL = 0.5;
 /** old ids that chapters still name */
 const ALIAS = { sfx_shot: 'sfx_musket', sfx_camel: 'sfx_camel_bellow', sfx_water: 'sfx_water_pour', sfx_rain: 'amb_rain', sfx_bell_loop: 'amb_bell_run' };
+/** P7-TIMING: speed of sound (m/s) · a matchlock ball (m/s, assumed: ≈ 300–450 for black powder) · others' contacts heard within (m) */
+const BALL = 320, HEAR = 30;
 
 let SILENT = null;
 function silentWavUrl() {
@@ -67,7 +79,7 @@ export function createAudio(G) {
   const manual = { wind: null, storm: null, fire: null, night: null, rain: null };
   let bedClock = 0, lfo = 0, rush = 0;
   let bpm = 0, beatVol = 1, nextBeat = 0, duckUntil = Infinity, duckDb = 0, steadyOn = false, thirstBeat = false, lowBeat = false, hbReq = 0, hbReqVol = 1;
-  let noteIx = 0, paused = false, combo = 0;
+  let noteIx = 0, paused = false;
   let seed = 12345;
   const lcg = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const rnd = () => (G.vrng ? G.vrng.next() : lcg());
@@ -253,11 +265,12 @@ export function createAudio(G) {
     sp.gain = 1 / (1 + Math.pow(d / ref, 1.5));
     return sp;
   }
-  /** a free voice slot, or the quietest / oldest one stolen (a 15 ms fade) — the new sound is never dropped */
+  /** a free voice slot, or the quietest / oldest one stolen (a 15 ms fade) — the new sound is never dropped (unless every voice is
+   *  scheduled ahead: stats.dropped) */
   function slot(t) {
     if (busy < MAX_VOICES) for (let i = 0; i < MAX_VOICES; i++) if (!V[i].src) return V[i];
     let w = null, ws = Infinity;
-    for (let i = 0; i < MAX_VOICES; i++) { const v = V[i], s = v.lvl / (1 + (t - v.t0) * 3); if (v.src && s < ws) { ws = s; w = v; } }
+    for (let i = 0; i < MAX_VOICES; i++) { const v = V[i], s = v.t0 > t + 1e-3 ? Infinity : v.lvl / (1 + (t - v.t0) * 3); if (v.src && s < ws) { ws = s; w = v; } }   // (P7: a sound scheduled ahead is never the one stolen)
     if (!w) return null;
     try { w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, 0.005); w.src.stop(t + 0.03); } catch { /* already over */ }
     w.src.onended = null; w.src = null; busy--; stats.stolen++;
@@ -273,19 +286,23 @@ export function createAudio(G) {
     if (!buf) { stats.missing++; return; }
     const m = meta(pickedId), cat = (m && m.cat) || 'foley', mx = MIX[cat] || MIX.foley;
     const s = spatial(o.at, o.pan, o.ref || 14);
-    const v = (o.volume === undefined ? 1 : o.volume) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) / 20);   // ±1 dB
+    const v = (o.volume === undefined ? 1 : o.volume) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * 1.5 / 20);   // ±1.5 dB (P7)
     if (v < 0.003) return;
-    const J = o.j !== undefined ? o.j : (cat === 'foot' || cat === 'camel' ? 2 : 1.5);
+    const J = o.j !== undefined ? o.j : 1;                                  // ±1 semitone (P7)
     const st = o.exact ? 12 * Math.log2(o.exact) : clamp(12 * Math.log2(o.rate || 1) + (rnd() * 2 - 1) * J, -J, J);
     const t = Math.max(now(), o.t || 0), vs = slot(t); if (!vs) { stats.dropped++; return; }
     const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = Math.pow(2, st / 12);
     const g = ctx.createGain(); g.gain.value = v; src.connect(g);
+    route(vs, src, g, v, s.pan, cat, mx, o.bus, t);
+    src.start(t);
+  }
+  /** a voice's graph: gain → equal-power panner → bus (+ the reverb send of its category); the slot keeps it */
+  function route(vs, src, g, v, pan, cat, mx, bus, t) {
     let out = g;                                                            // every voice through an equal-power panner: the same
-    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = s.pan; g.connect(p); out = p; } else g.gain.value = v * Math.SQRT1_2;   // power centred or not
-    out.connect(o.bus || sfxBus); if (send[cat] && mx[1] > 0) out.connect(send[cat]);
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; } else g.gain.value = v * Math.SQRT1_2;   // power centred or not
+    out.connect(bus || sfxBus); if (send[cat] && mx[1] > 0) out.connect(send[cat]);
     vs.src = src; vs.g = g; vs.lvl = v; vs.t0 = t; busy++; stats.played++; if (busy > stats.peak) stats.peak = busy;
     src.onended = () => { if (vs.src === src) { vs.src = null; busy--; } };
-    src.start(t);
   }
   const O = { volume: 1, rate: 1, at: null, pan: 0, j: undefined, ref: 14, t: 0, bus: null, id: null, exact: 0 };
   /** play with a reused options object (event handlers: no per-event allocation besides the nodes) */
@@ -300,7 +317,10 @@ export function createAudio(G) {
       const s = ctx.createBufferSource(); s.buffer = b; const g = ctx.createGain(); g.gain.value = o.volume === undefined ? 1 : o.volume;
       s.connect(g); g.connect(musicBus); s.start(); return;
     }
-    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = 14; O.t = 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
+    const base = ALIAS[id] || id;
+    if (K.pre && K.pre(base, o)) return;                                    // P7 (motion.js): a gun's report by distance, a bellow, a timed whiz
+    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = 14; O.t = o.delay ? now() + o.delay : 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
+    if (K.post) K.post(base, o, meta(pickedId));
   }
   function loop(id, o = {}) {
     const h = { setVolume() {}, stop() {} };
@@ -385,38 +405,23 @@ export function createAudio(G) {
     setBed(beds.amb_rush, rush * 0.85, 0.3);
   }
 
-  // ---------------------------------------------------------------------------------------------------- steps of the others
-  const walkers = new WeakMap(), _p = { x: 0, z: 0 };            // actor → { x, z, acc } (dropped with the actor)
-  let stepBudget = 0;
-  function walker(a, x, z, dt, stride, base, vol) {
-    const c = G.camera.position;
-    let s = walkers.get(a); if (!s) walkers.set(a, s = { x, z, acc: 0 });
-    const d = Math.hypot(x - s.x, z - s.z); s.x = x; s.z = z;
-    if (d > 2 || Math.hypot(x - c.x, z - c.z) > 30) { s.acc = 0; return; }
-    s.acc += d;
-    const sd = typeof stride === 'function' ? stride(d / Math.max(dt, 1e-3)) : stride;
-    if (s.acc < sd) return;
-    s.acc -= sd;
-    if (stepBudget-- <= 0) return;
-    _p.x = x; _p.z = z; fx(typeof base === 'function' ? base(d / Math.max(dt, 1e-3)) : base, vol, _p, 1, 0, 9);
-  }
-  const humanStride = v => (v > 3.2 ? 1.05 : 0.72), humanStep = v => (v > 3.2 ? 'sfx_foot_sand_run' : 'sfx_foot_sand_walk');
-  const camelStride = v => (v > 3 ? 1.6 : 1.15), camelStep = v => (v > 3 ? 'sfx_camel_run' : 'sfx_camel_walk');
-  function updateWalkers(dt) {
-    const A = G.actors; if (!A || !live() || G.state.mode === 'title') return;
-    stepBudget = 3;
-    for (let l = 0; l < 2; l++) { const L = l ? A.raiders && A.raiders.all : A.npcs && A.npcs.all; if (L) for (let i = 0; i < L.length; i++) { const a = L[i], p = a.pos; if (!p || (a.root && !a.root.visible) || a.visible === false) continue; walker(a, p.x, p.z, dt, humanStride, humanStep, 0.85); } }
-    const cm = A.camels && A.camels.all;
-    if (cm) for (let i = 0; i < cm.length; i++) { const a = cm[i], p = a.pos; if (!p || a.ridden || (a.root && !a.root.visible)) continue; walker(a, p.x, p.z, dt, camelStride, camelStep, 0.9); }
-    const wp = A.wolves && A.wolves.pack;
-    if (wp) for (let i = 0; i < wp.length; i++) { const w = wp[i]; if (w.hidden) continue; walker(w, w.x, w.z, dt, 0.55, 'sfx_wolf_paw', 0.8); }
+  // ---------------------------------------------------------------------------------------------------- P7: contacts → sounds (./motion.js)
+  /** P7: the motion part (./motion.js — the sound-map events of layers, contacts → sounds, the fight / wolf / gun events): a lazy chunk
+   *  installed at the first unlock and retried until it loads (every ≈ 4 s while live: a failed fetch on a phone never leaves the
+   *  session without its motion sounds); K = the voice internals it plays through */
+  const K = { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, live, stats, get ctx() { return ctx; }, budget: { n: 0 }, A: null, HEAR, BALL, pre: null, post: null };
+  let motionP = null, motionN = 0;
+  function installMotion() {
+    if (!motionP) {
+      // a failed fetch stays failed under its URL (the module map: the same import() never asks again): a retry asks for the chunk under
+      // a new query — its path is the bundler's literal in this very function
+      const u = motionN && /import\("([^"]+)"\)/.exec(String(installMotion));
+      motionP = (u ? import(new URL(u[1], import.meta.url).href + '?r=' + motionN) : import('./motion.js')).then(m => { K.A = A; m.installMotion(G, K); }, e => { motionP = null; motionN++; console.warn('[audio] motion', e); });
+    }
+    return motionP;
   }
 
   // ---------------------------------------------------------------------------------------------------- body, cues, UI
-  function step(surface, weight = 1, pan = 0) {
-    const run = weight > 0.9, b = surface === 'gravel' ? 'sfx_foot_gravel' : surface === 'soft' ? 'sfx_foot_soft' : surface === 'camel' ? (run ? 'sfx_camel_run' : 'sfx_camel_walk') : run ? 'sfx_foot_sand_run' : 'sfx_foot_sand_walk';
-    fx(b, clamp(weight, 0.4, 1.3), null, 1, pan);
-  }
   function thump(volume = 1) { fx('sfx_thump', volume); }
   function exhale(volume = 1) { fx('sfx_exhale', volume); }
   function note(i, volume = 1) {
@@ -435,6 +440,8 @@ export function createAudio(G) {
   // ---------------------------------------------------------------------------------------------------- API
   const A = {
     runWhenPaused: true,
+    /** P7-TIMING tests: true tags each voice with its sound-map event (tools/check_sync.cjs reads it) */
+    trace: false,
     get unlocked() { return unlocked; },
     get level() {
       if (!live()) return 0;
@@ -459,7 +466,7 @@ export function createAudio(G) {
           const p = keepAlive.play(); if (p && p.catch) p.catch(() => {});
         } catch { keepAlive = null; }
       }
-      makeVoices();                                                          // PF-04: inside the gesture
+      makeVoices(); installMotion();                                         // PF-04: inside the gesture · P7: (again, if its fetch failed)
       if (!unlocked) {
         unlocked = true;
         for (const id of ['amb_wind_calm', 'amb_wind_strong', 'amb_sandstorm', 'amb_storm_whistle', 'amb_rain']) bed(id, true);
@@ -493,7 +500,7 @@ export function createAudio(G) {
     music(id, o = {}) { wantedMusic = id || null; wantedFade = o.fade === undefined ? 2 : o.fade; if (live() && (!track || track.id !== wantedMusic)) startMusic(wantedMusic, wantedFade); },
     sfx, loop,
     ambience(o = {}) { for (const k of ['wind', 'storm', 'fire', 'night', 'rain']) if (k in o) manual[k] = o[k] === null || o[k] === undefined ? null : clamp01(o[k]); bedClock = 0; },
-    step, thump, exhale, note, ui,
+    thump, exhale, note, ui, installMotion,
     heartbeat(v, volume = 1) { hbReq = v ? clamp(v, 40, 140) : 0; hbReqVol = volume; },
     duck(db, seconds) {
       duckDb = Math.min(0, db || 0);
@@ -506,7 +513,7 @@ export function createAudio(G) {
       if (unlocked && !suspendedByApp && ctx.state !== 'running' && (G.time.frame & 63) === 0) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (!live()) return;
       const t = now();
-      if ((G.time.frame & 255) === 0) decodeAll();                         // PF-04: effects that arrived since (never music)
+      if ((G.time.frame & 255) === 0) { decodeAll(); installMotion(); }    // PF-04: effects that arrived since (never music) · P7: the motion chunk, if its fetch failed
       if ((track ? track.id : null) !== wantedMusic && (track || wantedMusic)) startMusic(wantedMusic, wantedFade);
       if (track && track.stream) streamSeam(track, t);
       for (let i = dying.length - 1; i >= 0; i--) if (t > dying[i].dead) { killTrack(dying[i]); dying.splice(i, 1); }
@@ -517,7 +524,7 @@ export function createAudio(G) {
       const b = beatBpm();
       if (b > 0) { if (nextBeat < t) nextBeat = t + 0.02; let guard = 0; while (nextBeat < t + 0.2 && guard++ < 4) { fx('sfx_heartbeat', b === hbReq ? hbReqVol * beatVol : beatVol, null, 1, 0, 14, nextBeat); nextBeat += 60 / b; } } else nextBeat = 0;
       bedClock -= Math.min(dt || 0.016, 0.1); if (bedClock <= 0) { bedClock = 0.15; updateBeds(); }
-      updateWalkers(Math.min(dt || 0.016, 0.1));
+      K.budget.n = 4;                                                      // P7: others' steps heard per frame
     },
   };
 
@@ -528,21 +535,8 @@ export function createAudio(G) {
   on('settings:changed', () => A.setVolumes(G.save.settings));
   on('level:loaded', () => decodeAll());
   on('pause', e => { paused = !!e.paused; A.setVolumes({}); });
-  on('player:step', e => { if (e.camel) step('camel', e.run ? 1 : 0.85); else step(e.surface || 'sand', e.run ? 1 : 0.8, e.foot === 'L' ? -0.08 : 0.08); });
-  on('player:swing', e => fx('sfx_torch', 0.9, atE(e)));
-  on('player:mounted', () => { fx('sfx_saddle', 1); fx('sfx_camel_grunt', 0.8); });
-  on('player:dismounted', () => { fx('sfx_saddle', 0.7); fx('sfx_foot_sand_run', 1); });
-  on('player:knockdown', () => { fx('sfx_bodyfall', 1); fx('sfx_hurt_dhari', 0.6); });
   on('weather:gustWarn', () => fx('sfx_gust_warn', 0.8));
   on('weather:gust', e => fx('sfx_gust', 0.75 + 0.25 * clamp01(e.strength || 1)));
-  on('wolf:telegraph', e => fx('sfx_snarl', 1, atE(e)));
-  on('wolf:lunge', e => fx('sfx_wolf_lunge', 1, atE(e)));
-  on('wolf:feint', e => fx('sfx_snarl', 0.6, atE(e)));
-  on('wolf:whiff', () => fx('sfx_torch', 0.7));
-  on('wolf:repelled', e => { fx('sfx_wolf_yelp', 0.8, atE(e)); fx('sfx_torch', 0.6); });
-  on('wolf:bite', e => { fx('sfx_wolf_bite', 1, atE(e)); if (e.target !== 'player') fx('sfx_calf', 0.8, atE(e)); else fx('sfx_hurt_dhari', 0.8); });
-  on('wolf:grapple', e => { fx('sfx_wolf_close', 1, atE(e)); if (G.state.flags && G.state.flags.jambiya) fx('sfx_jambiya_draw', 0.9); });
-  on('wolf:driven', e => fx('sfx_wolf_yelp', 1, atE(e)));
   on('steady:start', () => { steadyOn = true; A.duck(-9, Infinity); bpm = 60; });
   on('steady:progress', e => { if (steadyOn) bpm = 60 + 36 * clamp01(e.p || 0); });
   on('steady:stage', () => fx('sfx_steady_hit', 1));
@@ -550,7 +544,7 @@ export function createAudio(G) {
   on('survival:drink', () => fx('sfx_drink', 1));
   on('survival:level', e => { if (e.step === 40) exhale(0.8); else if (e.step === 30) fx('sfx_breath_dry', 0.9); else if (e.step === 15) thirstBeat = true; });
   on('survival:changed', () => { const s = G.sys && G.sys.survival; if (thirstBeat && s && s.thirst > 15) thirstBeat = false; });
-  on('survival:collapse', () => { fx('sfx_bodyfall', 1); thump(0.6); });   // two coincident impacts: the thump under the fall (−13.8 → impact row)
+  // (survival:collapse: he falls — director.js — and the fall sounds at its hips impact)
   on('survival:breath', e => fx('sfx_breath_dry', e && e.thirst < 20 ? 1.1 : 0.9));
   on('firasa:seen', () => note(noteIx++ % 8, 0.7));
   on('firasa:ping', e => { const yaw = (G.actors.cam && G.actors.cam.yaw) || 0, b = ((e.bearing || 0) * Math.PI) / 180; fx('sfx_firasa_ping', 0.9, null, 1, clamp(Math.sin(b - (Math.PI - yaw)), -1, 1) * 0.8); });
@@ -564,41 +558,13 @@ export function createAudio(G) {
   on('objective:done', () => note(2, 0.45));
   on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
   // ---- the fight (sound mapping only: the fight emits, this listens)
-  on('combat:start', e => {
+  on('combat:start', () => {                                               // (no sword draw / sheathe: there is no draw motion)
     if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); }
     if (musicMode === 'buffer') decode('music_victory');
-    if (e.weapon === 'sword') fx('sfx_sword_draw', 1);
-    combo = 0;
   });
   on('combat:end', e => {
-    if (e.result === 'won') { sfx('music_victory', { volume: 0.9 }); if (e.weapon === 'sword') fx('sfx_sword_sheathe', 0.9, null, 1, 0, 14, now() + 1.2); }
+    if (e.result === 'won') sfx('music_victory', { volume: 0.9 });
     if (fightMusic) { A.music(fightMusic.prev, { fade: e.result === 'won' ? 5 : 2.5 }); fightMusic = null; }
   });
-  on('combat:telegraph', e => { if (e.kind !== 'charge') fx('sfx_effort_raider', 0.85, foe(e)); });   // the charge: its war cry comes with combat:shout
-  on('combat:shout', e => { fx('sfx_warcry', 1, foe(e)); fx('sfx_drum', 0.5); });
-  on('combat:feint', e => fx('sfx_effort_raider', 0.5, foe(e)));
-  on('combat:strike', e => fx(e.kind === 'charge' ? 'sfx_swing_heavy' : 'sfx_swing', 1, foe(e)));
-  on('combat:swing', e => { const k = e.combo || 1; fx(k >= 3 ? 'sfx_swing_heavy' : 'sfx_swing', 0.9); if (k >= 2 || (combo++ & 1)) fx('sfx_effort_dhari', 0.6); });
-  on('combat:hit', e => {
-    if (e.kind === 'block') { fx('sfx_block', 1, foe(e)); return; }
-    fx('sfx_hit_body', e.kind === 'counter' ? 1.1 : 0.95, e.on === 'player' ? null : foe(e));
-    if (e.on === 'player') fx('sfx_hurt_dhari', 0.9); else fx('sfx_hurt_raider', 0.85, foe(e));
-  });
-  on('combat:parry', e => fx('sfx_clash', 1, foe(e)));
-  on('combat:riposte', () => fx('sfx_cue_counter', 0.9));
-  on('combat:dodge', () => { fx('sfx_dodge', 0.9); fx('sfx_foot_sand_run', 0.9); });
-  on('combat:evade', e => { fx('sfx_evade', e.perfect ? 1 : 0.7); if (e.perfect) fx('sfx_dodge', 0.7); });
-  on('combat:whiff', e => fx('sfx_whiff', e.by === 'player' ? 0.8 : 0.9, e.by === 'player' ? null : foe(e)));
-  on('combat:qte', e => { if (e.glint) fx('sfx_cue_glint', 1); else if (e.ok === true) { if (G.state.flags && G.state.flags.jambiya) fx('sfx_hit_body', 1); else fx('sfx_bodyfall', 0.8); } });   // the stab, or the kick's thud
-  on('combat:bodyfall', e => fx('sfx_bodyfall', 1, atE(e)));
-  on('combat:knockdown', () => { fx('sfx_bodyfall', 1); fx('sfx_hurt_dhari', 0.6); });
-  on('combat:down', e => fx('sfx_groan', 0.9, foe(e)));
-  on('combat:yield', e => { fx('sfx_groan', 0.7, foe(e)); fx('sfx_sword_drop', 0.9, foe(e)); });
-  on('combat:flee', e => fx('sfx_foot_sand_run', 1, foe(e)));
-  on('rifle:aim', () => fx('sfx_aim', 1));
-  on('rifle:fire', () => fx('sfx_musket', 1));
-  on('rifle:reload', () => fx('sfx_reload', 0.9));
-  on('raider:fire', e => { fx('sfx_musket', 1, atE(e)); fx('sfx_whiz', 0.8); });
-  on('shot:impact', e => fx('sfx_impact_sand', 0.9, atE(e), 1, 0, 9));
   return A;
 }

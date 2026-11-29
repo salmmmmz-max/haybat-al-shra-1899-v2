@@ -1,0 +1,226 @@
+/**
+ * P7-TIMING — the motion half of the audio (a lazy chunk: audio.js installs it at the first unlock and retries a failed fetch, so the
+ * boot keeps its size).
+ * Events of layers: cue(name, in, at, vol, pan, ref) plays manifest.sounds[name] (game/assets-src/sound-map.json → tools/sound_markers.mjs:
+ * {ids, pk (each file's decoded peak delay inside its play window, ms), seg / segs (play window), gain, gk, off (s from the contact), rate,
+ * j (±st), g (±dB)}) so that each layer's PEAK lands `in` s from now (+ its off), on the AudioContext clock; a start already past skips into
+ * the buffer (4 ms fade-in); a window ends in 15 ms; no immediate repeat of a variant.
+ * Contacts → sounds: `anim:contact` {actor, kind, foot, clip, layer, in} (humanoid.js / animal.js / the camel solver / player.js /
+ * raiders.js announce each contact a little ahead, `in` real s) and the hero's player:step play the sound-map events on the contact:
+ * every foot plant, camel pad and wolf paw, the whooshes (a blow's hand-speed peak), the falls (the hips impact), the kick, the stab, the
+ * shove, the bite (jaw closure), the bark (jaw opening), the camel's kneel / rise, the mount (the saddle), the dismount (the landing),
+ * the yielded blade's landing. Two contacts of one kind on one actor within 80 ms are one sound (a pace couplet); the others' contacts
+ * beyond HEAR m (or of a hidden actor) are not heard (≤ 4 new steps a frame). The fight / wolf / gun events keep what the fight decides
+ * (hit, block, parry, hurt — ONE hurt grunt of Dhari's per blow —, cues, the gun's report d / 343 s after its flash, the whiz and the sand
+ * impact with the ball).
+ *   installMotion(G, K)   K = audio.js internals { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, live, stats, ctx, budget, A,
+ *   HEAR, BALL } — it sets K.pre / K.post (audio.sfx): a gun's report `at` lags its flash by d / 343 s; a bellow `at` a camel: a hero camel
+ *   raises its head and opens its jaw for the bellow's length (anim:bellow), a crowd camel (no jaw) is heard only beyond 25 m from the
+ *   camera; a whiz with a delay lands its peak with the ball
+ */
+const NOSM = {};
+export function installMotion(G, K) {
+  const { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, stats } = K;
+  // ---- events of layers (see the header)
+  const SM = () => (G.assets.manifest && G.assets.manifest.sounds) || NOSM, lastL = new WeakMap();   // layer → its last variant
+  let traceCue = '', traceN = 0, traceWho = '', curActor = null, curClip = '', curCue = '', curK = '', curAt = 0;   // (curK / curAt: the contact's merge key and time)
+  /** play event `name` so that each layer's peak lands `inS` s from now (+ the layer's off) */
+  function cue(name, inS = 0, at = null, vol = 1, pan = 0, ref = 14) {
+    if (!K.live()) return;
+    const e = SM()[name]; if (!e) return;
+    if (K.A.trace) { traceCue = name; traceN++; }
+    curCue = name;
+    for (let i = 0; i < e.L.length; i++) layer(e.L[i], inS, at, vol, pan, ref, i);
+  }
+  function layer(L, inS, at, vol, pan, ref, li) {
+    const n = L.ids.length; if (!n) return;
+    let k = n > 1 ? Math.floor(rnd() * n) : 0; const last = lastL.get(L);
+    if (n > 1 && k === last) k = (k + 1 + Math.floor(rnd() * (n - 1))) % n;
+    let buf = null; for (let i = 0; i < n && !buf; i++) { const j = (k + i) % n; buf = buffer(L.ids[j]); if (buf) k = j; }
+    if (!buf) { stats.missing++; return; }
+    lastL.set(L, k);
+    const m = meta(L.ids[k]), cat = (m && m.cat) || 'foley', mx = MIX[cat] || MIX.foley, s = spatial(at, pan, ref);
+    const v = vol * (L.gain === undefined ? 1 : L.gain) * (L.gk ? L.gk[k] : 1) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * (L.g === undefined ? 1.5 : L.g) / 20);
+    if (v < 0.003) return;
+    const rate = Math.pow(2, ((L.rate ? 12 * Math.log2(L.rate) : 0) + (rnd() * 2 - 1) * (L.j === undefined ? 1 : L.j)) / 12);
+    const seg = L.segs ? L.segs[k] : L.seg, a = seg ? seg[0] : 0, b = seg ? Math.min(seg[1], buf.duration) : buf.duration;
+    const t0 = now(); let start = t0 + Math.max(0, inS) + (L.off || 0) - (L.pk ? L.pk[k] : 0) / 1000 / rate, skip = 0;
+    // a contact announced ahead keeps its peak on time by skipping into the buffer; an impact decided this tick (inS 0) keeps its attack
+    if (start < t0) { if (inS > 0) skip = (t0 - start) * rate; start = t0; }
+    if (a + skip >= b - 0.01) return;
+    const vs = slot(start); if (!vs) { stats.dropped++; return; }
+    const ctx = K.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const g = ctx.createGain(); src.connect(g);
+    const end = start + (b - a - skip) / rate;
+    if (skip > 0 || a > 0) { g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(v, start + 0.004); } else g.gain.value = v;
+    if (seg) { g.gain.setValueAtTime(v, Math.max(start + 0.005, end - 0.015)); g.gain.linearRampToValueAtTime(0, end); }   // a window ends in 15 ms
+    route(vs, src, g, v, s.pan, cat, mx, null, start);
+    pend(src, g, v, start, seg ? end : 0);
+    if (K.A.trace) { src.hsCue = traceCue; src.hsN = traceN; src.hsL = li; src.hsOff = L.off || 0; src.hsWho = traceWho; }   // (tools/check_sync.cjs)
+    src.start(start, a + skip, b - a - skip);
+  }
+  K.cue = cue;
+  // the sounds of announced contacts (a ring): anim:cancel stops those not yet started; a whoosh is softened under its impact
+  const PEND = []; for (let i = 0; i < 32; i++) PEND.push({ a: null, clip: '', src: null, g: null, v: 0, t: 0, e: 0, w: false, k: '', at: 0 });
+  let pendI = 0;
+  function pend(src, g, v, t, e) { if (!curActor || t <= now() + 1e-3) return; const p = PEND[pendI]; pendI = (pendI + 1) % PEND.length; p.a = curActor; p.clip = curClip; p.src = src; p.g = g; p.v = v; p.t = t; p.e = e; p.w = curCue === 'swing.sword' || curCue === 'swing.heavy'; p.k = curK; p.at = curAt; }
+  const setCur = (a, c) => { curActor = a; curClip = c; }, setWho = w => { traceWho = w; };
+  /** anim:cancel {actor, clip}: the sounds of an announced contact that did not happen, not yet started, never play (the ridden camel's
+   *  pads are the hero's) */
+  function cancel(e) {
+    const t = now(), pl = G.actors && G.actors.player, a = pl && pl.mounted && e.actor === pl.mounted && pl.actor ? pl.actor : null;
+    for (let i = 0; i < PEND.length; i++) {
+      const p = PEND[i]; if (!((p.a === e.actor || (a && p.a === a)) && p.clip === e.clip && p.t > t + 1e-3)) continue;
+      try { p.src.stop(); } catch { /* not started */ }
+      // (a contact re-announced right after — a wolf's paw under its new gait — is not merged into the one that never sounded)
+      const r = lastC.get(p.a); if (r && p.k && r[p.k] === p.at) r[p.k] = -9;
+      p.a = null;
+    }
+  }
+  /** a blow lands: the striker's whoosh peaking now is masked by the impact (k × its gain) — the two never stack into the limiter; only the
+   *  whoosh layers (not his effort grunt, not his steps), and a windowed layer keeps its 15 ms end fade */
+  function soften(actor, k) {
+    const t = now();
+    for (let i = 0; i < PEND.length; i++) {
+      const p = PEND[i]; if (p.a !== actor || !p.w || Math.abs(p.t - t) >= 0.12 || !p.g) continue;
+      const gn = p.g.gain; gn.cancelScheduledValues(t); gn.setTargetAtTime(p.v * k, t, 0.008);
+      if (p.e > t + 0.02) { gn.setValueAtTime(p.v * k, Math.max(t + 0.01, p.e - 0.015)); gn.linearRampToValueAtTime(0, p.e); }
+    }
+  }
+  G.events.on('anim:cancel', cancel);
+  const on = (name, fn) => G.events.on(name, e => { try { fn(e || {}); } catch (err) { console.warn('[audio]', name, err); } });
+  const foe = e => (e && e.foe && e.foe.pos ? e.foe.pos : null), atE = e => (e && e.x !== undefined ? e : null);
+  const gunLag = at => { const c = G.camera.position; return Math.hypot(at.x - c.x, at.z - c.z) / 343; };   // the report reaches the camera
+  let bellowCamel = null;
+  K.pre = (base, o) => {
+    const v = o.volume === undefined ? 1 : o.volume;
+    if (base === 'sfx_musket' && o.at) { cue('gun.report', gunLag(o.at), o.at, v); return true; }
+    if (base === 'sfx_whiz' && o.delay) { cue('gun.whiz', o.delay, o.at || null, v); return true; }
+    bellowCamel = null;
+    if (base !== 'sfx_camel_bellow' || !o.at) return false;
+    const cm = G.actors && G.actors.camels && G.actors.camels.all; if (!cm) return false;
+    let best = null, bd = 4; for (let i = 0; i < cm.length; i++) { const c = cm[i]; if (!c.root || !c.root.visible) continue; const d = Math.hypot(c.pos.x - o.at.x, c.pos.z - o.at.z); if (d < bd) { bd = d; best = c; } }
+    if (!best) return false;
+    if (best.hero) { bellowCamel = best; return false; }
+    const p = G.camera.position; return Math.hypot(best.pos.x - p.x, best.pos.z - p.z) <= 25;
+  };
+  K.post = (base, o, m) => { if (bellowCamel && base === 'sfx_camel_bellow') { G.events.emit('anim:bellow', { camel: bellowCamel, dur: (m && m.dur ? m.dur : 1.2) / (o.rate || 1) }); bellowCamel = null; } };
+  let combo = 0, swingCombo = 1, shoveAt = -9, hurtAt = -9;
+  /** Dhari's hurt grunt: ONE per blow (combat:hit, combat:knockdown, player:knockdown and a bite can all name the same blow) */
+  function hurt() { if (G.time.now - hurtAt < 0.3) return false; hurtAt = G.time.now; return true; }
+  const lastC = new WeakMap(), _cp = { x: 0, z: 0 };                       // actor → { foot, pad, … : the last contact's time }
+  /** two contacts of one kind on one actor within 80 ms are one sound (a pace couplet, both feet placed at once) */
+  function fresh(actor, kind, at) {
+    if (!actor) return true;
+    let r = lastC.get(actor); if (!r) lastC.set(actor, r = { foot: -9, pad: -9, fall: -9, swing: -9, other: -9 });
+    const k = kind === 'step' || kind === 'plant' ? 'foot' : kind === 'pad' || kind === 'fall' || kind === 'swing' ? kind : 'other';
+    if (Math.abs(at - r[k]) < 0.08) return false;
+    r[k] = at; curK = k; curAt = at; return true;
+  }
+  /** the hero's foot (or his camel's pad): player:step {foot, surface, run, camel, plant, clip, in} */
+  function heroStep(e) {
+    setWho('hero'); setCur(G.actors.player.actor, e.camel ? 'pad' : e.clip); try { heroStep0(e); } finally { setCur(null, ''); curK = ''; }
+  }
+  function heroStep0(e) {
+    if (!fresh(G.actors.player.actor, e.camel ? 'pad' : 'step', G.time.now + (e.in || 0))) return;
+    const pan = e.foot === 'L' || e.foot === 'LF' || e.foot === 'LH' ? -0.08 : 0.08, inS = e.in || 0;
+    if (e.camel) { cue(e.run ? 'pad.camel_run' : 'pad.camel', inS, null, e.run ? 1 : 0.85, pan); return; }
+    const s = e.surface, w = e.run ? 1 : 0.8;
+    cue(e.plant ? (/^dodge/.test(e.clip) ? 'step.run' : 'step.plant') : s === 'gravel' ? 'step.gravel' : s === 'soft' ? 'step.soft' : e.run ? 'step.run' : 'step.sand', inS, null, w, pan);
+  }
+  function onContact(e) { setCur(e.actor, e.clip); try { onContact0(e); } finally { setCur(null, ''); curK = ''; } }
+  function onContact0(e) {
+    const AC = G.actors, pl = AC && AC.player, a = e.actor, hero = !!pl && a === pl.actor, ridden = !!pl && !!pl.mounted && a === pl.mounted;
+    if (hero && (e.kind === 'step' || e.kind === 'plant')) return;            // (player:step carries them: heroStep)
+    if (ridden && e.kind === 'pad') return;
+    if (!hero && a && a.root && !a.root.visible) return;                     // (a hidden actor makes no sound: the old walkers skipped them)
+    if (!fresh(a, e.kind, e.at)) return;
+    const inS = e.in || 0;
+    setWho(hero ? 'hero' : (a && (a.id || (a.root && a.root.name))) || '');
+    if (hero) {
+      switch (e.kind) {
+        case 'swing': {
+          if (e.clip === 'torch') { const it = pl.item; if (it === 'torch') cue('swing.torch', inS, null, 0.9); else if (it === 'staff') cue('swing.staff', inS, null, 0.9); return; }
+          if (e.layer === 'overlay') { if (e.clip === 'thrust') cue('stab', inS); return; }                    // the jambiya from his back
+          if (!(G.sys.combat && G.sys.combat.active)) return;
+          cue(e.clip === 'thrust' && swingCombo >= 3 ? 'swing.heavy' : 'swing.sword', inS, null, 0.9);
+          if (swingCombo >= 2 || (combo++ & 1)) cue('effort.dhari', inS, null, 0.6);
+          return;
+        }
+        case 'fall': cue('fall.body', inS); return;
+        case 'kick': cue('kick', inS); return;
+        case 'handle': cue('aim', inS); return;
+        case 'mount': cue('saddle', inS); return;
+        case 'land': cue('land', inS); return;
+        default: return;
+      }
+    }
+    // the others: distance-panned, culled beyond HEAR m, ≤ 4 new steps a frame
+    const c = G.camera.position; if (Math.hypot(e.x - c.x, e.z - c.z) > K.HEAR) return;
+    _cp.x = e.x; _cp.z = e.z;
+    switch (e.kind) {
+      case 'step': if (K.budget.n-- > 0) cue(e.clip === 'run' ? 'step.run' : 'step.sand', inS, _cp, 0.85, 0, 9); return;
+      case 'plant': cue('step.plant', inS, _cp, 0.85, 0, 9); return;
+      case 'pad':
+        if (K.budget.n-- <= 0) return;
+        if (e.model === 'wolf') cue('pad.wolf', inS, _cp, 0.8, 0, 9);
+        else { const g = a && a.gait; cue(g === 'pace' || g === 'gallop' ? 'pad.camel_run' : 'pad.camel', inS, _cp, 0.9, 0, 9); }
+        return;
+      case 'swing': if (G.sys.combat && G.sys.combat.active && e.layer === 'base') cue('swing.sword', inS, _cp); return;
+      case 'shove': {                                                     // the leader's shoulder lands (a charge still on course: not dodged)
+        const R = AC.raiders && AC.raiders.all, F = R && R.find(f => f.actor === a), cb = G.sys.combat;
+        if (F && F.charge && !F.charge.done && cb && cb.player && cb.player.state !== 'dodge' && Math.hypot(F.pos.x - pl.pos.x, F.pos.z - pl.pos.z) < 2.6) { shoveAt = G.time.now; cue('shove', inS); }
+        return;
+      }
+      case 'fall': cue('fall.body', inS, _cp); return;
+      case 'drop': cue('drop', inS, _cp, 0.9); return;
+      case 'bark': cue('bark', inS, _cp); return;
+      case 'bite': cue('bite', inS, _cp); return;
+      case 'groan': case 'grunt': cue('camel.groan', inS, _cp, ridden ? 0.8 : 0.7); return;
+      case 'knee': case 'hind': cue('camel.knee', inS, _cp, 0.9); return;
+      case 'push': cue('camel.push', inS, _cp, 0.8); return;
+      default: return;
+    }
+  }
+
+  // P7-TIMING: the motion sounds come from the contacts (onContact / heroStep); the events below keep what the fight decides, the voices
+  // and the cues. The torch's swing, the mount's saddle and grunt, the dismount's landing and every fall moved to their contacts.
+  on('anim:contact', onContact);
+  on('player:step', heroStep);
+  on('player:knockdown', () => { if (hurt()) fx('sfx_hurt_dhari', 0.6); });   // (the fall: its hips impact)
+  // the snarl only over the hero wolf's snarl (its jaw opens while it plays: animal.js) — a feint cowers, the bark is the lunge's jaw
+  on('wolf:telegraph', e => { if (e.wolf && e.wolf.full) cue('snarl', 0, atE(e)); });
+  on('wolf:repelled', e => { cue('yelp', 0, atE(e), 0.8); if (!e.kick && G.actors.player && G.actors.player.item === 'staff') cue('staff.hit', 0, atE(e)); });   // (no torch: one whoosh a swing)
+  on('wolf:bite', e => { if (e.target !== 'player') fx('sfx_calf', 0.8, atE(e)); else if (hurt()) fx('sfx_hurt_dhari', 0.8); });   // (the snap: the jaw's closing)
+  on('wolf:grapple', e => fx('sfx_wolf_close', 1, atE(e)));                // (no jambiya draw: the dagger never leaves the belt)
+  on('wolf:driven', e => cue('yelp', 0, atE(e)));
+  on('combat:telegraph', e => { if (e.kind !== 'charge') fx('sfx_effort_raider', 0.85, foe(e)); });   // the charge: its war cry comes with combat:shout
+  on('combat:shout', e => { fx('sfx_warcry', 1, foe(e)); fx('sfx_drum', 0.5); });
+  on('combat:feint', e => fx('sfx_effort_raider', 0.5, foe(e)));
+  // the whooshes ride the blows' hand-speed peaks (their contacts); combat:swing only says which blow of the combo it is
+  on('combat:swing', e => { swingCombo = e.combo || 1; });
+  on('combat:hit', e => {
+    setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
+    const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)
+    if (e.kind === 'block') { cue('block', 0, foe(e)); return; }
+    if (e.on === 'player' && e.foe && e.foe.pattern === 'charge') { if (G.time.now - shoveAt > 0.25) cue('shove'); if (hurt()) fx('sfx_hurt_dhari', 0.9, null, 1, 0, 14, now() + 0.03); return; }   // the leader's shoulder (its contact): no blade
+    cue(e.kind === 'counter' ? 'hit.counter' : 'hit.body', 0, e.on === 'player' ? null : foe(e));
+    if (e.on === 'player') { if (hurt()) cue('hurt.dhari'); } else cue('hurt.raider', 0, foe(e));   // (just after the blow's transient)
+  });
+  on('combat:parry', e => cue('clash', 0, foe(e)));                        // the catch shows on this frame (combat TIMING.anim.parry)
+  on('combat:riposte', () => fx('sfx_cue_counter', 0.9));
+  on('combat:dodge', () => fx('sfx_dodge', 0.9));                          // the robe at the start; the foot at its plant (player:step)
+  on('combat:evade', e => cue('evade', 0, null, e.perfect ? 1 : 0.7));
+  on('combat:qte', e => { if (e.glint) fx('sfx_cue_glint', 1); });         // (the kick / the stab: their contacts)
+  on('combat:down', e => fx('sfx_groan', 0.9, foe(e)));                    // (the fall itself: the hips impact)
+  on('combat:yield', e => fx('sfx_groan', 0.7, foe(e)));                   // (the blade: its landing — raiders.js drops it)
+  on('combat:flee', e => fx('sfx_foot_sand_run', 1, foe(e)));
+  on('combat:knockdown', () => { if (hurt()) fx('sfx_hurt_dhari', 0.6); });
+  on('rifle:fire', () => cue('gun.fire'));
+  on('rifle:reload', () => fx('sfx_reload', 0.9));
+  on('raider:fire', e => {                                                 // the report lags the flash by d / 343, the ball whizzes as it arrives
+    const at = atE(e); cue('gun.report', at ? gunLag(at) : 0, at);
+    if (at && e.tx !== undefined) cue('gun.whiz', Math.hypot(e.tx - e.x, e.tz - e.z) / K.BALL, null, 0.8);
+  });
+  on('shot:impact', e => cue('gun.impact', e.sx !== undefined ? Math.hypot(e.x - e.sx, e.z - e.sz) / K.BALL : 0, atE(e), 0.9, 0, 9));
+}

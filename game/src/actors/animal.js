@@ -20,6 +20,10 @@
  *   crouch → stalk / a crouched stand (+ snarl head) · snarl · lunge · bite · hit (→ cower) · cower · neutral; a look and a tail / ear
  *   spring on top. lunge / hit / cower are split into lower + upper parts, like humanoid.js's layers.
  * No per-frame allocation (module scratch); every action exists from creation (weights only change).
+ * P7-TIMING: the wolf announces `anim:contact` {actor: body, kind, foot, in, at, x, z} — 'pad' (each paw's touchdown, from manifest.markers
+ *   of the dominant gait clip, on the shared phase, 15 ms (+ the frame) before it lands), 'bark' (the lunge's jaw opening) and 'bite' (the bite's
+ *   jaw closing), `in` in real seconds (body.realFor: the fight's clock). The snarl opens the jaw procedurally while it plays (its clip
+ *   moves the jaw ≈ 5°); the camel's 'bellow' pose (P7, sheet E6) raises the head and opens the jaw for the bellow's length.
  */
 // (a lazy chunk with NO static import, so the boot's chunks stay exactly as they were: quadruped.js loadAnimal(G) calls init() with
 // the three classes it uses (named: three stays tree-shaken), the solver's helpers and the math it needs, then puts this chunk's extras for EVERY body on G.p6 — the rig B knee pin and the
@@ -117,6 +121,24 @@ const UPPER = /^(neck_|head|jaw|ear_)/;
 /** wolf gait clips: design speed (m/s, = tools/blender/rig_wolf.py GT) — the stride length is speed × clip duration */
 const WGAIT = { walk: 1.3, trot: 3.2, run: 8.0, stalk: 0.7 };
 
+/** P7-TIMING: a jaw's opening axis (bone rest frame) — from the clip key furthest from rest (the bite's open jaw, the camel's chewing) */
+function jawAxis(I, clip) {
+  if (!I || !clip) return null;
+  const tr = clip.tracks.find(t => t.name === I.b.name + '.quaternion'); if (!tr) return null;
+  const v = tr.values, inv = I.rest.clone().invert(); let best = 0, ax = null;
+  for (let i = 0; i + 3 < v.length; i += 4) {
+    _q.set(v[i], v[i + 1], v[i + 2], v[i + 3]).premultiply(inv); if (_q.w < 0) _q.set(-_q.x, -_q.y, -_q.z, -_q.w);
+    const a = 2 * Math.acos(Math.min(1, _q.w)); if (a > best && a > 1e-3) { best = a; ax = new THREE.Vector3(_q.x, _q.y, _q.z).normalize(); }
+  }
+  return ax;
+}
+/** P7-TIMING: one reused contact event per body */
+function contactOf(body, model) { return { actor: body, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model }; }
+function emitContact(G, CT, kind, foot, clip, clockS) {
+  const b = CT.actor, inS = b.realFor ? b.realFor(clockS) : clockS;
+  CT.kind = kind; CT.foot = foot; CT.clip = clip; CT.in = inS; CT.at = G.time.now + inS; CT.x = b.root.position.x; CT.z = b.root.position.z;
+  G.events.emit('anim:contact', CT);
+}
 /** a damped spring (critically under-damped a little): x'' = ω²(target − x) − 2ζω x' */
 function spring(s, target, w, z, dt) { const a = w * w * (target - s.x) - 2 * z * w * s.v; s.v += a * dt; s.x += s.v * dt; return s.x; }
 const mkS = () => ({ x: 0, v: 0 });
@@ -185,8 +207,11 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   let headPose = null, headRate = 8, wDown = 0, wUp = 0, wIdle = 0, wKneel = 0;
   // bones the look / springs add to: before each mixer update they get back the mixer's own last output (three writes a binding only
   // when its blended value changed — a held pose is not rewritten, so resetting them to rest would drop it)
-  const clean = [...neck.map(n => n.I), headI, ...tail, ...ears], cleanQ = clean.map(c => c.rest.clone());
+  const jawI = I.jaw || null, jawAx = jawAxis(jawI, clips.idle);         // P7: the bellow's jaw (the chewing gives its axis)
+  const clean = [...neck.map(n => n.I), headI, ...tail, ...ears, ...(jawI && jawAx ? [jawI] : [])], cleanQ = clean.map(c => c.rest.clone());
   const sNeck = mkS(), sTail = [mkS(), mkS(), mkS(), mkS()], sEar = mkS();
+  let bellowT = 0, bellowD = 0, bellowTok = 0;
+  const CT = contactOf(body, 'camel');
   let lastPitch = 0, lastRoll = 0;
   const tween = (d, fn) => (G.state.fastText || d <= 0 ? (fn(1), Promise.resolve()) : G.scope.tween(d, fn));
 
@@ -203,7 +228,14 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       headPose = a; headRate = clamp(3 / Math.max(0.05, d), 3, 12);
       return tween(d, () => {});
     }
-    if (name === 'neutral') { headPose = null; if (o.duration === 0) body.freeze(false); }   // (the reset of a hero handed out again: never left frozen)
+    if (name === 'bellow') {                                            // P7 (sheet E6): head up, the jaw open for the bellow's length
+      const d = Math.max(0.3, o.duration || 1.2), tok = ++bellowTok;
+      bellowT = 0; bellowD = d; emitContact(G, CT, 'bellow', null, 'bellow', 0);
+      if (A.up && wUp < 0.01) { A.up.reset(); A.up.play(); A.up.timeScale = A.up.getClip().duration / 0.35; }
+      headPose = A.up || headPose; headRate = 9;
+      return tween(d, () => {}).then(() => { if (tok === bellowTok && headPose === A.up) headPose = null; });
+    }
+    if (name === 'neutral') { headPose = null; bellowD = 0; if (o.duration === 0) body.freeze(false); }   // (the reset of a hero handed out again: never left frozen)
     return solver.pose(name, o);
   };
   body.setVisible = b => { solver.setVisible(b); };
@@ -242,6 +274,10 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     const dP = dt > 0 ? (pitch - lastPitch) / dt : 0; lastPitch = pitch;
     const e = spring(sEar, clamp(0.25 * dP, -0.5, 0.5) + 0.35 * smoothstep(3, 9, body.speed), 14, 0.3, dt);
     for (let k = 0; k < ears.length; k++) addRot(ears[k], ears[k].x, e);
+    if (bellowD > 0 && jawI && jawAx) {                                      // the bellow: open fast, a gurgling tremor, shut at its end
+      bellowT += dt; const k = bellowT / bellowD;
+      if (k >= 1) bellowD = 0; else addRot(jawI, jawAx, 0.3 * smoothstep(0, 0.12, k) * (1 - smoothstep(0.82, 1, k)) * (0.85 + 0.15 * Math.sin(bellowT * 31)));
+    }
   };
   return body;
 }
@@ -276,17 +312,28 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true, t = 0;
   let gi = 0; const gx = [1, 0, 0];                                        // the picked gait (walk / trot / run) and its cross-fade
   let crouch = 0, crouchT = 0, shot = null, shotW = 0, shotEnd = 0, shotD = 1, snarlW = 0, snarlT = 0, snarlUntil = 0, biteW = 0, cowerHold = 0, holdW = 0, lookTarget = null, headYaw = 0, headPitch = 0;
-  const clean = [...neck.map(n => n.I), ...tail, ...ears], cleanQ = clean.map(c => c.rest.clone());   // (the mixer's last output: see the camel)
+  const jawI = I.jaw || null, jawAx = jawAxis(jawI, clips.bite);           // P7: the snarl's jaw opens about the bite's axis
+  const clean = [...neck.map(n => n.I), ...tail, ...ears, ...(jawI && jawAx ? [jawI] : [])], cleanQ = clean.map(c => c.rest.clone());   // (the mixer's last output: see the camel)
+  // P7-TIMING: the gait clips' paw touchdowns as phase values (manifest.markers.wolf), the lunge's jaw opening, the bite's closing
+  const MKW = (G.assets.manifest && G.assets.manifest.markers && G.assets.manifest.markers[modelId]) || {};
+  const padsOf = g => (MKW[g.n] && clips[g.n] ? MKW[g.n].filter(m => m.k === 'pad').map(m => ({ p: m.t / clips[g.n].duration, f: m.f })) : []);
+  for (const g of gaits) g.pads = padsOf(g);
+  const mkT = (clip, k) => { const m = (MKW[clip] || []).find(x => x.k === k); return m ? m.t : -1; };
+  const barkT = mkT('lunge', 'bark'), biteT = mkT('bite', 'bite');
+  let pAbs = phase, pEu = phase, pGait = -1, CT = null; const CX = { actor: null, clip: '' };
   const sTail = [mkS(), mkS(), mkS(), mkS()], sEar = mkS(); let lastYaw = 0;
   const tween = (d, fn) => (G.state.fastText || d <= 0 ? (fn(1), Promise.resolve()) : G.scope.tween(d, fn));
   const startShot = (name, d) => {
     const s = shots[name]; if (!s || !s.L) return;
     shot = s; shotW = Math.max(shotW, 0.01); const dur = s.L.getClip().duration, ts = dur / Math.max(0.05, d);
+    if (name === 'lunge' && barkT >= 0 && !G.state.fastText) emitContact(G, CT, 'bark', null, 'lunge', barkT / ts);   // P7: the jaw opens
     for (const a of [s.L, s.U]) if (a) { a.reset(); a.play(); a.timeScale = ts; a.setEffectiveWeight(0); if (G.state.fastText) a.time = dur; }
     shotEnd = t + d; shotD = Math.max(0.05, d);
   };
   const body = {
     root, saddle, head, spec: WSPEC, modelId, hero: true, mixer, skin: sk,
+    /** P7-TIMING: the owner's clock → real seconds (wolves.js: the fight's juice clock) */
+    realFor: null,
     get pos() { return root.position; },
     get yaw() { return yaw; }, set yaw(v) { yaw = v; root.rotation.y = v; },
     get gait() { return speedCur < 0.25 ? 'idle' : speedCur > 4.5 ? 'run' : 'walk'; },
@@ -310,7 +357,7 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
         case 'crouch': crouchT = 1; cowerHold = 0; snarlT = 0.7; return tween(d === undefined ? 0.5 : d, () => {});
         case 'snarl': snarlUntil = t + (d === undefined ? 0.4 : d) + 0.25; return tween(d === undefined ? 0.4 : d, () => {});
         case 'lunge': crouchT = 0; cowerHold = 0; snarlT = 0; startShot('lunge', d === undefined ? 0.6 : d); return tween(d === undefined ? 0.55 : d, () => {});
-        case 'bite': if (bite) { bite.reset(); bite.play(); bite.timeScale = bite.getClip().duration / Math.max(0.05, d === undefined ? 0.5 : d); biteW = 1; } return tween(d === undefined ? 0.5 : d, () => {});
+        case 'bite': if (bite) { bite.reset(); bite.play(); bite.timeScale = bite.getClip().duration / Math.max(0.05, d === undefined ? 0.5 : d); biteW = 1; if (biteT >= 0 && !G.state.fastText) emitContact(G, CT, 'bite', null, 'bite', biteT / bite.timeScale); } return tween(d === undefined ? 0.5 : d, () => {});
         case 'hit': crouchT = 1; snarlT = 0; startShot('hit', d === undefined ? 0.5 : d); cowerHold = 1; return tween(d === undefined ? 0.5 : d, () => {});
         case 'cower': crouchT = 1; snarlT = 0; startShot('cower', d === undefined ? 0.5 : d); cowerHold = 1; return tween(d === undefined ? 0.5 : d, () => {});
         case 'howl': return tween(d === undefined ? 1.2 : d, () => {});       // (no howl clip yet: deferred by the critique — nothing calls it)
@@ -336,12 +383,25 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       for (let i = 0; i < 3; i++) gaits[i].w = wm * (1 - cs) * gx[i] / gs;
       gaits[3].w = wm * cs;
       let L = 0, sw = 0; for (let i = 0; i < gaits.length; i++) { L += gaits[i].len * gaits[i].w; sw += gaits[i].w; }
-      if (sw > 1e-3) phase = (phase + (v / scale) / (L / sw) * dt) % 1;
+      const dph = sw > 1e-3 ? (v / scale) / (L / sw) : 0;                    // strides per second (the body's clock)
+      if (sw > 1e-3) { phase = (phase + dph * dt) % 1; pAbs += dph * dt; }
       // one-shot (lower + upper) weight, fading in fast and out at its end
       const inShot = shot && t < shotEnd;
       shotW = damp(shotW, inShot ? 1 : 0, inShot ? 18 : 7, dt); if (!inShot && shotW < 0.01) { shotW = 0; shot = null; }
       const lo = 1 - shotW;
       for (let i = 0; i < gaits.length; i++) { const g = gaits[i]; if (g.a) { g.a.setEffectiveWeight(g.w * lo); g.a.time = phase * g.a.getClip().duration; } }
+      // P7-TIMING: the heaviest gait's paw touchdowns (≥ 0.3: the gaits blend three or four ways, where none reaches 0.5 — fix stage: its paws
+      // were then silent), announced up to 15 ms (+ the frame) ahead, each once
+      let gd = -1, gw = 0.3; if (!inShot) for (let i = 0; i < gaits.length; i++) if (gaits[i].w * lo >= gw && gaits[i].pads.length) { gd = i; gw = gaits[i].w * lo; }   // (a lunge / hit / cower takes the legs at once)
+      if (gd < 0 || gd !== pGait || dph <= 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }   // (announced paws that will not land)
+      else {
+        const P = gaits[gd].pads, k0 = Math.floor(pAbs), look = dt + 0.015;
+        for (let c = 0; c < 2; c++) for (let i = 0; i < P.length; i++) {
+          const m = k0 + c + P[i].p; if (m <= pEu || m < pAbs - 0.25) continue;
+          const inC = Math.max(0, (m - pAbs) / dph); if ((body.realFor ? body.realFor(inC) : inC) > look) continue;
+          pEu = Math.max(pEu, m); emitContact(G, CT, 'pad', P[i].f, gaits[gd].n, inC);
+        }
+      }
       if (crouchStand) crouchStand.setEffectiveWeight((1 - wm) * c * lo);
       // upper body: the one-shot's part · after a hit / cower the cower's upper end pose holds (ears flat, head low) while it circles ·
       // else the snarl (crouched or asked) · a bite over either
@@ -356,6 +416,8 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       for (let i = 0; i < clean.length; i++) clean[i].b.quaternion.copy(cleanQ[i]);
       mixer.update(dt);
       for (let i = 0; i < clean.length; i++) cleanQ[i].copy(clean[i].b.quaternion);
+      // P7 (sheet D4): the snarl bares the teeth — the jaw opens ≈ 11° with a tremor while the snarl plays (its clip moves it ≈ 5°)
+      if (jawI && jawAx && snarlW * upFree > 0.02) addRot(jawI, jawAx, snarlW * upFree * (0.19 + 0.03 * Math.sin(t * 23)));
       // the lunge's leap: the crowd body's hop (sin(πk) · 0.55 over the lunge, k its progress) — the cue the duel's swing is timed on
       const hk = shot === shots.lunge ? (t - shotEnd) / shotD + 1 : 1;
       rig.position.y = hk > 0 && hk < 1 ? Math.sin(Math.PI * hk) * 0.55 : 0;
@@ -372,6 +434,7 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     },
     dispose(keep) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); mixer.stopAllAction(); mixer.uncacheRoot(inst); G.scene.remove(root); if (!keep) mat.dispose(); sk.skeleton.dispose(); },
   };
+  CT = contactOf(body, 'wolf');
   body.place(0, 0, 0);
   return body;
 }

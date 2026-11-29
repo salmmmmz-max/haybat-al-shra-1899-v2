@@ -567,6 +567,11 @@ export default {
         R.remove('leader');
         const lead = R.spawn('leader', { model: 'leader', weapon: 'sword', style: 'leader', x: g.H.x + 1, z: g.H.z + 4, yaw: 0, poise: spec.poise });
         lead.lookAt(pl.actor);
+        // P7 fix: when he yields, his own blade falls where the two-shot lays it — in the sand between them (one blade, its drop heard)
+        lead.bladeAt = F => {
+          const L0 = F.pos, D0 = pl.pos, dd = Math.hypot(L0.x - D0.x, L0.z - D0.z) || 1, ux = (L0.x - D0.x) / dd, uz = (L0.z - D0.z) / dd;
+          return { x: L0.x - ux * 0.95, z: L0.z - uz * 0.95, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yawOf(ux, uz) + 1.2, Math.PI / 2 - 0.05)) };
+        };
         if (!S.duelSeen) {                                 // he steps out of the herd; the others sit and watch
           S.duelSeen = true;
           bg(lead.goTo(g.duelL.x, g.duelL.z, { speed: 1.3, stop: 0.2 }));
@@ -609,7 +614,8 @@ export default {
         await d.until(() => lead.state === 'yielded', { timeout: 3 });
         // his sword laid in the sand between them
         const L0 = lead.pos, D0 = pl.pos, ux = (L0.x - D0.x) / (Math.hypot(L0.x - D0.x, L0.z - D0.z) || 1), uz = (L0.z - D0.z) / (Math.hypot(L0.x - D0.x, L0.z - D0.z) || 1);
-        const blade = G.assets.instance('sword');
+        const dropped = lead.wObj && lead.wObj.parent === G.scene, blade = dropped ? null : G.assets.instance('sword');   // (his own, dropped there)
+        if (dropped) d.onEnd(() => { if (lead.wObj && lead.wObj.parent === G.scene) lead.wObj.visible = false; });
         if (blade) { blade.rotation.set(0, yawOf(ux, uz) + 1.2, Math.PI / 2 - 0.05); const bx = L0.x - ux * 0.95, bz = L0.z - uz * 0.95; blade.position.set(bx, gy(G, bx, bz) + 0.025, bz); G.scene.add(blade); d.onEnd(() => G.scene.remove(blade)); }
         await pause(G, d, 0.5);
         // a side two-shot first (both in profile: Dhari standing over him, the leader on his knees, the blade in the sand between

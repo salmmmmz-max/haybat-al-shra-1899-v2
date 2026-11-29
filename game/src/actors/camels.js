@@ -19,6 +19,8 @@ export function createCamels(G) {
   const map = new Map(); const list = [];
 
   const heroes = new Map();                         // id → its hero body (parked hidden while not spawned)
+  // P7-TIMING (sheet E6): a hero camel bellows with its head up and its jaw open for the bellow's length (audio.js asks, after the file is picked)
+  G.events.on('anim:bellow', e => { const c = e && e.camel; if (c && c.hero && c.pose && !c.kneeling) { const p = c.pose('bellow', { duration: e.dur }); if (p && p.catch) p.catch(() => {}); } });
   function brainify(c) {
     const r = c._raw || (c._raw = { update: c.update, pose: c.pose, lookAt: c.lookAt });   // (a hero body is brainified again on each spawn)
     const bodyUpdate = r.update.bind(c);

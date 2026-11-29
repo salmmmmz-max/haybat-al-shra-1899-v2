@@ -599,3 +599,42 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Next: (1) the R0 owner page (one page, every pending ask, a default each: sound timing A/B, the animals round, the landscape
   performance reading, د4 and د5, privacy questions, sound sources incl. the Freesound key, tester recruiting); (2) commit the
   sound-timing round after the owner's A/B approval; (3) slice round S1.
+
+## 2026-11-29 — P7-TIMING done (build → review → fix, one each, 0 credits): every sound fires on the frame of its own motion
+- Why: the owner judged the sounds "not professional"; the study (/home/user/lw/p7_sound_study/) found every trigger on a timer, a state
+  change or a distance counter, −671…+1100 ms off its motion, and step counts at 0.39–0.68 sounds per footfall. Brief:
+  docs/briefs/P7-SOUND-TIMING.md. Same files as P6-SOUND (no new audio); the real-recording round comes next.
+- Engine: tools/sound_markers.mjs (asset build step) writes app/public/assets/sound-markers.json from the GLBs (ground-contact plants,
+  hand-speed peaks, hips impact, jaw closure, kick peak as played); humanoid.js / animal.js / the camel solver emit anim:contact
+  (weight ≥ 0.5, follows hit-stop and slow motion); steps from real plants (hero, NPCs, raiders, camel pads at LAND = 1/1.15 of the
+  swing, wolf pads); whoosh pre-roll on the AudioContext clock from decoded peak delays in the manifest; layered events from
+  game/assets-src/sound-map.json (shove = thump + cloth, stab its own layering, staff = whiff, kick = impact); gun report d/343 s;
+  lazy chunk src/audio/motion.js, retried with a new query string on unlock and every 256 frames.
+- Doubles removed: torch twice on a miss, torch on the kick win, knockdown bodyfall at t = 0, wolf bite 5 snaps → 1, hurt grunt per blow
+  (0.3 s guard). Dropped (no motion): sword draw, sheathe, jambiya draw. Added motion for sounds: yielded blade falls as a prop (kept
+  with its owner; the r_duel staged blade reuses the leader's), hero wolf jaw opens with the snarl, hero camel bellow lifts head/jaw.
+- Review: 10 defects (run steps 50–65 ms early, camel pads 28–50 ms late, blades left in the arena, pack snarl never played, kick and
+  get-up early, double hurt, combo ReferenceError, no chunk retry, check_sync blind to marker errors, anim:cancel storm), all fixed;
+  check_sync now measures steps, pads, kick and get-up from bones and counts same-file doubles.
+- Checks on the final code: check_sync 42/42 PASS (re-run by the lead: exit 0, 735 voices played, 0 stolen, 0 dropped); check_audio
+  (static, files, events, fight r_wave3 peak 14/24, 0 dropped); check_anim 3/3; check_quad 7/7; accept_* all pass; gate_fps 9/9;
+  unit 42/42; gate_budget 10/10, boot 333,972 B gzip-9. Known fails unchanged: P1-01 c5_verdict framing, gate_hitch P8, T26 c0_full.
+- Owner A/B page (13 actions, A = 51a0989, B = new): https://claude.ai/artifact/X4h7bUUBfC7bJzV7vBw3Wx. Owner approved on the R0 page
+  (https://claude.ai/artifact/X7qGfpN88Ej9S5CG4iMxzh, 2026-11-29 19:55).
+- Open: iOS MP3 encoder delay (≈ 25 ms) not measured on a device; loadChapter / loadAnimal retry the same URL (Chromium never re-fetches);
+  walk/run start-stop steps info only (worst −195 ms); ≈ 30 sound-map events wait for real recordings (TODO rows); boot margin 152 B
+  under the old 334,124 cap (new story line 335,000 B, GDD-P0).
+
+## 2026-11-29 — owner answers on the R0 page (all defaults except two notes)
+- Sound timing: approved. Animals round: OK, with a note: the wolf's bite and hit reactions lack grace → a wolf bite/hit motion round
+  (0 credits, reference first) before the slice, since the ridge wolf is in the first 10 minutes.
+- د4: telemetry with a notice and an opt-out switch; share the live story with chosen people now, public announcement after telemetry
+  runs and Higgsfield's terms are read. د5 approved (S10). د2 water change approved (two decision sips). Female character: decided
+  before Phase 2 writing. Contact channel: a game email the owner creates; responsible party «هيبة الصحراء ١٨٩٩ — فريق التطوير».
+  Cloudflare steps: the owner does them with the lead's guide. Freesound key and the landscape perf reading: later. No tester reward,
+  no lawyer.
+- No outside testers (owner: "we don't need testers"; he tests himself). Effect: the slice gate is the owner's own play plus bot
+  measurement and his tester line; new-player understanding and return come from sharing the slice link with chosen people and
+  reading the anonymous counts (≥ 5), so the Phase 0 build finishes before the gate; the desert stays off by default (no Android
+  reading for ق5) and may open for strong iPhones on the owner's reading.
+- Lesson: an artifact page cannot wake this session; ask the owner to say when he has answered.

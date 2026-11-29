@@ -504,6 +504,8 @@ export function createDirector(G) {
   }
 
   G.events.on('survival:collapse', e => {
+    // P7-TIMING (sheet F2): he falls — Dhari's fall clip (player.knockdown), whose hips impact sounds — under the fail card
+    const pl = G.actors.player; if (pl && pl.knockdown && pl.mode !== 'down' && !pl.mounted) { const p = pl.knockdown(1.5, { slide: 0 }); if (p && p.catch) p.catch(() => {}); }   // (up again before the card ends)
     if (!cur) return;
     const key = (e && e.textKey) || (G.state.flags.ration !== 'self' ? 'fail.thirst.giver' : 'fail.thirst.self');
     failAndRestart(key);

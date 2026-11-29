@@ -49,6 +49,8 @@ export const CLIP = {
  * guard) · stagger 179 Hit_Reaction_1 (parried) · heavy 178 'hit' (the counter) · situp Stand_Up1's sit-up (the yield) · backstep 687
  * (a retreat) · aim 104 Side_Shot (matchlock raiders: kneeling, yawed 163°) · the leader's warcry 101 Sword_Shout and shove 220 */
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _z = new THREE.Vector3(), _qi = new THREE.Quaternion();
+/** P7-TIMING: the yielded blade's fall (s) and its landing contact (one reused event object) */
+const DROP_T = 0.35, DROP = { actor: null, kind: 'drop', foot: null, clip: 'drop', layer: 'prop', in: 0, at: 0, x: 0, z: 0, model: 'sword' };
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 
 const CRES_VS = `
@@ -159,11 +161,11 @@ export function createRaiders(G) {
       lastHitT: -99, streak: 0, moveV: 0, vx: 0, vz: 0, aim: null, job: null, downT: 0, slide: 0, slideX: 0, slideZ: 0, charge: null,
       strikeDir: 0, reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
       get yaw() { return actor.root.rotation.y; },
-      place(x, z, yaw) { actor.place(x, z, yaw); },
+      place(x, z, yaw) { actor.place(x, z, yaw); putAway(F); },
       face(yaw) { actor.face(yaw, 8); },
       faceTo(x, z) { actor.faceTo(x, z, 8); },
       lookAt(t) { actor.lookAt(t); },
-      setVisible(b) { F.visible = !!b; actor.setVisible(!!b); if (!b) freeSlot(F); },
+      setVisible(b) { F.visible = !!b; actor.setVisible(!!b); if (!b) { freeSlot(F); putAway(F); } },
       tip(out) { if (!F.wObj) return out.copy(F.pos).setY(F.pos.y + 1.4); F.wObj.updateWorldMatrix(true, false); return out.set(0, TIP[F.weapon] || 0.9, 0).applyMatrix4(F.wObj.matrixWorld); },
       goTo(x, z, { speed = 1.4, stop = 0.4 } = {}) {
         if (F.job) F.job.state = 2;
@@ -264,6 +266,7 @@ export function createRaiders(G) {
       F.heavyT = 0.6; actor.play('hit', { fade: 0.04, loop: false, from: 0, speed: 0.85 }); F.flinch(bx, bz, 12);
     };
     attach(F, o.weapon === undefined ? 'sword' : o.weapon);
+    actor.realFor = dc => (F.engaged && G.sys.juice ? G.sys.juice.realFor(dc) : dc);   // P7-TIMING: in a fight his contacts run on its clock
     actor.place(o.x || 0, o.z || 0, o.yaw || 0);
     actor.play('idle', { fade: 0 });
     return F;
@@ -310,8 +313,25 @@ export function createRaiders(G) {
     // p6_motion: from lying he SITS UP (Stand_Up1's sit-up, held seated) — a fall that had not happened (yield() while standing) sits down
     if (F.actor.clip === 'down') F.actor.play('situp', { fade: 0.35, loop: false, speed: YIELD_SITUP }); else F.actor.play('sit', { fade: 1.1 });
     F.actor.lookAt(G.actors.player.actor || G.actors.player.pos);
-    if (F.wObj) F.wObj.visible = false;                                       // the blade is laid down
+    if (F.wObj) dropBlade(F);                                                 // P7-TIMING: the blade falls to the sand (was hidden on this frame)
     ev('combat:yield', { foe: F });
+  }
+  /** P7-TIMING (sheet B21): the yielded blade leaves his hand and falls ≈ 0.35 s to the sand beside him (or where F.bladeAt(F) → {x, z, q}
+   *  says: the duel lays it between them), lying flat; its landing is announced as anim:contact 'drop' when it starts (in = the fall) — the
+   *  drop sounds as it lands. It lies by its owner: a chapter that moves him (place) or hides him puts it away (fix stage: the yielded
+   *  raiders moved to the rim left six blades in the middle of the arena, and the duel showed the chapter's blade beside his own) */
+  function putAway(F) { if (F.wObj && F.wObj.parent === G.scene) F.wObj.visible = false; }
+  function dropBlade(F) {
+    const o = F.wObj; if (!o || !o.parent || o.parent === G.scene) return;
+    o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_v, _q, _x);
+    G.scene.add(o); o.position.copy(_v); o.quaternion.copy(_q); o.scale.copy(_x); o.visible = true;
+    const x0 = _v.x, y0 = _v.y, z0 = _v.z, q0 = _q.clone(), yaw = F.actor.yaw + 1.2, at = F.bladeAt ? F.bladeAt(F) : null;
+    const tx = at ? at.x : x0 + Math.sin(F.actor.yaw) * 0.25 + Math.cos(F.actor.yaw) * 0.2, tz = at ? at.z : z0 + Math.cos(F.actor.yaw) * 0.25 - Math.sin(F.actor.yaw) * 0.2;
+    const ty = G.world.terrain.heightAt(tx, tz) + 0.02, qT = at && at.q ? at.q : new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, yaw, 0.08, 'YXZ'));
+    const d = G.state.fastText ? 0.05 : DROP_T;
+    DROP.x = tx; DROP.z = tz; DROP.in = d; DROP.at = G.time.now + d; DROP.actor = F; G.events.emit('anim:contact', DROP);
+    const p = G.scope.tween(d, k => { o.position.set(x0 + (tx - x0) * k, y0 + (ty - y0) * k * k, z0 + (tz - z0) * k); o.quaternion.slerpQuaternions(q0, qT, Math.min(1, k * 1.3)); });
+    if (p && p.catch) p.catch(() => {});
   }
 
   // ------------------------------------------------------------------------------------------------ per-foe tick
@@ -553,7 +573,7 @@ export function createRaiders(G) {
     spawn(id, o = {}) {
       let F = foes.get(id);
       if (F) {
-        if (o.weapon !== undefined && o.weapon !== F.weapon) attach(F, o.weapon);
+        if ((o.weapon !== undefined && o.weapon !== F.weapon) || (F.wObj && F.wObj.parent === G.scene)) attach(F, o.weapon !== undefined ? o.weapon : F.weapon);
         if (o.tint !== undefined) F.actor.setTint(o.tint);
         F.place(o.x !== undefined ? o.x : F.pos.x, o.z !== undefined ? o.z : F.pos.z, o.yaw); F.setVisible(true);
         return F;
@@ -565,6 +585,7 @@ export function createRaiders(G) {
       if (F.job) F.job.state = 2;
       freeSlot(F);
       for (const m of F.mats) m.dispose();                                    // p4_combat: the spawn clones (C2-02)
+      if (F.wObj && F.wObj.parent === G.scene) G.scene.remove(F.wObj);          // P7: a blade he dropped on yielding
       F.actor.dispose(); foes.delete(id); const i = all.indexOf(F); if (i >= 0) all.splice(i, 1);
     },
     clear() { for (const id of Array.from(foes.keys())) R.remove(id); },

@@ -147,6 +147,10 @@ export function createWolves(G) {
   const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
   const pose = (b, n, o) => { if (b && b.pose) swallow(b.pose(n, o)); };
   const jdt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
+  /** P7-TIMING: the fight bodies run on the juice clock — their contacts are predicted through it */
+  const juiceReal = dc => (G.sys.juice ? G.sys.juice.realFor(dc) : dc);
+  // P7-TIMING: a rim wolf's paws (the silhouette's diagonal pairs land at trot phase π/2 + kπ) — one reused contact event
+  const WCT = { actor: null, kind: 'pad', foot: null, clip: 'trot', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'wolf' };
   /** a tween on the wolves' (juice) clock */
   const stween = (sec, fn) => { let t = 0; const s = Math.max(1e-3, sec); return G.scope.task(dt => { const d = jdt(dt); t += d; const k = Math.min(1, t / s); fn(k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, k, d); return k >= 1 ? true : undefined; }); };
   /** C3-09: turn w toward `to` (rad) — exponential at `rate`/s, never faster than TURN_MAX rad/s (a 180° wheel ≥ 0.3 s, never a snap) */
@@ -174,7 +178,7 @@ export function createWolves(G) {
   function mk(i, ang, r) {
     return { id: 'wolf' + i, ang, r, baseR: r, dir: G.rng.next() < 0.5 ? -1 : 1, vs: 0.035 + G.rng.next() * 0.03, tAng: ang, glide: false, busy: false, ctrl: false, hidden: false, teleT: -99,
       full: false, out: 0, flare: 0, crouch: 0, roll: 0, lift: 0, vel: 0, x: 0, z: 0, yaw: 0, tYaw: ang, px: 0, pz: 0, blink: 1 + G.vrng.next() * 4, blinkOn: 0, eyeK: 1, body: null, isAlpha: false, stare: false,
-      trot: G.vrng.next() * 6.28, turnHold: 0, feint: false, pos: { x: 0, y: 0, z: 0 } };
+      trot: G.vrng.next() * 6.28, padK: undefined, turnHold: 0, feint: false, pos: { x: 0, y: 0, z: 0 } };
   }
   function polar(w) { w.x = cx + Math.sin(w.ang) * w.r; w.z = cz + Math.cos(w.ang) * w.r; }
   function toPolar(w) { w.ang = Math.atan2(w.x - cx, w.z - cz); w.r = Math.hypot(w.x - cx, w.z - cz); }
@@ -213,7 +217,17 @@ export function createWolves(G) {
     w.pos.x = w.x; w.pos.z = w.z; w.pos.y = gy + w.lift;
     const mv = Math.hypot(w.x - w.px, w.z - w.pz); w.px = w.x; w.pz = w.z;
     w.vel = damp(w.vel, dt > 0 ? mv / dt : 0, 8, dt);
+    const tr0 = w.trot;
     w.trot += mv / 1.1 * Math.PI * 2;                                   // one stride cycle per 1.1 m
+    // P7: a diagonal pair lands at trot phase π/2 + kπ — announced up to the frame + 15 ms ahead at this frame's stride rate (fix stage: it was
+    // heard on the frame after the crossing, 9–30 ms late); a crossing passed unannounced (a sudden start) sounds at once
+    const kN = Math.floor((w.trot - Math.PI / 2) / Math.PI) + 1, rate = dt > 0 ? (w.trot - tr0) / dt : 0;
+    if (w.padK === undefined || w.full || w.hidden || w.vel <= 0.1) w.padK = kN - 1;
+    else for (let k = w.padK + 1; k <= kN; k++) {
+      const inS = k < kN ? 0 : rate > 1e-3 ? (Math.PI / 2 + k * Math.PI - w.trot) / rate : 9;
+      if (inS > dt + 0.015) break;
+      w.padK = k; WCT.actor = w; WCT.foot = k & 1 ? 'LF' : 'RF'; WCT.x = w.x; WCT.z = w.z; WCT.in = inS; WCT.at = G.time.now + inS; G.events.emit('anim:contact', WCT);
+    }
     w.flare = damp(w.flare, w.flareT || 0, 6, dt);
     w.blink -= dt; if (w.blink < 0) { w.blinkOn = 0.12; w.blink = 2 + G.vrng.next() * 5; } if (w.blinkOn > 0) w.blinkOn -= dt;
   }
@@ -292,8 +306,8 @@ export function createWolves(G) {
     tele += (assist() && assist().wolfTele) || 0;                         // C2-14
     w.busy = true; w.flareT = 1; w.hidden = false; w.teleT = wt; w.feint = feint;
     toPolar(w); const r0 = w.r, a0 = w.ang;
+    claim(w);                                                           // (first: the telegraph's snarl is the claimed, full wolf's — fix stage)
     ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: D(tele), feint });
-    claim(w);
     const rTo = r0 - 3.5;
     const CR = { w, impact: wt + D(tele) + D(0.6) };
     if (feint) feinting.push({ w }); else crouching.push(CR);
@@ -373,8 +387,8 @@ export function createWolves(G) {
      *  lent full wolf and the alpha (ch3: it has no duel — no skeleton made for nothing) */
     prepare({ pack = false } = {}) {
       return loadAnimal(G).then(A => {
-        if (!pack && !duelBody) { duelBody = A.createAnimal(G, 'wolf', { name: 'wolfDuel' }); duelBody.setVisible(false); }
-        if (pack && !heroSkin) { heroSkin = A.createAnimal(G, 'wolf', SKIN); heroAlpha = A.createAnimal(G, 'wolf', ALPHA_O); heroSkin.setVisible(false); heroAlpha.setVisible(false); }
+        if (!pack && !duelBody) { duelBody = A.createAnimal(G, 'wolf', { name: 'wolfDuel' }); duelBody.setVisible(false); duelBody.realFor = juiceReal; }
+        if (pack && !heroSkin) { heroSkin = A.createAnimal(G, 'wolf', SKIN); heroAlpha = A.createAnimal(G, 'wolf', ALPHA_O); heroSkin.setVisible(false); heroAlpha.setVisible(false); heroSkin.realFor = juiceReal; }
       });
     },
     spawnPack({ cx: x = 0, cz: z = 0, radius: r = 14, arc } = {}) {

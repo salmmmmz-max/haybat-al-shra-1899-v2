@@ -15,6 +15,7 @@
  *   juice.haptic(ms | [ms…])                 navigator.vibrate — Android only (never on iOS / desktop), respects settings.haptics
  *   juice.scale     the combat clock scale this tick: 0 during a hit-stop, the slow-mo scale, else 1 (a tick that ends a freeze or a
  *                   slow-mo is partial: the fraction of the tick the fight really advanced) · juice.slow = the slow-mo factor now
+ *   juice.realFor(dc)  P7: real seconds until the combat clock has advanced dc (freeze left + slow-mo + 1:1)
  *   juice.dt(dt)    dt × scale — combat.js, raiders.js and wolves.js advance their fights with it (the world, the camera and the
  *                   UI keep real speed: a hit-stop freezes the two fighters, not the sky)
  *   juice.enabled   false under ?test=1 until a test sets it true: then hitStop / slowmo / shake / haptic are no-ops and the
@@ -127,6 +128,9 @@ export function createJuice(G) {
     enabled: !test,
     stats,
     dt(dt) { return dt * scale; },
+    /** P7-TIMING: real (unscaled) seconds until the fight's clock has run `dc` seconds — the freeze left, then the slow motion, then 1:1
+     *  (the actors' contact look-ahead predicts through a hit-stop with it) */
+    realFor(dc) { let r = stopLeft; if (slowT > 0) { const c = slowT * slowScale; if (dc <= c) return r + dc / slowScale; r += slowT; dc -= c; } return r + Math.max(0, dc); },
     get slow() { return slowT > 0 ? slowScale : 1; },
     /** freeze the fighters for `ms` of unscaled time (C2-01: hit 60 · counter 110 · taken 80 · block 35 · deflect 35 · parry 70) */
     hitStop(ms = 60, who = null) {

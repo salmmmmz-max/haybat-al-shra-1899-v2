@@ -169,15 +169,18 @@ export async function run(G, params) {
 
   // ------------------------------------------------------------------------------------------------ F20
   async function F20() {
-    const out = {}; let pass = true; let steps = 0; const off = on('player:step', () => steps++);
+    // P7-TIMING: a step sounds on each real foot plant (and each pad touchdown of the camel he rides), not every 0.62 m — a pad step that
+    // moves its pad < 5 cm would be a phantom (moves: each ridden pad step's length, lift-off → landing spot)
+    const out = {}; let pass = true; let steps = 0, phantom = 0; const PADF = ['LF', 'RF', 'LH', 'RH'];
+    const off = on('player:step', e => { steps++; const c = pl().mounted; if (e.camel && c && c.pads) { const q = c.pads[PADF.indexOf(e.foot)]; if (q && Math.hypot(q.tx - q.sx, q.tz - q.sz) < 0.05) phantom++; } });
     async function wallTest(label, secs, backSecs, backMag, backFeed) {
       const P = pl(), cols = G.world.props.colliders, f = { x: Math.sin(P.yaw), z: Math.cos(P.yaw) };
       const c = { x: P.pos.x + f.x * 2.0, z: P.pos.z + f.z * 2.0 }, wl = [];
       for (let k = -4; k <= 4; k++) { const w = { x: c.x + f.z * k * 0.9, z: c.z - f.x * k * 0.9, r: 0.8 }; wl.push(w); cols.push(w); }
       for (let i = 0; i < 90; i++) { H.bot.steer(c, 1); await step(1); }
-      const s0 = steps, x0 = P.pos.x, z0 = P.pos.z;
+      const s0 = steps, p0 = phantom, x0 = P.pos.x, z0 = P.pos.z;
       for (let i = 0; i < secs * 60; i++) { H.bot.steer(c, 1); await step(1); }
-      const blocked = { steps: steps - s0, moved: r3(Math.hypot(P.pos.x - x0, P.pos.z - z0)) };
+      const blocked = { steps: steps - s0, phantom: phantom - p0, moved: r3(Math.hypot(P.pos.x - x0, P.pos.z - z0)) };
       const away = { x: P.pos.x - f.x * 30, z: P.pos.z - f.z * 30 }, s1 = steps, x1 = P.pos.x, z1 = P.pos.z; let first = -1;
       for (let i = 0; i < backSecs * 60; i++) { if (backFeed) G.input.feed({ move: backFeed }); else H.bot.steer(away, backMag); await step(1); if (first < 0 && steps > s1) first = r2(i / 60); }
       for (const w of wl) cols.splice(cols.indexOf(w), 1);
@@ -190,12 +193,12 @@ export async function run(G, params) {
     { const P = pl(), s0 = steps, x0 = P.pos.x, z0 = P.pos.z, tg = { x: P.pos.x + Math.sin(P.yaw) * 40, z: P.pos.z + Math.cos(P.yaw) * 40 };
       for (let i = 0; i < 180; i++) { H.bot.steer(tg, 0.6); await step(1); }
       const d = Math.hypot(P.pos.x - x0, P.pos.z - z0); out.walk = { metres: r2(d), steps: steps - s0, perStep: r2(d / Math.max(1, steps - s0)) };
-      if (!(out.walk.perStep > 0.5 && out.walk.perStep < 0.8)) pass = false; idle(); await step(30); }
+      if (!(out.walk.perStep > 0.35 && out.walk.perStep < 0.55)) pass = false; idle(); await step(30); }   // (P7: half the walk's 0.84 m gait cycle per foot plant; was the 0.62 m counter)
     const a = await wallTest('foot', 3, 1, 0.6);
     if (!(a.blocked.steps <= 1 && a.blocked.moved < 0.05 && a.away.firstStep >= 0 && a.away.firstStep <= 0.5 && a.away.moved >= 1)) pass = false;
     await go(1, 'c1_ride'); await botUntil(() => pl().mounted && pl().mode === 'mounted', 1200); G.state.fastText = false; await step(5);
     const b = await wallTest('camel', 2, 5, 1, { x: -0.8, y: 0.6 });   // a camel cannot back up: forward-left, she turns off the wall
-    if (!(b.blocked.steps <= 1 && b.blocked.moved < 0.1 && b.away.steps >= 2 && b.away.moved >= 2)) pass = false;
+    if (!(b.blocked.phantom === 0 && b.blocked.moved < 0.1 && b.away.steps >= 2 && b.away.moved >= 2)) pass = false;   // (P7: her standing re-steps against the wall are real pad moves: only a phantom fails)
     off(); G.state.fastText = true;
     return { pass, detail: out };
   }

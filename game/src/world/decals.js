@@ -278,7 +278,7 @@ export function createDecals(G) {
     if (!e) return;
     const sf = e.surface;
     const vis = sf === 'gravel' ? 0.3 : sf === 'soft' ? 1.15 : 1;
-    print(e.x, e.z, e.yaw, e.camel ? 'camel' : 'hero', { fresh: 1, vis, sd: e.foot === 'R' ? 1 : 0 });
+    print(e.x, e.z, e.yaw, e.camel ? 'camel' : 'hero', { fresh: 1, vis, sd: e.foot === 'R' || e.foot === 'RF' || e.foot === 'RH' ? 1 : 0 });   // (P7: a camel's pad names its side)
   });
   G.events.on('quality:changed', e => { if (e && e.tier && RING[e.tier]) { tier = e.tier; ringCap = RING[tier]; if (ringPos >= ringCap) ringPos = 0; } });
 

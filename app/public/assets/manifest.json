@@ -1554,7 +1554,16 @@
     "decayFrom": 1.05,
     "decayDb": -22.3
    },
-   "bytes": 36720
+   "bytes": 36720,
+   "pk": 163,
+   "tr": [
+    17,
+    44,
+    161,
+    198,
+    227,
+    266
+   ]
   },
   "sfx_thunder": {
    "url": "audio/sfx_thunder.mp3",
@@ -1574,7 +1583,16 @@
     "decayFrom": 4.166,
     "decayDb": -38.1
    },
-   "bytes": 53021
+   "bytes": 53021,
+   "pk": 721,
+   "tr": [
+    4,
+    34,
+    361,
+    400,
+    703,
+    738
+   ]
   },
   "sfx_pulley": {
    "url": "audio/sfx_pulley.mp3",
@@ -1594,7 +1612,16 @@
     "decayFrom": 0.644,
     "decayDb": -42.5
    },
-   "bytes": 22928
+   "bytes": 22928,
+   "pk": 290,
+   "tr": [
+    5,
+    54,
+    86,
+    129,
+    158,
+    189
+   ]
   },
   "sfx_reload": {
    "url": "audio/sfx_reload.mp3",
@@ -1614,7 +1641,16 @@
     "decayFrom": 0.7,
     "decayDb": -40.6
    },
-   "bytes": 24809
+   "bytes": 24809,
+   "pk": 218,
+   "tr": [
+    10,
+    39,
+    69,
+    101,
+    148,
+    174
+   ]
   },
   "sfx_heartbeat": {
    "url": "audio/sfx_heartbeat.mp3",
@@ -1634,7 +1670,12 @@
     "decayFrom": 0.245,
     "decayDb": -33.1
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 52,
+   "tr": [
+    11,
+    39
+   ]
   },
   "sfx_camels_panic": {
    "url": "audio/sfx_camels_panic.mp3",
@@ -1654,7 +1695,16 @@
     "decayFrom": 1.05,
     "decayDb": -42.6
    },
-   "bytes": 36720
+   "bytes": 36720,
+   "pk": 104,
+   "tr": [
+    14,
+    40,
+    67,
+    107,
+    273,
+    313
+   ]
   },
   "sfx_wolf_close": {
    "url": "audio/sfx_wolf_close.mp3",
@@ -1674,7 +1724,16 @@
     "decayFrom": 0.7,
     "decayDb": -42.3
    },
-   "bytes": 24809
+   "bytes": 24809,
+   "pk": 399,
+   "tr": [
+    5,
+    37,
+    91,
+    135,
+    211,
+    246
+   ]
   },
   "music_battle": {
    "url": "audio/music_battle.mp3",
@@ -1734,7 +1793,16 @@
    "dur": 7.102,
    "gain": -9.24,
    "info": {},
-   "bytes": 85935
+   "bytes": 85935,
+   "pk": 4092,
+   "tr": [
+    209,
+    299,
+    327,
+    360,
+    392,
+    513
+   ]
   },
   "music_chase": {
    "url": "audio/music_chase.mp3",
@@ -1777,7 +1845,9 @@
     "decayFrom": 0.112,
     "decayDb": -24.7
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 8,
+   "tr": []
   },
   "sfx_foot_sand_walk_2": {
    "url": "audio/sfx_foot_sand_walk_2.mp3",
@@ -1797,7 +1867,11 @@
     "decayFrom": 0.112,
     "decayDb": -39.5
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 13,
+   "tr": [
+    9
+   ]
   },
   "sfx_foot_sand_walk_3": {
    "url": "audio/sfx_foot_sand_walk_3.mp3",
@@ -1817,7 +1891,11 @@
     "decayFrom": 0.112,
     "decayDb": -43.1
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 14,
+   "tr": [
+    12
+   ]
   },
   "sfx_foot_sand_walk_4": {
    "url": "audio/sfx_foot_sand_walk_4.mp3",
@@ -1837,7 +1915,12 @@
     "decayFrom": 0.112,
     "decayDb": -51.4
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 18,
+   "tr": [
+    19,
+    68
+   ]
   },
   "sfx_foot_sand_run_1": {
    "url": "audio/sfx_foot_sand_run_1.mp3",
@@ -1857,7 +1940,11 @@
     "decayFrom": 0.112,
     "decayDb": -18.6
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 15,
+   "tr": [
+    6
+   ]
   },
   "sfx_foot_sand_run_2": {
    "url": "audio/sfx_foot_sand_run_2.mp3",
@@ -1877,7 +1964,12 @@
     "decayFrom": 0.092,
     "decayDb": -48.3
    },
-   "bytes": 4120
+   "bytes": 4120,
+   "pk": 6,
+   "tr": [
+    5,
+    73
+   ]
   },
   "sfx_foot_sand_run_3": {
    "url": "audio/sfx_foot_sand_run_3.mp3",
@@ -1897,7 +1989,12 @@
     "decayFrom": 0.112,
     "decayDb": -52.5
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 19,
+   "tr": [
+    5,
+    32
+   ]
   },
   "sfx_foot_sand_run_4": {
    "url": "audio/sfx_foot_sand_run_4.mp3",
@@ -1917,7 +2014,14 @@
     "decayFrom": 0.112,
     "decayDb": -54.1
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 75,
+   "tr": [
+    22,
+    48,
+    74,
+    103
+   ]
   },
   "sfx_foot_soft_1": {
    "url": "audio/sfx_foot_soft_1.mp3",
@@ -1937,7 +2041,13 @@
     "decayFrom": 0.126,
     "decayDb": -50.7
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 69,
+   "tr": [
+    14,
+    41,
+    67
+   ]
   },
   "sfx_foot_soft_2": {
    "url": "audio/sfx_foot_soft_2.mp3",
@@ -1957,7 +2067,14 @@
     "decayFrom": 0.126,
     "decayDb": -52.2
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 107,
+   "tr": [
+    9,
+    72,
+    104,
+    131
+   ]
   },
   "sfx_foot_soft_3": {
    "url": "audio/sfx_foot_soft_3.mp3",
@@ -1977,7 +2094,15 @@
     "decayFrom": 0.143,
     "decayDb": -53.6
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 66,
+   "tr": [
+    5,
+    34,
+    65,
+    96,
+    143
+   ]
   },
   "sfx_foot_gravel_1": {
    "url": "audio/sfx_foot_gravel_1.mp3",
@@ -1998,7 +2123,13 @@
     "decayFrom": 0.105,
     "decayDb": -44.7
    },
-   "bytes": 4433
+   "bytes": 4433,
+   "pk": 20,
+   "tr": [
+    19,
+    45,
+    105
+   ]
   },
   "sfx_foot_gravel_2": {
    "url": "audio/sfx_foot_gravel_2.mp3",
@@ -2018,7 +2149,13 @@
     "decayFrom": 0.105,
     "decayDb": -54
    },
-   "bytes": 4433
+   "bytes": 4433,
+   "pk": 57,
+   "tr": [
+    9,
+    35,
+    81
+   ]
   },
   "sfx_foot_gravel_3": {
    "url": "audio/sfx_foot_gravel_3.mp3",
@@ -2038,7 +2175,12 @@
     "decayFrom": 0.105,
     "decayDb": -47.5
    },
-   "bytes": 4433
+   "bytes": 4433,
+   "pk": 57,
+   "tr": [
+    17,
+    55
+   ]
   },
   "sfx_camel_walk_1": {
    "url": "audio/sfx_camel_walk_1.mp3",
@@ -2058,7 +2200,11 @@
     "decayFrom": 0.158,
     "decayDb": -30.8
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 8,
+   "tr": [
+    109
+   ]
   },
   "sfx_camel_walk_2": {
    "url": "audio/sfx_camel_walk_2.mp3",
@@ -2078,7 +2224,12 @@
     "decayFrom": 0.158,
     "decayDb": -37
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 84,
+   "tr": [
+    80,
+    139
+   ]
   },
   "sfx_camel_walk_3": {
    "url": "audio/sfx_camel_walk_3.mp3",
@@ -2098,7 +2249,13 @@
     "decayFrom": 0.158,
     "decayDb": -49.8
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 130,
+   "tr": [
+    11,
+    91,
+    126
+   ]
   },
   "sfx_camel_run_1": {
    "url": "audio/sfx_camel_run_1.mp3",
@@ -2119,7 +2276,15 @@
     "decayFrom": 0.147,
     "decayDb": -49.4
    },
-   "bytes": 6000
+   "bytes": 6000,
+   "pk": 22,
+   "tr": [
+    5,
+    37,
+    66,
+    106,
+    163
+   ]
   },
   "sfx_camel_run_2": {
    "url": "audio/sfx_camel_run_2.mp3",
@@ -2140,7 +2305,13 @@
     "decayFrom": 0.147,
     "decayDb": -53.9
    },
-   "bytes": 6000
+   "bytes": 6000,
+   "pk": 143,
+   "tr": [
+    5,
+    42,
+    139
+   ]
   },
   "sfx_wolf_paw_1": {
    "url": "audio/sfx_wolf_paw_1.mp3",
@@ -2160,7 +2331,13 @@
     "decayFrom": 0.077,
     "decayDb": -52.9
    },
-   "bytes": 3493
+   "bytes": 3493,
+   "pk": 69,
+   "tr": [
+    10,
+    36,
+    67
+   ]
   },
   "sfx_wolf_paw_2": {
    "url": "audio/sfx_wolf_paw_2.mp3",
@@ -2180,7 +2357,13 @@
     "decayFrom": 0.077,
     "decayDb": -56.2
    },
-   "bytes": 3493
+   "bytes": 3493,
+   "pk": 72,
+   "tr": [
+    9,
+    38,
+    68
+   ]
   },
   "sfx_saddle_1": {
    "url": "audio/sfx_saddle_1.mp3",
@@ -2200,7 +2383,16 @@
     "decayFrom": 0.293,
     "decayDb": -47.4
    },
-   "bytes": 8822
+   "bytes": 8822,
+   "pk": 296,
+   "tr": [
+    5,
+    40,
+    74,
+    138,
+    247,
+    283
+   ]
   },
   "sfx_saddle_2": {
    "url": "audio/sfx_saddle_2.mp3",
@@ -2220,7 +2412,16 @@
     "decayFrom": 0.576,
     "decayDb": -50.5
    },
-   "bytes": 12897
+   "bytes": 12897,
+   "pk": 541,
+   "tr": [
+    5,
+    33,
+    100,
+    171,
+    197,
+    227
+   ]
   },
   "sfx_camel_grunt_1": {
    "url": "audio/sfx_camel_grunt_1.mp3",
@@ -2240,7 +2441,16 @@
     "decayFrom": 0.413,
     "decayDb": -45.4
    },
-   "bytes": 15091
+   "bytes": 15091,
+   "pk": 274,
+   "tr": [
+    26,
+    59,
+    85,
+    145,
+    174,
+    201
+   ]
   },
   "sfx_camel_grunt_2": {
    "url": "audio/sfx_camel_grunt_2.mp3",
@@ -2261,7 +2471,16 @@
     "decayDb": -46.1,
     "deepen": -9.5
    },
-   "bytes": 13210
+   "bytes": 13210,
+   "pk": 242,
+   "tr": [
+    5,
+    59,
+    102,
+    157,
+    197,
+    245
+   ]
   },
   "sfx_camel_bellow_1": {
    "url": "audio/sfx_camel_bellow_1.mp3",
@@ -2281,7 +2500,16 @@
     "decayFrom": 0.875,
     "decayDb": -39.4
    },
-   "bytes": 30765
+   "bytes": 30765,
+   "pk": 29,
+   "tr": [
+    4,
+    32,
+    130,
+    200,
+    370,
+    571
+   ]
   },
   "sfx_camel_bellow_2": {
    "url": "audio/sfx_camel_bellow_2.mp3",
@@ -2301,7 +2529,16 @@
     "decayFrom": 0.389,
     "decayDb": -52.8
    },
-   "bytes": 10703
+   "bytes": 10703,
+   "pk": 240,
+   "tr": [
+    31,
+    102,
+    128,
+    162,
+    227,
+    254
+   ]
   },
   "sfx_camel_bellow_3": {
    "url": "audio/sfx_camel_bellow_3.mp3",
@@ -2321,7 +2558,16 @@
     "decayFrom": 0.364,
     "decayDb": -54.7
    },
-   "bytes": 13210
+   "bytes": 13210,
+   "pk": 326,
+   "tr": [
+    4,
+    158,
+    189,
+    226,
+    254,
+    298
+   ]
   },
   "sfx_swing_1": {
    "url": "audio/sfx_swing_1.mp3",
@@ -2341,7 +2587,12 @@
     "decayFrom": 0.175,
     "decayDb": -37.1
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 21,
+   "tr": [
+    13,
+    40
+   ]
   },
   "sfx_swing_2": {
    "url": "audio/sfx_swing_2.mp3",
@@ -2361,7 +2612,13 @@
     "decayFrom": 0.175,
     "decayDb": -48.4
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 14,
+   "tr": [
+    12,
+    38,
+    125
+   ]
   },
   "sfx_swing_3": {
    "url": "audio/sfx_swing_3.mp3",
@@ -2381,7 +2638,12 @@
     "decayFrom": 0.175,
     "decayDb": -52.9
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 15,
+   "tr": [
+    11,
+    39
+   ]
   },
   "sfx_swing_4": {
    "url": "audio/sfx_swing_4.mp3",
@@ -2402,7 +2664,12 @@
     "decayFrom": 0.064,
     "decayDb": -33.2
    },
-   "bytes": 2866
+   "bytes": 2866,
+   "pk": 43,
+   "tr": [
+    13,
+    41
+   ]
   },
   "sfx_whiff_1": {
    "url": "audio/sfx_whiff_1.mp3",
@@ -2422,7 +2689,9 @@
     "decayFrom": 0.226,
     "decayDb": -53.3
    },
-   "bytes": 7568
+   "bytes": 7568,
+   "pk": 222,
+   "tr": []
   },
   "sfx_whiff_2": {
    "url": "audio/sfx_whiff_2.mp3",
@@ -2442,7 +2711,16 @@
     "decayFrom": 0.192,
     "decayDb": -48.7
    },
-   "bytes": 7568
+   "bytes": 7568,
+   "pk": 122,
+   "tr": [
+    6,
+    45,
+    80,
+    111,
+    146,
+    175
+   ]
   },
   "sfx_effort_dhari_1": {
    "url": "audio/sfx_effort_dhari_1.mp3",
@@ -2462,7 +2740,14 @@
     "decayFrom": 0.28,
     "decayDb": -23.8
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 137,
+   "tr": [
+    57,
+    85,
+    120,
+    276
+   ]
   },
   "sfx_effort_dhari_2": {
    "url": "audio/sfx_effort_dhari_2.mp3",
@@ -2482,7 +2767,12 @@
     "decayFrom": 0.071,
     "decayDb": -28.2
    },
-   "bytes": 3179
+   "bytes": 3179,
+   "pk": 38,
+   "tr": [
+    11,
+    37
+   ]
   },
   "sfx_effort_dhari_3": {
    "url": "audio/sfx_effort_dhari_3.mp3",
@@ -2502,7 +2792,12 @@
     "decayFrom": 0.118,
     "decayDb": -31
    },
-   "bytes": 4747
+   "bytes": 4747,
+   "pk": 53,
+   "tr": [
+    19,
+    45
+   ]
   },
   "sfx_hurt_dhari_1": {
    "url": "audio/sfx_hurt_dhari_1.mp3",
@@ -2522,7 +2817,13 @@
     "decayFrom": 0.078,
     "decayDb": -39.3
    },
-   "bytes": 3493
+   "bytes": 3493,
+   "pk": 63,
+   "tr": [
+    8,
+    38,
+    68
+   ]
   },
   "sfx_hurt_dhari_2": {
    "url": "audio/sfx_hurt_dhari_2.mp3",
@@ -2542,7 +2843,15 @@
     "decayFrom": 0.28,
     "decayDb": -29.1
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 165,
+   "tr": [
+    18,
+    56,
+    84,
+    119,
+    147
+   ]
   },
   "sfx_effort_raider_1": {
    "url": "audio/sfx_effort_raider_1.mp3",
@@ -2562,7 +2871,14 @@
     "decayFrom": 0.208,
     "decayDb": -33.1
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 195,
+   "tr": [
+    5,
+    34,
+    64,
+    91
+   ]
   },
   "sfx_effort_raider_2": {
    "url": "audio/sfx_effort_raider_2.mp3",
@@ -2582,7 +2898,14 @@
     "decayFrom": 0.105,
     "decayDb": -40.4
    },
-   "bytes": 4433
+   "bytes": 4433,
+   "pk": 66,
+   "tr": [
+    4,
+    30,
+    56,
+    91
+   ]
   },
   "sfx_effort_raider_3": {
    "url": "audio/sfx_effort_raider_3.mp3",
@@ -2602,7 +2925,15 @@
     "decayFrom": 0.28,
     "decayDb": -35.7
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 68,
+   "tr": [
+    22,
+    57,
+    85,
+    286,
+    375
+   ]
   },
   "sfx_hurt_raider_1": {
    "url": "audio/sfx_hurt_raider_1.mp3",
@@ -2622,7 +2953,13 @@
     "decayFrom": 0.138,
     "decayDb": -25.4
    },
-   "bytes": 5687
+   "bytes": 5687,
+   "pk": 37,
+   "tr": [
+    12,
+    40,
+    129
+   ]
   },
   "sfx_hurt_raider_2": {
    "url": "audio/sfx_hurt_raider_2.mp3",
@@ -2642,7 +2979,13 @@
     "decayFrom": 0.138,
     "decayDb": -38.5
    },
-   "bytes": 5687
+   "bytes": 5687,
+   "pk": 76,
+   "tr": [
+    11,
+    38,
+    66
+   ]
   },
   "sfx_warcry": {
    "url": "audio/sfx_warcry.mp3",
@@ -2662,7 +3005,16 @@
     "decayFrom": 0.49,
     "decayDb": -36.7
    },
-   "bytes": 17599
+   "bytes": 17599,
+   "pk": 288,
+   "tr": [
+    7,
+    37,
+    64,
+    95,
+    263,
+    657
+   ]
   },
   "sfx_groan_1": {
    "url": "audio/sfx_groan_1.mp3",
@@ -2682,7 +3034,16 @@
     "decayFrom": 0.455,
     "decayDb": -34.4
    },
-   "bytes": 16345
+   "bytes": 16345,
+   "pk": 417,
+   "tr": [
+    5,
+    44,
+    84,
+    110,
+    144,
+    193
+   ]
   },
   "sfx_groan_2": {
    "url": "audio/sfx_groan_2.mp3",
@@ -2702,7 +3063,12 @@
     "decayFrom": 0.152,
     "decayDb": -29.2
    },
-   "bytes": 6000
+   "bytes": 6000,
+   "pk": 59,
+   "tr": [
+    12,
+    42
+   ]
   },
   "sfx_hit_body_1": {
    "url": "audio/sfx_hit_body_1.mp3",
@@ -2722,7 +3088,13 @@
     "decayFrom": 0.158,
     "decayDb": -52
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 13,
+   "tr": [
+    11,
+    39,
+    109
+   ]
   },
   "sfx_hit_body_2": {
    "url": "audio/sfx_hit_body_2.mp3",
@@ -2742,7 +3114,13 @@
     "decayFrom": 0.158,
     "decayDb": -52.4
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 7,
+   "tr": [
+    31,
+    62,
+    114
+   ]
   },
   "sfx_clash_1": {
    "url": "audio/sfx_clash_1.mp3",
@@ -2762,7 +3140,12 @@
     "decayFrom": 0.385,
     "decayDb": -33.6
    },
-   "bytes": 14151
+   "bytes": 14151,
+   "pk": 12,
+   "tr": [
+    9,
+    36
+   ]
   },
   "sfx_clash_2": {
    "url": "audio/sfx_clash_2.mp3",
@@ -2782,7 +3165,11 @@
     "decayFrom": 0.191,
     "decayDb": -52.6
    },
-   "bytes": 7254
+   "bytes": 7254,
+   "pk": 185,
+   "tr": [
+    18
+   ]
   },
   "sfx_clash_3": {
    "url": "audio/sfx_clash_3.mp3",
@@ -2803,7 +3190,12 @@
     "decayFrom": 0.144,
     "decayDb": -34.2
    },
-   "bytes": 5687
+   "bytes": 5687,
+   "pk": 16,
+   "tr": [
+    14,
+    40
+   ]
   },
   "sfx_block_1": {
    "url": "audio/sfx_block_1.mp3",
@@ -2824,7 +3216,15 @@
     "decayFrom": 0.157,
     "decayDb": -42.1
    },
-   "bytes": 5374
+   "bytes": 5374,
+   "pk": 20,
+   "tr": [
+    13,
+    49,
+    78,
+    130,
+    156
+   ]
   },
   "sfx_block_2": {
    "url": "audio/sfx_block_2.mp3",
@@ -2845,7 +3245,15 @@
     "decayFrom": 0.126,
     "decayDb": -44.8
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 27,
+   "tr": [
+    5,
+    31,
+    63,
+    93,
+    122
+   ]
   },
   "sfx_evade_1": {
    "url": "audio/sfx_evade_1.mp3",
@@ -2865,7 +3273,14 @@
     "decayFrom": 0.195,
     "decayDb": -38.5
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 189,
+   "tr": [
+    25,
+    63,
+    128,
+    180
+   ]
   },
   "sfx_evade_2": {
    "url": "audio/sfx_evade_2.mp3",
@@ -2885,7 +3300,12 @@
     "decayFrom": 0.175,
     "decayDb": -47.2
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 8,
+   "tr": [
+    115,
+    142
+   ]
   },
   "sfx_bodyfall_1": {
    "url": "audio/sfx_bodyfall_1.mp3",
@@ -2905,7 +3325,14 @@
     "decayFrom": 0.166,
     "decayDb": -34
    },
-   "bytes": 6627
+   "bytes": 6627,
+   "pk": 62,
+   "tr": [
+    15,
+    41,
+    69,
+    141
+   ]
   },
   "sfx_bodyfall_2": {
    "url": "audio/sfx_bodyfall_2.mp3",
@@ -2926,7 +3353,14 @@
     "decayDb": -31.7,
     "deepen": -8.5
    },
-   "bytes": 4433
+   "bytes": 4433,
+   "pk": 24,
+   "tr": [
+    14,
+    62,
+    95,
+    135
+   ]
   },
   "sfx_sword_drop": {
    "url": "audio/sfx_sword_drop.mp3",
@@ -2946,7 +3380,15 @@
     "decayFrom": 0.28,
     "decayDb": -47.8
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 25,
+   "tr": [
+    5,
+    34,
+    210,
+    303,
+    404
+   ]
   },
   "sfx_sword_draw": {
    "url": "audio/sfx_sword_draw.mp3",
@@ -2967,7 +3409,16 @@
     "decayFrom": 0.28,
     "decayDb": -40.6
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 22,
+   "tr": [
+    8,
+    48,
+    150,
+    217,
+    283,
+    325
+   ]
   },
   "sfx_sword_sheathe": {
    "url": "audio/sfx_sword_sheathe.mp3",
@@ -2987,7 +3438,16 @@
     "decayFrom": 0.263,
     "decayDb": -24.6
    },
-   "bytes": 7254
+   "bytes": 7254,
+   "pk": 265,
+   "tr": [
+    5,
+    138,
+    169,
+    195,
+    233,
+    263
+   ]
   },
   "sfx_jambiya_draw": {
    "url": "audio/sfx_jambiya_draw.mp3",
@@ -3007,7 +3467,15 @@
     "decayFrom": 0.245,
     "decayDb": -43.4
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 199,
+   "tr": [
+    8,
+    109,
+    177,
+    205,
+    367
+   ]
   },
   "sfx_musket_1": {
    "url": "audio/sfx_musket_1.mp3",
@@ -3028,7 +3496,16 @@
     "decayDb": -17.4,
     "deepen": -5
    },
-   "bytes": 11643
+   "bytes": 11643,
+   "pk": 61,
+   "tr": [
+    15,
+    47,
+    181,
+    245,
+    348,
+    381
+   ]
   },
   "sfx_musket_2": {
    "url": "audio/sfx_musket_2.mp3",
@@ -3049,7 +3526,11 @@
     "decayDb": -10.8,
     "deepen": -8.4
    },
-   "bytes": 5374
+   "bytes": 5374,
+   "pk": 54,
+   "tr": [
+    193
+   ]
   },
   "sfx_whiz_1": {
    "url": "audio/sfx_whiz_1.mp3",
@@ -3069,7 +3550,11 @@
     "decayFrom": 0.099,
     "decayDb": -14.3
    },
-   "bytes": 4120
+   "bytes": 4120,
+   "pk": 16,
+   "tr": [
+    16
+   ]
   },
   "sfx_whiz_2": {
    "url": "audio/sfx_whiz_2.mp3",
@@ -3090,7 +3575,16 @@
     "decayDb": -25.2,
     "deepen": -2.5
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 253,
+   "tr": [
+    52,
+    78,
+    109,
+    141,
+    170,
+    245
+   ]
   },
   "sfx_aim": {
    "url": "audio/sfx_aim.mp3",
@@ -3111,7 +3605,14 @@
     "decayDb": -5.8,
     "deepen": -0.7
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 99,
+   "tr": [
+    8,
+    67,
+    100,
+    163
+   ]
   },
   "sfx_impact_sand": {
    "url": "audio/sfx_impact_sand.mp3",
@@ -3131,7 +3632,14 @@
     "decayFrom": 0.175,
     "decayDb": -51.5
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 18,
+   "tr": [
+    18,
+    47,
+    120,
+    172
+   ]
   },
   "sfx_snarl_1": {
    "url": "audio/sfx_snarl_1.mp3",
@@ -3151,7 +3659,16 @@
     "decayFrom": 0.35,
     "decayDb": -49.1
    },
-   "bytes": 12897
+   "bytes": 12897,
+   "pk": 22,
+   "tr": [
+    22,
+    132,
+    159,
+    188,
+    217,
+    270
+   ]
   },
   "sfx_snarl_2": {
    "url": "audio/sfx_snarl_2.mp3",
@@ -3171,7 +3688,16 @@
     "decayFrom": 0.35,
     "decayDb": -55.1
    },
-   "bytes": 12897
+   "bytes": 12897,
+   "pk": 56,
+   "tr": [
+    16,
+    46,
+    80,
+    110,
+    150,
+    178
+   ]
   },
   "sfx_snarl_3": {
    "url": "audio/sfx_snarl_3.mp3",
@@ -3191,7 +3717,15 @@
     "decayFrom": 0.255,
     "decayDb": -53.3
    },
-   "bytes": 6941
+   "bytes": 6941,
+   "pk": 253,
+   "tr": [
+    5,
+    38,
+    166,
+    194,
+    255
+   ]
   },
   "sfx_wolf_lunge_1": {
    "url": "audio/sfx_wolf_lunge_1.mp3",
@@ -3211,7 +3745,16 @@
     "decayFrom": 0.239,
     "decayDb": -51.4
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 235,
+   "tr": [
+    39,
+    88,
+    117,
+    146,
+    183,
+    209
+   ]
   },
   "sfx_wolf_lunge_2": {
    "url": "audio/sfx_wolf_lunge_2.mp3",
@@ -3231,7 +3774,16 @@
     "decayFrom": 0.267,
     "decayDb": -54.4
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 30,
+   "tr": [
+    8,
+    40,
+    69,
+    95,
+    121,
+    147
+   ]
   },
   "sfx_wolf_yelp_1": {
    "url": "audio/sfx_wolf_yelp_1.mp3",
@@ -3251,7 +3803,16 @@
     "decayFrom": 0.245,
     "decayDb": -34.4
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 21,
+   "tr": [
+    21,
+    59,
+    94,
+    123,
+    171,
+    204
+   ]
   },
   "sfx_wolf_yelp_2": {
    "url": "audio/sfx_wolf_yelp_2.mp3",
@@ -3271,7 +3832,12 @@
     "decayFrom": 0.466,
     "decayDb": -48.8
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 28,
+   "tr": [
+    4,
+    235
+   ]
   },
   "sfx_wolf_bite": {
    "url": "audio/sfx_wolf_bite.mp3",
@@ -3291,7 +3857,16 @@
     "decayFrom": 0.437,
     "decayDb": -44.8
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 354,
+   "tr": [
+    21,
+    50,
+    116,
+    196,
+    264,
+    304
+   ]
   },
   "sfx_howl_1": {
    "url": "audio/sfx_howl_1.mp3",
@@ -3312,7 +3887,16 @@
     "decayDb": -35.8,
     "deepen": -7.9
    },
-   "bytes": 38601
+   "bytes": 38601,
+   "pk": 270,
+   "tr": [
+    4,
+    95,
+    124,
+    170,
+    235,
+    266
+   ]
   },
   "sfx_howl_2": {
    "url": "audio/sfx_howl_2.mp3",
@@ -3332,7 +3916,15 @@
     "decayFrom": 0.804,
     "decayDb": -26.2
    },
-   "bytes": 28257
+   "bytes": 28257,
+   "pk": 340,
+   "tr": [
+    26,
+    55,
+    655,
+    766,
+    888
+   ]
   },
   "sfx_wolf_pant": {
    "url": "audio/sfx_wolf_pant.mp3",
@@ -3352,7 +3944,15 @@
     "decayFrom": 0.449,
     "decayDb": -40.1
    },
-   "bytes": 16345
+   "bytes": 16345,
+   "pk": 253,
+   "tr": [
+    4,
+    177,
+    237,
+    264,
+    356
+   ]
   },
   "sfx_calf_1": {
    "url": "audio/sfx_calf_1.mp3",
@@ -3373,7 +3973,15 @@
     "decayDb": -36.4,
     "deepen": -5
    },
-   "bytes": 16345
+   "bytes": 16345,
+   "pk": 17,
+   "tr": [
+    4,
+    50,
+    321,
+    396,
+    631
+   ]
   },
   "sfx_calf_2": {
    "url": "audio/sfx_calf_2.mp3",
@@ -3393,7 +4001,16 @@
     "decayFrom": 0.388,
     "decayDb": -44.1
    },
-   "bytes": 11643
+   "bytes": 11643,
+   "pk": 387,
+   "tr": [
+    4,
+    65,
+    243,
+    286,
+    326,
+    357
+   ]
   },
   "sfx_bell_1": {
    "url": "audio/sfx_bell_1.mp3",
@@ -3413,7 +4030,11 @@
     "decayFrom": 0.09,
     "decayDb": -37.7
    },
-   "bytes": 3806
+   "bytes": 3806,
+   "pk": 24,
+   "tr": [
+    21
+   ]
   },
   "sfx_bell_2": {
    "url": "audio/sfx_bell_2.mp3",
@@ -3433,7 +4054,14 @@
     "decayFrom": 0.35,
     "decayDb": -47.7
    },
-   "bytes": 12897
+   "bytes": 12897,
+   "pk": 20,
+   "tr": [
+    4,
+    203,
+    253,
+    281
+   ]
   },
   "sfx_gust_1": {
    "url": "audio/sfx_gust_1.mp3",
@@ -3453,7 +4081,15 @@
     "decayFrom": 0.245,
     "decayDb": -23
    },
-   "bytes": 9135
+   "bytes": 9135,
+   "pk": 24,
+   "tr": [
+    13,
+    40,
+    70,
+    101,
+    148
+   ]
   },
   "sfx_gust_2": {
    "url": "audio/sfx_gust_2.mp3",
@@ -3473,7 +4109,16 @@
     "decayFrom": 0.874,
     "decayDb": -47.4
    },
-   "bytes": 30765
+   "bytes": 30765,
+   "pk": 18,
+   "tr": [
+    17,
+    75,
+    140,
+    250,
+    409,
+    442
+   ]
   },
   "sfx_gust_warn": {
    "url": "audio/sfx_gust_warn.mp3",
@@ -3493,7 +4138,16 @@
     "decayFrom": 0.553,
     "decayDb": -50.4
    },
-   "bytes": 11016
+   "bytes": 11016,
+   "pk": 550,
+   "tr": [
+    4,
+    92,
+    120,
+    151,
+    177,
+    206
+   ]
   },
   "sfx_water_pour": {
    "url": "audio/sfx_water_pour.mp3",
@@ -3513,7 +4167,12 @@
     "decayFrom": 0.525,
     "decayDb": -50
    },
-   "bytes": 18853
+   "bytes": 18853,
+   "pk": 194,
+   "tr": [
+    19,
+    48
+   ]
   },
   "sfx_drink": {
    "url": "audio/sfx_drink.mp3",
@@ -3533,7 +4192,14 @@
     "decayFrom": 0.525,
     "decayDb": -38.3
    },
-   "bytes": 18853
+   "bytes": 18853,
+   "pk": 107,
+   "tr": [
+    30,
+    57,
+    108,
+    252
+   ]
   },
   "sfx_torch_1": {
    "url": "audio/sfx_torch_1.mp3",
@@ -3553,7 +4219,13 @@
     "decayFrom": 0.205,
     "decayDb": -41.7
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 168,
+   "tr": [
+    28,
+    59,
+    85
+   ]
   },
   "sfx_torch_2": {
    "url": "audio/sfx_torch_2.mp3",
@@ -3573,7 +4245,16 @@
     "decayFrom": 0.483,
     "decayDb": -45.7
    },
-   "bytes": 10389
+   "bytes": 10389,
+   "pk": 483,
+   "tr": [
+    5,
+    38,
+    90,
+    337,
+    484,
+    539
+   ]
   },
   "sfx_drum_1": {
    "url": "audio/sfx_drum_1.mp3",
@@ -3593,7 +4274,16 @@
     "decayFrom": 0.44,
     "decayDb": -44.4
    },
-   "bytes": 16031
+   "bytes": 16031,
+   "pk": 18,
+   "tr": [
+    8,
+    36,
+    120,
+    174,
+    204,
+    235
+   ]
   },
   "sfx_thump": {
    "url": "audio/sfx_thump.mp3",
@@ -3614,7 +4304,13 @@
     "decayDb": -34.6,
     "deepen": -6
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 24,
+   "tr": [
+    15,
+    74,
+    115
+   ]
   },
   "sfx_firasa_ping": {
    "url": "audio/sfx_firasa_ping.mp3",
@@ -3634,7 +4330,16 @@
     "decayFrom": 0.35,
     "decayDb": -36.3
    },
-   "bytes": 12897
+   "bytes": 12897,
+   "pk": 148,
+   "tr": [
+    8,
+    38,
+    69,
+    103,
+    151,
+    215
+   ]
   },
   "sfx_oud_pluck_1": {
    "url": "audio/sfx_oud_pluck_1.mp3",
@@ -3656,7 +4361,12 @@
     "decayFrom": 0.071,
     "decayDb": -56.8
    },
-   "bytes": 3179
+   "bytes": 3179,
+   "pk": 62,
+   "tr": [
+    12,
+    39
+   ]
   },
   "sfx_steady_hit": {
    "url": "audio/sfx_steady_hit.mp3",
@@ -3676,7 +4386,14 @@
     "decayFrom": 0.125,
     "decayDb": -54.6
    },
-   "bytes": 5060
+   "bytes": 5060,
+   "pk": 19,
+   "tr": [
+    9,
+    37,
+    84,
+    121
+   ]
   },
   "sfx_exhale_1": {
    "url": "audio/sfx_exhale_1.mp3",
@@ -3696,7 +4413,15 @@
     "decayFrom": 0.445,
     "decayDb": -48.1
    },
-   "bytes": 15091
+   "bytes": 15091,
+   "pk": 160,
+   "tr": [
+    10,
+    42,
+    131,
+    159,
+    274
+   ]
   },
   "sfx_exhale_2": {
    "url": "audio/sfx_exhale_2.mp3",
@@ -3716,7 +4441,13 @@
     "decayFrom": 0.799,
     "decayDb": -52.1
    },
-   "bytes": 15091
+   "bytes": 15091,
+   "pk": 705,
+   "tr": [
+    13,
+    40,
+    358
+   ]
   },
   "sfx_breath_dry_1": {
    "url": "audio/sfx_breath_dry_1.mp3",
@@ -3736,7 +4467,16 @@
     "decayFrom": 0.518,
     "decayDb": -34.6
    },
-   "bytes": 18539
+   "bytes": 18539,
+   "pk": 194,
+   "tr": [
+    5,
+    111,
+    150,
+    177,
+    285,
+    374
+   ]
   },
   "sfx_breath_dry_2": {
    "url": "audio/sfx_breath_dry_2.mp3",
@@ -3756,7 +4496,14 @@
     "decayFrom": 0.359,
     "decayDb": -38.3
    },
-   "bytes": 13210
+   "bytes": 13210,
+   "pk": 274,
+   "tr": [
+    5,
+    143,
+    204,
+    259
+   ]
   },
   "sfx_cue_counter": {
    "url": "audio/sfx_cue_counter.mp3",
@@ -3776,7 +4523,12 @@
     "decayFrom": 0.072,
     "decayDb": -53.6
    },
-   "bytes": 3179
+   "bytes": 3179,
+   "pk": 23,
+   "tr": [
+    9,
+    42
+   ]
   },
   "sfx_cue_glint": {
    "url": "audio/sfx_cue_glint.mp3",
@@ -3796,7 +4548,13 @@
     "decayFrom": 0.261,
     "decayDb": -49.6
    },
-   "bytes": 7254
+   "bytes": 7254,
+   "pk": 167,
+   "tr": [
+    140,
+    201,
+    239
+   ]
   },
   "sfx_ui_tap": {
    "url": "audio/sfx_ui_tap.mp3",
@@ -3816,7 +4574,12 @@
     "decayFrom": 0.088,
     "decayDb": -53.6
    },
-   "bytes": 3806
+   "bytes": 3806,
+   "pk": 22,
+   "tr": [
+    12,
+    39
+   ]
   },
   "sfx_ui_confirm": {
    "url": "audio/sfx_ui_confirm.mp3",
@@ -3836,7 +4599,11 @@
     "decayFrom": 0.21,
     "decayDb": -42.9
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 69,
+   "tr": [
+    63
+   ]
   },
   "sfx_ui_back": {
    "url": "audio/sfx_ui_back.mp3",
@@ -3856,7 +4623,11 @@
     "decayFrom": 0.088,
     "decayDb": -43
    },
-   "bytes": 3806
+   "bytes": 3806,
+   "pk": 8,
+   "tr": [
+    7
+   ]
   },
   "sfx_ui_hint": {
    "url": "audio/sfx_ui_hint.mp3",
@@ -3876,7 +4647,12 @@
     "decayFrom": 0.047,
     "decayDb": -41.6
    },
-   "bytes": 2552
+   "bytes": 2552,
+   "pk": 19,
+   "tr": [
+    5,
+    36
+   ]
   },
   "sfx_ui_blip": {
    "url": "audio/sfx_ui_blip.mp3",
@@ -3897,7 +4673,11 @@
     "decayFrom": 0.047,
     "decayDb": -33.2
    },
-   "bytes": 2552
+   "bytes": 2552,
+   "pk": 8,
+   "tr": [
+    7
+   ]
   },
   "amb_wind_calm": {
    "url": "audio/amb_wind_calm.mp3",
@@ -4138,7 +4918,13 @@
     "decayDb": -36.6,
     "deepen": -3.9
    },
-   "bytes": 7881
+   "bytes": 7881,
+   "pk": 7,
+   "tr": [
+    170,
+    236,
+    262
+   ]
   },
   "sfx_dodge_1": {
    "url": "audio/sfx_dodge_1.mp3",
@@ -4159,7 +4945,12 @@
     "decayDb": -42.5,
     "deepen": -1.6
    },
-   "bytes": 6314
+   "bytes": 6314,
+   "pk": 7,
+   "tr": [
+    10,
+    46
+   ]
   }
  },
  "images": {},
@@ -4548,5 +5339,1798 @@
    ]
   }
  },
- "generated": 1
+ "generated": 1,
+ "sounds": {
+  "step.sand": {
+   "L": [
+    {
+     "p": "sfx_foot_sand_walk",
+     "ids": [
+      "sfx_foot_sand_walk_1",
+      "sfx_foot_sand_walk_2",
+      "sfx_foot_sand_walk_3",
+      "sfx_foot_sand_walk_4"
+     ],
+     "pk": [
+      8,
+      13,
+      14,
+      18
+     ]
+    }
+   ],
+   "todo": "a grain-spill layer; >= 4 variants a side (sandal on dry sand)"
+  },
+  "step.run": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_foot_sand_run_1",
+      "sfx_foot_sand_run_2",
+      "sfx_foot_sand_run_3",
+      "sfx_foot_sand_run_4"
+     ],
+     "pk": [
+      15,
+      6,
+      19,
+      10
+     ],
+     "gk": [
+      1,
+      1,
+      1,
+      1.449
+     ],
+     "segs": [
+      null,
+      null,
+      null,
+      [
+       0.065,
+       0.32
+      ]
+     ]
+    }
+   ],
+   "todo": "a sand-spray layer"
+  },
+  "step.soft": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_foot_soft_1",
+      "sfx_foot_soft_2",
+      "sfx_foot_soft_3"
+     ],
+     "pk": [
+      9,
+      12,
+      11
+     ],
+     "gk": [
+      1.309,
+      1.545,
+      1.142
+     ],
+     "segs": [
+      [
+       0.06,
+       0.36
+      ],
+      [
+       0.095,
+       0.36
+      ],
+      [
+       0.055,
+       0.36
+      ]
+     ]
+    }
+   ],
+   "todo": "a muffled sink and hiss (today's soft steps are 0.3 s of steady texture: windowed to their loudest part)"
+  },
+  "step.gravel": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_foot_gravel_1",
+      "sfx_foot_gravel_2",
+      "sfx_foot_gravel_3"
+     ],
+     "pk": [
+      20,
+      12,
+      12
+     ],
+     "gk": [
+      1,
+      1.201,
+      1.202
+     ],
+     "segs": [
+      null,
+      [
+       0.045,
+       0.3
+      ],
+      [
+       0.045,
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  "step.plant": {
+   "L": [
+    {
+     "p": "sfx_foot_sand_walk",
+     "ids": [
+      "sfx_foot_sand_walk_1",
+      "sfx_foot_sand_walk_2",
+      "sfx_foot_sand_walk_3",
+      "sfx_foot_sand_walk_4"
+     ],
+     "pk": [
+      8,
+      13,
+      14,
+      18
+     ],
+     "gain": 0.55
+    }
+   ],
+   "todo": "a get-up's cloth rustle and sand scuff (no fitting file: a soft step stands in)"
+  },
+  "pad.camel": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_camel_walk_1",
+      "sfx_camel_walk_2",
+      "sfx_camel_walk_3"
+     ],
+     "pk": [
+      8,
+      19,
+      20
+     ],
+     "gk": [
+      1,
+      1.384,
+      1.365
+     ],
+     "segs": [
+      null,
+      [
+       0.065,
+       0.45
+      ],
+      [
+       0.11,
+       0.45
+      ]
+     ]
+    }
+   ],
+   "todo": "a real dromedary pad on soft sand (today's camel steps click: 56-77 % of their energy at 0.5-6 kHz) and the ridden camel's gear rattle"
+  },
+  "pad.camel_run": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_camel_run_1",
+      "sfx_camel_run_2"
+     ],
+     "pk": [
+      22,
+      18
+     ],
+     "gk": [
+      1,
+      1.83
+     ],
+     "segs": [
+      null,
+      [
+       0.125,
+       0.42
+      ]
+     ]
+    }
+   ],
+   "todo": "as pad.camel, with sand spray"
+  },
+  "pad.wolf": {
+   "L": [
+    {
+     "p": "sfx_wolf_paw",
+     "ids": [
+      "sfx_wolf_paw_1",
+      "sfx_wolf_paw_2"
+     ],
+     "pk": [
+      9,
+      12
+     ],
+     "gk": [
+      1.746,
+      1.774
+     ],
+     "seg": [
+      0.06,
+      0.22
+     ],
+     "gain": 0.9
+    }
+   ],
+   "todo": "claw ticks on sand"
+  },
+  "swing.sword": {
+   "L": [
+    {
+     "p": "sfx_swing",
+     "ids": [
+      "sfx_swing_1",
+      "sfx_swing_2",
+      "sfx_swing_3",
+      "sfx_swing_4"
+     ],
+     "pk": [
+      21,
+      14,
+      15,
+      43
+     ]
+    }
+   ],
+   "todo": "a sleeve / cloth whoosh layer"
+  },
+  "swing.heavy": {
+   "L": [
+    {
+     "p": "sfx_swing_heavy_1",
+     "ids": [
+      "sfx_swing_heavy_1"
+     ],
+     "pk": [
+      7
+     ]
+    },
+    {
+     "p": "sfx_swing",
+     "ids": [
+      "sfx_swing_1",
+      "sfx_swing_2",
+      "sfx_swing_3",
+      "sfx_swing_4"
+     ],
+     "pk": [
+      21,
+      14,
+      15,
+      43
+     ],
+     "gain": 0.32,
+     "rate": 0.89
+    }
+   ]
+  },
+  "swing.torch": {
+   "L": [
+    {
+     "p": "sfx_torch",
+     "ids": [
+      "sfx_torch_1",
+      "sfx_torch_2"
+     ],
+     "pk": [
+      168,
+      483
+     ]
+    }
+   ],
+   "todo": "a flame crackle layer"
+  },
+  "swing.staff": {
+   "L": [
+    {
+     "p": "sfx_whiff",
+     "ids": [
+      "sfx_whiff_1",
+      "sfx_whiff_2"
+     ],
+     "pk": [
+      222,
+      122
+     ],
+     "gain": 0.85
+    }
+   ],
+   "todo": "a wooden pole swish (the dull blade whoosh stands in; no fire)"
+  },
+  "effort.dhari": {
+   "L": [
+    {
+     "p": "sfx_effort_dhari",
+     "ids": [
+      "sfx_effort_dhari_1",
+      "sfx_effort_dhari_2",
+      "sfx_effort_dhari_3"
+     ],
+     "pk": [
+      137,
+      38,
+      53
+     ],
+     "off": -0.06
+    }
+   ]
+  },
+  "hit.body": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_hit_body_1",
+      "sfx_hit_body_2"
+     ],
+     "pk": [
+      13,
+      7
+     ],
+     "segs": [
+      [
+       0,
+       0.16
+      ],
+      [
+       0,
+       0.14
+      ]
+     ],
+     "gain": 0.95
+    },
+    {
+     "p": "sfx_thump",
+     "ids": [
+      "sfx_thump"
+     ],
+     "pk": [
+      12
+     ],
+     "seg": [
+      0.012,
+      0.2
+     ],
+     "gain": 0.15
+    }
+   ],
+   "todo": "a cloth-hit layer (thick wool)"
+  },
+  "hit.counter": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_hit_body_1",
+      "sfx_hit_body_2"
+     ],
+     "pk": [
+      13,
+      7
+     ],
+     "segs": [
+      [
+       0,
+       0.16
+      ],
+      [
+       0,
+       0.14
+      ]
+     ],
+     "gain": 1.1
+    },
+    {
+     "p": "sfx_thump",
+     "ids": [
+      "sfx_thump"
+     ],
+     "pk": [
+      12
+     ],
+     "seg": [
+      0.012,
+      0.2
+     ],
+     "gain": 0.3
+    }
+   ]
+  },
+  "hurt.dhari": {
+   "L": [
+    {
+     "p": "sfx_hurt_dhari",
+     "ids": [
+      "sfx_hurt_dhari_1",
+      "sfx_hurt_dhari_2"
+     ],
+     "pk": [
+      63,
+      165
+     ],
+     "gain": 0.9,
+     "off": 0.03
+    }
+   ]
+  },
+  "hurt.raider": {
+   "L": [
+    {
+     "p": "sfx_hurt_raider",
+     "ids": [
+      "sfx_hurt_raider_1",
+      "sfx_hurt_raider_2"
+     ],
+     "pk": [
+      37,
+      76
+     ],
+     "gain": 0.85,
+     "off": 0.03
+    }
+   ]
+  },
+  "block": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_block_1",
+      "sfx_block_2"
+     ],
+     "pk": [
+      12,
+      11
+     ],
+     "gk": [
+      1.109,
+      1
+     ],
+     "segs": [
+      [
+       0.008,
+       0.05
+      ],
+      [
+       0.016,
+       0.045
+      ]
+     ]
+    },
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_clash_1",
+      "sfx_clash_3"
+     ],
+     "pk": [
+      12,
+      16
+     ],
+     "gain": 0.75
+    }
+   ],
+   "todo": "a blade scrape layer"
+  },
+  "clash": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_clash_1",
+      "sfx_clash_3"
+     ],
+     "pk": [
+      12,
+      16
+     ]
+    }
+   ],
+   "todo": "a sliding scrape; sfx_clash_2 dropped (steady noise, its peak at 185 ms)"
+  },
+  "fall.body": {
+   "L": [
+    {
+     "p": "sfx_bodyfall",
+     "ids": [
+      "sfx_bodyfall_1",
+      "sfx_bodyfall_2"
+     ],
+     "pk": [
+      62,
+      24
+     ]
+    },
+    {
+     "p": "sfx_thump",
+     "ids": [
+      "sfx_thump"
+     ],
+     "pk": [
+      24
+     ],
+     "gain": 0.3
+    },
+    {
+     "p": "sfx_impact_sand",
+     "ids": [
+      "sfx_impact_sand"
+     ],
+     "pk": [
+      18
+     ],
+     "gk": [
+      1.016
+     ],
+     "seg": [
+      0,
+      0.2
+     ],
+     "gain": 0.18,
+     "off": 0.02
+    }
+   ],
+   "todo": "cloth and gear; a real low body thump on sand"
+  },
+  "kick": {
+   "L": [
+    {
+     "p": "sfx_bodyfall_2",
+     "ids": [
+      "sfx_bodyfall_2"
+     ],
+     "pk": [
+      19
+     ],
+     "seg": [
+      0.005,
+      0.14
+     ],
+     "gain": 0.8
+    },
+    {
+     "p": "sfx_thump",
+     "ids": [
+      "sfx_thump"
+     ],
+     "pk": [
+      24
+     ],
+     "seg": [
+      0,
+      0.2
+     ],
+     "gain": 0.35
+    }
+   ],
+   "todo": "a fur layer (no fitting file)"
+  },
+  "stab": {
+   "L": [
+    {
+     "p": "sfx_bodyfall_2",
+     "ids": [
+      "sfx_bodyfall_2"
+     ],
+     "pk": [
+      19
+     ],
+     "seg": [
+      0.005,
+      0.1
+     ],
+     "gain": 0.6,
+     "rate": 1.12
+    },
+    {
+     "p": "sfx_swing_4",
+     "ids": [
+      "sfx_swing_4"
+     ],
+     "pk": [
+      43
+     ],
+     "gain": 0.45,
+     "off": -0.03
+    }
+   ],
+   "todo": "a dagger puncture and fur (no sword cut is used: a short thud and whoosh stand in)"
+  },
+  "shove": {
+   "L": [
+    {
+     "p": "sfx_bodyfall_2",
+     "ids": [
+      "sfx_bodyfall_2"
+     ],
+     "pk": [
+      12
+     ],
+     "seg": [
+      0.012,
+      0.14
+     ],
+     "gain": 0.8
+    },
+    {
+     "p": "sfx_dodge_1",
+     "ids": [
+      "sfx_dodge_1"
+     ],
+     "pk": [
+      7
+     ],
+     "gain": 0.45
+    }
+   ]
+  },
+  "drop": {
+   "L": [
+    {
+     "p": "sfx_sword_drop",
+     "ids": [
+      "sfx_sword_drop"
+     ],
+     "pk": [
+      25
+     ],
+     "seg": [
+      0,
+      0.5
+     ]
+    }
+   ]
+  },
+  "bark": {
+   "L": [
+    {
+     "p": "sfx_wolf_lunge",
+     "ids": [
+      "sfx_wolf_lunge_1",
+      "sfx_wolf_lunge_2"
+     ],
+     "pk": [
+      235,
+      30
+     ]
+    }
+   ]
+  },
+  "bite": {
+   "L": [
+    {
+     "p": "sfx_wolf_bite",
+     "ids": [
+      "sfx_wolf_bite"
+     ],
+     "pk": [
+      34
+     ],
+     "gk": [
+      1.377
+     ],
+     "seg": [
+      0.32,
+      0.44
+     ]
+    }
+   ],
+   "todo": "a real teeth clack (today: the loudest single snap of the shipped bite, its 4 other snaps cut)"
+  },
+  "snarl": {
+   "L": [
+    {
+     "p": "sfx_snarl",
+     "ids": [
+      "sfx_snarl_1",
+      "sfx_snarl_2",
+      "sfx_snarl_3"
+     ],
+     "pk": [
+      22,
+      56,
+      253
+     ]
+    }
+   ],
+   "todo": "a mid-high rasping snarl (today's are 79-95 % below 150 Hz)"
+  },
+  "staff.hit": {
+   "L": [
+    {
+     "p": "sfx_bodyfall_2",
+     "ids": [
+      "sfx_bodyfall_2"
+     ],
+     "pk": [
+      19
+     ],
+     "seg": [
+      0.005,
+      0.12
+     ],
+     "gain": 0.6,
+     "rate": 1.2
+    }
+   ],
+   "todo": "wood on a body; wood on steel"
+  },
+  "camel.groan": {
+   "L": [
+    {
+     "p": "sfx_camel_grunt",
+     "ids": [
+      "sfx_camel_grunt_1",
+      "sfx_camel_grunt_2"
+     ],
+     "pk": [
+      274,
+      242
+     ],
+     "gain": 0.8
+    }
+   ]
+  },
+  "camel.knee": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_camel_walk_1",
+      "sfx_camel_walk_2",
+      "sfx_camel_walk_3"
+     ],
+     "pk": [
+      8,
+      19,
+      20
+     ],
+     "gk": [
+      1,
+      1.384,
+      1.365
+     ],
+     "segs": [
+      null,
+      [
+       0.065,
+       0.45
+      ],
+      [
+       0.11,
+       0.45
+      ]
+     ],
+     "gain": 0.9,
+     "rate": 0.84
+    }
+   ],
+   "todo": "knees thumping on sand and gear (real recording)"
+  },
+  "camel.push": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_camel_walk_1",
+      "sfx_camel_walk_2",
+      "sfx_camel_walk_3"
+     ],
+     "pk": [
+      8,
+      19,
+      20
+     ],
+     "gk": [
+      1,
+      1.384,
+      1.365
+     ],
+     "segs": [
+      null,
+      [
+       0.065,
+       0.45
+      ],
+      [
+       0.11,
+       0.45
+      ]
+     ],
+     "gain": 0.7
+    }
+   ],
+   "todo": "the sand scuffs and gear rattle of a camel rising"
+  },
+  "saddle": {
+   "L": [
+    {
+     "p": "sfx_saddle_2",
+     "ids": [
+      "sfx_saddle_2"
+     ],
+     "pk": [
+      30
+     ],
+     "seg": [
+      0,
+      0.45
+     ]
+    }
+   ],
+   "todo": "a saddle creak with cloth (sfx_saddle_1 dropped: steady noise)"
+  },
+  "land": {
+   "L": [
+    {
+     "p": "sfx_foot_sand_run",
+     "ids": [
+      "sfx_foot_sand_run_1",
+      "sfx_foot_sand_run_2",
+      "sfx_foot_sand_run_3",
+      "sfx_foot_sand_run_4"
+     ],
+     "pk": [
+      15,
+      6,
+      19,
+      75
+     ]
+    },
+    {
+     "p": "sfx_dodge_1",
+     "ids": [
+      "sfx_dodge_1"
+     ],
+     "pk": [
+      7
+     ],
+     "gain": 0.4
+    }
+   ]
+  },
+  "saddle.stride": {
+   "L": [],
+   "todo": "a leather / wood creak once a stride at the trunk's roll extreme (the saddle files are steady noise / 6 transients)"
+  },
+  "gun.fire": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_musket_1",
+      "sfx_musket_2"
+     ],
+     "pk": [
+      16,
+      14
+     ],
+     "gk": [
+      1.009,
+      1
+     ],
+     "segs": [
+      [
+       0.045,
+       0.9
+      ],
+      [
+       0.04,
+       0.381
+      ]
+     ]
+    }
+   ],
+   "todo": "the lock and pan flash before the report; a low boom and an outdoor tail"
+  },
+  "gun.report": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_musket_1",
+      "sfx_musket_2"
+     ],
+     "pk": [
+      16,
+      14
+     ],
+     "gk": [
+      1.009,
+      1
+     ],
+     "segs": [
+      [
+       0.045,
+       0.9
+      ],
+      [
+       0.04,
+       0.381
+      ]
+     ]
+    }
+   ],
+   "todo": "distance perspectives (20 / 30 / 60 m)"
+  },
+  "gun.whiz": {
+   "L": [
+    {
+     "p": "sfx_whiz",
+     "ids": [
+      "sfx_whiz_1",
+      "sfx_whiz_2"
+     ],
+     "pk": [
+      16,
+      253
+     ]
+    }
+   ],
+   "todo": "a musket ball's whiz (today's are modern-bullet zips)"
+  },
+  "evade": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_evade_1",
+      "sfx_evade_2"
+     ],
+     "pk": [
+      14,
+      8
+     ],
+     "gk": [
+      1.429,
+      1
+     ],
+     "segs": [
+      [
+       0.175,
+       0.5
+      ],
+      null
+     ]
+    }
+   ]
+  },
+  "gun.impact": {
+   "L": [
+    {
+     "p": "sfx_impact_sand",
+     "ids": [
+      "sfx_impact_sand"
+     ],
+     "pk": [
+      18
+     ]
+    }
+   ]
+  },
+  "yelp": {
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_wolf_yelp_1",
+      "sfx_wolf_yelp_2"
+     ],
+     "pk": [
+      13,
+      16
+     ],
+     "gk": [
+      1.002,
+      1.005
+     ],
+     "segs": [
+      [
+       0.008,
+       0.7
+      ],
+      [
+       0.012,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  "aim": {
+   "L": [
+    {
+     "p": "sfx_aim",
+     "ids": [
+      "sfx_aim"
+     ],
+     "pk": [
+      99
+     ]
+    }
+   ]
+  },
+  "match.hiss": {
+   "L": [],
+   "todo": "a slow-match fizz loop through the aim hold (no file)"
+  },
+  "reload.step": {
+   "L": [],
+   "todo": "one sound per reload step on the clip's markers (one faded file today: sfx_reload still plays at the clip start)"
+  },
+  "grapple.loop": {
+   "L": [],
+   "todo": "a growl / struggle loop from the pin to the release (the one-shot sfx_wolf_close plays)"
+  },
+  "camel.breath": {
+   "L": [],
+   "todo": "an idle breathing / snort loop (no file)"
+  },
+  "bell.stride": {
+   "L": [],
+   "todo": "one bell strike a stride from the neck swing (amb_bell_run stays a free loop)"
+  },
+  "effort.raider.blow": {
+   "L": [],
+   "todo": "the raider's grunt AT his blow with a separate breath-in at the telegraph: no breath-in file — the telegraph grunt (sfx_effort_raider) stays as the colour-blind cue (raiders.js: sound carries the telegraph)"
+  },
+  "drink.swallow": {
+   "L": [],
+   "todo": "swallows on a drinking clip (no drinking clip plays: sfx_drink stays on survival:drink)"
+  },
+  "warcry.mouth": {
+   "L": [],
+   "todo": "a Bedouin war cry; the leader's mouth is not animated (the cry stays at the clip start, combat:shout)"
+  }
+ },
+ "markers": {
+  "dhari": {
+   "walk": [
+    {
+     "t": 0.108,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.904,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.604,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.321,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.946,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.742,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "run": [
+    {
+     "t": 0,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.421,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "backstep": [
+    {
+     "t": 0.379,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 1.021,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "slash": [
+    {
+     "t": 0.537,
+     "k": "swing"
+    }
+   ],
+   "slash2": [
+    {
+     "t": 0.793,
+     "k": "swing"
+    }
+   ],
+   "thrust": [
+    {
+     "t": 0.739,
+     "k": "swing"
+    }
+   ],
+   "counter": [
+    {
+     "t": 1.049,
+     "k": "swing"
+    }
+   ],
+   "parry": [
+    {
+     "t": 0.307,
+     "k": "catch"
+    }
+   ],
+   "down": [
+    {
+     "t": 0.671,
+     "k": "fall"
+    }
+   ],
+   "fall": [
+    {
+     "t": 0.904,
+     "k": "fall"
+    }
+   ],
+   "kick": [
+    {
+     "t": 0.496,
+     "k": "kick"
+    }
+   ],
+   "dodge": [
+    {
+     "t": 0.403,
+     "k": "plant",
+     "f": "R",
+     "h": [
+      0.084,
+      -0.003
+     ]
+    }
+   ],
+   "dodgeL": [
+    {
+     "t": 0.403,
+     "k": "plant",
+     "f": "L",
+     "h": [
+      0.068,
+      -0.001
+     ]
+    }
+   ],
+   "dodgeB": [
+    {
+     "t": 0.367,
+     "k": "plant",
+     "f": "L",
+     "h": [
+      0.088,
+      0.021
+     ]
+    }
+   ],
+   "getup": [
+    {
+     "t": 1,
+     "k": "plant",
+     "f": "R",
+     "h": [
+      0.105,
+      0.014
+     ]
+    },
+    {
+     "t": 3.271,
+     "k": "plant",
+     "f": "L",
+     "h": [
+      0.071,
+      -0.005
+     ]
+    },
+    {
+     "t": 4.371,
+     "k": "plant",
+     "f": "R",
+     "h": [
+      0.109,
+      0.017
+     ]
+    }
+   ],
+   "aim": [
+    {
+     "t": 0.933,
+     "k": "handle"
+    }
+   ],
+   "reload": [
+    {
+     "t": 0.367,
+     "k": "reload"
+    },
+    {
+     "t": 1.333,
+     "k": "reload"
+    },
+    {
+     "t": 1.433,
+     "k": "reload"
+    },
+    {
+     "t": 2.133,
+     "k": "reload"
+    },
+    {
+     "t": 2.867,
+     "k": "reload"
+    },
+    {
+     "t": 2.967,
+     "k": "reload"
+    },
+    {
+     "t": 3.2,
+     "k": "reload"
+    }
+   ]
+  },
+  "moudi": {
+   "walk": [
+    {
+     "t": 0.092,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.867,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.592,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.296,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.813,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.717,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "fuhaid": {
+   "walk": [
+    {
+     "t": 0.083,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.846,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.583,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.275,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.758,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.696,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "run": [
+    {
+     "t": 0,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.408,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "mani": {
+   "walk": [
+    {
+     "t": 0.112,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.921,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.608,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.329,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.946,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.746,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "misfer": {
+   "walk": [
+    {
+     "t": 0.104,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.883,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.6,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.304,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.938,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.725,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "run": [
+    {
+     "t": 0,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.417,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "jaber": {
+   "walk": [
+    {
+     "t": 0.104,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.896,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.6,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.317,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.942,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.738,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "raider": {
+   "walk": [
+    {
+     "t": 0.108,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.817,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.604,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.267,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.938,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.683,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "run": [
+    {
+     "t": 0,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.396,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "backstep": [
+    {
+     "t": 0.321,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 1.042,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "slash": [
+    {
+     "t": 0.542,
+     "k": "swing"
+    }
+   ],
+   "slash2": [
+    {
+     "t": 0.795,
+     "k": "swing"
+    }
+   ],
+   "down": [
+    {
+     "t": 0.671,
+     "k": "fall"
+    }
+   ],
+   "situp": [
+    {
+     "t": 1,
+     "k": "plant",
+     "f": "R",
+     "h": [
+      0.117,
+      0.02
+     ]
+    }
+   ]
+  },
+  "thamer": {
+   "walk": [
+    {
+     "t": 0.096,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.867,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.596,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.308,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.838,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.725,
+     "k": "step",
+     "f": "R"
+    }
+   ]
+  },
+  "leader": {
+   "walk": [
+    {
+     "t": 0.096,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.817,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 1.596,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 2.267,
+     "k": "step",
+     "f": "R"
+    },
+    {
+     "t": 2.925,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 3.688,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "run": [
+    {
+     "t": 0,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 0.4,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "backstep": [
+    {
+     "t": 0.342,
+     "k": "step",
+     "f": "L"
+    },
+    {
+     "t": 1.104,
+     "k": "step",
+     "f": "R"
+    }
+   ],
+   "slash": [
+    {
+     "t": 0.546,
+     "k": "swing"
+    }
+   ],
+   "slash2": [
+    {
+     "t": 0.795,
+     "k": "swing"
+    }
+   ],
+   "thrust": [
+    {
+     "t": 0.738,
+     "k": "swing"
+    }
+   ],
+   "shove": [
+    {
+     "t": 0.729,
+     "k": "shove"
+    }
+   ],
+   "down": [
+    {
+     "t": 0.604,
+     "k": "fall"
+    }
+   ],
+   "situp": [
+    {
+     "t": 0.9,
+     "k": "plant",
+     "f": "R",
+     "h": [
+      0.148,
+      0.062
+     ]
+    },
+    {
+     "t": 1.037,
+     "k": "plant",
+     "f": "L",
+     "h": [
+      0.114,
+      0.034
+     ]
+    }
+   ]
+  },
+  "wolf": {
+   "walk": [
+    {
+     "t": 0,
+     "k": "pad",
+     "f": "LH"
+    },
+    {
+     "t": 0.167,
+     "k": "pad",
+     "f": "LF"
+    },
+    {
+     "t": 0.333,
+     "k": "pad",
+     "f": "RH"
+    },
+    {
+     "t": 0.5,
+     "k": "pad",
+     "f": "RF"
+    }
+   ],
+   "trot": [
+    {
+     "t": 0,
+     "k": "pad",
+     "f": "RF"
+    },
+    {
+     "t": 0,
+     "k": "pad",
+     "f": "LH"
+    },
+    {
+     "t": 0.233,
+     "k": "pad",
+     "f": "LF"
+    },
+    {
+     "t": 0.233,
+     "k": "pad",
+     "f": "RH"
+    }
+   ],
+   "run": [
+    {
+     "t": 0.004,
+     "k": "pad",
+     "f": "LH"
+    },
+    {
+     "t": 0.038,
+     "k": "pad",
+     "f": "RH"
+    },
+    {
+     "t": 0.138,
+     "k": "pad",
+     "f": "RF"
+    },
+    {
+     "t": 0.167,
+     "k": "pad",
+     "f": "LF"
+    }
+   ],
+   "stalk": [
+    {
+     "t": 0,
+     "k": "pad",
+     "f": "LH"
+    },
+    {
+     "t": 0.267,
+     "k": "pad",
+     "f": "LF"
+    },
+    {
+     "t": 0.5,
+     "k": "pad",
+     "f": "RH"
+    },
+    {
+     "t": 0.767,
+     "k": "pad",
+     "f": "RF"
+    }
+   ],
+   "lunge": [
+    {
+     "t": 0.263,
+     "k": "bark"
+    }
+   ],
+   "bite": [
+    {
+     "t": 0.192,
+     "k": "bite"
+    }
+   ]
+  }
+ }
 }

@@ -26,6 +26,10 @@
  *                                 unless hand: true (aim); a missing model falls back to a small procedural stand-in
  *   itemObject                    the Object3D of the held item (combat fits the rifle between both hands)
  *   rise(after = 0)               end a running knockdown early: he starts getting up `after` s from now (a won grapple)
+ * P7-TIMING: steps come from the feet, not from distance — player:step {x, z, yaw, foot, surface, run, camel, plant, in} is emitted for each
+ *   anim:contact of HIS actor (a foot plant of the walk / run / back-step, a dodge's or a get-up's foot placed: the real foot, L / R) and of
+ *   the camel he rides (each pad's touchdown, LF RF LH RH) — `in` = real seconds until the contact (announced a little ahead). The mount /
+ *   dismount announce 'mount' (he reaches the saddle: the end of the hop) and 'land' (his feet on the sand: the end of the hop) as anim:contact.
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
@@ -68,7 +72,7 @@ const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
  * The kick win blends from lying into Sweeping_Kick's low phase (0.35 s: propped on both hands, the leg lashing up and forward at the wolf
  * over him, then the spin up to a crouch) — its start pose stood in a crouch at 0.72 m and he popped up off the ground. */
 const FALL = { from: 0.45, land: 0.5, up: 0.9 }, GETUP_SPEED = 3.6, GETUP_DUR = 4.4 / GETUP_SPEED, GETUP_FADE = 0.4, GETUP_TURN = 0.88;
-const KICK = { from: 0.35, speed: 1.25, fade: 0.4, turn: 0.25, dur: (1.47 - 0.35) / 1.25 }, STAB = { dur: 0.6, speed: 1.8 };
+export const KICK = { from: 0.35, speed: 1.25, fade: 0.4, turn: 0.25, dur: (1.47 - 0.35) / 1.25 }, STAB = { dur: 0.6, speed: 1.8 };
 const _rt = { x: 0, z: 0 };
 const _f = { x: 0, y: 0, z: 0 }, _r = { x: 0, y: 0, z: 0 }, _o = { x: 0, z: 0 };
 const _w = new THREE.Vector3(), _w2 = { x: 0, z: 0 }, _dp = { x: 0, z: 0 };
@@ -93,7 +97,7 @@ export function createPlayer(G) {
     },
     reset(x, z) { trail.head = 0; trail.count = 0; trail.lx = x; trail.lz = z; },
   };
-  let yaw = 0, speed = 0, mode = 'foot', mounted = null, stride = 0, foot = 0;
+  let yaw = 0, speed = 0, mode = 'foot', mounted = null;
   let heldPose = null, job = null, aim = null, dn = null, itemName = null, itemObj = null, flameH = null, boundsT = -99, seq = 0;
   let op = null;                                   // running mount/dismount { kind, tok, camel, wasRidden, wasKneel }
   let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false, swingLockT = -99, hook = null, gutter = false;
@@ -193,14 +197,24 @@ export function createPlayer(G) {
     const p = actor.overlayOnce('swing', { hold: 0.5 }); p.then(end, end);
     return p;
   }
-  function stepEvent(run, camel) {
-    foot = 1 - foot;
+  /** P7-TIMING: one step = one contact of his foot (or of his camel's pad); `inS` = real s until it lands (one reused event object) */
+  const STEP = { x: 0, z: 0, yaw: 0, foot: 'L', surface: 'sand', run: false, camel: false, plant: false, in: 0, clip: '' };
+  function stepEvent(f, run, camel, inS, plant, clip) {
     const surface = G.world.terrain.surfaceAt(pos.x, pos.z);
-    G.events.emit('player:step', { x: pos.x, z: pos.z, yaw, foot: foot ? 'R' : 'L', surface, run, camel: !!camel });
-    // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's every
-    // other step) — not in A/B speedcam:off
-    if (run && surface !== 'gravel' && (!camel || foot) && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
+    STEP.x = pos.x; STEP.z = pos.z; STEP.yaw = yaw; STEP.foot = f || 'L'; STEP.surface = surface; STEP.run = !!run; STEP.camel = !!camel; STEP.plant = !!plant; STEP.in = inS || 0; STEP.clip = clip || '';
+    G.events.emit('player:step', STEP);
+    // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's hind pads)
+    // — not in A/B speedcam:off
+    if (run && surface !== 'gravel' && (!camel || f === 'LH' || f === 'RH') && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
   }
+  /** P7-TIMING: the mount / dismount moments as contacts of his actor (MC: one reused event object) */
+  const MC = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'dhari' };
+  function moment(kind, inS, x, z) { MC.actor = actor; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }
+  G.events.on('anim:contact', e => {
+    if (!actor || !e) return;
+    if (e.actor === actor && (e.kind === 'step' || e.kind === 'plant')) stepEvent(e.foot, e.clip === 'run', false, e.in, e.kind === 'plant', e.clip);
+    else if (mounted && e.actor === mounted && e.kind === 'pad') stepEvent(e.foot, gs > 3.5, true, e.in, false, 'pad');
+  });
   function record() {
     if (Math.hypot(pos.x - trail.lx, pos.z - trail.lz) >= 0.5) {
       trail.xs[trail.head] = pos.x; trail.zs[trail.head] = pos.z; trail.head = (trail.head + 1) % trail.n;
@@ -275,6 +289,7 @@ export function createPlayer(G) {
         if (op !== o) return;
         camel.saddle.getWorldPosition(_w);
         actor.play('sit', { fade: 0.2 });
+        if (!G.state.fastText) moment('mount', 0.4, _w.x, _w.z);              // P7: he reaches the saddle as the hop ends
         await hop(_w.x, _w.y, _w.z, 0.4);
         if (op !== o) return;
         actor.sitOn(camel.saddle); mounted = camel; yaw = camel.yaw; pos.copy(camel.pos);   // QA4: yaw first — update() places the camel with `yaw` while she rises (she snapped to the walking heading)
@@ -298,6 +313,7 @@ export function createPlayer(G) {
         actor.sitOn(null); actor.root.position.copy(_w);
         leftOf(camel, _w2, 1.4);
         const lx = _w2.x, lz = _w2.z, gy = G.world.terrain.heightAt(lx, lz);
+        if (!G.state.fastText) moment('land', 0.4, lx, lz);                   // P7: his feet on the sand as the hop ends
         await hop(lx, gy, lz, 0.4);
         if (op !== o) return;
         mounted = null; yaw = camel.yaw; pos.set(lx, gy, lz); rideTier = 0; cruiseTier = 0; gallopT = 0; yawRate = 0;
@@ -387,7 +403,6 @@ export function createPlayer(G) {
       edge(bx, bz, dt); collide(_o); bounds(_o.x, _o.z, dt);
       pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
       const mv = Math.hypot(pos.x - bx, pos.z - bz); gs = damp(gs, dt > 0 ? mv / dt : 0, 10, dt); speed = Math.hypot(vx, vz); moving = speed > 0.05;
-      stride += mv; if (stride >= 0.62) { stride = 0; stepEvent(false, false); }
       record(); pv.x *= Math.exp(-6 * dt); pv.z *= Math.exp(-6 * dt);
       yaw = y; actor.place(pos.x, pos.z, yaw);
       return mv;
@@ -545,8 +560,6 @@ export function createPlayer(G) {
         if (d0 > 1e-4 && mv < d0 * 0.5) speed = Math.min(speed, mv / dt);
         camel.place(_o.x, _o.z, yaw); camel.setSpeed(Math.min(speed, gs));
         pos.copy(camel.pos);
-        stride += mv;
-        if (stride >= (gs > 3.5 ? 1.5 : 1.1)) { stride = 0; stepEvent(gs > 3.5, true); }
         record(); pv.x *= Math.exp(-6 * dt); pv.z *= Math.exp(-6 * dt);
         running = rideTier >= 2 && speed > CAMEL_WALK + 0.5;
         actor.update(dt); return;
@@ -592,11 +605,8 @@ export function createPlayer(G) {
       _o.x = bx + _f.x * d0 + pv.x * dt; _o.z = bz + _f.z * d0 + pv.z * dt;
       edge(bx, bz, dt); collide(_o); bounds(_o.x, _o.z, dt);
       pos.x = _o.x; pos.z = _o.z; pos.y = G.world.terrain.heightAt(pos.x, pos.z);
-      // F20: steps (prints, sounds) and the gait follow the distance actually covered after the colliders
+      // F20: the gait (and so the feet's contacts: steps, prints, sounds) follows the distance actually covered after the colliders
       const mv = Math.hypot(pos.x - bx, pos.z - bz); gs = damp(gs, dt > 0 ? mv / dt : 0, 10, dt);
-      stride += mv;
-      const sl = gs > 3.2 ? 1.25 : 0.62;
-      if (stride >= sl) { stride = 0; stepEvent(gs > 3.2, false); }
       record();
       pv.x *= Math.exp(-6 * dt); pv.z *= Math.exp(-6 * dt);
       actor.place(pos.x, pos.z, yaw);

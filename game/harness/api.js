@@ -35,7 +35,7 @@ const EXPECT = {
   'ui.cards': 'setFade show hide letterbox',
   'ui.menus': 'showTitle showPause showEnding hideAll',
   'ui.loading': 'show set',
-  'audio': 'unlock setVolumes suspend resume music sfx loop ambience step heartbeat duck note ui',
+  'audio': 'unlock setVolumes suspend resume music sfx loop ambience heartbeat duck note ui installMotion',   // P7-TIMING: step() removed (steps come from the feet's contacts: audio/motion.js)
 };
 const INSTANCES = {
   humanoid: 'root pos yaw height has place face faceTo play playOnce locomotion overlay socket lookAt setTint setVisible update dispose',

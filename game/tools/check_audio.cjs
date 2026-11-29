@@ -96,7 +96,8 @@ function checkStatic() {
 // ------------------------------------------------------------------------------------------------ the game graph in Chrome
 /** every audit §2 event: [key, Arabic label, brief category for the mix table | null, trigger code (A, G, E) run at the window start,
  *  window seconds]. Code runs in the page; E = G.events.emit; 'U(dt)' setup runs every tick (moving walkers, combat state). */
-const EVENTS = [
+const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts the actors announce — K(kind, {hero, in, x, z, clip, layer, model}); a key
+                   // starting with '_' is expected silent: its sound moved to a contact or was dropped as having no motion)
   ['_lead', 'بداية', null, '', 1],
   ['step_sand_walk', 'خطوة على الرمل (مشي)', 'foot', "E('player:step',{surface:'sand',run:false,foot:'L'})"],
   ['step_sand_run', 'خطوة على الرمل (جري)', 'foot', "E('player:step',{surface:'sand',run:true,foot:'R'})"],
@@ -107,13 +108,13 @@ const EVENTS = [
   ['npc_steps', 'خطوات رفيق يمشي قريبًا', null, "W('npc',4,1.4)", 3],
   ['raider_steps', 'خطوات غازٍ يجري', null, "W('raider',6,4.5)", 3],
   ['wolf_paws', 'أقدام الذئب', null, "W('wolf',5,3)", 3],
-  ['mount', 'الركوب على الناقة', null, "E('player:mounted',{})"],
-  ['dismount', 'النزول عن الناقة', null, "E('player:dismounted',{})"],
-  ['knockdown', 'السقوط أرضًا', 'impact', "E('player:knockdown',{})"],
+  ['mount', 'الركوب على الناقة', null, "K('mount',{hero:1})"],
+  ['dismount', 'النزول عن الناقة', null, "K('land',{hero:1})"],
+  ['knockdown', 'السقوط أرضًا', 'impact', "E('player:knockdown',{});K('fall',{hero:1,in:0.45})"],
   ['rush_gallop', 'هواء الركض بالناقة', 'amb', "R(1)", 6],
-  ['swing', 'ضربة ضاري بالسيف', 'swing', "E('combat:swing',{combo:1})"],
-  ['swing_combo3', 'الضربة الثالثة', 'swing', "E('combat:swing',{combo:3})"],
-  ['strike', 'ضربة الخصم', 'swing', "E('combat:strike',{foe:F(3),kind:'slash'})"],
+  ['swing', 'ضربة ضاري بالسيف', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'strike'}};E('combat:swing',{combo:1});K('swing',{hero:1,clip:'slash',in:0.18})"],
+  ['swing_combo3', 'الضربة الثالثة', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'strike'}};E('combat:swing',{combo:3});K('swing',{hero:1,clip:'thrust',in:0.2})"],
+  ['strike', 'ضربة الخصم', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'idle'}};K('swing',{clip:'slash',x:1.8,z:3})"],
   ['telegraph', 'إنذار الخصم', 'swing', "E('combat:telegraph',{foe:F(3),kind:'slash'})"],
   ['charge', 'صيحة هجوم القائد', null, "E('combat:telegraph',{foe:F(4),kind:'charge'});E('combat:shout',{foe:F(4)})"],
   ['feint', 'خدعة الخصم', null, "E('combat:feint',{foe:F(3)})"],
@@ -125,35 +126,35 @@ const EVENTS = [
   ['dodge', 'تنحٍّ', 'swing', "E('combat:dodge',{x:0,z:0})"],
   ['evade', 'تفادٍ', null, "E('combat:evade',{perfect:false})"],
   ['evade_perfect', 'تفادٍ متقن', null, "E('combat:evade',{perfect:true})"],
-  ['whiff', 'ضربة في الهواء', 'swing', "E('combat:whiff',{by:'player'})"],
-  ['bodyfall', 'سقوط جسد', 'impact', "E('combat:bodyfall',{x:2,z:3})"],
-  ['fight_knockdown', 'سقوط ضاري في القتال', 'impact', "E('combat:knockdown',{knockdowns:1})"],
+  ['_whiff', 'ضربة في الهواء (P7: صوت الضربة نفسه — لا عيّنة ثانية)', null, "E('combat:whiff',{by:'player'})"],
+  ['bodyfall', 'سقوط جسد (لحظة ارتطام الورك)', 'impact', "K('fall',{x:2,z:3,in:0.1})"],
+  ['fight_knockdown', 'سقوط ضاري في القتال', 'impact', "E('combat:knockdown',{knockdowns:1});K('fall',{hero:1,in:0.75})"],
   ['low_poise', 'نبض القلب عند ضعف الثبات', null, "G.sys.combat={active:true,player:{poise:20,state:'idle'}}", 4],
   ['enemy_down', 'سقوط الخصم', null, "E('combat:down',{foe:F(4)})"],
-  ['enemy_yield', 'استسلام الخصم', null, "E('combat:yield',{foe:F(4)})"],
+  ['enemy_yield', 'استسلام الخصم (وسقوط سيفه)', null, "E('combat:yield',{foe:F(4)});K('drop',{x:2.4,z:4,in:0.35})"],
   ['enemy_flee', 'فرار الخصم', null, "E('combat:flee',{foe:F(5)})"],
   ['riposte', 'نافذة الضربة المضادة', null, "E('combat:riposte',{foe:F(2)})"],
   ['qte_glint', 'لمعة القتال القريب', null, "E('combat:qte',{glint:true})"],
-  ['qte_ok', 'نجاح القتال القريب', null, "E('combat:qte',{ok:true})"],
-  ['sword_draw', 'سلّ السيف', null, "E('combat:start',{id:'t',weapon:'sword'})"],
-  ['victory', 'لحن النصر', null, "E('combat:end',{id:'t',result:'won',weapon:'sword'})", 9],
+  ['_qte_ok', 'نجاح القتال القريب (P7: الركلة / الطعنة على لحظتهما — kick / stab)', null, "E('combat:qte',{ok:true})"],
+  ['_sword_draw', 'سلّ السيف (P7: أُسقط — لا حركة سلّ)', null, "E('combat:start',{id:'t',weapon:'sword'})"],
+  ['_victory', 'لحن النصر (يُبث عبر <audio>: لا يُسجَّل دون اتصال؛ نافذة P6 سُمعت بصوت الغمد فقط، أُسقط في P7)', null, "E('combat:end',{id:'t',result:'won',weapon:'sword'})", 9],
   ['jambiya', 'سلّ الجنبية', null, "G.state.flags.jambiya=true;E('wolf:grapple',{x:1,z:1})"],
-  ['rifle_aim', 'التصويب بالبندق', null, "E('rifle:aim',{})"],
+  ['rifle_aim', 'التصويب بالبندق (الأخمص على الكتف)', null, "K('handle',{hero:1,in:0.53})"],
   ['rifle_fire', 'طلقة ضاري', 'gun', "E('rifle:fire',{hit:true,x:0,z:20})"],
   ['reload', 'تعبئة البندق', null, "E('rifle:reload',{})", 3],
-  ['raider_fire', 'طلقة غازٍ وصفير الرصاصة', null, "E('raider:fire',{x:25,z:30})"],
+  ['raider_fire', 'طلقة غازٍ وصفير الرصاصة', null, "E('raider:fire',{x:25,z:30,tx:0,tz:0})"],
   ['shot_impact', 'رصاصة في الرمل', null, "E('shot:impact',{x:2,z:4})"],
   ['ch5_shot', 'طلقة الفصل الخامس', null, "A.sfx('sfx_shot',{at:{x:20,z:30}})"],
-  ['wolf_telegraph', 'زمجرة الذئب', 'creature', "E('wolf:telegraph',{x:4,z:4})"],
-  ['wolf_lunge', 'وثبة الذئب', null, "E('wolf:lunge',{x:3,z:3})"],
-  ['wolf_feint', 'خدعة الذئب', null, "E('wolf:feint',{x:4,z:4})"],
-  ['wolf_whiff', 'ضربة الشعلة في الهواء', null, "E('wolf:whiff',{x:2,z:2})"],
+  ['wolf_telegraph', 'زمجرة الذئب', 'creature', "E('wolf:telegraph',{x:4,z:4,wolf:{full:true}})"],
+  ['wolf_lunge', 'وثبة الذئب (فتح الفك)', null, "K('bark',{x:3,z:3,model:'wolf',in:0.26})"],
+  ['_wolf_feint', 'خدعة الذئب (P7: يتراجع منكمشًا — لا زمجرة)', null, "E('wolf:feint',{x:4,z:4})"],
+  ['_wolf_whiff', 'ضربة الشعلة في الهواء (P7: صوت الشعلة مرة واحدة)', null, "E('wolf:whiff',{x:2,z:2})"],
   ['wolf_repelled', 'صدّ الذئب بالشعلة', null, "E('wolf:repelled',{x:2,z:2})"],
-  ['wolf_bite', 'عضة الذئب', null, "E('wolf:bite',{x:2,z:2,target:'other'})"],
+  ['wolf_bite', 'عضة الذئب (إطباق الفك)', null, "E('wolf:bite',{x:2,z:2,target:'other'});K('bite',{x:2,z:2,model:'wolf',in:0.19})"],
   ['wolf_grapple', 'اشتباك الذئب', null, "E('wolf:grapple',{x:1,z:1})"],
   ['wolf_driven', 'طرد الذئب', null, "E('wolf:driven',{x:5,z:5})"],
   ['howl', 'عواء الذئب', null, "A.sfx('sfx_howl',{at:{x:40,z:-60}})", 5],
-  ['torch_swing', 'تلويح الشعلة', null, "E('player:swing',{x:0,z:1})"],
+  ['torch_swing', 'تلويح الشعلة', null, "G.actors.player.item='torch';K('swing',{hero:1,clip:'torch',layer:'overlay',in:0.195})"],
   ['camel_bellow', 'رغاء الجمل', null, "A.sfx('sfx_camel',{at:{x:5,z:5}})", 3],
   ['camels_panic', 'هلع الإبل', null, "A.sfx('sfx_camels_panic',{at:{x:15,z:10}})", 4],
   ['calf', 'حنين الحوار', null, "A.sfx('sfx_calf',{at:{x:6,z:6}})"],
@@ -183,7 +184,7 @@ const EVENTS = [
   ['thirst30', 'العطش ٣٠', null, "E('survival:level',{step:30})"],
   ['thirst15', 'العطش ١٥ (نبض)', null, "E('survival:level',{step:15})", 4],
   ['breath', 'نفَس العطشان', null, "E('survival:breath',{thirst:18})", 3],
-  ['collapse', 'الانهيار', 'impact', "E('survival:collapse',{})", 3],
+  ['collapse', 'الانهيار (سقوطه: ارتطام الورك)', 'impact', "E('survival:collapse',{});E('player:knockdown',{});K('fall',{hero:1,in:0.45})", 3],
   ['beat_fail', 'فشل المقطع', null, "E('beat:fail',{})"],
   ['card', 'بطاقة الفصل', null, "E('card:show',{})"],
   ['thump', 'ضربة سينمائية', null, "A.thump(0.9)"],
@@ -198,6 +199,12 @@ const EVENTS = [
   ['music_chase', 'موسيقى المطاردة', 'music', "A.music('music_chase',{fade:0.05})", MUSICW('music_chase')],
   ['music_coldopen', 'موسيقى الافتتاح', 'music', "A.music('music_coldopen',{fade:0.05})", MUSICW('music_coldopen')],
   ['music_battle', 'موسيقى القتال', 'music', "A.music('music_battle',{fade:0.05})", MUSICW('music_battle')],
+  ['camel_kneel', 'بروك الناقة (رغاء، الركب، الخلف)', null, "K('groan',{model:'camel',x:3,z:2});K('knee',{model:'camel',x:3,z:2,in:0.45});K('hind',{model:'camel',x:3,z:2,in:1.0})", 3],
+  ['camel_rise', 'نهوض الناقة', null, "K('grunt',{model:'camel',x:3,z:2});K('push',{model:'camel',x:3,z:2,in:0.12,foot:'H'});K('push',{model:'camel',x:3,z:2,in:0.55,foot:'F'})", 3],
+  ['shove', 'دفعة القائد (بلا نصل)', 'impact', "G.sys.combat={active:true,player:{poise:100,state:'idle'}};E('combat:hit',{on:'player',kind:'hit',foe:{pos:{x:1,z:1},pattern:'charge'}})"],
+  ['kick', 'ركلة ضاري (فوز القتال القريب)', null, "K('kick',{hero:1,in:0.07})"],
+  ['stab', 'طعنة الجنبية (فوز القتال القريب)', null, "K('swing',{hero:1,clip:'thrust',layer:'overlay',in:0.41})"],
+  ['staff_swing', 'تلويح العصا', null, "G.actors.player.item='staff';K('swing',{hero:1,clip:'torch',layer:'overlay',in:0.195})"],
 ];
 function MUSICW(id) { const m = MAN.audio[id]; return m ? Math.ceil(m.loopEnd - m.loopStart + 2.5) : 20; }
 const MIXT = { gun: [-14, 2], impact: [-17, 2], swing: [-20, 2], foot: [-30, 3], camel: [-30, 3], amb: [-34, 3], music: [-30, 2], ui: [-28, 3] };
@@ -241,17 +248,20 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
   let last = -1; for (let k = 0; k < 200; k++) { await new Promise(r => setTimeout(r, 50)); const b = Au.pcmBytes; if (b === last && b > 0) break; last = b; }
   if (!old) Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); else Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0 });
   const E = (n, p) => events.emit(n, p), F = d => ({ pos: { x: d * 0.6, z: d } });
-  let walk = null; const W = (kind, d, v) => { const a = { pos: { x: -6, z: d }, root: { visible: true }, x: -6, z: d, hidden: false }; walk = { a, v, kind }; if (kind === 'wolf') G.actors.wolves.pack.push(a); else if (kind === 'raider') G.actors.raiders.all.push(a); else G.actors.npcs.all.push(a); };
+  // P7-TIMING: anim:contact as the actors announce it (hero = the player's actor; others an actor at x, z) — a walker steps on its stride
+  const PA = {}; G.actors.player.actor = PA;
+  const K = (kind, o = {}) => { if (old) return; const inS = o.in || 0; events.emit('anim:contact', { actor: o.hero ? PA : (o.actor || F), kind, foot: o.foot || 'L', clip: o.clip || '', layer: o.layer || 'base', in: inS, at: G.time.now + inS, x: o.x === undefined ? 2 : o.x, z: o.z === undefined ? 3 : o.z, model: o.model || 'raider' }); };
+  let walk = null; const W = (kind, d, v) => { const a = { pos: { x: -6, z: d }, root: { visible: true }, x: -6, z: d, hidden: false }; walk = { a, v, kind, acc: 0 }; if (kind === 'wolf') G.actors.wolves.pack.push(a); else if (kind === 'raider') G.actors.raiders.all.push(a); else G.actors.npcs.all.push(a); };
   const R = v => { Object.assign(G.actors.player, { mounted: true, rideGait: 'gallop', windRush: v }); };
-  const reset = () => { G.sys.combat = null; G.sys.firasa.amount = 0; G.world.weather.rainLevel = 0; G.state.flags = {}; Object.assign(G.actors.player, { mounted: false, windRush: 0 }); G.actors.npcs.all.length = 0; G.actors.raiders.all.length = 0; G.actors.wolves.pack.length = 0; walk = null;
+  const reset = () => { G.sys.combat = null; G.actors.player.item = null; G.sys.firasa.amount = 0; G.world.weather.rainLevel = 0; G.state.flags = {}; Object.assign(G.actors.player, { mounted: false, windRush: 0 }); G.actors.npcs.all.length = 0; G.actors.raiders.all.length = 0; G.actors.wolves.pack.length = 0; walk = null;
     Au.ambience(old ? { wind: 0, storm: 0, fire: 0, night: 0 } : { wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); Au.music(null, { fade: 0.05 }); Au.heartbeat(0); events.emit('state:mode', { mode: 'title' }); G.state.mode = 'play'; };
   const windows = []; let t = 0.5; for (const e of evs) { windows.push([t, e[4] || gap]); t += e[4] || gap; }   // 0.5 s lead-in
   let wi = -1, k = 0, grMin = 0; const grW = evs.map(() => 0);
   const step = () => {
     const now = k * dt;
     const nwi = windows.findIndex(([s, d]) => now >= s && now < s + d);
-    if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', evs[wi][3])(Au, G, E, F, W, R); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
-    if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; }
+    if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', evs[wi][3])(Au, G, E, F, W, R, K); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
+    if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; walk.acc += walk.v * dt; const sd = walk.kind === 'wolf' ? 0.25 : walk.v > 3.2 ? 1.16 : 0.42; if (walk.acc >= sd) { walk.acc -= sd; K(walk.kind === 'wolf' ? 'pad' : 'step', { actor: walk.a, x: walk.a.pos.x, z: walk.a.pos.z, model: walk.kind === 'wolf' ? 'wolf' : 'raider', clip: walk.v > 3.2 ? 'run' : 'walk' }); } }
     G.time.now = now; G.time.frame++; Au.update(dt);
     if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
     k++;

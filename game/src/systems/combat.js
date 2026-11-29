@@ -117,7 +117,9 @@ export const TIMING = {
   // parry — 148's sword hand is driven in at 0.30–0.40 s (peak 0.33): started just before it, the catch lands with the clash (and the
   // slow-mo stretches it) · (block: no clip — the guard held + humanoid.flinch, p6_motion fix) · recoil — mirrored Block8 flings
   // the sword arm up at 0.30–0.45 s · dodges — 156 / its mirror from 0.12 s, Stand_Dodge_2's back-step (trimmed 0.9–1.75 s) whole
-  anim: { parry: { from: 0.24, speed: 1 }, recoil: { from: 0.22, speed: 1.3 },
+  // P7-TIMING: parry from 0.24 → 0.307 = its measured blade catch (sound-markers dhari.parry `catch`): the catch shows on the event's
+  // frozen frame, with the sparks and the clash (it was reached 283 ms later, after the 70 ms freeze and 64 ms of clip at 0.3×)
+  anim: { parry: { from: 0.307, speed: 1 }, recoil: { from: 0.22, speed: 1.3 },
     dodge: { from: 0.12, speed: 2.4 }, dodgeB: { from: 0, speed: 2.4 }, getup: { speed: 3.6 }, aim: { from: 0.4, hold: [0.62, 1.95], rate: 0.25 }, reload: { fade: 0.6 } },
   weapons: { sword: { reach: 2.35, dmg: 1 }, staff: { reach: 2.6, dmg: 0.8 }, brand: { reach: 2.1, dmg: 0.7 }, jambiya: { reach: 1.7, dmg: 0.9 } },
   poise: { player: 100, hit: 30, block: 8, regen: 12, regenAfter: 3, down: 1.1, getUp: 1.22, afterUp: 60 },   // p6_motion: down 1.6 → 1.1 + getUp 0.7 → 1.22 (the get-up clip: 4.4 s of Stand_Up1 at ×3.6) — 2.32 s on the ground as before
@@ -588,6 +590,7 @@ export function createCombat(G) {
     equipFor(f.weapon);
     Pl.setScripted(false);
     Pl.combat = hook;
+    Pl.actor.realFor = dc => (juice() ? juice().realFor(dc) : dc);       // P7-TIMING: his contacts are predicted on the combat clock
     Pl.actor.overlay(null); Pl.actor.play('stance', { fade: 0.3 });
     for (const F of o.foes || []) f.add(F);
     f.nextAttack = 1.2;
@@ -626,6 +629,7 @@ export function createCombat(G) {
     f.attackers.length = 0;
     fight = null;
     if (Pl.combat === hook) Pl.combat = null;
+    if (Pl.actor) Pl.actor.realFor = null;
     if (Pl.actor) {
       Pl.actor.overlay(null);
       if (result === 'defeat' && !now) { Pl.setScripted(true); Pl.pose('down', { fade: 0.05 }); }   // he stays down until the chapter restarts the beat

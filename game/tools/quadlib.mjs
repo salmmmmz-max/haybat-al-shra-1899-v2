@@ -55,6 +55,7 @@ export function makeG(models, { heightAt = () => 0 } = {}) {
     scene: new THREE.Scene(), time: { now: 0, dt: 1 / 60 }, state: { fastText: false },
     world: { terrain: { heightAt, softAt: () => 0 }, decals: null },
     vrng: { next: rnd }, rng: { next: rnd }, shade: { patch: m => m }, lod: null, quality: { tier: 'high', pick: (a, b, c) => c },
+    events: { emit() {}, on() { return () => {}; } },                     // (P7: the solver announces its pads' contacts)
     camera: new THREE.PerspectiveCamera(55, 844 / 390, 0.1, 500),
     assets: {
       instance: id => (models[id] ? instanceOf(models[id]) : null),

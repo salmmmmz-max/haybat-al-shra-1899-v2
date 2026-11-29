@@ -17,6 +17,13 @@
  * P6-ANIMALS rider response (critique H4): seated on a saddle, the spine counter-rolls 60 % of the saddle's roll, the neck and head keep
  * level with the horizon, and the hips take the bob — animal.js's G.p6.rider (bones only: the saddle, the seat and the camera are
  * untouched, so the tuned ride feel stays).
+ * P7-TIMING contacts: each clip's contact markers (manifest.markers — tools/sound_markers.mjs: foot plants, a blow's hand-speed peak,
+ * the hips impact, the kick, a get-up's foot placed, the matchlock at the shoulder …) are emitted as `anim:contact` {actor, kind, foot,
+ * clip, layer, in, at, x, z} a little BEFORE the clip reaches them: `in` = real seconds until the contact (the audio schedules on it),
+ * `at` = G.time.now + in. Only an action whose target weight is ≥ 0.5 emits (a crossfade never doubles a contact); a one-shot emits each
+ * marker once per play (the living hold's ping-pong never repeats one); a.realFor(clipSeconds) (the fight's hit-stop / slow motion,
+ * set by the owner) predicts through the combat clock. The procedural torch / staff swing emits its arm's speed peak (+0.195 s).
+ * A clip that lets go of a contact it announced but did not reach (a stop, a blow cut short) emits `anim:cancel` {actor, clip}.
  */
 import * as THREE from 'three';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
@@ -53,6 +60,8 @@ const SWING_T = 0.45, ARM_POLE = [-0.5, -0.8, -0.3];
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _a3 = new THREE.Vector3(), _a4 = new THREE.Vector3(), _a5 = new THREE.Vector3(), _a6 = new THREE.Vector3();
 const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _qr = new THREE.Quaternion(), _qt = new THREE.Quaternion(), _Z = new THREE.Vector3(0, 0, 1);
 const _pa = new Float32Array(7), _pb = new Float32Array(7);
+/** P7-TIMING: how far ahead (real s) a contact is announced — a foot plant (the gait can change speed: kept short) / a one-shot clip */
+const LOOK_STEP = 0.022, LOOK_ONE = 0.1, LOOK_SWING = 0.05, LOCO = { walk: 1, run: 1, backstep: 1 }, SWING_PEAK = 0.195;
 /** rotation whose basis is [u, n ⟂ u, u × n] */
 function frameQuat(u, n, out) {
   _fa.copy(u).normalize(); _fb.copy(n).addScaledVector(_fa, -n.dot(_fa)).normalize(); _fc.crossVectors(_fa, _fb);
@@ -142,7 +151,8 @@ export function createHumanoid(G, modelId, opts = {}) {
   const M = inst ? humanoidMeasure(G, modelId) : null;
   let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
-  const raw = {};            // clip name -> { clip, L, U, O, dur }
+  const raw = {};            // clip name -> { clip, L, U, O, dur, mk (contact markers), eu / oe (emitted up to: base / overlay), ls / os (sync) }
+  const mkNames = [];        // P7-TIMING: the clips that carry contact markers
   const lodAt = { x: 0, z: 0 };
 
   if (inst) {
@@ -160,7 +170,9 @@ export function createHumanoid(G, modelId, opts = {}) {
       });
       SPLIT.set(anims, split);
     }
-    for (const [clip, cL, cU] of split) raw[clip.name] = { clip, dur: clip.duration || 1, L: mixer.clipAction(cL), U: mixer.clipAction(cU), O: null };
+    for (const [clip, cL, cU] of split) raw[clip.name] = { clip, dur: clip.duration || 1, L: mixer.clipAction(cL), U: mixer.clipAction(cU), O: null, mk: null, eu: 0, oe: 0, ls: true, os: true, lx: false, ox: false, lr: 0 };
+    const MK = G.assets.manifest && G.assets.manifest.markers && G.assets.manifest.markers[modelId];
+    if (MK) for (const n in raw) if (MK[n] && MK[n].length) { raw[n].mk = MK[n]; mkNames.push(n); }
     // explicit bounding spheres (inflated: animation raises arms) and LOD1 on the shared vertex buffers
     meshes.forEach((m, i) => {
       m.frustumCulled = true;
@@ -401,8 +413,74 @@ export function createHumanoid(G, modelId, opts = {}) {
     bone.quaternion.slerp(_qs, w); bone.updateMatrixWorld(true);
   }
 
+  // ---- P7-TIMING contacts (see the header). CT: one reused event object per actor (listeners read it at once, never keep it)
+  const CT = { actor: null, kind: '', foot: null, clip: '', layer: '', in: 0, at: 0, x: 0, z: 0, model: modelId }, CX = { actor: null, clip: '' };
+  /** P7 fix: a foot placement whose clip still blends in when it is reached (the in-fight get-up out of the fall's flung legs): it waits for the
+   *  real foot — ankle or toe within 0.5 cm of the clip's own heights there (marker h; in game it rests ≈ 1 cm lower: ≈ 1.5 cm over its rest) —
+   *  predicted on its fall speed, never before the clip's time */
+  const PQ = { on: false, f: 'L', n: '', h: null, at: 0, t0: 0, lh: 0 };
+  let ctNow = -1;
+  function contact(kind, foot, clip, layer, inS) {
+    if (root.parent === G.scene) { CT.x = root.position.x; CT.z = root.position.z; } else { root.getWorldPosition(_wp); CT.x = _wp.x; CT.z = _wp.z; }
+    CT.actor = actor; CT.kind = kind; CT.foot = foot; CT.clip = clip; CT.layer = layer; CT.in = inS; CT.at = G.time.now + inS;
+    G.events.emit('anim:contact', CT);
+  }
+  function contacts(step) {
+    const now = G.time.now, realDt = ctNow < 0 || now - ctNow <= 0 ? Math.max(step, 1e-3) : now - ctNow, kRate = step / realDt; ctNow = now;
+    for (let i = 0; i < mkNames.length; i++) {
+      const n = mkNames[i], r = raw[n];
+      scan(r, r.L, bt[n] >= 0.5 && r.L.enabled, n, false, kRate, realDt);
+      if (r.O) scan(r, r.O, (ot[n] || 0) >= 0.5 && r.O.enabled, n, true, kRate, realDt);
+    }
+    if (PQ.on) {
+      const sd = PQ.f === 'L' ? 'Left' : 'Right', T = G.world.terrain;
+      bones[sd + 'Foot'].getWorldPosition(_a1); bones[sd + 'ToeBase'].getWorldPosition(_a2);
+      const h = Math.min(_a1.y - T.heightAt(_a1.x, _a1.z) - PQ.h[0] * scale, _a2.y - T.heightAt(_a2.x, _a2.z) - PQ.h[1] * scale) - 0.005;   // (the foot rests ≈ 1 cm under the clip's own heights there)
+      const v = (h - PQ.lh) / realDt; PQ.lh = h;
+      const inS = Math.max(h <= 0 || now - PQ.t0 > 0.6 ? 0 : v < 0 ? h / -v : 9, PQ.at - now);
+      if (inS <= realDt + LOOK_STEP) { PQ.on = false; contact('plant', PQ.f, PQ.n, 'base', inS); }
+    }
+  }
+  const gaitW = w => (w.walk || 0) + (w.run || 0) + (w.backstep || 0);
+  /** announce clip n's markers that the action reaches within the look-ahead (each once: r.eu / r.oe = the clip time announced up to) */
+  function scan(r, a, on, n, ov, kRate, realDt) {
+    const c = a.time, dur = r.dur, loop = a.loop === THREE.LoopRepeat, lo = loco && !ov && LOCO[n] === 1;
+    let eu = ov ? r.oe : r.eu;
+    if (!on || (ov ? r.os : r.ls)) {
+      // a contact announced but not reached when its clip lets go (a stop, a blow cut short): anim:cancel — its scheduled sound never plays
+      // (a gait clip handing over to the other gait keeps its step — both clips put the foot down on the one shared phase — only a stop cancels)
+      // (once per letting go: a clip that has let go and keeps playing backwards — a hold's ping-pong, a feint's retime — re-armed it every tick)
+      const keep = lo && loco && bt[idleName] < 0.5;
+      if (!keep && !(ov ? r.os || r.ox : r.ls || r.lx) && eu > c + 1e-4 && !(loop && c < eu - dur * 0.5)) { CX.actor = actor; CX.clip = n; G.events.emit('anim:cancel', CX); }
+      if (!on && !ov && PQ.n === n) PQ.on = false;                         // (a pending plant of a clip that let go never lands)
+      if (ov) { r.oe = c; r.os = false; r.ox = !on; } else { r.eu = c; r.ls = false; r.lx = !on; } return;
+    }
+    if (ov) r.ox = false; else r.lx = false;
+    if (loop && c < eu - dur * 0.5) eu -= dur;                             // the loop came round
+    const ts = lo ? r.lr : a.timeScale, rate = lo ? ts : ts * kRate;
+    if (!(ts > 1e-4)) { if (ov) r.oe = Math.max(eu, c); else r.eu = Math.max(eu, c); return; }   // paused or played backwards: nothing ahead
+    // (kept short: a retime inside the look-ahead would misplace a contact — a raider's wind-up turns to 1:1 ≈ 0.12 s before his blow)
+    const mk = r.mk, N = mk.length;
+    out: for (let cyc = 0; cyc < (loop ? 2 : 1); cyc++) for (let i = 0; i < N; i++) {
+      const m = mk[i].t + cyc * dur;
+      if (m <= eu) continue;
+      const inS = m <= c ? 0 : !lo && actor.realFor ? actor.realFor((m - c) / ts) : rate > 1e-6 ? (m - c) / rate : Infinity;
+      if (inS > realDt + (lo ? LOOK_STEP : mk[i].k === 'swing' ? LOOK_SWING : LOOK_ONE)) break out;
+      eu = m;
+      if (lo && gaitW(bw) + (gaitW(bt) - gaitW(bw)) * (1 - Math.exp(-baseRate * inS)) < 0.5) continue;   // (a step while the gait is still under half its blend from standing: a shuffle, no plant)
+      if (mk[i].h && !ov && bones.LeftToeBase && 1 - (1 - bw[n]) * Math.exp(-baseRate * inS) < 0.97) {   // a plant while its clip blends in: the real foot
+        if (PQ.on) contact('plant', PQ.f, PQ.n, 'base', 0);
+        PQ.on = true; PQ.f = mk[i].f; PQ.n = n; PQ.h = mk[i].h; PQ.at = G.time.now + inS; PQ.t0 = G.time.now; PQ.lh = NaN; continue;
+      }
+      contact(mk[i].k, mk[i].f || null, n, ov ? 'overlay' : 'base', inS);
+    }
+    if (ov) r.oe = eu; else r.eu = eu;
+  }
+
   const actor = {
     root, modelId, height, tintable: !!inst, measure: M,
+    /** P7-TIMING: the owner's clock → real seconds for `clipSeconds` of it (a fight's hit-stop / slow motion; null = real time) */
+    realFor: null,
     pos: root.position,
     get yaw() { return root.rotation.y; },
     set yaw(v) { root.rotation.y = v; yawTarget = v; },
@@ -435,6 +513,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       const r = raw[n];
       const fresh = bw[n] < 0.05 || !loop || bt[n] < 0.5, rep = loop && !HOLD[n];   // a held clip repeats play() without restarting
       for (const k in bt) bt[k] = k === n ? 1 : 0;
+      if (fresh && r.mk) { r.eu = (from > 0 ? Math.min(from, r.dur) : 0) - 1e-4; r.ls = false; }   // P7: a marker at `from` itself is announced
       for (const a of [r.L, r.U]) {
         if (fresh) { a.reset(); a.time = from > 0 ? Math.min(from, r.dur) : 0; }
         a.setLoop(rep ? THREE.LoopRepeat : THREE.LoopOnce, rep ? Infinity : 1); a.clampWhenFinished = true; a.paused = false;
@@ -465,7 +544,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     },
     /** Idle / walk / run blended by ground speed with a shared phase; call every tick while moving. */
     locomotion(speed) {
-      if (!loco) { loco = true; pp.on = false; baseRate = 6; for (const k in bt) bt[k] = 0; if (mixer) for (const n of ['walk', 'run', 'idle', 'backstep']) if (raw[n]) { raw[n].L.reset(); raw[n].U.reset(); raw[n].L.timeScale = raw[n].U.timeScale = n === 'idle' ? 1 : 0; } }
+      if (!loco) { loco = true; pp.on = false; baseRate = 6; for (const k in bt) bt[k] = 0; if (mixer) for (const n of ['walk', 'run', 'idle', 'backstep']) if (raw[n]) { raw[n].L.reset(); raw[n].U.reset(); raw[n].L.timeScale = raw[n].U.timeScale = n === 'idle' ? 1 : 0; raw[n].ls = true; } }
       locoSpeed = speed; const sa = Math.abs(speed); curName = sa < 0.15 ? 'idle' : sa > 3.2 && raw.run ? 'run' : 'walk';
       dropT = 0; dropZT = 0; dropXT = 0;
     },
@@ -479,7 +558,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (!n || !mixer) return;
       const r = raw[n];
       if (!r.O) { r.O = mixer.clipAction(new THREE.AnimationClip(n + ':O', r.clip.duration, r.U.getClip().tracks)); r.O.play(); r.O.enabled = false; ow[n] = 0; }
-      if ((ow[n] || 0) < 0.05) { r.O.reset(); r.O.time = 0; }
+      if ((ow[n] || 0) < 0.05) { r.O.reset(); r.O.time = 0; r.oe = -1e-4; r.os = false; }
       r.O.setLoop(THREE.LoopRepeat, Infinity); r.O.paused = false; r.O.timeScale = 1;
       ot[n] = 1;
     },
@@ -489,6 +568,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (arm && PROC[name]) {                        // أ٥: the one-handed sweep toward where the actor faces, then its hold
         for (const k in ot) ot[k] = 0;
         const tok = ++onceTimer; onceOn = name; onceBack = back; arm.swing = 0; arm.swingW = 1;
+        contact('swing', null, 'torch', 'overlay', actor.realFor ? actor.realFor(SWING_PEAK) : SWING_PEAK);   // P7: the arm's fastest point
         let t = 0; const dur = tScale(SWING_T / Math.max(0.01, speed) + hold);
         return G.scope.task(dt => {
           if (onceTimer !== tok) return true;         // superseded by another overlay call (or a re-trigger)
@@ -499,6 +579,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (!n || !mixer) return G.scope.sleep(tScale(0.35 + hold));
       actor.overlay(n, { fade }); onceOn = n; onceBack = back;
       const r = raw[n]; r.O.reset(); r.O.time = 0; r.O.setLoop(THREE.LoopOnce, 1); r.O.clampWhenFinished = true; r.O.timeScale = speed;   // restarts from frame 0
+      r.oe = -1e-4; r.os = false;
       let t = 0; const dur = tScale(r.dur / Math.max(0.01, speed) + hold); const tok = ++onceTimer;
       return G.scope.task(dt => {
         if (onceTimer !== tok) return true;           // superseded by another overlay call
@@ -574,9 +655,10 @@ export function createHumanoid(G, modelId, opts = {}) {
         const L = Lw + (Lr - Lw) * kRun, cw = M ? M.walk.cycles || 1 : 1, cr = M ? M.run.cycles || 1 : 1;
         const f = clamp(s / L, 0, CADENCE_CAP);                              // gait cycles per second
         phase = (phase + (locoSpeed < 0 ? 12 - (f * step) % 12 : f * step)) % 12;   // p2_combat: a negative speed steps backwards (12 = a multiple of 1…4 cycles)
-        if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = ((phase / cw) % 1) * a.dur; }
-        if (hasRun) { const a = raw.run, ph = ((phase + (M.run.ph - M.walk.ph) + 12) / cr) % 1; a.L.time = a.U.time = ph * a.dur; }
-        if (back) { const a = raw.backstep, cb = M.back.cycles || 1; bphase = (bphase + clamp(s / M.back.stride, 0, CADENCE_CAP) * step) % 12; a.L.time = a.U.time = ((bphase / cb) % 1) * a.dur; }
+        const fr = locoSpeed < 0 ? -f : f;                                    // P7: clip seconds per second of each gait clip (its markers' rate)
+        if (raw.walk) { const a = raw.walk; a.L.time = a.U.time = ((phase / cw) % 1) * a.dur; a.lr = fr / cw * a.dur; }
+        if (hasRun) { const a = raw.run, ph = ((phase + (M.run.ph - M.walk.ph) + 12) / cr) % 1; a.L.time = a.U.time = ph * a.dur; a.lr = fr / cr * a.dur; }
+        if (back) { const a = raw.backstep, cb = M.back.cycles || 1, fb = clamp(s / M.back.stride, 0, CADENCE_CAP); bphase = (bphase + fb * step) % 12; a.L.time = a.U.time = ((bphase / cb) % 1) * a.dur; a.lr = fb / cb * a.dur; }
       }
       // P1-10: an astride pose never shows on the ground (an NPC's instant unride, a fast dismount, land while it blends out)
       if (raw.ride && bw.ride > 0 && !bt.ride && !seated && !airborne()) { let k = idleName, m = -1; for (const n in bt) if (bt[n] > m) { m = bt[n]; k = n; } bw[k] = Math.min(1, bw[k] + bw.ride); bw.ride = 0; }
@@ -600,6 +682,7 @@ export function createHumanoid(G, modelId, opts = {}) {
         const r = raw[resolve(seatClip(curName))];
         if (r) { const t = r.L.time, ts = r.L.timeScale; if (ts >= 0 && t >= pp.b) r.L.timeScale = r.U.timeScale = -pp.rate; else if (ts < 0 && t <= pp.a) r.L.timeScale = r.U.timeScale = pp.rate; }
       }
+      if (mkNames.length) contacts(step);
       if (legs) { footIK(step, c); seatFit(step); }
       if (arm) armLayer(step);
 
@@ -645,6 +728,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       for (const m of meshes) if (m.skeleton) m.skeleton.dispose();
     },
   };
+  CT.actor = actor;
   if (opts.tint && inst) actor.setTint(opts.tint);
   actor.play('idle', { fade: 0 });
   return actor;

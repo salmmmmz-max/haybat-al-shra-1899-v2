@@ -33,6 +33,10 @@
  *   and runs the solver (trunk into `rig`, leg angles into body.pads, head / tail into body.rigU); animal.js writes the bones.
  *   Phase 0: the knee pin, the tail's own clock, crouched wolves keep stepping; the head turns TOWARD a look target (the sign was
  *   inverted: uQHead.y is the yaw itself).
+ * P7-TIMING (rig B): the solver announces `anim:contact` {actor: body, kind, foot, in, at, x, z} — 'pad' at each pad's touchdown (its
+ *   phase reaching the touchdown offset, LF RF LH RH; the standing re-steps too), a little before it lands (`in` real s); the kneel:
+ *   'groan' at its start, 'knee' (front carpi on the sand) and 'hind' (the hind fold down); the rise: 'grunt' at its start, 'push' (the
+ *   hind legs, then the front) — at the timeline points tools/check_sync.cjs measured on the hero camel's joints.
  */
 import * as THREE from 'three';
 import { damp, dampAngle, clamp, clamp01, lerp, pointOf, yawOf, angleDelta, smoothstep } from '../core/math.js';
@@ -60,6 +64,17 @@ const GALLOP = { f: v => 1.6 + 0.05 * v, duty: v => clamp(0.40 - 0.014 * v, 0.2,
 const PADJ = 0.07, TILT = 0.6;
 const GT = [WALK, PACE, GALLOP];
 const W2P = 3.0, P2W = 2.7, P2G = 8.0, G2P = 7.5, IDLE_V = 0.15;
+/** P7-TIMING: pad touchdowns are announced this far ahead (real s, + the frame); the kneel / rise contacts at these points of their
+ *  (eased) timeline: the front carpi land as the front fold ends (0.375: kneelF reaches the knee pin's 0.8); the hind stifle and hock come to
+ *  rest at 0.933 (the trunk settles after the hind fold); rising, the hocks lift at 0.028 and the front leaves its pin at 0.485 —
+ *  measured by tools/check_sync.cjs on the hero camel's joints (they stop falling / start rising there), mount (1.1 s) and dismount (1.0 s) */
+const LOOK_PAD = 0.025, PADF = ['LF', 'RF', 'LH', 'RH'];
+/** a swinging pad's lift (padFoot) is back on the sand at this fraction of its swing (then it slides the last ≈ 5 cm): its touchdown sound
+ *  is aimed here (fix stage: it was aimed at the stance's start, 28–50 ms after the pad visibly landed) */
+const LAND = 1 / 1.15;
+const KNEEL_MK = [[0, 'groan', null], [0.375, 'knee', 'F'], [0.933, 'hind', 'H']], RISE_MK = [[0, 'grunt', null], [0.028, 'push', 'H'], [0.485, 'push', 'F']];
+/** the linear time of an easeInOut value (scope.tween's ease) */
+const unEase = e => (e < 0.5 ? Math.sqrt(e / 2) : 1 - Math.sqrt((1 - e) * 2) / 2);
 /** coupled flexion per unit of "flex" κ: [elbow|stifle, carpus|hock] — front: elbow forward, carpus folds the cannon back;
  *  hind: stifle swings the gaskin back, hock swings the cannon forward */
 const COUPLE = [[0.45, -1], [-0.5, 1]];
@@ -277,7 +292,11 @@ export function createQuadruped(G, modelId, opts = {}) {
   // ---- rig B state
   const gw = [1, 0, 0];                               // gait weights walk / pace / gallop
   let gait = 0, idle = true, vS = 0, vG = 0, wS = 0, px0 = 0, pz0 = 0, yaw0 = 0, fresh = true, trunkY = 0, pitchS = 0, kneelF = 0, kneelH = 0, kneelP = null;
-  const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1 })) : null;
+  const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1, ann: false, lf: 0 })) : null;
+  const CT = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: modelId };   // P7: one reused contact event
+  const CX = { actor: null, clip: 'pad' };                            // P7: announced pads that will not land (she stopped / kneels)
+  function cancelPads() { let any = false; for (let i = 0; i < 4; i++) if (pads[i].ann && !pads[i].stance) { any = true; pads[i].ann = false; } if (any) { CX.actor = body; G.events.emit('anim:cancel', CX); } }
+  function contact(kind, foot, inS) { CT.kind = kind; CT.foot = foot; CT.clip = kind; CT.in = inS; CT.at = G.time.now + inS; CT.x = root.position.x; CT.z = root.position.z; G.events.emit('anim:contact', CT); }
   const off = [0, 0, 0, 0], foldA = R ? R.legs.map(() => [0, 0, 0, 0]) : null;
   const bodyM = new THREE.Matrix4(), bodyMI = new THREE.Matrix4(), rigM = new THREE.Matrix4();
   // P6 phase 0 knee pin (critique M2): animal.js's G.p6.pin holds each front carpus on the sand through the kneel's hind stage and
@@ -343,6 +362,7 @@ export function createQuadruped(G, modelId, opts = {}) {
       }
       if (pd.step >= 0) {
         pd.stepT += dt; const s = clamp01(pd.stepT / pd.stepD), e = s * s * (3 - 2 * s);
+        if (pd.step === 0 && pd.stepD - pd.stepT <= dt + LOOK_PAD && visible) { pd.step = 1; contact('pad', PADF[i], Math.max(0, pd.stepD - pd.stepT)); }   // P7
         pd.x = lerp(pd.sx, _rw.x, e); pd.z = lerp(pd.sz, _rw.z, e); pd.y = T.heightAt(pd.x, pd.z) + Math.sin(Math.PI * s) * 0.07 * scale;
         pd.tx = _rw.x; pd.tz = _rw.z; pd.ty = _rw.y;
         pd.s = s;
@@ -353,7 +373,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     pd.step = -1;
     const lp = ((phase - off[i]) % 1 + 1) % 1, st = lp < duty;
     if (st && !pd.stance) { pd.y = T.heightAt(pd.x, pd.z); }                 // touchdown: plant where the swing put it
-    if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }      // lift-off
+    if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; pd.lf = 0; }   // lift-off (lf: the height this swing reached)
     pd.stance = st;
     if (st) {
       // a planted pad dragged out of reach (an owner's sudden turn of speed) slides back to the edge of its sweep
@@ -370,8 +390,10 @@ export function createQuadruped(G, modelId, opts = {}) {
       const bx = lg.px * scale, bz = (lg.pz + td * sweep) * scale, tx = ox + bx * c2 + bz * s2, tz = oz - bx * s2 + bz * c2;
       const e = s * s * (3 - 2 * s), lift = (WALK.lift[fr] * gw[0] + PACE.lift[fr] * gw[1] + GALLOP.lift[fr] * gw[2]) / sw * scale * clamp01(v / 1.2);
       pd.x = lerp(pd.sx, tx, e); pd.z = lerp(pd.sz, tz, e); pd.tx = tx; pd.tz = tz; pd.ty = T.heightAt(tx, tz);
-      pd.y = lerp(pd.sy, pd.ty, e) + Math.pow(Math.sin(Math.PI * Math.min(1, s * 1.15)), 0.8) * lift;
-      pd.s = s;
+      // (late in the swing the line from lift-off to the landing spot hands over to the sand under the pad: on a slope it lands at LAND too)
+      const ln = lerp(pd.sy, pd.ty, e);
+      pd.y = (s > 0.5 ? lerp(ln, T.heightAt(pd.x, pd.z), smoothstep(0.5, LAND, s)) : ln) + Math.pow(Math.sin(Math.PI * Math.min(1, s / LAND)), 0.8) * lift;
+      pd.s = s; pd.lf = Math.max(pd.lf, pd.y - pd.ty);
     }
     if (pd.stance) pd.s = -1;
   }
@@ -424,6 +446,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     for (let k = 0; k < 3; k++) { const g = GT[k], w = gw[k] / sw; f += g.f(v) * w; duty += g.duty(v) * w; td += g.td * w; }
     for (let i = 0; i < 4; i++) { const o = SPEC.camel.gaits; off[i] = (o.walk.off[i] * gw[0] + o.pace.off[i] * gw[1] + o.gallop.off[i] * gw[2]) / sw; }
     const wasIdle = idle; idle = v < IDLE_V;
+    if ((idle && !wasIdle) || squash > 0.02) cancelPads();
     if (!idle) phase = (phase + f * dt) % 1;
     tailT += (idle ? 1.9 + 0.8 * Math.sin(t * 0.37) : 4 * Math.PI * f) * dt;   // two swings a stride; a lazy swish standing
     const sweep = (v / Math.max(0.2, f)) * duty / scale;                  // stance sweep of a pad under the body (body metres)
@@ -456,6 +479,12 @@ export function createQuadruped(G, modelId, opts = {}) {
     const kneelK = Math.max(kneelF, kneelH);
     QB.v = v; QB.duty = duty; QB.f = f; QB.sweep = sweep; QB.td = td; QB.sw = sw; QB.sy = sy; QB.cy = cy; QB.dt = dt; QB.wasIdle = wasIdle; QB.kneelK = kneelK;
     for (let i = 0; i < 4; i++) padFoot(i);
+    // P7-TIMING: each pad's touchdown — its lift back on the sand (LAND of the swing) —, announced up to LOOK_PAD (+ the frame) ahead, once per swing
+    if (!idle && kneelK <= 0.02 && f > 1e-3) for (let i = 0; i < 4; i++) {
+      const pd = pads[i], lp = ((phase - off[i]) % 1 + 1) % 1;
+      if (lp < duty) { pd.ann = false; continue; }
+      if (!pd.ann && pd.lf > 0.012) { const inS = Math.max(0, (duty + (1 - duty) * LAND - lp) / f); if (inS <= dt + LOOK_PAD) { pd.ann = true; contact('pad', PADF[i], inS); } }   // (a pad that barely leaves the sand as she sets off: no step)
+    }
     // trunk height: the gait's nominal height, lowered where a planted (or landing / lifting) pad would be out of reach
     QB.hmax = Infinity;
     for (let i = 0; i < 4; i++) padReach(i);
@@ -492,7 +521,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     get speed() { return speedCur; },
     /** animal.js (the skinned hero reads the solver) and tools/check_quad.cjs: the measured rig, leg angles per pad {A[4], ab, tp},
      *  the uniforms (uQHead pitch / yaw, uQTail, uQPhase, uQGait.w), kneel progress, trunk roll, the rig group */
-    R, pads, rigU: U, rig, get kneelK() { return Math.max(kneelF, kneelH); }, get trunkRoll() { return trunkRoll; },
+    R, pads, padOff: off, rigU: U, rig, get kneelK() { return Math.max(kneelF, kneelH); }, get trunkRoll() { return trunkRoll; },
     place(x, z, y2) { root.position.set(x, G.world.terrain.heightAt(x, z), z); if (y2 !== undefined) { yaw = y2; root.rotation.y = y2; yawTarget = null; } },
     face(y2, rate = 6) { yawTarget = y2; yawRate = rate; },
     setSpeed(v) { speed = Math.max(0, v || 0); },
@@ -519,9 +548,11 @@ export function createQuadruped(G, modelId, opts = {}) {
       if (B && (name === 'kneel' || name === 'rise')) {
         // kneel ≈ 2.4 s: front folds first (onto the carpi, nose down), then the hind, then she settles; rise ≈ 2.0 s: rump first
         const f0 = kneelF, h0 = kneelH, tok = kneelP = {};
-        const kn = name === 'kneel';
-        return tweenTo(d === undefined ? (kn ? 2.4 : 2.0) : d, k => {
+        const kn = name === 'kneel', dur = d === undefined ? (kn ? 2.4 : 2.0) : d, MKS = kn ? KNEEL_MK : RISE_MK;
+        let mi = G.state.fastText || !visible ? MKS.length : 0;               // P7: its contacts, each announced up to 0.25 s ahead
+        return tweenTo(dur, (k, kl = 1) => {
           if (kneelP !== tok) return;
+          while (mi < MKS.length) { const tl = unEase(MKS[mi][0]); if ((tl - kl) * dur > 0.25) break; contact(MKS[mi][1], MKS[mi][2], Math.max(0, (tl - kl) * dur)); mi++; }
           if (kn) { kneelF = lerp(f0, 1, 0.8 * smoothstep(0, 0.375, k) + 0.2 * smoothstep(0.75, 1, k)); kneelH = lerp(h0, 1, smoothstep(0.375, 0.75, k)); }
           else { kneelH = lerp(h0, 0, smoothstep(0, 0.4, k)); kneelF = lerp(f0, 0, 0.2 * smoothstep(0, 0.4, k) + 0.8 * smoothstep(0.4, 0.8, k)); }
           squash = Math.max(kneelF, kneelH);
@@ -577,6 +608,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     dispose(keepMaterial = false) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat && !keepMaterial) mat.dispose(); },   // keepMaterial: prewarm.js
   };
   void scratch;
+  CT.actor = body; CX.actor = body;
   body.place(0, 0, 0);
   return body;
 }

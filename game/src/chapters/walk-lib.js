@@ -60,9 +60,10 @@ export async function fireShot(G, d, L, man, impact, lead, w, o = {}) {
   g.remove();
   // p1_flow C5-05: the round lands where he is NOW — he walked on 0.9–2.6 m during the telegraph, so «الثانية ما تخطيك» struck behind him
   const hit = where();
-  G.events.emit('shot:impact', { x: hit.x, z: hit.z, shooter: man.id });
+  // P7-TIMING: the sand impact and the whiz land with the ball (audio BALL m/s from the muzzle); the report lags by distance (audio.js)
+  G.events.emit('shot:impact', { x: hit.x, z: hit.z, shooter: man.id, sx: mx, sz: mz });
   G.audio.sfx(o.sound || 'sfx_shot', { at: { x: mx, z: mz } });
-  if (o.whiz) G.audio.sfx('sfx_whiz', { at: hit, volume: 0.9 });
+  if (o.whiz) G.audio.sfx('sfx_whiz', { at: hit, volume: 0.9, delay: Math.hypot(hit.x - mx, hit.z - mz) / 320 });
   G.actors.cam.shake(man.shoots === 2 ? 0.5 : 0.22, man.shoots === 2 ? 0.5 : 0.3);
   if (w) w.shot();
   d.spawn(async d2 => { await muzzleFlash(G, d2, { x: mx, y: my, z: mz }, 0xffd070, 2.2, 0.14); });

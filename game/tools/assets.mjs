@@ -873,3 +873,8 @@ manifest.generated = SRC.version || 1;
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 1));
 const total = [...Object.values(manifest.models), ...Object.values(manifest.textures), ...Object.values(manifest.audio)].reduce((s, e) => s + (e.bytes || 0) + ((e.lod1 && e.lod1.bytes) || 0) + ((e.lod2 && e.lod2.bytes) || 0), 0);
 console.log(`manifest: ${Object.keys(manifest.models).length} models, ${Object.keys(manifest.textures).length} textures, ${Object.keys(manifest.audio).length} audio — ${(total / 1048576).toFixed(2)} MB`);
+// P7-TIMING: the sound markers (contact times of every sound-bearing clip, from the GLBs just built), each one-shot's decoded peak delay
+// and the sound map (assets-src/sound-map.json) → manifest + assets/sound-markers.json — a clip change re-makes its markers; the build
+// fails when a sound-bearing clip has no marker (tools/sound_markers.mjs)
+try { execFileSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'sound_markers.mjs')], { stdio: 'inherit' }); }
+catch { console.error('sound markers FAILED'); process.exit(1); }
