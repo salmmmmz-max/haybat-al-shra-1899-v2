@@ -17,8 +17,13 @@
  *   (the skeleton matrices are three's, at render). kneel / rise are the solver's one timeline (any duration 0.6–2.4 s).
  * Wolf (critique H3) — no runtime IK: gait loops walk / trot / run / stalk (lower body) on ONE shared phase whose rate follows the
  *   ground speed over the blended stride length (the humanoid.js precedent: the planted pads move back at the ground speed); poses:
- *   crouch → stalk / a crouched stand (+ snarl head) · snarl · lunge · bite · hit (→ cower) · cower · neutral; a look and a tail / ear
- *   spring on top. lunge / hit / cower are split into lower + upper parts, like humanoid.js's layers.
+ *   crouch → stalk / a crouched stand (+ snarl head) · snarl · coil · lunge · bite · hit {side, heavy, thrown} (→ cower) · cower · flee ·
+ *   neutral; a look and a tail / ear spring on top. The one-shots are split into lower + upper parts, like humanoid.js's layers.
+ *   P8-WOLF: shots cross-fade from the one they replace; after a blow lands the legs go back to the gait, which steps back when the body is
+ *   carried back; a light ground compensation keeps planted gait pads from skating (crab, turn, speed); flee = tail tucked, ears back, a
+ *   wheel on the haunches. P8 fix stage: the compensation is a two-bone leg solve (pads keep their height: none sinks into the sand), the
+ *   fades are smoothsteps that sum to one (head and legs apart: a blow's head snaps in, its legs follow), a bite with no lunge before it
+ *   reaches and opens its jaw first, the walk turns from forward to back through a zero rate, a body shown again starts fresh.
  * No per-frame allocation (module scratch); every action exists from creation (weights only change).
  * P7-TIMING: the wolf announces `anim:contact` {actor: body, kind, foot, in, at, x, z} — 'pad' (each paw's touchdown, from manifest.markers
  *   of the dominant gait clip, on the shared phase, 15 ms (+ the frame) before it lands), 'bark' (the lunge's jaw opening) and 'bite' (the bite's
@@ -30,6 +35,7 @@
 // rider response — which quadruped.js / humanoid.js call while it is loaded; every story level loads it at level load)
 let THREE, createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta;
 let _q, _q2, _v, _w, _m, _c, _p, _e, AX, AY, AZ, _rq, _rv, _rf, _rw, _qa, _qp;
+let _iq0, _iq1, _iq2, _iq3, _gq0, _gq1, _ia, _ib, _ic, _id, _ie, _if, _ig;   // (P8 fix: the wolf's leg solver)
 export function init(C, D) {                       // (positional: quadruped.js loadAnimal passes them in this order)
   if (THREE) return;
   const [Quaternion, Vector3, Matrix4, Euler, Sphere, Group, AnimationMixer, LoopOnce, LoopRepeat] = C;
@@ -39,6 +45,8 @@ export function init(C, D) {                       // (positional: quadruped.js 
   _v = new T.Vector3(); _w = new T.Vector3(); _c = new T.Vector3(); _p = new T.Vector3(); _rv = new T.Vector3(); _rf = new T.Vector3(); _rw = new T.Vector3();
   _m = new T.Matrix4(); _e = new T.Euler(0, 0, 0, 'XZY');
   AX = new T.Vector3(1, 0, 0); AY = new T.Vector3(0, 1, 0); AZ = new T.Vector3(0, 0, 1);
+  [_iq0, _iq1, _iq2, _iq3, _gq0, _gq1] = [0, 0, 0, 0, 0, 0].map(() => new T.Quaternion());
+  [_ia, _ib, _ic, _id, _ie, _if, _ig] = [0, 0, 0, 0, 0, 0, 0].map(() => new T.Vector3());
 }
 export const hooks = { pin: kneePin, rider: riderLayer };
 
@@ -284,6 +292,51 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
 
 // -------------------------------------------------------------------------------------------------------------------- the wolf
 const WSPEC = { saddle: [0, 0.72, 0], head: [0, 0.86, 0.5], blob: 0.5, lod: 14 };
+// P8-WOLF — the gait tables of tools/blender/rig_wolf.py GT (touchdown offsets [LF, RF, LH, RH] and duty): each leg's planted phase, for the
+// ground compensation below (keep in step with the script)
+const WTAB = { walk: { off: [0.25, 0.75, 0, 0.5], duty: 0.6 }, trot: { off: [0.5, 0, 0, 0.5], duty: 3 / 7 }, run: { off: [0.5, 0.4, 0, 0.1], duty: 0.3 }, stalk: { off: [8 / 30, 23 / 30, 0, 15 / 30], duty: 22 / 30 } };
+const PADX = [0.09, -0.09, 0.09, -0.09], PADZ = [0.33, 0.33, -0.34, -0.34], OMAX = 0.16, SWV = 2.5;   // (SWV, P8 fix 2: a swinging pad's offset speed cap, body m/s)
+// the lunge's push-off (rig_wolf.py TP / LT): the hop starts when the hinds leave the sand
+const PUSH = 0.15, HOP = 0.55;
+/** P8: the shot (a one-shot clip split into legs + upper) for a pose name and its options */
+const hitName = o => (o.heavy || o.thrown ? 'hit_heavy' : 'hit') + (o.side < 0 ? '_r' : '');
+/** P8 fix: a shot's fade-in [upper, legs] (s, a smoothstep — no first-frame jump); the shot it replaces fades out over the same times, so
+ *  the two always sum to one (no gait or bind pose leaks in between); a blow's head snaps in over 0.08 s (owner tweak: eased over 3-4
+ *  frames, fastest 0.05-0.067 s after the blow, not in one frame — the yelp still starts on the blow), its legs follow */
+const FADE = { coil: [0.10, 0.12], lunge: [0.08, 0.08], bite: [0.08, 0.10], hit: [0.08, 0.10], cower: [0.12, 0.12] };
+const fadeK = (f, dtt) => (f > 0 ? smoothstep(0, f, dtt) : 1);
+/** P8 fix: a bone's rotation in the model (body) frame — its own and its ancestors' local rotations up to the model's root */
+function chainQ(bone, top, out) { out.identity(); for (let b = bone; b && b !== top; b = b.parent) out.premultiply(b.quaternion); return out; }
+/** P8 fix 2: x, but past da it approaches da + ds exponentially (slope 1 at da: no corner) */
+const softReach = (x, da, ds) => (x > da ? da + ds * (1 - Math.exp((da - x) / ds)) : x);
+/** P8 fix (review defect 3): the wolf's leg solver for the ground compensation — the hock / carpus (and the pad under it) shifted by
+ *  (dx, dz) in the body's horizontal plane by a two-bone solve of upper + lower about the girdle; the cannon keeps its orientation, so the
+ *  pad keeps its height: it never goes under the sand (out of reach, the leg straightens short of the target and the pad rises).
+ *  C: [upper, lower, cannon] bones; qB: the girdle bone's rotation in the body frame; front: the elbow bends back (the stifle forward) */
+function legIK(C, qB, dx, dz, front) {
+  const U = C[0], Lo = C[1], Ca = C[2], l1 = Lo.position.length(), l2 = Ca.position.length();
+  const e0 = _ia.copy(Lo.position).applyQuaternion(U.quaternion).applyQuaternion(qB);                   // the knee, from the girdle (body frame)
+  const h0 = _ib.copy(Ca.position).applyQuaternion(Lo.quaternion).add(Lo.position).applyQuaternion(U.quaternion).applyQuaternion(qB);   // the hock
+  const H0 = h0.length(), ht = _ic.set(h0.x + dx, h0.y, h0.z + dz), D = ht.length(); if (H0 < 1e-4 || D < 1e-4) return;
+  // (P8 fix 2: a soft reach — near full extension the knee angle runs away with the distance (its derivative is infinite at the straight
+  // leg), so a pad dragged to the end of its reach straightened the leg and it snapped bent again a frame later; the last 6 % of the reach
+  // is approached exponentially, measured from the clip's own pose, so a leg with no offset keeps the clip's angle)
+  const LL = l1 + l2, ds = 0.06 * LL;
+  const Dc = clamp(H0 + softReach(D, LL - ds, ds) - softReach(H0, LL - ds, ds), Math.abs(l1 - l2) + 1e-4, LL - 1e-4);
+  _iq0.setFromUnitVectors(_id.copy(h0).divideScalar(H0), _ie.copy(ht).divideScalar(D));             // the triangle swung onto the target line
+  const e1 = _if.copy(e0).applyQuaternion(_iq0), n = _ig.crossVectors(_ie, e1);
+  if (n.lengthSq() < 1e-10) n.set(front ? 1 : -1, 0, 0); else n.normalize();
+  const a0 = Math.acos(clamp((l1 * l1 + H0 * H0 - l2 * l2) / (2 * l1 * H0), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + Dc * Dc - l2 * l2) / (2 * l1 * Dc), -1, 1));
+  _iq1.setFromAxisAngle(n, a1 - a0).multiply(_iq0);                                                  // Ru: the upper (girdle angle opened / closed)
+  const eN = _if.copy(e0).applyQuaternion(_iq1), hR = _id.copy(h0).applyQuaternion(_iq1).sub(eN).normalize(), hT = _ie.multiplyScalar(Dc).sub(eN).normalize();
+  _iq2.setFromUnitVectors(hR, hT);                                                                   // Rl: the lower, about the knee
+  _iq3.copy(qB).invert(); _iq1.premultiply(_iq3).multiply(qB); _iq2.premultiply(_iq3).multiply(qB);   // (into the girdle's frame)
+  _iq0.copy(U.quaternion).multiply(Lo.quaternion);                                                   // W0: the lower's frame in the girdle's
+  U.quaternion.premultiply(_iq1);
+  _iq3.copy(_iq2).multiply(_iq1).multiply(_iq0);                                                     // W1 = Rl · Ru · W0
+  Lo.quaternion.copy(U.quaternion).invert().multiply(_iq3);
+  Ca.quaternion.premultiply(_iq0).premultiply(_iq3.invert());                                        // the cannon: W1⁻¹ · W0 · C0
+}
 function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   const root = new THREE.Group(); root.name = opts.name || modelId; root.rotation.order = 'YXZ';
   const rig = new THREE.Group(); root.add(rig); rig.add(inst);
@@ -297,23 +350,33 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   const lodGeo = G.assets.lodGeometry(modelId), full = sk.geometry;
   if (lodGeo && G.lod) lodReg = G.lod.add({ at: root, near: WSPEC.lod, set(level) { sk.geometry = level ? lodGeo : full; } });
   const lower = n => !UPPER.test(n), upper = n => UPPER.test(n);
-  const gaits = ['walk', 'trot', 'run', 'stalk'].map(n => ({ n, a: act(mixer, clips[n], true), v: WGAIT[n], len: clips[n] ? WGAIT[n] * clips[n].duration : 1, w: 0 }));
+  const gaits = ['walk', 'trot', 'run', 'stalk'].map(n => ({ n, a: act(mixer, clips[n], true), v: WGAIT[n], len: clips[n] ? WGAIT[n] * clips[n].duration : 1, w: 0, pw: 0, tab: WTAB[n] }));
   for (const g of gaits) if (g.a) g.a.timeScale = 0;                     // (time is set from the shared phase)
   const crouchStand = act(mixer, clips.cower, false, lower, 'cowerStandL');
-  const shots = {
-    lunge: { L: act(mixer, clips.lunge, false, lower, 'lungeL'), U: act(mixer, clips.lunge, false, upper, 'lungeU') },
-    hit: { L: act(mixer, clips.hit, false, lower, 'hitL'), U: act(mixer, clips.hit, false, upper, 'hitU') },
-    cower: { L: act(mixer, clips.cower, false, lower, 'cowerL'), U: act(mixer, clips.cower, false, upper, 'cowerU') },
-  };
-  const shotList = [shots.lunge, shots.hit, shots.cower];
-  const snarl = act(mixer, clips.snarl, true), bite = act(mixer, clips.bite, false);
+  // one-shots, each split into its legs + upper body (P8: the legs part of the bite is 'bite_legs' — sync's observer reads the bite's jaw
+  // marker from 'biteU' only); a clip the model lacks falls back to the plain 'hit'
+  const shotOf = (n, legs) => { const c = clips[n] || (n.startsWith('hit') ? clips.hit : null); return c ? { n, L: act(mixer, c, false, lower, legs || n + 'L'), U: act(mixer, c, false, upper, n + 'U') } : null; };
+  const shots = {}; for (const n of ['coil', 'lunge', 'hit', 'hit_r', 'hit_heavy', 'hit_heavy_r', 'cower']) shots[n] = shotOf(n);
+  shots.bite = shotOf('bite', 'bite_legs');
+  const shotList = Object.values(shots).filter(Boolean);
+  const snarl = act(mixer, clips.snarl, true);
   if (crouchStand) { crouchStand.time = crouchStand.getClip().duration; crouchStand.timeScale = 0; }
   const neck = NECK2.map(([n, p, y]) => ({ I: I[n], p, y })), tail = [1, 2, 3, 4].map(k => I['tail_0' + k]).filter(Boolean), ears = [I.ear_l, I.ear_r].filter(Boolean);
+  // P8: the leg chains (upper · lower · cannon) and their girdle bones for the ground compensation (P8 fix: a two-bone solve, legIK)
+  const legC = LEGS.map(l => SEG.slice(0, 3).map(s => I[l + s])), legP = legC.map(c => (c[0] ? c[0].b.parent : null));
+  const legOk = legC.every(c => c.every(Boolean)) && legP.every(Boolean);
+  for (const c of legC) for (let i = 0; i < c.length; i++) c[i] = c[i] && c[i].b;
+  const ox = [0, 0, 0, 0], oz = [0, 0, 0, 0], o0x = [0, 0, 0, 0], o0z = [0, 0, 0, 0], spr = [0, 0, 0, 0], inSw = [false, false, false, false], tgx = [0, 0, 0, 0], tgz = [0, 0, 0, 0];
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true, t = 0;
-  let gi = 0; const gx = [1, 0, 0];                                        // the picked gait (walk / trot / run) and its cross-fade
-  let crouch = 0, crouchT = 0, shot = null, shotW = 0, shotEnd = 0, shotD = 1, snarlW = 0, snarlT = 0, snarlUntil = 0, biteW = 0, cowerHold = 0, holdW = 0, lookTarget = null, headYaw = 0, headPitch = 0;
+  let gi = 0; const gx = [1, 0, 0], gxN = [0, 0, 0];                     // the picked gait (walk / trot / run) and its cross-fade (gxN: next frame's)
+  let shotT1 = 0, fU = 0.1, fL = 0.1, shotWU = 0, shotWL = 0, prevWU = 0, prevWL = 0, pU0 = 0, pL0 = 0, pT0 = 0, pFU = 0.1, pFL = 0.1;   // (the shots' fades)
+  let crouch = 0, crouchT = 0, shot = null, shotEnd = 0, shotD = 1, shotT0 = 0, prev = null, snarlW = 0, snarlT = 0, snarlUntil = 0, cowerHold = 0, holdW = 0, lookTarget = null, headYaw = 0, headPitch = 0;
+  let legsEnd = 1e9, arcT0 = -9, arcD = 0, arcA = 0, hopT0 = -9, hopD = 0, rear = 0, fear = 0, fearT = 0, pivX = 0, pivZ = 0, lpx = 0, lpz = 0, lpOk = false, vF = 0, vL = 0, wYaw = 0, turnS = 0, wmS = 0, dir = 1, dphS = 0, fresh = false;
   const jawI = I.jaw || null, jawAx = jawAxis(jawI, clips.bite);           // P7: the snarl's jaw opens about the bite's axis
-  const clean = [...neck.map(n => n.I), ...tail, ...ears, ...(jawI && jawAx ? [jawI] : [])], cleanQ = clean.map(c => c.rest.clone());   // (the mixer's last output: see the camel)
+  const clean = [...neck.map(n => n.I), I.head, ...tail, ...ears, ...(jawI && jawAx ? [jawI] : []), ...(legOk ? legC.flatMap(c => c.map(b => I[b.name])) : [])], cleanQ = clean.map(c => c.rest.clone());   // (the mixer's last output: see the camel)
+  const headQ0 = new THREE.Quaternion();
+  // P8 fear: the tail's tucked pose (rest hang curled forward under the belly), slerped to by `fear` whatever the gait clip does with it
+  const tuckQ = tail.map((ti, k) => ti.rest.clone().multiply(new THREE.Quaternion().setFromAxisAngle(ti.x, -(k ? 0.22 : 0.35))));
   // P7-TIMING: the gait clips' paw touchdowns as phase values (manifest.markers.wolf), the lunge's jaw opening, the bite's closing
   const MKW = (G.assets.manifest && G.assets.manifest.markers && G.assets.manifest.markers[modelId]) || {};
   const padsOf = g => (MKW[g.n] && clips[g.n] ? MKW[g.n].filter(m => m.k === 'pad').map(m => ({ p: m.t / clips[g.n].duration, f: m.f })) : []);
@@ -323,13 +386,26 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   let pAbs = phase, pEu = phase, pGait = -1, CT = null; const CX = { actor: null, clip: '' };
   const sTail = [mkS(), mkS(), mkS(), mkS()], sEar = mkS(); let lastYaw = 0;
   const tween = (d, fn) => (G.state.fastText || d <= 0 ? (fn(1), Promise.resolve()) : G.scope.tween(d, fn));
-  const startShot = (name, d) => {
-    const s = shots[name]; if (!s || !s.L) return;
-    shot = s; shotW = Math.max(shotW, 0.01); const dur = s.L.getClip().duration, ts = dur / Math.max(0.05, d);
+  /** the share of the legs a shot still holds at time tt (after a blow lands / 0.2 s into a landed bite they go back to the gait) */
+  const legKAt = tt => 1 - smoothstep(legsEnd - 0.05, legsEnd + 0.1, tt);
+  /** start a shot over d s; `cut`: the new clip's first frame IS the old one's last (coil → lunge, lunge → bite), so no cross-fade;
+   *  `hold`: s its end pose is held before it fades (the coil, until the lunge takes it over); `lead`: s the clip waits on its first frame
+   *  while it fades in (P8 fix: the bite without a lunge — the reach and the jaw opening before the snap) */
+  const startShot = (name, d, cut, hold = 0, lead = 0) => {
+    const s = shots[name]; if (!s || !(s.L || s.U)) return;
+    const ld = G.state.fastText ? 0 : lead, F = FADE[name.startsWith('hit') ? 'hit' : name] || FADE.lunge;
+    if (cut) { prev = null; prevWU = prevWL = 0; } else if (shot && shot !== s) { prev = shot; pU0 = shotWU; pL0 = shotWL * legKAt(t); pT0 = t; }
+    fU = cut ? 0 : ld > 0 ? ld : F[0]; fL = cut ? 0 : F[1]; pFU = fU; pFL = fL;   // (with a lead the head reaches and the jaw opens as it fades in)
+    shot = s; shotT1 = t; shotWU = fU > 0 ? 0 : 1; shotWL = fL > 0 ? 0 : 1;
+    const dur = (s.L || s.U).getClip().duration, ts = dur / Math.max(0.05, d);
     if (name === 'lunge' && barkT >= 0 && !G.state.fastText) emitContact(G, CT, 'bark', null, 'lunge', barkT / ts);   // P7: the jaw opens
-    for (const a of [s.L, s.U]) if (a) { a.reset(); a.play(); a.timeScale = ts; a.setEffectiveWeight(0); if (G.state.fastText) a.time = dur; }
-    shotEnd = t + d; shotD = Math.max(0.05, d);
+    if (name === 'bite' && biteT >= 0 && !G.state.fastText) emitContact(G, CT, 'bite', null, 'bite', ld + biteT / ts);     // P7: the jaw closes
+    for (const a of [s.L, s.U]) if (a) { a.reset(); a.play(); a.timeScale = ts; a.setEffectiveWeight(a === s.L ? shotWL : shotWU); if (ld > 0) a.startAt(mixer.time + ld); if (G.state.fastText) a.time = dur; }
+    shotT0 = t + ld; shotEnd = t + ld + d + hold; shotD = Math.max(0.05, d); legsEnd = 1e9;
+    if (name === 'lunge') { hopT0 = t; hopD = shotD; }                       // (the leap lands on its own clock, whatever replaces the shot)
   };
+  /** P8: the body thrown a little off the sand by a blow (a short arc over d s): its paws leave the sand while it is carried back */
+  const arc = (d, a) => { arcT0 = t; arcD = d; arcA = G.state.fastText ? 0 : a; legsEnd = t + d + 0.05; };   // (the legs go back to the gait once it has landed)
   const body = {
     root, saddle, head, spec: WSPEC, modelId, hero: true, mixer, skin: sk,
     /** P7-TIMING: the owner's clock → real seconds (wolves.js: the fight's juice clock) */
@@ -346,22 +422,58 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     setSpeed(v) { speed = Math.max(0, v || 0); },
     setScale(s) { scale = s; root.scale.setScalar(s); saddle.scale.setScalar(1 / s); if (blob) blob.r = WSPEC.blob * s; },
     setTint(hex) { mat.color.set(hex === null || hex === undefined ? 0xffffff : hex); },
-    setVisible(b) { visible = !!b; root.visible = visible; },
+    setVisible(b) {
+      const was = visible; visible = !!b; root.visible = visible;
+      if (!visible) {                                                       // (hidden: its announced paws will not land — the audio drops them)
+        lpOk = false; if (was && pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = -1; return;
+      }
+      if (was) return;
+      // P8 fix (review defect 4): shown again (ch3's lent skin goes to the next wolf) it starts from its new owner's state, not the last wolf's
+      vF = vL = wYaw = 0; speedCur = 0; wmS = 0; dphS = 0; dir = 1; gi = 0; gx[0] = 1; gx[1] = gx[2] = 0; crouch = 0; fear = 0; holdW = 0;
+      crouchT = 0; fearT = 0; cowerHold = 0; snarlT = 0;                      // (neutral until its owner poses it: a flee's fear does not come back)
+      for (let k = 0; k < 4; k++) { ox[k] = oz[k] = o0x[k] = o0z[k] = spr[k] = tgx[k] = tgz[k] = 0; inSw[k] = false; }
+      pivX = pivZ = rear = turnS = 0; shot = prev = null; shotWU = shotWL = prevWU = prevWL = 0; hopD = 0; arcD = 0; pGait = -1; pEu = pAbs; for (const g of gaits) g.pw = 0;
+      fresh = true;                                                         // (its yaw / position history: from the first frame it is placed)
+    },
     freeze(b) { frozen = !!b; },
     lookAt(target) { lookTarget = target || null; },
     stridePeriod() { let L = 0, s = 0; for (let i = 0; i < gaits.length; i++) { L += gaits[i].len * gaits[i].w; s += gaits[i].w; } return s > 0 && speedCur > 0.1 ? (L / s) / speedCur : 0.8; },
     feet() { return null; },
+    /** poses: crouch · snarl · coil (P8: the last 0.2 s of a telegraph) · lunge · bite · hit {side: +1 the blow from its left / −1 right / 0,
+     *  heavy: the driving blow, thrown: the kick's shove} · cower · flee {stabbed, side} (P8: tail tucked, ears back, wheels on its haunches) */
     pose(name, o = {}) {
       const d = o.duration;
       switch (name) {
-        case 'crouch': crouchT = 1; cowerHold = 0; snarlT = 0.7; return tween(d === undefined ? 0.5 : d, () => {});
+        case 'crouch': crouchT = 1; cowerHold = 0; snarlT = 0.7; fearT = 0; return tween(d === undefined ? 0.5 : d, () => {});
         case 'snarl': snarlUntil = t + (d === undefined ? 0.4 : d) + 0.25; return tween(d === undefined ? 0.4 : d, () => {});
-        case 'lunge': crouchT = 0; cowerHold = 0; snarlT = 0; startShot('lunge', d === undefined ? 0.6 : d); return tween(d === undefined ? 0.55 : d, () => {});
-        case 'bite': if (bite) { bite.reset(); bite.play(); bite.timeScale = bite.getClip().duration / Math.max(0.05, d === undefined ? 0.5 : d); biteW = 1; if (biteT >= 0 && !G.state.fastText) emitContact(G, CT, 'bite', null, 'bite', biteT / bite.timeScale); } return tween(d === undefined ? 0.5 : d, () => {});
-        case 'hit': crouchT = 1; snarlT = 0; startShot('hit', d === undefined ? 0.5 : d); cowerHold = 1; return tween(d === undefined ? 0.5 : d, () => {});
-        case 'cower': crouchT = 1; snarlT = 0; startShot('cower', d === undefined ? 0.5 : d); cowerHold = 1; return tween(d === undefined ? 0.5 : d, () => {});
+        case 'coil': crouchT = 1; startShot('coil', d === undefined ? 0.2 : d, false, 0.05); return tween(d === undefined ? 0.2 : d, () => {});   // (held until the lunge takes it: no gap frame)
+        case 'lunge': crouchT = 0; cowerHold = 0; snarlT = 0; fearT = 0; startShot('lunge', d === undefined ? 0.6 : d, shot === shots.coil && t >= shotT0 + shotD - 0.034); return tween(d === undefined ? 0.55 : d, () => {});
+        case 'bite': {
+          // landed (the lunge's last pose is the bite's first): cut over, the legs step with the body after 0.2 s; P8 fix (review defect 1):
+          // a bite with no lunge before it (a lost grapple) reaches and opens its jaw over 0.14 s on the clip's first frame, then snaps —
+          // the head and jaw only (the legs stay on what they do)
+          const dd = d === undefined ? 0.5 : d, cut = shot === shots.lunge && t < shotEnd + 0.05;
+          startShot('bite', dd, cut, 0, cut ? 0 : 0.14); legsEnd = cut ? t + 0.2 : t - 1; crouchT = 0;
+          if (!cut && !G.state.fastText) { arcT0 = t + 0.2; arcD = 0.4; arcA = 0.12; }   // (then it springs back off him: its paws leave the sand as it is carried back)
+          return tween(dd, () => {});
+        }
+        case 'hit': {
+          const dd = d === undefined ? 0.5 : d, heavy = !!(o.heavy || o.thrown);
+          crouchT = 1; snarlT = 0; startShot(hitName(o), dd); cowerHold = 1; fearT = o.heavy && !o.thrown ? 1 : 0;
+          arc(o.thrown ? 0.38 : heavy ? 0.3 : 0.28, o.thrown ? 0.28 : heavy ? 0.16 : 0.12);
+          return tween(dd, () => {});
+        }
+        case 'cower': crouchT = 1; snarlT = 0; startShot('cower', d === undefined ? 0.5 : d); cowerHold = 1; if (o.hop) arc(o.hop, 0.16);   // (P8 fix: a feint's hop back leaves the sand, as the rim silhouette's does — not a slide)
+          return tween(d === undefined ? 0.5 : d, () => {});
+        case 'flee':
+          if (o.stabbed) { startShot(hitName({ heavy: true, side: o.side }), 0.45); arc(0.22, 0.12); }
+          crouchT = 0; snarlT = 0; cowerHold = 1; fearT = 1; return tween(d === undefined ? 1.2 : d, () => {});
         case 'howl': return tween(d === undefined ? 1.2 : d, () => {});       // (no howl clip yet: deferred by the critique — nothing calls it)
-        default: crouchT = 0; cowerHold = 0; snarlT = 0; shot = null; if (d === 0) frozen = false; return tween(d === undefined ? 0.5 : d, () => {});
+        default:                                                                // (neutral: a running shot fades out under the gait; 0 s = a reset)
+          crouchT = 0; cowerHold = 0; snarlT = 0; fearT = 0;
+          if (d === 0) { shot = prev = null; shotWU = shotWL = prevWU = prevWL = 0; hopD = 0; arcD = 0; frozen = false; fear = 0; pivX = pivZ = 0; }
+          else if (shot) { prev = shot; pU0 = shotWU; pL0 = shotWL * legKAt(t); pT0 = t; pFU = pFL = 0.2; shot = null; shotWU = shotWL = 0; }
+          return tween(d === undefined ? 0.5 : d, () => {});
       }
     },
     update(dt) {
@@ -371,65 +483,146 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       else yaw = root.rotation.y;
       if (frozen || !visible) return;
       t += dt;
-      speedCur = damp(speedCur, speed, 6, dt);
+      if (fresh) {                                                           // (shown again: no turn / speed from where the last owner left it —
+        fresh = false; lastYaw = yaw; lpOk = false; speedCur = speed; wmS = smoothstep(0.08, 0.35, speed);   //  it starts at its new owner's speed and gait: its first frame shown)
+        gi = speed > 6.0 ? 2 : speed > 2.3 ? 1 : 0; for (let i = 0; i < 3; i++) gx[i] = i === gi ? 1 : 0;
+      }
+      // P8: the body's own velocity in its frame (forward / toward its left) and turn rate, from where it was placed (a jump resets)
+      const wy = dt > 0 ? angleDelta(lastYaw, yaw) / dt : 0; lastYaw = yaw;
+      if (lpOk && dt > 0) {
+        const dx = (p.x - lpx) / dt, dz = (p.z - lpz) / dt, sn = Math.sin(yaw), cs = Math.cos(yaw);
+        if (dx * dx + dz * dz < 900) { vF = damp(vF, dx * sn + dz * cs, 14, dt); vL = damp(vL, dx * cs - dz * sn, 14, dt); }
+      }
+      lpx = p.x; lpz = p.z; lpOk = true; wYaw = damp(wYaw, wy, 14, dt);
+      speedCur = damp(speedCur, speed, 6 + 8 * fear, dt);                    // (P8 fix: bolting, the legs catch up with the body sooner)
       crouch = damp(crouch, crouchT, 6, dt);
+      fear = damp(fear, fearT, 6, dt);
       // gait: walk / trot / run picked with hysteresis and cross-faded in ≈ 0.3 s (a steady speed plays ONE clip, so its planted pads
-      // never fight another clip's footfalls); crouched it creeps — the stalk — up to ≈ 1 m/s, faster it lopes with its head kept low
-      const v = speedCur;
+      // never fight another clip's footfalls); crouched it creeps — the stalk — up to ≈ 1 m/s, faster it lopes with its head kept low.
+      // P8: it also steps when it turns on the spot (the pads swing round ≈ 0.33 m from the middle), and steps BACKWARD when carried back
+      turnS = damp(turnS, Math.abs(wYaw) * 0.33 * scale, 6, dt);           // (P8 fix: eased like the speed — a sudden turn snapped the walk on in a frame)
+      const v = Math.max(speedCur, Math.min(turnS, 1.5));                       // (turning on the spot it steps at a walk)
+      dir = vF < -0.3 && vF < -0.6 * Math.abs(vL) ? -1 : vF > 0.3 || turnS > speedCur ? 1 : dir;
       if (gi === 0 && v > 2.3) gi = 1; else if (gi === 1 && v < 1.6) gi = 0;   // (wide: the duel's ≈ 2 m/s orbit never sits on an edge)
       if (gi === 1 && v > 6.0) gi = 2; else if (gi === 2 && v < 5.2) gi = 1;
+      if (dir < 0) gi = 0;                                                     // (stepping back: walk steps, ≤ 2.6 strides / s; the reach takes the rest)
       for (let i = 0; i < 3; i++) gx[i] = damp(gx[i], i === gi ? 1 : 0, 10, dt);
-      const wm = smoothstep(0.08, 0.35, v), c = crouch, cs = c * (1 - smoothstep(1.0, 2.2, v)), gs = gx[0] + gx[1] + gx[2];
+      wmS = damp(wmS, smoothstep(0.08, 0.35, v), 9, dt);                     // (P8 fix: the gait's share eased — a sudden turn or start no longer pops the legs)
+      const wm = wmS, c = crouch, cs = c * (1 - smoothstep(1.0, 2.2, v)), gs = gx[0] + gx[1] + gx[2];
       for (let i = 0; i < 3; i++) gaits[i].w = wm * (1 - cs) * gx[i] / gs;
       gaits[3].w = wm * cs;
       let L = 0, sw = 0; for (let i = 0; i < gaits.length; i++) { L += gaits[i].len * gaits[i].w; sw += gaits[i].w; }
-      const dph = sw > 1e-3 ? (v / scale) / (L / sw) : 0;                    // strides per second (the body's clock)
-      if (sw > 1e-3) { phase = (phase + dph * dt) % 1; pAbs += dph * dt; }
-      // one-shot (lower + upper) weight, fading in fast and out at its end
+      // strides / s (< 0: stepping back): a gallop ≤ 2.9 /s once the run carries half the legs, any forward gait ≤ 3.0 /s (R9: 2.46 /s ± 20 %,
+      // speed comes from a longer reach; the run clip is authored at 3.0 /s for 8 m/s — P8 fix, review defect 8: 3.0 only at a 90 % run share
+      // let the bolt gallop at 3.1-3.4 /s); P8 fix (review defect 5): the rate passes through zero when the walk turns from forward to back,
+      // never flips in one frame (the legs popped)
+      const runSh = gaits[2].w / Math.max(sw, 1e-3), cap = dir < 0 ? 2.6 : 3.0 - 0.1 * smoothstep(0.15, 0.45, runSh);
+      const dphT = sw > 1e-3 ? dir * Math.min((v / scale) / (L / sw), cap) : 0, tgtR = dphS * dphT < 0 ? 0 : dphT;
+      dphS = damp(dphS, tgtR, 25, dt); if (tgtR === 0 && dphT !== 0 && Math.abs(dphS) < 0.05) dphS = 0;
+      const dph = dphS;
+      if (sw > 1e-3) { phase = ((phase + dph * dt) % 1 + 1) % 1; pAbs += dph * dt; }
+      // one-shot (legs + upper) weight, fading in fast and out at its end; the shot it replaced fades out under it (no pose pop)
       const inShot = shot && t < shotEnd;
-      shotW = damp(shotW, inShot ? 1 : 0, inShot ? 18 : 7, dt); if (!inShot && shotW < 0.01) { shotW = 0; shot = null; }
-      const lo = 1 - shotW;
+      if (shot) {
+        if (inShot) { shotWU = fadeK(fU, t - shotT1); shotWL = fadeK(fL, t - shotT1); }
+        else { shotWU = damp(shotWU, 0, 7, dt); shotWL = damp(shotWL, 0, 7, dt); if (shotWU < 0.01 && shotWL < 0.01) { shotWU = shotWL = 0; shot = null; } }   // (P8 fix, review defect 6: `shot = null` was inside a comment)
+      }
+      if (prev) { const kU = fadeK(pFU, t - pT0), kL = fadeK(pFL, t - pT0); prevWU = pU0 * (1 - kU); prevWL = pL0 * (1 - kL); if (kU >= 1 && kL >= 1) { prev = null; prevWU = prevWL = 0; } }
+      const shotAll = Math.min(1, shotWU + prevWU), legK = legKAt(t), lo = 1 - Math.min(1, shotWL * legK + prevWL);
       for (let i = 0; i < gaits.length; i++) { const g = gaits[i]; if (g.a) { g.a.setEffectiveWeight(g.w * lo); g.a.time = phase * g.a.getClip().duration; } }
       // P7-TIMING: the heaviest gait's paw touchdowns (≥ 0.3: the gaits blend three or four ways, where none reaches 0.5 — fix stage: its paws
-      // were then silent), announced up to 15 ms (+ the frame) ahead, each once
-      let gd = -1, gw = 0.3; if (!inShot) for (let i = 0; i < gaits.length; i++) if (gaits[i].w * lo >= gw && gaits[i].pads.length) { gd = i; gw = gaits[i].w * lo; }   // (a lunge / hit / cower takes the legs at once)
-      if (gd < 0 || gd !== pGait || dph <= 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }   // (announced paws that will not land)
+      // were then silent), announced up to 15 ms (+ the frame) ahead, each once (stepping back: none). P8 fix (review defect 7): a paw landing
+      // in the next frame sounds when its gait is ≥ 0.3 on this frame and on the next and the heaviest on the next — the next frame's weights
+      // are this frame's dampers one dt on — so the first paw after a blow hands the legs back to the gait is announced ahead, not a frame late
+      const inN = shot && t + dt < shotEnd, shotWn = !shot ? 0 : inN ? fadeK(fL, t + dt - shotT1) : damp(shotWL, 0, 7, dt);
+      const loN = 1 - Math.min(1, shotWn * legKAt(t + dt) + (prev ? pL0 * (1 - fadeK(pFL, t + dt - pT0)) : 0));
+      const vN = Math.max(damp(speedCur, speed, 6 + 8 * fear, dt), Math.min(damp(turnS, Math.abs(wYaw) * 0.33 * scale, 6, dt), 1.5));   // (next frame's v, gait pick, shares)
+      let giN = gi; if (giN === 0 && vN > 2.3) giN = 1; else if (giN === 1 && vN < 1.6) giN = 0; if (giN === 1 && vN > 6.0) giN = 2; else if (giN === 2 && vN < 5.2) giN = 1; if (dir < 0) giN = 0;
+      let gsN = 0; for (let i = 0; i < 3; i++) { gxN[i] = damp(gx[i], i === giN ? 1 : 0, 10, dt); gsN += gxN[i]; }
+      const wmN = damp(wmS, smoothstep(0.08, 0.35, vN), 9, dt), csN = damp(crouch, crouchT, 6, dt) * (1 - smoothstep(1.0, 2.2, vN));
+      let gd = -1, domN = 0;
+      for (let i = 0; i < gaits.length; i++) { const g = gaits[i]; g.pw = (i < 3 ? wmN * (1 - csN) * gxN[i] / gsN : wmN * csN) * loN; domN = Math.max(domN, g.pw); }   // (pw: next frame's weight)
+      for (let i = 0; i < gaits.length; i++) { const g = gaits[i]; if (g.w * lo >= 0.3 && g.pw >= 0.3 && g.pw >= domN - 1e-6 && g.pads.length) gd = i; }
+      if (gd >= 0 && gd !== pGait && dph > 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }
+      if (gd < 0 || dph <= 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }   // (announced paws that will not land)
       else {
-        const P = gaits[gd].pads, k0 = Math.floor(pAbs), look = dt + 0.015;
-        for (let c = 0; c < 2; c++) for (let i = 0; i < P.length; i++) {
-          const m = k0 + c + P[i].p; if (m <= pEu || m < pAbs - 0.25) continue;
+        const P = gaits[gd].pads, k0 = Math.floor(pAbs), look = (G.time.dt || dt) + 0.015;   // (P8: real seconds — in the grapple's slow motion the body's dt is shorter than the frame)
+        for (let c2 = 0; c2 < 2; c2++) for (let i = 0; i < P.length; i++) {
+          const m = k0 + c2 + P[i].p; if (m <= pEu || m < pAbs - 0.25) continue;
           const inC = Math.max(0, (m - pAbs) / dph); if ((body.realFor ? body.realFor(inC) : inC) > look) continue;
           pEu = Math.max(pEu, m); emitContact(G, CT, 'pad', P[i].f, gaits[gd].n, inC);
         }
       }
       if (crouchStand) crouchStand.setEffectiveWeight((1 - wm) * c * lo);
       // upper body: the one-shot's part · after a hit / cower the cower's upper end pose holds (ears flat, head low) while it circles ·
-      // else the snarl (crouched or asked) · a bite over either
+      // else the snarl (crouched or asked)
       holdW = damp(holdW, cowerHold ? 1 : 0, 8, dt);
-      const cu = shots.cower.U;
-      for (let i = 0; i < shotList.length; i++) { const s = shotList[i], w = s === shot ? shotW : 0; if (s.L) s.L.setEffectiveWeight(w); if (s.U && s.U !== cu) s.U.setEffectiveWeight(w); }
-      if (cu) { if (shot !== shots.cower && holdW > 0) cu.time = cu.getClip().duration; cu.setEffectiveWeight(Math.max(shot === shots.cower ? shotW : 0, holdW * (1 - (shot && shot !== shots.cower ? shotW : 0)))); }
+      const cu = shots.cower && shots.cower.U;
+      for (let i = 0; i < shotList.length; i++) {
+        const s = shotList[i], wU = s === shot ? shotWU : s === prev ? prevWU : 0, wL = s === shot ? shotWL * legK : s === prev ? prevWL : 0;
+        if (s.L) s.L.setEffectiveWeight(wL); if (s.U && s.U !== cu) s.U.setEffectiveWeight(wU);
+      }
+      if (cu) { if (shot !== shots.cower && holdW > 0) cu.time = cu.getClip().duration; cu.setEffectiveWeight(Math.max(shot === shots.cower ? shotWU : prev === shots.cower ? prevWU : 0, holdW * (1 - (shot && shot !== shots.cower ? shotAll : 0)))); }
       snarlW = damp(snarlW, Math.max(t < snarlUntil ? 1 : 0, crouch * snarlT), 8, dt);
-      const upFree = clamp01(1 - shotW - holdW);
+      const upFree = clamp01(1 - shotAll - holdW);
       if (snarl) snarl.setEffectiveWeight(snarlW * upFree);
-      if (bite) { biteW = bite.isRunning() ? 1 : damp(biteW, 0, 10, dt); bite.setEffectiveWeight(biteW * clamp01(1 - shotW)); }
       for (let i = 0; i < clean.length; i++) clean[i].b.quaternion.copy(cleanQ[i]);
+      headQ0.copy(I.head.b.quaternion);
       mixer.update(dt);
       for (let i = 0; i < clean.length; i++) cleanQ[i].copy(clean[i].b.quaternion);
       // P7 (sheet D4): the snarl bares the teeth — the jaw opens ≈ 11° with a tremor while the snarl plays (its clip moves it ≈ 5°)
       if (jawI && jawAx && snarlW * upFree > 0.02) addRot(jawI, jawAx, snarlW * upFree * (0.19 + 0.03 * Math.sin(t * 23)));
-      // the lunge's leap: the crowd body's hop (sin(πk) · 0.55 over the lunge, k its progress) — the cue the duel's swing is timed on
-      const hk = shot === shots.lunge ? (t - shotEnd) / shotD + 1 : 1;
-      rig.position.y = hk > 0 && hk < 1 ? Math.sin(Math.PI * hk) * 0.55 : 0;
-      // look at a target (neck + head), the tail and ears on springs
+      // the lunge's leap (the cue the duel's swing is timed on): P8 — no lift while the hinds push (the first 15 % of the lunge), then one
+      // arc of 0.55 m that comes down as the fronts reach the sand at contact; a blow throws the body off the sand in a short arc
+      const sk0 = hopD > 0 ? (t - hopT0) / hopD : 1, hk = (sk0 - PUSH) / (1 - PUSH);      // (its own clock: a feint's neutral mid-leap still lands)
+      const ak = arcD > 0 ? (t - arcT0) / arcD : 1;
+      rig.position.y = (sk0 < 1 && hk > 0 ? Math.sin(Math.PI * hk) * HOP : 0) + (ak > 0 && ak < 1 ? Math.sin(Math.PI * ak) * arcA : 0);
+      // P8 flee: it wheels on its haunches — the hind pads stay where they were while the root turns (an offset that the run then takes up)
+      if (fear > 0.05 && Math.abs(wy) > 0.5) {
+        const a0 = yaw - wy * dt, hz = -0.3 * scale;
+        pivX -= hz * (Math.sin(yaw) - Math.sin(a0)); pivZ -= hz * (Math.cos(yaw) - Math.cos(a0));
+      }
+      const pd = Math.exp(-(fear > 0.05 && Math.abs(wy) > 0.5 ? 1.5 : 5) * dt); pivX *= pd; pivZ *= pd;
+      { const sn = Math.sin(yaw), cs2 = Math.cos(yaw); rig.position.x = (pivX * cs2 - pivZ * sn) / scale; rig.position.z = (pivX * sn + pivZ * cs2) / scale; }
+      rear = damp(rear, 0.32 * fear * smoothstep(1.5, 5, Math.abs(wy)), 12, dt);   // (the forequarters lift and swing round: the hinds carry the wheel)
+      rig.rotation.x = -rear; rig.position.y += 0.34 * Math.sin(rear);
+      // P8: ground compensation (a light leg solver for the gait clips): a planted pad does not skate when the body crabs sideways, turns,
+      // or moves faster / slower than the clip's stride — each leg's pad is offset by what the ground did under it since it landed, and the
+      // offset is carried back during its swing to where the next stance starts. P8 fix (review defect 3): the offset is placed by a two-bone
+      // solve (legIK), which keeps the pad at the clip's height — swinging the whole leg about its girdle sank pads 3-25 cm into the sand
+      if (legOk) {
+        let gdm = 0, gwm = 0; for (let i = 0; i < gaits.length; i++) if (gaits[i].w > gwm) { gwm = gaits[i].w; gdm = i; }
+        const tab = gaits[gdm].tab, gwt = sw * lo, Tst = tab.duty / Math.max(Math.abs(dph), 0.8), OM = OMAX + 0.11 * gaits[2].w, w = Math.min(1, gwt);
+        chainQ(legP[0], inst, _gq0); chainQ(legP[2], inst, _gq1);           // (the girdles as the clips pitch / flex them)
+        for (let k = 0; k < 4; k++) {
+          const ux = vL / scale + wYaw * PADZ[k], uz = vF / scale - wYaw * PADX[k] - dph * (L / Math.max(sw, 1e-3));
+          const lp = ((phase - tab.off[k]) % 1 + 1) % 1;
+          if (gwt < 0.02) { ox[k] *= 0.85; oz[k] *= 0.85; inSw[k] = false; }
+          else if (lp < tab.duty) { inSw[k] = false; ox[k] = clamp(ox[k] - ux * dt, -OM, OM); oz[k] = clamp(oz[k] - uz * dt, -OM, OM); }
+          else {
+            const txT = clamp(ux * Tst * 0.5, -OM, OM), tzT = clamp(uz * Tst * 0.5, -OM, OM);
+            if (!inSw[k]) { inSw[k] = true; o0x[k] = ox[k]; o0z[k] = oz[k]; spr[k] = 0; tgx[k] = txT; tgz[k] = tzT; }
+            spr[k] += Math.abs(dph) * dt / (1 - tab.duty); const e = smoothstep(0, 1, spr[k]);   // (the swing's own progress: forward or stepping back)
+            // (P8 fix 2: the swing's target is eased and a swinging pad's offset moves ≤ SWV a second — a sudden turn (a telegraph's start)
+            // moved the target by most of OM in a frame late in the swing, and the paw jumped 7-10 cm)
+            tgx[k] = damp(tgx[k], txT, 10, dt); tgz[k] = damp(tgz[k], tzT, 10, dt);
+            const mv = SWV * dt;
+            ox[k] += clamp(o0x[k] + (tgx[k] - o0x[k]) * e - ox[k], -mv, mv); oz[k] += clamp(o0z[k] + (tgz[k] - o0z[k]) * e - oz[k], -mv, mv);
+          }
+          if (w > 1e-3 && (ox[k] || oz[k])) legIK(legC[k], k < 2 ? _gq0 : _gq1, ox[k] * w, oz[k] * w, k < 2);
+        }
+      }
+      // look at a target (neck + head), the tail and ears on springs; P8 — fear (the flee): tail tucked, ears flat, head low; the ears
+      // flop and the tail lags when the head snaps or the body is thrown (follow-through)
       let hy = 0;
-      if (lookTarget) { const q = pointOf(lookTarget); hy = clamp(angleDelta(yaw, yawOf(q.x - p.x, q.z - p.z)), -1.1, 1.1) * 0.85; }
-      headYaw = damp(headYaw, hy, 5, dt); headPitch = damp(headPitch, 0.12 * c * (1 - shotW), 5, dt);
+      if (lookTarget) { const q = pointOf(lookTarget); hy = clamp(angleDelta(yaw, yawOf(q.x - p.x, q.z - p.z)), -1.1, 1.1) * 0.85 * (1 - fear) * (1 - shotAll); }
+      headYaw = damp(headYaw, hy, shot ? 14 : 5, dt); headPitch = damp(headPitch, 0.12 * c * (1 - shotWU) + 0.22 * fear, 5, dt);
       for (let i = 0; i < neck.length; i++) { const n = neck[i]; addRot(n.I, n.I.y, headYaw * n.y); addRot(n.I, n.I.x, headPitch * n.p); }
-      const wy = dt > 0 ? angleDelta(lastYaw, yaw) / dt : 0; lastYaw = yaw;
+      const snap = dt > 0 ? headQ0.angleTo(I.head.b.quaternion) / dt : 0;  // (the head's own turn this frame: the hit's snap)
       let tg = clamp(-0.12 * wy * (0.3 + 0.2 * v), -0.6, 0.6);
       for (let k = 0; k < tail.length; k++) { tg = spring(sTail[k], tg, 12 - 2 * k, 0.35, dt); addRot(tail[k], tail[k].z, tg); }
-      const e = spring(sEar, 0.3 * smoothstep(4, 8, v), 14, 0.35, dt);
+      if (fear > 0.01) for (let k = 0; k < tail.length; k++) tail[k].b.quaternion.slerp(tuckQ[k], 0.9 * fear);   // (tucked under, against the run clip's lift)
+      const e = spring(sEar, -0.15 * smoothstep(4, 8, v) * (1 - holdW) - clamp(0.02 * snap, 0, 0.4) - 0.2 * fear, 14, 0.35, dt);   // (− = back: the old sign tipped them forward)
       for (let k = 0; k < ears.length; k++) addRot(ears[k], ears[k].x, e);
     },
     dispose(keep) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); mixer.stopAllAction(); mixer.uncacheRoot(inst); G.scene.remove(root); if (!keep) mat.dispose(); sk.skeleton.dispose(); },

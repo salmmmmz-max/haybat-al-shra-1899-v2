@@ -6,8 +6,9 @@ writes game/assets-src/animals/wolf_rigged.glb (+ wolf_rigged.json); tools/asset
 The wolf has no runtime leg solver (critique H3): its legs come from these clips. Gait loops `walk`, `trot`, `run`, `stalk` are one
 stride each, authored with planted pads (a pad in stance moves back at exactly the clip's design speed, contacts on key frames), so the
 game plays them on ONE shared phase with a stride-matched rate (animal.js, the humanoid.js precedent). They key the lower body only
-(legs, hips, spine, tail); `snarl` and `bite` key the upper body only (neck, head, jaw, ears); `lunge`, `hit`, `cower` key both (the
-game splits them). No death clip; the mouth is closed (jaw and head only, the mouth interior is phase 2).
+(legs, hips, spine, tail); `snarl` keys the upper body only (neck, head, jaw, ears); `coil`, `lunge`, `bite`, `hit` (+ `hit_r`,
+`hit_heavy`, `hit_heavy_r`: P8, the blow's side and the driving blow) and `cower` key both (the game splits them). P8-WOLF rebuilt the
+fight clips from a reference sheet (/home/user/lw/p8_wolf_NOTES.md). No death clip; the mouth is closed (jaw and head only).
 Skeleton: root · hips · spine_01 · spine_02 · neck_01-02 · head · jaw · ear_l / ear_r (two clear ear tips: probe) · tail_01-04 (the
 tail is weighted apart from the hind legs) · per leg upper / lower / cannon / foot / foot_end.
 """
@@ -23,7 +24,7 @@ x, y, z = P[:, 0], P[:, 1], P[:, 2]
 # ---- landmarks: leg columns (centroids of the separate leg pieces) at each joint height; front / hind split at z = 0
 SPLIT = 0.0
 TAILZ = -0.445                                            # behind this the hanging part is tail, not hind leg (probe: legs end at -0.42)
-JY = {True: dict(g=0.66, e=0.42, k=0.14, f=0.045, band=(0.42, 0.56)), False: dict(g=0.61, e=0.40, k=0.25, f=0.045, band=(0.38, 0.54))}   # (girdle: the scapula / hip pivot)
+JY = {True: dict(g=0.66, e=0.42, k=0.14, f=0.045, band=(0.42, 0.56)), False: dict(g=0.61, e=0.40, k=0.25, f=0.045, band=(0.32, 0.60))}   # (girdle: the scapula / hip pivot)
 legOf = lambda xx, zz: (0 if zz > SPLIT else 2) + (0 if xx > 0 else 1)
 LEGID = np.array([legOf(a, b) for a, b in zip(x, z)])
 def col(L, lo, hi):
@@ -107,7 +108,7 @@ for i in range(len(P)):
     for nm, w in earW.items():
         if w[i] > 0: d = {k: v * (1 - w[i]) for k, v in d.items()}; d[nm] = w[i]
     weights.append(d)
-legv = np.full(len(P), -1); legw = np.zeros(len(P)); BLEND = 0.12
+legv = np.full(len(P), -1); legw = np.zeros(len(P)); BLEND = {True: 0.12, False: 0.24}   # P8: the hind thigh's leg share fades over a taller band (the flank skin follows the thigh: no 9-11 cm edge)
 for i in range(len(P)):
     if tailM[i]: continue
     L = LEGID[i]; lg = legs[L]; b0, b1 = JY[lg['front']]['band']
@@ -117,12 +118,13 @@ for i in range(len(P)):
     # still starts at 1 at the band's foot and gives way to the trunk over BLEND m — no lower-leg vertex sits next to a trunk one;
     # the midline (brisket, groin) goes to the trunk over the same rise (the left and right legs swing apart: never split it)
     dist = math.hypot((x[i] - lg['x']) * 1.3, z[i] - lg['ez'])
-    r = 1 - ss(0.05, 0.13, dist); up = ss(b0, b0 + BLEND, y[i]); upM = ss(b0, b0 + 0.08, y[i])
+    fr_ = lg['front']; r = 1 - (ss(0.05, 0.13, dist) if fr_ else ss(0.06, 0.20, dist)); up = ss(b0, b0 + BLEND[fr_], y[i]); upM = ss(b0, b0 + 0.08, y[i])
     w = (1 - ss(b0, b1, y[i])) * (r + (1 - r) * (1 - up)) * (1 - upM * (1 - ss(0.01, 0.04, abs(x[i]))))
     if w > 0.002: legv[i] = L; legw[i] = w
 for i in np.where(legv >= 0)[0]:
     L = legv[i]; lg = legs[L]; n = SIDE[L]; yy = y[i]; w = legw[i]
-    mE, mK, mF, mP = ss(lg['ey'] + 0.03, lg['ey'] - 0.04, yy), ss(lg['ky'] + 0.03, lg['ky'] - 0.03, yy), ss(lg['fy'] + 0.02, lg['fy'] - 0.02, yy), ss(lg['py'] + 0.012, lg['py'] - 0.012, yy)
+    eA, eB = (0.03, 0.04) if lg['front'] else (0.06, 0.07)                 # (P8: the hind stifle blends over 13 cm, not 7: no 7 cm edge across it)
+    mE, mK, mF, mP = ss(lg['ey'] + eA, lg['ey'] - eB, yy), ss(lg['ky'] + 0.03, lg['ky'] - 0.03, yy), ss(lg['fy'] + 0.02, lg['fy'] - 0.02, yy), ss(lg['py'] + 0.012, lg['py'] - 0.012, yy)
     lw = {n + '_upper': 1 - mE, n + '_lower': mE * (1 - mK), n + '_cannon': mK * (1 - mF), n + '_foot': mF * (1 - mP), n + '_foot_end': mP}
     body = {k: v * (1 - w) for k, v in weights[i].items()} if w < 1 else {}
     if w < 1 and not body: body = {('spine_02' if lg['front'] else 'hips'): 1 - w}
@@ -162,16 +164,19 @@ def leg_pose(L, pad, cann, paw, Tm):
     M = M @ rotX((paw - R0['f']) - (cann - R0['c']), lg['fy'], lg['fz']); D[n + '_foot'] = M
     D[n + '_foot_end'] = M
     return D
-def trunk(h=0.0, pitch=0.0, roll=0.0, flex=0.0, sway=0.0):
-    """trunk transform about the belly (0, 0.45, -0.05); flex > 0 = the back rounds (gathered), < 0 extends; returns
+def trunk(h=0.0, pitch=0.0, roll=0.0, flex=0.0, sway=0.0, curl=0.0, hroll=0.0):
+    """trunk transform about the belly (0, 0.45, -0.05); flex > 0 = the back rounds (gathered), < 0 extends; curl > 0 = a C bent
+    toward the animal's left (+x: chest and tail both swing left — P8, the hit's curl away from the blow); hroll > 0 = the pelvis alone
+    rolls its left (+x) hip up (P8 fix: the struck side's hind buckles under a dropped hip); returns
     (hips delta, spine_01, spine_02, the front-leg parent frame, the hind-leg parent frame)"""
     c = (0.45, -0.05)
     Rx = np.eye(4); cx, sx = math.cos(pitch), math.sin(pitch)
     Rx[1, 1], Rx[1, 2], Rx[2, 1], Rx[2, 2] = cx, -sx, sx, cx
     p = np.array([0, c[0], c[1]]); Rx[:3, 3] = p - Rx[:3, :3] @ p
     Tm = trans(sway, h, 0) @ rotZ(roll, 0, 0.45) @ Rx
-    Th = Tm @ rotX(flex, J['spine_01'][0][1], J['spine_01'][0][2])          # the pelvis tucks under (+) or tips back (-)
-    Tf = Tm @ rotX(-flex, J['spine_02'][0][1], J['spine_02'][0][2])         # the chest dips (+) or lifts (-)
+    Th = Tm @ rotX(flex, J['spine_01'][0][1], J['spine_01'][0][2]) @ rotY(-curl, 0, J['spine_01'][0][2])   # the pelvis tucks under (+) or tips back (-)
+    if hroll: Th = Th @ rotZ(hroll, 0, hip_y)
+    Tf = Tm @ rotX(-flex, J['spine_02'][0][1], J['spine_02'][0][2]) @ rotY(curl, 0, J['spine_02'][0][2])   # the chest dips (+) or lifts (-)
     return Th, Tm, Tf
 UPPER = ['neck_01', 'neck_02', 'head', 'jaw', 'ear_l', 'ear_r']
 LOWER = ['hips', 'spine_01', 'spine_02'] + [s + p for s in SIDE for p in ('_upper', '_lower', '_cannon', '_foot', '_foot_end')] + ['tail_01', 'tail_02', 'tail_03', 'tail_04']
@@ -276,44 +281,118 @@ def snarl(ph, t):
     trem = 0.025 * math.sin(TAU * 6 * ph)
     return upper(np.eye(4), pitch=0.35 + 0.03 * math.sin(TAU * ph), headP=-0.18, headY=trem, jaw=0.06 + 0.03 * (0.5 + 0.5 * math.sin(TAU * 3 * ph)), ears=(0.7, 0.25))
 acts.append(author('snarl', 36, snarl, UPPER))
-def bite(ph, t):
-    o = ss(0.0, 0.12, t) * (1 - ss(0.14, 0.2, t))                       # open, then the snap at 0.18 s
-    shake = 0.35 * math.sin(TAU * 3.5 * max(0, t - 0.18)) * (1 - ss(0.2, 0.5, t)) * ss(0.16, 0.22, t)
-    return upper(np.eye(4), pitch=0.15 * ss(0, 0.15, t) * (1 - ss(0.35, 0.5, t)), headP=-0.1 * o, headY=shake, roll=shake * 0.5, jaw=0.22 * o, ears=(0.6, 0.2))
-acts.append(author('bite', 15, bite, UPPER))
+# ---- P8-WOLF: the fight clips rebuilt from the reference sheet (/home/user/lw/p8_wolf_NOTES.md, refs R2-R12): coil → lunge → bite / hit.
+# Each pose is a function of t (s) so a clip's first frame is exactly the last frame of the clip before it (no pop at the hand-over).
+lerp = lambda a, b, k: a + (b - a) * k
+def sm(t, *keys):
+    """piecewise smoothstep through (t_i, v_i) keys (held before the first / after the last)"""
+    if t <= keys[0][0]: return keys[0][1]
+    for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+        if t <= t1: return v0 + (v1 - v0) * ss(t0, t1, t)
+    return keys[-1][1]
+def leg_at(L, pz, py, Tp, cx=0.0, px=0.0, crouch=0.0):
+    """leg L with its pad at body-space (z, y): the standing rule (cannon leans toward the girdle, a crouch bends it) + extra cannon / paw"""
+    lg = legs[L]; q = np.linalg.inv(Tp) @ np.array([lg['px'], py, pz, 1.0])
+    lean = 0.6 * math.atan2(q[2] - lg['gz'], lg['gy'] - q[1])
+    cann = REST[L]['c'] + lean + ((-0.15 * crouch) if lg['front'] else (0.30 * crouch)) + cx
+    return leg_pose(L, (q[2], q[1]), cann, REST[L]['f'] + px, Tp)
+CROUCH = dict(h=-0.15, pitch=0.05, flex=0.1)                               # = cower's end pose (crouchStand) the telegraph holds
+SNARL_U = dict(pitch=0.35, headP=-0.18, jaw=0.075, ears=(0.7, 0.25))      # ≈ the snarl's mean upper pose over the crouch
+JO = 0.40                                                                  # the open jaw (rad ≈ 23°; R7 optimal bite 25-35°: the closed-muzzle mesh caps it)
+TP = 0.09                                                                  # push-off: the hinds stay planted 0.09 s (R4: 88 ± 15 ms)
+LT = 0.6                                                                   # the lunge's length (wolves.js: launch → contact)
+DN = 2.3                                                                   # body-space travel of a typical duel lunge (2.7 m at the ridge wolf's ×1.22)
+PA = TP / LT; PV = 1 / (1 - PA / 2)                                        # wolves.js lungeP(): accelerate over the push-off, then a constant speed
+def lunge_p(t): r = t / LT; return PV * r * r / (2 * PA) if r < PA else PV * (r - PA / 2)
+COIL_END = dict(h=-0.19, pitch=-0.06, flex=0.16, crouchH=1.4, crouchF=1.0, npitch=0.30, headP=-0.30, jaw=0.06, ears=(0.45, 0.1), tail=0.6, tuck=0.0)   # (tail out behind: the hang would sweep the sand)
+def coil(ph, t):
+    """the last 0.2 s of the telegraph: weight back onto the coiled hinds, head low with the eyes on him, ears up, tail out"""
+    k = ss(0.0, 0.2, t); C = COIL_END
+    Th, Tm, Tf = trunk(h=lerp(CROUCH['h'], C['h'], k), pitch=lerp(CROUCH['pitch'], C['pitch'], k), flex=lerp(CROUCH['flex'], C['flex'], k))
+    D = {'hips': Th, 'spine_01': Tm, 'spine_02': Tf}
+    for L, lg in enumerate(legs): D.update(leg_at(L, lg['pz'], lg['py'], Tf if lg['front'] else Th, crouch=lerp(1.0, C['crouchF'] if lg['front'] else C['crouchH'], k)))
+    D.update(upper(Tf, pitch=lerp(SNARL_U['pitch'], C['npitch'], k), headP=lerp(SNARL_U['headP'], C['headP'], k), jaw=lerp(SNARL_U['jaw'], C['jaw'], k),
+                   ears=(lerp(SNARL_U['ears'][0], C['ears'][0], k), lerp(SNARL_U['ears'][1], C['ears'][1], k))))
+    D.update(tail(Th, lift=lerp(-0.2, C['tail'], k), tuck=lerp(0.9, C['tuck'], k)))
+    return D
+acts.append(author('coil', 6, coil, LOWER + UPPER))
 def lunge(ph, t):
-    g1 = ss(0.0, 0.12, t) * (1 - ss(0.12, 0.22, t))                     # gather
-    ex = ss(0.12, 0.3, t) * (1 - ss(0.42, 0.6, t))                       # full extension in the air
-    land = ss(0.42, 0.6, t)
-    Th, Tm, Tf = trunk(h=-0.08 * g1 + 0.02 * ex, pitch=-0.08 * ex + 0.10 * g1 + 0.08 * land * (1 - ss(0.55, 0.6, t)), flex=0.12 * g1 - 0.14 * ex)
+    """launch (t 0) → contact (t 0.6): the hinds push 0.09 s, fronts leave first and reach; in the air the spine extends, the head and neck
+    stretch into one line toward him (R2: head–neck ≈ 162° at impact) and lead; the jaw is open from ≈ 0.35 s and STAYS open to contact
+    (it closes in the bite); toward contact the fronts come down to land (front first, R5), the hinds tuck under"""
+    C = COIL_END
+    Th, Tm, Tf = trunk(h=sm(t, (0, C['h']), (TP, -0.03), (0.3, 0.0), (LT, -0.02)), pitch=sm(t, (0, C['pitch']), (TP, -0.10), (0.3, -0.02), (LT, 0.10)),
+                       flex=sm(t, (0, C['flex']), (TP, -0.12), (0.42, -0.12), (LT, -0.04)))
     D = {'hips': Th, 'spine_01': Tm, 'spine_02': Tf}
     for L, lg in enumerate(legs):
-        Tp = Tf if lg['front'] else Th
-        if lg['front']:   # reach forward and up, then down to land
-            pz = lg['pz'] + 0.30 * ex + 0.10 * land; py = lg['py'] + 0.22 * ex + 0.04 * g1 * 0 + 0.05 * land * (1 - ss(0.5, 0.6, t))
-            cann = REST[L]['c'] - 0.2 * g1 + 0.35 * ex; paw = REST[L]['f'] + 0.2 * ex
-        else:             # push back, then tuck
-            pz = lg['pz'] - 0.32 * ex - 0.04 * g1 + 0.05 * land; py = lg['py'] + 0.06 * ex + 0.08 * land * (1 - ss(0.5, 0.6, t))
-            cann = REST[L]['c'] - 0.6 * ex + 0.25 * g1; paw = REST[L]['f'] - 0.5 * ex
-        q = np.linalg.inv(Tp) @ np.array([lg['px'], py, pz, 1.0])
-        D.update(leg_pose(L, (q[2], q[1]), cann, paw, Tp))
-    D.update(upper(Tf, pitch=0.15 * g1 + 0.12 * ex, headP=-0.05 * ex, jaw=0.25 * ss(0.2, 0.32, t) * (1 - ss(0.5, 0.6, t)), ears=(0.5, 0.1)))   # the head reaches forward
-    D.update(tail(Th, lift=0.4 * ex, tuck=0.0))
+        if lg['front']:   # off the sand at once (they leave first), fold, reach forward and up, then down onto the sand ahead at contact
+            up = sm(t, (0.0, 0.0), (0.03, 0.02), (0.2, 0.20), (0.4, 0.17), (LT, 0.0)); fw = sm(t, (0.0, 0.0), (0.3, 0.30), (LT, 0.22))
+            fold = sm(t, (0.0, 0.0), (0.1, 1.0), (0.32, 0.2), (LT, 0.0))
+            D.update(leg_at(L, lg['pz'] + fw, lg['py'] + up, Tf, crouch=sm(t, (0, C['crouchF']), (0.1, 0.0)), cx=-1.1 * fold + 0.25 * ss(0.35, LT, t), px=-0.6 * fold))
+        else:             # planted through the push-off (the pad moves back exactly as the body moves on), then trail, then tuck under
+            if t <= TP: pz, py, cx, px = lg['pz'] - DN * lunge_p(t), lg['py'], 0.0, -0.4 * ss(0, TP, t)
+            else:
+                pz = lg['pz'] - DN * lunge_p(TP) + sm(t, (TP, 0.0), (0.26, -0.12), (0.55, 0.17), (LT, 0.19))
+                py = lg['py'] + sm(t, (TP, 0.0), (0.2, 0.11), (0.45, 0.13), (LT, 0.08)); cx = sm(t, (TP, -0.3), (0.3, -0.3), (0.5, 0.5)); px = sm(t, (TP, -0.4), (0.3, -0.6), (0.5, 0.0))
+            D.update(leg_at(L, pz, py, Th, crouch=sm(t, (0, C['crouchH']), (TP, 0.0)), cx=cx, px=px))
+    npitch = sm(t, (0, C['npitch']), (TP, 0.50), (0.3, 0.90), (0.48, 0.90), (LT, 1.00))
+    headP = sm(t, (0, C['headP']), (TP, -0.70), (0.3, -1.40), (LT, -1.60))
+    D.update(upper(Tf, pitch=npitch, headP=headP, jaw=sm(t, (0, C['jaw']), (0.24, 0.08), (0.42, JO)), ears=(sm(t, (0, C['ears'][0]), (0.15, 1.0)), sm(t, (0, C['ears'][1]), (0.15, 0.3)))))   # (pinned flat along the stretched neck)
+    D.update(tail(Th, lift=sm(t, (0, C['tail']), (0.2, 0.5), (LT, 0.35)), tuck=sm(t, (0, C['tuck']), (0.15, 0.0))))
     return D
 acts.append(author('lunge', 18, lunge, LOWER + UPPER))
-def hit(ph, t):
-    f = ss(0.0, 0.08, t) * (1 - ss(0.2, 0.5, t))                         # the flinch, then recovered by 0.5 s
-    Th, Tm, Tf = trunk(h=-0.06 * f, roll=0.25 * f, pitch=0.06 * f, flex=0.05 * f)
+def bite(ph, t):
+    """contact: the jaw shuts in 0.04 s ON contact, a short pull, then 2-3 decaying head-shake cycles at ≈ 5 Hz (R8: a dog-sized canid's
+    shake is 4-5 Hz); the fronts took the landing (planted ahead), the hinds land 0.10 s later (R5), the trunk absorbs and settles, then
+    a recovery step back with each front"""
+    E = lunge(0, LT)                                                       # (the lunge's last pose: frame 0 hands over without a pop)
+    Th, Tm, Tf = trunk(h=sm(t, (0, -0.02), (0.12, -0.06), (0.35, 0.0)), pitch=sm(t, (0, 0.10), (0.25, 0.0)), flex=sm(t, (0, -0.04), (0.12, 0.05), (0.35, 0.0)))
     D = {'hips': Th, 'spine_01': Tm, 'spine_02': Tf}
-    Dl = standing(Th, Tf)
-    # the left hind buckles: its pad stays, the leg folds under the dropped side
-    L = 2; lg = legs[L]; q = np.linalg.inv(Th) @ np.array([lg['px'], lg['py'], lg['pz'] + 0.04 * f, 1.0])
-    Dl.update(leg_pose(L, (q[2], q[1]), REST[L]['c'] + 0.55 * f, REST[L]['f'], Th))
-    D.update(Dl)
-    D.update(upper(Tf, pitch=0.25 * f, yaw=-0.45 * f, headY=-0.2 * f, roll=0.2 * f, jaw=0.08 * f, ears=(0.9 * f, 0.3 * f)))
-    D.update(tail(Th, lift=-0.3 * f, tuck=0.4 * f))
+    for L, lg in enumerate(legs):
+        if lg['front']:   # planted where they landed (rest + 0.22 forward); each steps back to its rest spot in turn
+            t0 = 0.28 if L == 1 else 0.36; s_ = ss(t0, t0 + 0.12, t)
+            D.update(leg_at(L, lg['pz'] + 0.22 * (1 - s_), lg['py'] + 0.06 * math.sin(math.pi * s_), Tf, cx=0.25 * (1 - ss(0.0, 0.2, t))))
+        else:             # from the tuck (rest −0.02 + 0.17 forward, 0.08 up) down onto the sand by 0.10 s, then a half step back to rest
+            land = ss(0.0, 0.10, t); back = ss(0.30, 0.45, t); z0 = lg['pz'] - DN * lunge_p(TP) + 0.19
+            pz = z0 + (lg['pz'] - z0) * back
+            D.update(leg_at(L, pz, lg['py'] + 0.08 * (1 - land) + 0.04 * math.sin(math.pi * back), Th, cx=0.5 * (1 - land), px=0.0))
+    f0 = 0.08; tt = max(0.0, t - f0); env = math.exp(-tt / 0.15) * ss(f0 - 0.02, f0 + 0.02, t)
+    shake = 0.40 * env * math.sin(TAU * 4.6 * tt)
+    npitch = sm(t, (0, 1.00), (0.04, 1.06), (0.16, 0.55), (0.5, 0.35)); headP = sm(t, (0, -1.60), (0.04, -1.30), (0.2, -0.35), (0.5, -0.12))
+    D.update(upper(Tf, pitch=npitch, yaw=shake, headP=headP, headY=0.5 * shake, roll=0.5 * shake, jaw=JO * (1 - ss(0.005, 0.045, t)) + 0.02 * ss(0.045, 0.1, t),
+                   ears=(sm(t, (0, 1.0), (0.5, 0.5)), sm(t, (0, 0.3), (0.5, 0.15)))))
+    D.update(tail(Th, lift=sm(t, (0, 0.35), (0.5, 0.05))))
     return D
-acts.append(author('hit', 15, hit, LOWER + UPPER))
+acts.append(author('bite', 15, bite, LOWER + UPPER))
+def hit_pose(t, s, H):
+    """struck (R12: the head first, then the spine, the legs last): s = +1 the blow came from the wolf's LEFT (Dhari's right-hand swing),
+    −1 from its right, 0 straight; H = 1 the driving / heavy blow (×1.5, it does not come back: it ends low, ears flat, tail tucked, ready
+    to bolt). The head snaps away (peak speed ≤ 0.05 s), the spine curls into a C away from the blow (peak 0.10 s), the body drops and
+    the near hind buckles (0.2-0.3 s), the yelp opens the jaw on the snap; a light hit is back near neutral by 0.45 s"""
+    a = 1 + 0.5 * H; sd = s if s else 0
+    ks = ss(0.0, 0.05, t) * (1 - (1 - 0.6 * H) * ss(0.12, 0.42, t))    # (owner tweak: the snap eases in and out over ≈ 0.05 s, not in one frame — with
+    #                                                                      animal.js's 0.08 s upper fade-in the head turns fastest 0.05-0.067 s after the blow)
+    kc = ss(0.01, 0.10, t) * (1 - (1 - 0.5 * H) * ss(0.16, 0.44, t))
+    kb = ss(0.08, 0.24, t) * (1 - (1 - 0.7 * H) * ss(0.34, 0.45, t))   # (it lands on the near hind ≈ 0.28 s: game arc; P8 fix: buckling from 0.08 s)
+    kd = ss(0.05, 0.20, t) * (1 - (1 - 0.6 * H) * ss(0.28, 0.45, t))
+    end = H * ss(0.25, 0.45, t)
+    Th, Tm, Tf = trunk(h=-0.065 * a * kd - 0.05 * end, pitch=-0.07 * a * kb, flex=0.06 * kc + 0.05 * end, roll=0.12 * a * sd * kc, sway=-0.03 * sd * kc, curl=-0.26 * a * sd * kc,
+                       hroll=-0.42 * a * sd * kb)                         # (P8 fix, review defect 9: the near hip drops, its hind folds under it)
+    D = {'hips': Th, 'spine_01': Tm, 'spine_02': Tf}
+    nearL = [2] if sd > 0 else [3] if sd < 0 else [2, 3]
+    for L, lg in enumerate(legs):
+        Tp = Tf if lg['front'] else Th
+        if L in nearL: D.update(leg_at(L, lg['pz'] + 0.04 * kb, lg['py'], Tp, cx=(0.85 if sd else 0.4) * a * kb, crouch=end + (0.5 * a * kb if sd else 0)))
+        else: D.update(leg_at(L, lg['pz'], lg['py'], Tp, crouch=0.6 * end))
+    up = -0.07 * ks if sd else -0.25 * ks                                  # (sideways blow: the head is flung away, barely up)
+    D.update(upper(Tf, pitch=up + 0.35 * end, yaw=-0.42 * (1 + 0.6 * H) * sd * ks, headP=-0.05 * ks + 0.1 * end, headY=-0.25 * sd * ks, roll=-0.22 * sd * ks,
+                   jaw=0.22 * ss(0.0, 0.03, t) * (1 - ss(0.10, 0.20, t)), ears=(0.75 * ss(0.0, 0.05, t) * (1 - (1 - H) * 0.5 * ss(0.3, 0.45, t)), 0.3 * ss(0.0, 0.05, t))))
+    D.update(tail(Th, lift=-0.2 * kc - 0.2 * end, tuck=0.5 * a * kc + 0.6 * end))
+    return D
+acts.append(author('hit', 15, lambda ph, t: hit_pose(t, 1, 0), LOWER + UPPER))           # (the clip name the game always had: blow from the left)
+acts.append(author('hit_r', 15, lambda ph, t: hit_pose(t, -1, 0), LOWER + UPPER))
+acts.append(author('hit_heavy', 15, lambda ph, t: hit_pose(t, 1, 1), LOWER + UPPER))
+acts.append(author('hit_heavy_r', 15, lambda ph, t: hit_pose(t, -1, 1), LOWER + UPPER))
 def cower(ph, t):
     k = ss(0.0, 0.6, t)
     Th, Tm, Tf = trunk(h=-0.15 * k, pitch=0.05 * k, flex=0.1 * k)

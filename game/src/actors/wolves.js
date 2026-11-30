@@ -64,6 +64,13 @@ const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vect
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export const REACH = 8;          // F22: m from the swing to the wolf's leap path — anywhere around the fire; 10 m+ is out of the light
 const NSW = 4;                   // recent swings remembered (two lunges 0.6 s apart need two separate swings)
+// P8-WOLF: travel profiles (raw progress k → 0..1; the times — telegraph, impact, WINDOW — are unchanged, only the path inside them):
+// the lunge accelerates over the hinds' push-off (15 %) then flies at one speed into him (it strikes at full speed, no easing out);
+// a blow throws the body back fast and it slows (thrown, not slid); a bolt is slow while it wheels, then one gallop speed (not 20 m/s)
+const LP = 0.15, LV = 1 / (1 - LP / 2);
+const lungeP = k => (k < LP ? LV * k * k / (2 * LP) : LV * (k - LP / 2));
+const throwP = k => Math.sin(k * Math.PI / 2);
+const boltP = k => (k < 0.5 ? (4 / 3) * k * k : (4 / 3) * (k - 0.25));
 /** Pure: distance from (px,pz) to the segment (ax,az)→(bx,bz) */
 export function segDist(px, pz, ax, az, bx, bz) {
   const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
@@ -132,7 +139,8 @@ export function createWolves(G) {
   // ---- state ----------------------------------------------------------------------------------------------
   let cx = 0, cz = 0, radius = 14, centerYaw = 0, width = Math.PI;
   const pack = []; let skin = null, skinOwner = null, skinWaiters = 0, alphaW = null, alphaBody = null, duelBody = null, heroSkin = null, heroAlpha = null;
-  const rollK = b => (b.hero ? 0.3 : 1);                        // a hero's hit clip flinches: most of the old whole-body roll goes
+  const rollK = b => (b.hero ? 0.15 : 1);                       // a hero's hit clip flinches: most of the old whole-body roll goes (P8 fix: 0.3 → 0.15, the clip's
+                                                                 // dropped near hip — its buckling hind — reads instead of the root tipping it back up)
   const swings = []; for (let i = 0; i < NSW; i++) swings.push({ t: -99, x: 0, z: 0, yaw: 0, used: true });
   let swHead = 0, wt = 0, alphaGen = 0, fleeP = null, fled = false;
   // the running waves / duels (tokens, not a counter: a wave aborted by a beat restart finishes its `finally` AFTER the next beat's
@@ -146,6 +154,10 @@ export function createWolves(G) {
   const ev = (n, p) => G.events.emit(n, p);
   const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
   const pose = (b, n, o) => { if (b && b.pose) swallow(b.pose(n, o)); };
+  /** P8 fix (review defect 10): the P8 poses (coil, flee, the kick's thrown hit) and travel profiles are for the hero wolf (animal.js) only —
+   *  the crowd body (quadruped.js) and the rim silhouettes keep their old paths */
+  const isHero = b => !!(b && b.hero);
+  const poseH = (b, n, o) => { if (isHero(b)) pose(b, n, o); };
   const jdt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
   /** P7-TIMING: the fight bodies run on the juice clock — their contacts are predicted through it */
   const juiceReal = dc => (G.sys.juice ? G.sys.juice.realFor(dc) : dc);
@@ -276,6 +288,13 @@ export function createWolves(G) {
     if (best) best.used = true;
     return !!best;
   }
+  /** P8: the blow's side in the wolf's frame — Dhari strikes from his right (the swing's wind-up, the kick, the jambiya): +1 it lands on
+   *  the wolf's left, −1 on its right, 0 straight on */
+  function blowSide(w) {
+    const pl = G.actors.player, p = pl && pl.pos; if (!p) return 1;
+    const py = pl.yaw || 0, bx = p.x - Math.cos(py) * 0.5 - w.x, bz = p.z + Math.sin(py) * 0.5 - w.z, s = bx * Math.cos(w.yaw) - bz * Math.sin(w.yaw);
+    return s > 0.15 ? 1 : s < -0.15 ? -1 : 0;
+  }
   function tgtXZ(target, out) { const p = pointOf(target && target.actor ? target.actor.root : target); out.x = p.x; out.z = p.z; return out; }
   const TT = { x: 0, z: 0 };
   const isPlayer = t => !!t && (t === G.actors.player || t === G.actors.player.actor || (G.actors.player.actor && t === G.actors.player.actor.root));
@@ -312,10 +331,12 @@ export function createWolves(G) {
     const CR = { w, impact: wt + D(tele) + D(0.6) };
     if (feint) feinting.push({ w }); else crouching.push(CR);
     tgtXZ(target, TT); const ax = TT.x, az = TT.z;
-    await stween(D(feint ? tele - 0.12 : tele), (k, raw, d) => { w.r = lerp(r0, rTo + (feint ? 1.2 : 0), k); w.crouch = k; w.tYaw = yawOf(ax - w.x, az - w.z); turn(w, w.tYaw, 14, d); });
+    let coiled = false; const TD = D(feint ? tele - 0.12 : tele), TC = D(tele) - D(0.2);
+    await stween(TD, (k, raw, d) => { w.r = lerp(r0, rTo + (feint ? 1.2 : 0), k); w.crouch = k; w.tYaw = yawOf(ax - w.x, az - w.z); turn(w, w.tYaw, 14, d);
+      if (!coiled && raw * TD >= TC - 1e-6) { coiled = true; poseH(skinOwner === w ? skin : null, 'coil', { duration: D(0.2) }); } });   // P8: the coil, the telegraph's last 0.2 s (P8 fix: a feint coils too, until it hops back — it looks the same until then)
     if (feint) {                                                        // the hop back: no lunge — a swing now was a whiff
       ev('wolf:feint', { wolf: w, x: w.x, z: w.z }); res.feints++;
-      pose(skinOwner === w ? skin : null, 'cower', { duration: 0.3 });
+      pose(skinOwner === w ? skin : null, 'cower', { duration: 0.3, hop: D(0.42) });   // (P8 fix: the hero hops back off the sand too)
       const rr = w.r;
       await stween(D(0.42), (k, raw) => { w.r = lerp(rr, r0, k); w.lift = Math.sin(raw * Math.PI) * 0.25; w.crouch = 1 - k; });
       w.lift = 0; w.flareT = 0; w.feint = false;
@@ -337,7 +358,8 @@ export function createWolves(G) {
     W.next = w;                                                    // the swing auto-aims at the wolf that is leaping now
     pose(skin, 'lunge', { duration: 0.6 });
     w.ctrl = true; w.crouch = 0;
-    await stween(flight, (k, raw, d) => { w.x = lerp(startX, ex, k); w.z = lerp(startZ, ez, k); w.lift = Math.sin(raw * Math.PI) * 0.8; w.tYaw = yawOf(dx, dz); turn(w, w.tYaw, 20, d); });
+    const HS = isHero(skin);
+    await stween(flight, (k, raw, d) => { const q = HS ? lungeP(raw) : k; w.x = lerp(startX, ex, q); w.z = lerp(startZ, ez, q); w.lift = Math.sin(raw * Math.PI) * 0.8; w.tYaw = yawOf(dx, dz); turn(w, w.tYaw, 20, d); });
     w.lift = 0;
     // impact
     const hit = swingHits(w, sx, sz, L.impact);
@@ -346,12 +368,13 @@ export function createWolves(G) {
     if (W.next === w) W.next = null;
     w.flareT = 0;
     let driven = false;
-    if (hit) { res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'hit', { duration: 0.45 }); }
+    let kicked = false; const side = blowSide(w);
+    if (hit) { res.repelled++; ev('wolf:repelled', { wolf: w, x: ix, z: iz }); pose(skin, 'hit', { duration: 0.45, side }); }
     else {
       const pl = G.actors.player, near = Math.hypot(pl.pos.x - ix, pl.pos.z - iz) < 3.5;
       if (o.grapple && (onPlayer || near) && pl.mode !== 'down') {
         const won = await grappleWith(w, skin, o.grapple);
-        if (won) { driven = o.grapple === 'jambiya'; if (driven) { res.driven++; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); } else { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); } }
+        if (won) { driven = o.grapple === 'jambiya'; if (driven) { res.driven++; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(skin, 'flee', { duration: 1.1, stabbed: true, side: blowSide(w) }); } else { kicked = true; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); poseH(skin, 'hit', { duration: 0.7, thrown: true, side: blowSide(w) }); } }
         else { res.missed++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); pose(skin, 'bite', { duration: 0.5 }); }
       } else {
         res.missed++; ev('wolf:bite', { wolf: w, x: ix, z: iz, target: onPlayer ? 'player' : 'other' }); pose(skin, 'bite', { duration: 0.5 });
@@ -359,13 +382,15 @@ export function createWolves(G) {
       }
     }
     if (skinWaiters) release(w);
+    const HF = HS && w.full;                                        // (released to a waiting wolf: the rim silhouette keeps its old path)
     const fx = w.x, fz = w.z;
     const far = driven ? 2.5 : 1;                                   // a stabbed wolf runs far out of the light
     const tx = cx + Math.sin(a0) * (r0 + 3 * far), tz = cz + Math.cos(a0) * (r0 + 3 * far);
     w.lift = 0;
     await stween(D(hit ? 0.55 : driven ? 1.1 : 0.8), (k, raw, d) => {
-      w.x = lerp(fx, tx, k); w.z = lerp(fz, tz, k); w.tYaw = yawOf(tx - fx, tz - fz); turn(w, w.tYaw, 6.3, d);   // C3-09: wheels round in ≈ 0.4 s, never a snap
-      if (hit || driven) { w.roll = Math.sin(raw * Math.PI) * 1.2 * (driven ? 0.5 : 1); w.lift = Math.sin(raw * Math.PI) * (driven ? 0.2 : 0.45); }
+      const q = !HF ? k : hit || kicked ? throwP(raw) : driven ? boltP(raw) : k;    // P8: thrown back by a blow / a kick, slow then bolting when stabbed
+      w.x = lerp(fx, tx, q); w.z = lerp(fz, tz, q); w.tYaw = yawOf(tx - fx, tz - fz); turn(w, w.tYaw, 6.3, d);   // C3-09: wheels round in ≈ 0.4 s, never a snap
+      if (hit || driven) { w.roll = Math.sin(raw * Math.PI) * 1.2 * (driven ? 0.5 : 1) * (HF && side < 0 ? -1 : 1); w.lift = Math.sin(raw * Math.PI) * (driven ? 0.2 : 0.45); }
     });
     void bx; void bz;
     w.roll = 0; w.lift = 0; release(w);
@@ -469,6 +494,7 @@ export function createWolves(G) {
       body.setVisible(true); body.place(w.x, w.z, w.yaw); if (body.lookAt) body.lookAt(pl.pos);   // (its eyes stay on him)
       W.threat = true; W.next = w; duelW = w; duelB = body;
       let fails = 0, orbit = G.rng.next() < 0.5 ? 1 : -1;
+      const HB = isHero(body);
       running.add(res);
       const circle = sec => {                                           // trot round him at 4–5 m, facing him
         let t = 0; const r = 4.4;
@@ -479,7 +505,7 @@ export function createWolves(G) {
           const p = pl.pos, dist = Math.hypot(w.x - p.x, w.z - p.z), k = Math.min(1, r / Math.max(dist, 1e-3));
           const a = Math.atan2(w.x - p.x, w.z - p.z) + orbit * 0.45 * k * d, rr = dist - clamp(dist - damp(dist, r, 1.5, d), -3.5 * d, 3.5 * d);
           w.x = p.x + Math.sin(a) * rr; w.z = p.z + Math.cos(a) * rr;
-          const face = yawOf(p.x - w.x, p.z - w.z) - orbit * 0.9 * k; turn(w, face, 5, d);   // (turned toward its way round: it sidles, never backs)
+          const face = yawOf(p.x - w.x, p.z - w.z) - orbit * 1.2 * k; turn(w, face, 5, d);   // (turned toward its way round: it sidles, never backs; P8 1.2 rad: less crab, its eyes stay on him by the look)
           return t >= sec && (rr < r + 1.2 || t >= sec + 6 || G.state.fastText) ? true : undefined;
         });
       };
@@ -493,9 +519,11 @@ export function createWolves(G) {
           ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: D(T), feint: fe });
           const x0 = w.x, z0 = w.z, CR = { w, impact: wt + D(T) + D(0.6) };
           if (fe) feinting.push({ w }); else crouching.push(CR);
-          await stween(D(fe ? T - 0.1 : T), (k, raw, fd) => { const p = pl.pos, dx = p.x - x0, dz = p.z - z0, d = Math.hypot(dx, dz) || 1; w.x = x0 + dx / d * k * 0.8; w.z = z0 + dz / d * k * 0.8; turn(w, yawOf(dx, dz), 16, fd); });
+          let coiled = false; const TD = D(fe ? T - 0.1 : T), TC = D(T) - D(0.2);
+          await stween(TD, (k, raw, fd) => { const p = pl.pos, dx = p.x - x0, dz = p.z - z0, d = Math.hypot(dx, dz) || 1; w.x = x0 + dx / d * k * 0.8; w.z = z0 + dz / d * k * 0.8; turn(w, yawOf(dx, dz), 16, fd);
+            if (!coiled && raw * TD >= TC - 1e-6) { coiled = true; poseH(body, 'coil', { duration: D(0.2) }); } });   // P8: the coil, the telegraph's last 0.2 s (a feint too, until its hop)
           if (fe) {
-            res.feints++; ev('wolf:feint', { wolf: w, x: w.x, z: w.z }); pose(body, 'cower', { duration: 0.3 });
+            res.feints++; ev('wolf:feint', { wolf: w, x: w.x, z: w.z }); pose(body, 'cower', { duration: 0.3, hop: D(0.42) });
             const fx = w.x, fz = w.z;
             await stween(D(0.42), (k, raw) => { w.x = lerp(fx, x0, k); w.z = lerp(fz, z0, k); w.lift = Math.sin(raw * Math.PI) * 0.25; });
             w.lift = 0; w.flareT = 0; w.feint = false; feinting.length = 0;
@@ -506,28 +534,29 @@ export function createWolves(G) {
           const p = pl.pos, sx = w.x, sz = w.z; let dx = p.x - sx, dz = p.z - sz; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
           const ex = p.x - dx * 0.9, ez = p.z - dz * 0.9, flight = D(0.6), L = { w, impact: wt + flight, sx, sz };
           lunging.push(L); ev('wolf:lunge', { wolf: w, x: sx, z: sz }); pose(body, 'lunge', { duration: 0.6 });
-          await stween(flight, (k, raw) => { w.x = lerp(sx, ex, k); w.z = lerp(sz, ez, k); w.lift = Math.sin(raw * Math.PI) * 0.7; w.yaw = yawOf(dx, dz); });
+          await stween(flight, (k, raw) => { const q = HB ? lungeP(raw) : k; w.x = lerp(sx, ex, q); w.z = lerp(sz, ez, q); w.lift = Math.sin(raw * Math.PI) * 0.7; w.yaw = yawOf(dx, dz); });
           w.lift = 0; w.flareT = 0;
           const hit = swingHits(w, sx, sz, L.impact); { const i = lunging.indexOf(L); if (i >= 0) lunging.splice(i, 1); }
           if (hit) {
-            res.swings++; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z }); pose(body, 'hit', { duration: 0.45 });
+            res.swings++; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z });
+            const side = blowSide(w); pose(body, 'hit', { duration: 0.45, side, heavy: res.swings >= need });   // P8: the driving blow is the heavy one
             const fx = w.x, fz = w.z, bx = fx - dx * 3.2, bz = fz - dz * 3.2;
-            await stween(D(0.6), (k, raw) => { w.x = lerp(fx, bx, k); w.z = lerp(fz, bz, k); w.roll = Math.sin(raw * Math.PI) * 1.0; w.lift = Math.sin(raw * Math.PI) * 0.4; });
+            await stween(D(0.6), (k, raw) => { const q = HB ? throwP(raw) : k; w.x = lerp(fx, bx, q); w.z = lerp(fz, bz, q); w.roll = Math.sin(raw * Math.PI) * 1.0 * (HB && side < 0 ? -1 : 1); w.lift = Math.sin(raw * Math.PI) * 0.4; });
             w.roll = 0; w.lift = 0;
           } else {
             const won = await grappleWith(w, body, grapple);
-            if (won) { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); }
+            if (won) { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); poseH(body, 'hit', { duration: 0.7, thrown: true, side: blowSide(w) }); }   // P8: shoved off: thrown
             else { res.bites++; res.missed++; fails++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); pose(body, 'bite', { duration: 0.5 }); }
             const fx = w.x, fz = w.z, bx = fx - dx * 3.5, bz = fz - dz * 3.5;
-            await stween(D(0.7), (k, raw) => { w.x = lerp(fx, bx, k); w.z = lerp(fz, bz, k); w.roll = won ? Math.sin(raw * Math.PI) * 0.9 : 0; w.lift = 0; });
+            await stween(D(0.7), (k, raw) => { const q = won && HB ? throwP(raw) : k; w.x = lerp(fx, bx, q); w.z = lerp(fz, bz, q); w.roll = won ? Math.sin(raw * Math.PI) * 0.9 : 0; w.lift = 0; });
             w.roll = 0;
             if (!G.state.fastText) await G.scope.until(() => pl.mode !== 'down', { timeout: 4 });
           }
         }
         // driven off: a yelp, it runs from the ledge
-        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z });
+        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: 1.4 });   // P8: tail tucked, ears flat
         const away = yawOf(w.x - pl.pos.x, w.z - pl.pos.z), fx = w.x, fz = w.z;
-        await stween(D(1.4), (k, raw, fd) => { w.x = fx + Math.sin(away) * 14 * k; w.z = fz + Math.cos(away) * 14 * k; turn(w, away, 12, fd); });   // wheels, then bolts
+        await stween(D(1.4), (k, raw, fd) => { const q = HB ? boltP(raw) : k; w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q; turn(w, away, 12, fd); });   // wheels on its haunches, then bolts
       } finally {
         running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
         lunging.length = 0; feinting.length = 0; crouching.length = 0;
@@ -564,6 +593,7 @@ export function createWolves(G) {
       ev('wolf:lunge', { wolf: w, x: w.x, z: w.z, feint: true }); pose(b, 'lunge', { duration: 0.4 });
       const x0 = w.x, z0 = w.z, pl = G.actors.player.pos; const yaw = yawOf(pl.x - x0, pl.z - z0); const fx = Math.sin(yaw), fz = Math.cos(yaw);
       await tw(D(0.3), k => { w.x = x0 + fx * k; w.z = z0 + fz * k; }); if (!live()) return;
+      poseH(b, 'neutral', { duration: 0.25 });                        // P8 fix (review defect 2): it turns back with its mouth shut (the lunge fades out)
       await tw(D(0.7), k => { w.x = x0 + fx * (1 - k); w.z = z0 + fz * (1 - k); }); if (!live()) return;
       w.flareT = 0;
     },
@@ -572,9 +602,9 @@ export function createWolves(G) {
       alphaGen++;                                                     // cancels a running feint
       const w = alphaW, b = alphaBody; w.stare = false;
       const pl = G.actors.player.pos, x0 = w.x, z0 = w.z; let dx = pl.x - x0, dz = pl.z - z0; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-      const ex = pl.x - dx * 1.2, ez = pl.z - dz * 1.2; w.flareT = 1; w.yaw = yawOf(dx, dz); pose(b, 'lunge', { duration: 0.5 });
+      const ex = pl.x - dx * 1.2, ez = pl.z - dz * 1.2; w.flareT = 1; w.yaw = yawOf(dx, dz); pose(b, 'lunge', { duration: isHero(b) ? 0.45 : 0.5 });   // (P8 fix: the hero's leap lands with its travel)
       await G.scope.tween(D(0.45), (k, raw) => { w.x = lerp(x0, ex, k); w.z = lerp(z0, ez, k); w.lift = Math.sin(raw * Math.PI) * 0.6; });
-      w.lift = 0; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' });
+      w.lift = 0; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); poseH(b, 'bite', { duration: 0.5 });   // P8 fix (review defect 2): the jaw shuts on contact
       await G.scope.sleep(D(0.4));
       await G.scope.tween(D(1.0), k => { w.x = lerp(ex, x0, k); w.z = lerp(ez, z0, k); });
       w.flareT = 0; w.stare = true;

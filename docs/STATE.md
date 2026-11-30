@@ -638,3 +638,27 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   reading the anonymous counts (≥ 5), so the Phase 0 build finishes before the gate; the desert stays off by default (no Android
   reading for ق5) and may open for strong iPhones on the owner's reading.
 - Lesson: an artifact page cannot wake this session; ask the owner to say when he has answered.
+
+## 2026-11-30 — P8-WOLF done (build → review → fix, plus the owner's tweak; 0 credits): the wolf's bite and hit reactions rebuilt
+- Why: the owner said the wolf's bite and hit lack grace. Brief docs/briefs/P8-WOLF.md; notes /home/user/lw/p8_wolf_NOTES.md.
+- References: footage hosts are blocked from the session (Wikimedia, YouTube, archive.org, journals); targets come from published
+  canid attack/gait measurements via search summaries (flight ≈ 148 ms, head–neck ≈ 162° at impact, shake 4–5 Hz, forelimbs land
+  first, flee tail tucked). Viewing/measuring only; nothing copied.
+- Work: rig_wolf.py clips rebuilt (coil, lunge with hind push-off and jaw leading, bite with legs and a 2-cycle decaying shake, four
+  hit variants: light/heavy × side, spine-curl control, hind-thigh weights); animal.js playback (cross-fades between one-shots, eased
+  forward/backward stepping, paw anti-slip and soft reach limit, flee posture); wolves.js (0.2 s coil before every lunge incl. feints,
+  travel profiles inside the same times, blow side, heavy second hit, kick/jambiya poses). Gameplay timing (telegraph, impact, WINDOW)
+  unchanged; rim and crowd wolves unchanged.
+- Review: 11 defects (grapple bite head drop, alpha jaw left open, paws sinking, shared body state, leg pops at step reversal, shot
+  state never cleared, A10 21 ms, flee gallop too fast, near hind not buckling more, rim/fallback leaks, coil→lunge hitch) — all fixed.
+- Owner tweak (2026-11-30, his A/B page answer "smoother head turn"): the hit's head snap spreads over 3–4 frames (peak 0.05–0.067 s,
+  same angle), largest one-frame head jump 37.7° → 18.8° (light), 43.1° → 25.7° (heavy). The yelp stays at the blow (D8 15 ms),
+  34–53 ms before the head's fastest frame — kept on purpose (pain sound at impact, the head reacts after).
+- Numbers (bones, in-game): coil 12 cm over 0.2 s; jaw open 23° at contact, shuts with the snap; paws > 3 cm under the sand: duel
+  2.1 → 1.0 %, alpha 4.5 → 2.8 %; near hind buckles 17.7 vs far 11.3 cm (light); flee 2.9 strides/s, tail tucked; kick throws 0.28 m.
+- Checks: check_quad 7/7, check_anim 3/3, check_sync 41/42 (D5 0, D6 0, D8 15, A10 −10 ms), accept_* all pass, gate_fps 9/9, unit
+  42/42, gate_budget 10/10, boot 334,431 B. wolf.glb 239,644 → 298,596 B. Known fails unchanged: P1-01 c5_verdict, gate_hitch P8/T26.
+- A9 (ridden camel pad sound) fails steadily once the harness seeds the RNG; base 5ffe2f3 fails the same way, so the P7 42/42 was
+  partly luck. Next round fixes it in the camel code.
+- Open: hind thigh stretch 8.5–10.3 cm (target 2), paw slip in knock-backs/bolts/turns, gape capped at 23° by the mesh, nothing
+  seen on iOS yet. Owner page: https://claude.ai/artifact/HeiFr8swMtMFb94Q2qbktG (approved with the head-turn tweak).

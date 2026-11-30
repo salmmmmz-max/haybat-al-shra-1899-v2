@@ -40,7 +40,7 @@ const log = (...a) => console.error(...a);
   const ok = (k, msg) => { (items[k] = items[k] || { pass: true, notes: [] }); if (msg) items[k].notes.push(msg); };
   const models = { camel: await Q.loadModel('camel'), wolf: await Q.loadModel('wolf') };
   const LEGS = ['l_front', 'r_front', 'l_hind', 'r_hind'];
-  const WANT = { camel: ['idle', 'kneel_idle', 'head_down', 'head_up'], wolf: ['walk', 'trot', 'run', 'stalk', 'snarl', 'lunge', 'bite', 'hit', 'cower'] };
+  const WANT = { camel: ['idle', 'kneel_idle', 'head_down', 'head_up'], wolf: ['walk', 'trot', 'run', 'stalk', 'snarl', 'coil', 'lunge', 'bite', 'hit', 'hit_r', 'hit_heavy', 'hit_heavy_r', 'cower'] };   // (P8: coil, the hit's side and heavy variants)
   const LOOPS = { camel: ['idle', 'kneel_idle'], wolf: ['walk', 'trot', 'run', 'stalk', 'snarl'] };
   const TRUNK = ['root', 'hips', 'spine_01', 'spine_02', 'spine_03', 'saddle'];
 

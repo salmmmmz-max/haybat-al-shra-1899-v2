@@ -38,7 +38,7 @@
   "r_hind_foot_end"
  ],
  "verts": 5859,
- "leg_verts": 1887,
+ "leg_verts": 2110,
  "leg_leak_verts": 0,
  "tail_verts": 804,
  "tail_verts_on_legs": 0,
@@ -105,9 +105,13 @@
   "run": 10.0,
   "stalk": 30.0,
   "snarl": 36.0,
-  "bite": 15.0,
+  "coil": 6.0,
   "lunge": 18.0,
+  "bite": 15.0,
   "hit": 15.0,
+  "hit_r": 15.0,
+  "hit_heavy": 15.0,
+  "hit_heavy_r": 15.0,
   "cower": 30.0
  },
  "legs": [
@@ -188,6 +192,6 @@
    "l4": 0.046
   }
  ],
- "bytes": 607588,
- "seconds": 0.9
+ "bytes": 736404,
+ "seconds": 1.2
 }

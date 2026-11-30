@@ -13,6 +13,7 @@
  */
 import * as THREE from 'three';
 import { setupArena, ARENA } from './combat.js';
+import { makeRng } from '../src/core/rng.js';
 
 export const assets = ['dhari', 'raider', 'leader', 'sword', 'rifle', 'jambiya', 'wolf', 'camel'];
 
@@ -331,6 +332,7 @@ export async function run(G, p) {
     scenes: Object.keys(S),
     async run(name) {
       const t0 = now(); log.scenes.push({ name, t0, t1: null });
+      G.vrng = makeRng('sync:' + name);   // (P8 fix stage: each scene's cosmetic randomness from its own name — a change in one scene's sounds no longer shifts the next scene's camel phase: A9 was RNG-dependent)
       try { await S[name](); } catch (e) { log.scenes[log.scenes.length - 1].error = String(e && e.stack || e).slice(0, 300); }
       log.scenes[log.scenes.length - 1].t1 = now();
       return log.scenes[log.scenes.length - 1];

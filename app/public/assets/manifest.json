@@ -542,7 +542,7 @@
   "wolf": {
    "url": "models/wolf.glb",
    "kind": "animal",
-   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"e4fed06675dca9d659061740b7698dec61683bbb\"}",
+   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"de99a456c65c402d43b1e53e311ff5b51b738eca\"}",
    "size": [
     0.264,
     1.011,
@@ -555,9 +555,13 @@
     "run",
     "stalk",
     "snarl",
-    "bite",
+    "coil",
     "lunge",
+    "bite",
     "hit",
+    "hit_r",
+    "hit_heavy",
+    "hit_heavy_r",
     "cower"
    ],
    "bones": [
@@ -596,8 +600,8 @@
     "tail_03",
     "tail_04"
    ],
-   "pruned": 729,
-   "bytes": 239644,
+   "pruned": 993,
+   "bytes": 298596,
    "tris": 8536,
    "lod1": {
     "url": "models/wolf.lod1.bin",
@@ -7121,13 +7125,13 @@
    ],
    "lunge": [
     {
-     "t": 0.263,
+     "t": 0.317,
      "k": "bark"
     }
    ],
    "bite": [
     {
-     "t": 0.192,
+     "t": 0.046,
      "k": "bite"
     }
    ]
