@@ -198,10 +198,11 @@ export function createPlayer(G) {
     return p;
   }
   /** P7-TIMING: one step = one contact of his foot (or of his camel's pad); `inS` = real s until it lands (one reused event object) */
-  const STEP = { x: 0, z: 0, yaw: 0, foot: 'L', surface: 'sand', run: false, camel: false, plant: false, in: 0, clip: '' };
-  function stepEvent(f, run, camel, inS, plant, clip) {
+  // (P9: merged — the second pad of her couplet: its print and dust, the first pad's sound)
+  const STEP = { x: 0, z: 0, yaw: 0, foot: 'L', surface: 'sand', run: false, camel: false, plant: false, in: 0, clip: '', merged: false };
+  function stepEvent(f, run, camel, inS, plant, clip, merged) {
     const surface = G.world.terrain.surfaceAt(pos.x, pos.z);
-    STEP.x = pos.x; STEP.z = pos.z; STEP.yaw = yaw; STEP.foot = f || 'L'; STEP.surface = surface; STEP.run = !!run; STEP.camel = !!camel; STEP.plant = !!plant; STEP.in = inS || 0; STEP.clip = clip || '';
+    STEP.x = pos.x; STEP.z = pos.z; STEP.yaw = yaw; STEP.foot = f || 'L'; STEP.surface = surface; STEP.run = !!run; STEP.camel = !!camel; STEP.plant = !!plant; STEP.in = inS || 0; STEP.clip = clip || ''; STEP.merged = !!merged;
     G.events.emit('player:step', STEP);
     // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's hind pads)
     // — not in A/B speedcam:off
@@ -213,7 +214,7 @@ export function createPlayer(G) {
   G.events.on('anim:contact', e => {
     if (!actor || !e) return;
     if (e.actor === actor && (e.kind === 'step' || e.kind === 'plant')) stepEvent(e.foot, e.clip === 'run', false, e.in, e.kind === 'plant', e.clip);
-    else if (mounted && e.actor === mounted && e.kind === 'pad') stepEvent(e.foot, gs > 3.5, true, e.in, false, 'pad');
+    else if (mounted && e.actor === mounted && e.kind === 'pad') stepEvent(e.foot, gs > 3.5, true, e.in, false, 'pad', e.merged);
   });
   function record() {
     if (Math.hypot(pos.x - trail.lx, pos.z - trail.lz) >= 0.5) {

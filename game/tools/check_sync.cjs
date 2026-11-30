@@ -2,7 +2,7 @@
 /**
  * P7-TIMING sync test. Exit 0 = pass. One JSON line { gate: 'sync', pass, items } on stdout (verify_checks style), the table on stderr,
  * the full record in game/.cache/sync/<label>.json.
- *   node tools/check_sync.cjs [--label before|after] [--only walk,run,…]      (needs the dev harness: node tools/build.mjs --dev --harness)
+ *   node tools/check_sync.cjs [--label before|after] [--only walk,run,…] [--seed s]      (needs the dev harness: node tools/build.mjs --dev --harness)
  * The real game in the dev harness (harness/sync.js), headless, sim time stepped at 1/60 s: scripted fights (Dhari's combo, a raider's
  * blows taken / blocked / parried / dodged, the counter, a knock-down and get-up, the leader's charge and shove, the foe's fall and
  * yield), a walk and a run, a raider walking past, a ride (mount, walk, pace, gallop, dismount: the camel's kneel and rise), a free
@@ -33,7 +33,7 @@ const fs = require('fs'), path = require('path');
 const W = require('./perf/_ws.cjs');
 const GAME = W.GAME;
 const A = process.argv.slice(2), opt = k => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : null; };
-const LABEL = opt('label') || 'run', ONLY = opt('only') ? opt('only').split(',') : null;
+const LABEL = opt('label') || 'run', ONLY = opt('only') ? opt('only').split(',') : null, SEED = opt('seed');   // (--seed s: harness/sync.js's other RNG stream; none = the default one)
 const log = (...a) => console.error(...a);
 
 const INIT = `(() => {
@@ -86,7 +86,7 @@ const INIT = `(() => {
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(String(e && e.message || e).slice(0, 300)));
-  await page.goto(`${base}/${W.HARNESS}/harness.html?m=sync&test=1&q=low`, { waitUntil: 'load' });
+  await page.goto(`${base}/${W.HARNESS}/harness.html?m=sync&test=1&q=low${SEED ? '&seed=' + encodeURIComponent(SEED) : ''}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 300000 });
   const herr = await page.evaluate(() => window.__harness.error);
   if (herr) { log('harness error', herr); process.exit(2); }

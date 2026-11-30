@@ -662,3 +662,21 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
   partly luck. Next round fixes it in the camel code.
 - Open: hind thigh stretch 8.5–10.3 cm (target 2), paw slip in knock-backs/bolts/turns, gape capped at 23° by the mesh, nothing
   seen on iOS yet. Owner page: https://claude.ai/artifact/HeiFr8swMtMFb94Q2qbktG (approved with the head-turn tweak).
+- 2026-11-30: P8-WOLF (8edc1d9) live on Cloudflare and Higgsfield (website status deployed).
+
+## 2026-11-30 — P9-CAMEL: ridden camel pad sounds (check_sync A9) fixed in the game (fix → independent verify, 0 credits)
+- Cause: the pad-couplet merge (≤ 80 ms → one sound, motion.js) was decided on the solver's straight-line touchdown guess
+  (quadruped.js), which ignored gait-blend offset/duty shifts and frame timing; at pace↔gallop blends the guess and the real
+  touchdown fell on opposite sides of 80 ms (−40…+10 ms error), so a pad went silent or doubled; plus a one-frame 36 mm pad lift
+  at a gallop→pace switch that was never sounded.
+- Fix: quadruped.js padLand / padSound / padEmit (touchdown measured as the check reads heights, decision on the last frame in the
+  air near the 80 ms line, merged pads flagged so footprints/dust stay); animal.js padPredict / padAhead run the solver's own steps
+  up to 4 frames ahead (lazy chunk; straight-line fallback without it); the verifier added touchdown-order decisions (hind before
+  front in the pace); motion.js cue keeps 5 ms before the peak when a sound starts late. Pad heights unchanged (motion identical).
+- Test tooling only: harness/sync.js ?seed= and check_sync.cjs --seed; the check itself unchanged.
+- Results: own measurement from pad heights, 60 Hz: HEAD 36 missing / 13 extra / 29 over 20 ms in 42 runs → 0 / 0 / 0 in 4,469
+  touchdowns (−6…+5 ms); 30 Hz 0 over 20 ms; check_sync default 42/42 (A9 50/50, worst +3 ms); ride-only 16/16 seeds.
+- Checks: check_quad 7/7, check_audio --fight pass, accept_move 11/11, accept_p1_flow 19/19, unit 42/42, boot 334,770 B.
+- Open: full-suite seed 6 A9 counts one sound 13 ms early on the other side of the moving/stopping cut (a camel collision on the
+  landing frame; a check-classification edge, not changed); stop re-steps can sound a pad that lifts again (info row, as HEAD);
+  A10/B4/B4L fail on some non-default seeds identically on HEAD (pre-existing, to look at later). Notes: /home/user/lw/p9_camel_NOTES.md.

@@ -9,7 +9,8 @@
  * raiders.js announce each contact a little ahead, `in` real s) and the hero's player:step play the sound-map events on the contact:
  * every foot plant, camel pad and wolf paw, the whooshes (a blow's hand-speed peak), the falls (the hips impact), the kick, the stab, the
  * shove, the bite (jaw closure), the bark (jaw opening), the camel's kneel / rise, the mount (the saddle), the dismount (the landing),
- * the yielded blade's landing. Two contacts of one kind on one actor within 80 ms are one sound (a pace couplet); the others' contacts
+ * the yielded blade's landing. Two contacts of one kind on one actor within 80 ms are one sound (a pace couplet; P9: a camel's pads come
+ * merged by her solver, which sees when each pad is back on the sand — `merged` contacts make no sound); the others' contacts
  * beyond HEAR m (or of a hidden actor) are not heard (≤ 4 new steps a frame). The fight / wolf / gun events keep what the fight decides
  * (hit, block, parry, hurt — ONE hurt grunt of Dhari's per blow —, cues, the gun's report d / 343 s after its flash, the whiz and the sand
  * impact with the ball).
@@ -46,7 +47,8 @@ export function installMotion(G, K) {
     const seg = L.segs ? L.segs[k] : L.seg, a = seg ? seg[0] : 0, b = seg ? Math.min(seg[1], buf.duration) : buf.duration;
     const t0 = now(); let start = t0 + Math.max(0, inS) + (L.off || 0) - (L.pk ? L.pk[k] : 0) / 1000 / rate, skip = 0;
     // a contact announced ahead keeps its peak on time by skipping into the buffer; an impact decided this tick (inS 0) keeps its attack
-    if (start < t0) { if (inS > 0) skip = (t0 - start) * rate; start = t0; }
+    // (P9: the skip keeps the 5 ms before the peak — a contact announced on its own frame lands its peak ≤ 5 ms late, transient whole)
+    if (start < t0) { if (inS > 0) skip = Math.min((t0 - start) * rate, Math.max(0, (L.pk ? L.pk[k] : 0) / 1000 - 0.005)); start = t0; }
     if (a + skip >= b - 0.01) return;
     const vs = slot(start); if (!vs) { stats.dropped++; return; }
     const ctx = K.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
@@ -122,6 +124,7 @@ export function installMotion(G, K) {
     setWho('hero'); setCur(G.actors.player.actor, e.camel ? 'pad' : e.clip); try { heroStep0(e); } finally { setCur(null, ''); curK = ''; }
   }
   function heroStep0(e) {
+    if (e.merged) return;                                                     // (P9: the second pad of her couplet: the first pad's sound)
     if (!fresh(G.actors.player.actor, e.camel ? 'pad' : 'step', G.time.now + (e.in || 0))) return;
     const pan = e.foot === 'L' || e.foot === 'LF' || e.foot === 'LH' ? -0.08 : 0.08, inS = e.in || 0;
     if (e.camel) { cue(e.run ? 'pad.camel_run' : 'pad.camel', inS, null, e.run ? 1 : 0.85, pan); return; }
@@ -134,7 +137,7 @@ export function installMotion(G, K) {
     if (hero && (e.kind === 'step' || e.kind === 'plant')) return;            // (player:step carries them: heroStep)
     if (ridden && e.kind === 'pad') return;
     if (!hero && a && a.root && !a.root.visible) return;                     // (a hidden actor makes no sound: the old walkers skipped them)
-    if (!fresh(a, e.kind, e.at)) return;
+    if (e.merged || !fresh(a, e.kind, e.at)) return;                         // (P9: a camel's couplet comes merged by her solver)
     const inS = e.in || 0;
     setWho(hero ? 'hero' : (a && (a.id || (a.root && a.root.name))) || '');
     if (hero) {

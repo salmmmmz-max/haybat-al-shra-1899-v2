@@ -32,12 +32,15 @@
  */
 // (a lazy chunk with NO static import, so the boot's chunks stay exactly as they were: quadruped.js loadAnimal(G) calls init() with
 // the three classes it uses (named: three stays tree-shaken), the solver's helpers and the math it needs, then puts this chunk's extras for EVERY body on G.p6 — the rig B knee pin and the
-// rider response — which quadruped.js / humanoid.js call while it is loaded; every story level loads it at level load)
+// rider response, P9: the camel pads' touchdowns ahead — which quadruped.js / humanoid.js call while it is loaded; every story level loads it
+// at level load)
 let THREE, createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta;
 let _q, _q2, _v, _w, _m, _c, _p, _e, AX, AY, AZ, _rq, _rv, _rf, _rw, _qa, _qp;
 let _iq0, _iq1, _iq2, _iq3, _gq0, _gq1, _ia, _ib, _ic, _id, _ie, _if, _ig;   // (P8 fix: the wolf's leg solver)
-export function init(C, D) {                       // (positional: quadruped.js loadAnimal passes them in this order)
+let GT, GOFF, LAND, LOOK_PAD, PAD_ON, PAD_CO, W2P, P2W, P2G, G2P;              // (P9: the camel solver's gait tables and thresholds)
+export function init(C, D, E) {                    // (positional: quadruped.js loadAnimal passes them in this order)
   if (THREE) return;
+  [GT, GOFF, LAND, LOOK_PAD, PAD_ON, PAD_CO, W2P, P2W, P2G, G2P] = E;
   const [Quaternion, Vector3, Matrix4, Euler, Sphere, Group, AnimationMixer, LoopOnce, LoopRepeat] = C;
   const T = THREE = { Quaternion, Vector3, Matrix4, Euler, Sphere, Group, AnimationMixer, LoopOnce, LoopRepeat };
   [createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta] = D;
@@ -48,7 +51,57 @@ export function init(C, D) {                       // (positional: quadruped.js 
   [_iq0, _iq1, _iq2, _iq3, _gq0, _gq1] = [0, 0, 0, 0, 0, 0].map(() => new T.Quaternion());
   [_ia, _ib, _ic, _id, _ie, _if, _ig] = [0, 0, 0, 0, 0, 0, 0].map(() => new T.Vector3());
 }
-export const hooks = { pin: kneePin, rider: riderLayer };
+export const hooks = { pin: kneePin, rider: riderLayer, pads: padAhead };
+
+// ------------------------------------------------------------------------- P9: the rig B camel's pad touchdowns, ahead (every body)
+// quadruped.js updateB asks, for each swinging pad that rose above PAD_UP: when will its height be back within PAD_ON of the sand — timed
+// between that frame and the one before, as tools/check_sync.cjs reads the pad heights — and is that touchdown a sound of its own or the
+// second pad of a couplet (within PAD_CO of the last sounded touchdown, kT)? updateB's own steps run ahead frame by frame: speed and gait
+// speed damped toward the root's speed on its trend, the gait switch (hysteresis), the weights easing to it, cadence, duty, offset, the
+// swing's lift as padFoot makes it. Called ahead only when the same swing PAD_DT ahead / behind (a touchdown near a frame's edge moves a
+// whole frame) and PAD_M of error agree; else 3 (decided on the pad's last frame in the air, where this frame's height makes it exact).
+const PAD_N = 4, PAD_M = 0.004, PAD_DT = 0.002, PW = [0, 0, 0], ORD = [0, 0, 0, 0], TC = [0, 0, 0, 0], TJ = [0, 0, 0, 0];
+/** Q (quadruped.js QB: dt v vn dv f ph gi vg sc) → Q.tc (the touchdown, game s), Q.tj (frames ahead, 1 = the next); false: not within PAD_N */
+function padPredict(Q, fr, h0, gw, i, d, now) {
+  const dt = Q.dt, a3 = 1 - Math.exp(-3 * dt), a6 = 1 - Math.exp(-6 * dt), a10 = 1 - Math.exp(-10 * dt);
+  let ph = Q.ph + d, hp = h0, gi = Q.gi, vs = Q.v, vg = Q.vg;
+  PW[0] = gw[0]; PW[1] = gw[1]; PW[2] = gw[2];
+  for (let j = 1; j <= PAD_N; j++) {
+    const vn = Math.max(0, Q.vn + Q.dv * j * dt);
+    vs += (vn - vs) * a10; vg += (vn - vg) * a3;
+    if (gi === 0 && vg > W2P) gi = 1; else if (gi === 1 && vg < P2W) gi = 0;
+    if (gi === 1 && vg > P2G) gi = 2; else if (gi === 2 && vg < G2P) gi = 1;
+    let sw = 0, f = 0, duty = 0, of = 0, lift = 0;
+    for (let k = 0; k < 3; k++) { const w = PW[k] += ((k === gi ? 1 : 0) - PW[k]) * a6, g = GT[k]; sw += w; f += g.f(vs) * w; duty += g.duty(vs) * w; of += GOFF[k][i] * w; lift += g.lift[fr] * w; }
+    duty /= sw; ph = (ph + f / sw * dt) % 1;
+    const lp = ((ph - of / sw) % 1 + 1) % 1, s = (lp - duty) / (1 - duty);
+    const h = lp < duty || s >= LAND ? 0 : lift / sw * Q.sc * clamp01(vs / 1.2) * Math.pow(Math.sin(Math.PI * s / LAND), 0.8);
+    if (h <= PAD_ON) { Q.tc = now + dt * (j - 1 + (hp > h ? clamp01((hp - PAD_ON) / (hp - h)) : 1)); Q.tj = j; return true; }
+    hp = h;
+  }
+  return false;
+}
+/** this frame's pads that may sound (pads[i].ok; dec 2 = deferred): each one's touchdown predicted, then the couplets called in TOUCHDOWN
+ *  order (the rule is one of time: a pad's sound depends on the pads that land before it, and the solver's pad order — the pace's hinds land
+ *  first — is not that order; P9 verify): beyond LOOK_PAD + the frame not yet (nor the later ones), its own sound / merged → emit(i, tc,
+ *  merged), too close to PAD_CO to call ahead → deferred, and the later pads wait for it */
+function padAhead(Q, legs, pads, gw, kT, now, emit) {
+  let n = 0;
+  for (let i = 0; i < 4; i++) {
+    if (!pads[i].ok || !padPredict(Q, legs[i].front ? 0 : 1, pads[i].h, gw, i, 0, now)) continue;
+    let k = n++; while (k > 0 && TC[ORD[k - 1]] > Q.tc) { ORD[k] = ORD[k - 1]; k--; }
+    ORD[k] = i; TC[i] = Q.tc; TJ[i] = Q.tj;
+  }
+  for (let k = 0; k < n; k++) {
+    const i = ORD[k], pd = pads[i], tc = TC[i], fr = legs[i].front ? 0 : 1;
+    if (pd.dec !== 2 && tc - now > Q.dt + LOOK_PAD) return;
+    let lo = tc, hi = tc, ok = true;
+    if (TJ[i] > 1) for (let m = -1; m < 2 && ok; m += 2) { if (!padPredict(Q, fr, pd.h, gw, i, m * Q.f * PAD_DT, now)) ok = false; else { lo = Math.min(lo, Q.tc - PAD_M); hi = Math.max(hi, Q.tc + PAD_M); } }
+    const r = !ok ? 3 : lo - kT >= PAD_CO ? 1 : hi - kT < PAD_CO ? 2 : 3;
+    if (r === 3) { pd.dec = 2; return; }
+    pd.dec = 1; emit(i, tc, r === 2); if (r === 1) kT = tc;
+  }
+}
 
 // ------------------------------------------------------------------------------- the rig B knee pin (P6 phase 0, critique M2)
 // From the moment the front fold is done each front carpus is held on its contact point — where the couched pose (both folds done,

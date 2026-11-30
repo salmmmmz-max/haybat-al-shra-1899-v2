@@ -37,6 +37,10 @@
  *   phase reaching the touchdown offset, LF RF LH RH; the standing re-steps too), a little before it lands (`in` real s); the kneel:
  *   'groan' at its start, 'knee' (front carpi on the sand) and 'hind' (the hind fold down); the rise: 'grunt' at its start, 'push' (the
  *   hind legs, then the front) — at the timeline points tools/check_sync.cjs measured on the hero camel's joints.
+ * P9: a pad's touchdown is the frame its height is back on the sand (padLand), predicted by running the solver's own steps ahead
+ *   (animal.js G.p6.pads, a lazy chunk every story level loads: boot size); two touchdowns within 80 ms are one sound, decided on those
+ *   heights (padSound): the second comes with `merged: true` (its print and dust, no sound). A decision too close to 80 ms to call ahead
+ *   — or any, without the chunk — waits for the pad's last frame in the air / its touchdown frame.
  */
 import * as THREE from 'three';
 import { damp, dampAngle, clamp, clamp01, lerp, pointOf, yawOf, angleDelta, smoothstep } from '../core/math.js';
@@ -62,7 +66,7 @@ const PACE = { f: v => 1.35 + 0.085 * v, duty: v => clamp(0.62 - 0.042 * v, 0.30
 const GALLOP = { f: v => 1.6 + 0.05 * v, duty: v => clamp(0.40 - 0.014 * v, 0.2, 0.32), lift: [0.4, 0.34], curl: [-1.3, -0.9], td: 0.5 };
 /** the sole joint (pad base) height and the pastern's largest tilt toward the girdle (fetlock dorsiflexion; the sole stays flat) */
 const PADJ = 0.07, TILT = 0.6;
-const GT = [WALK, PACE, GALLOP];
+const GT = [WALK, PACE, GALLOP], GOFF = [SPEC.camel.gaits.walk.off, SPEC.camel.gaits.pace.off, SPEC.camel.gaits.gallop.off];
 const W2P = 3.0, P2W = 2.7, P2G = 8.0, G2P = 7.5, IDLE_V = 0.15;
 /** P7-TIMING: pad touchdowns are announced this far ahead (real s, + the frame); the kneel / rise contacts at these points of their
  *  (eased) timeline: the front carpi land as the front fold ends (0.375: kneelF reaches the knee pin's 0.8); the hind stifle and hock come to
@@ -70,8 +74,13 @@ const W2P = 3.0, P2W = 2.7, P2G = 8.0, G2P = 7.5, IDLE_V = 0.15;
  *  measured by tools/check_sync.cjs on the hero camel's joints (they stop falling / start rising there), mount (1.1 s) and dismount (1.0 s) */
 const LOOK_PAD = 0.025, PADF = ['LF', 'RF', 'LH', 'RH'];
 /** a swinging pad's lift (padFoot) is back on the sand at this fraction of its swing (then it slides the last ≈ 5 cm): its touchdown sound
- *  is aimed here (fix stage: it was aimed at the stance's start, 28–50 ms after the pad visibly landed) */
+ *  is aimed here (fix stage: it was aimed at the stance's start, 28–50 ms after the pad visibly landed; P9: at the frame its height shows it) */
 const LAND = 1 / 1.15;
+/** P9: a touchdown = the frame a pad's height is back within PAD_ON of the sand after it rose above PAD_UP, timed between that frame and the
+ *  one before (the heights tools/check_sync.cjs reads). Two touchdowns of one camel within PAD_CO are one sound (a couplet): decided ahead
+ *  by animal.js (G.p6.pads: the solver's own steps run a few frames ahead) or, when that cannot call it, on the pad's touchdown frame
+ *  (padLand); a sound's peak never comes within PAD_GAP of the last pad's */
+const PAD_ON = 0.003, PAD_UP = 0.012, PAD_CO = 0.08, PAD_GAP = 0.082;
 const KNEEL_MK = [[0, 'groan', null], [0.375, 'knee', 'F'], [0.933, 'hind', 'H']], RISE_MK = [[0, 'grunt', null], [0.028, 'push', 'H'], [0.485, 'push', 'F']];
 /** the linear time of an easeInOut value (scope.tween's ease) */
 const unEase = e => (e < 0.5 ? Math.sqrt(e / 2) : 1 - Math.sqrt((1 - e) * 2) / 2);
@@ -140,8 +149,8 @@ const QUADB_VERT = /* glsl */`
   NECK_TAIL
   transformed = (uQNI * vec4(q, 1.0)).xyz; }
 `;
-const scratch = new THREE.Vector3(), mTmp = new THREE.Matrix4();
-const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const mTmp = new THREE.Matrix4();
+const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _c = new THREE.Vector3(), _p = new THREE.Vector3();
 
 // ------------------------------------------------------------------------------------------------ rig B landmarks (once per model)
@@ -216,7 +225,7 @@ let animalMod = null;
 export function loadAnimal(G) {
   const done = m => { if (G && !G.p6) G.p6 = m.hooks; return m; };
   if (animalMod) return Promise.resolve(done(animalMod));
-  return import('./animal.js').then(m => { m.init([THREE.Quaternion, THREE.Vector3, THREE.Matrix4, THREE.Euler, THREE.Sphere, THREE.Group, THREE.AnimationMixer, THREE.LoopOnce, THREE.LoopRepeat], [createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta]); animalMod = m; return done(m); });
+  return import('./animal.js').then(m => { m.init([THREE.Quaternion, THREE.Vector3, THREE.Matrix4, THREE.Euler, THREE.Sphere, THREE.Group, THREE.AnimationMixer, THREE.LoopOnce, THREE.LoopRepeat], [createQuadruped, legFK, damp, dampAngle, clamp, clamp01, smoothstep, lerp, pointOf, yawOf, angleDelta], [GT, GOFF, LAND, LOOK_PAD, PAD_ON, PAD_CO, W2P, P2W, P2G, G2P]); animalMod = m; return done(m); });
 }
 export const animalModule = () => animalMod;
 
@@ -292,13 +301,31 @@ export function createQuadruped(G, modelId, opts = {}) {
   // ---- rig B state
   const gw = [1, 0, 0];                               // gait weights walk / pace / gallop
   let gait = 0, idle = true, vS = 0, vG = 0, wS = 0, px0 = 0, pz0 = 0, yaw0 = 0, fresh = true, trunkY = 0, pitchS = 0, kneelF = 0, kneelH = 0, kneelP = null;
-  const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1, ann: false, lf: 0 })) : null;
-  const CT = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: modelId };   // P7: one reused contact event
+  // (P9: h = the pad's height above the sand under it this frame, hp = last frame's; up = it rose > 12 mm since its last touchdown;
+  //  dec = this swing's sound decided (1) / deferred to its last frame (2))
+  const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1, ann: false, h: 0, hp: 0, up: false, dec: 0, ok: false })) : null;
+  const CT = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: modelId, merged: false };   // P7: one reused contact event
   const CX = { actor: null, clip: 'pad' };                            // P7: announced pads that will not land (she stopped / kneels)
-  function cancelPads() { let any = false; for (let i = 0; i < 4; i++) if (pads[i].ann && !pads[i].stance) { any = true; pads[i].ann = false; } if (any) { CX.actor = body; G.events.emit('anim:cancel', CX); } }
-  function contact(kind, foot, inS) { CT.kind = kind; CT.foot = foot; CT.clip = kind; CT.in = inS; CT.at = G.time.now + inS; CT.x = root.position.x; CT.z = root.position.z; G.events.emit('anim:contact', CT); }
+  // P9: the last pad touchdown that sounded — kT its time on the pad heights (predicted, exact once it has landed: kX), kA where its sound's
+  // peak was aimed, kI its pad
+  let kT = -9, kA = -9, kI = -1, kX = true, vLast = 0;
+  function cancelPads() {
+    let any = false;
+    for (let i = 0; i < 4; i++) { const pd = pads[i]; if (pd.ann && pd.up) { any = true; pd.ann = false; } pd.dec = 0; }   // (still in the air: it will not land as announced)
+    if (any) { CX.actor = body; G.events.emit('anim:cancel', CX); }
+  }
+  function contact(kind, foot, inS, merged = false) { CT.kind = kind; CT.foot = foot; CT.clip = kind; CT.in = inS; CT.at = G.time.now + inS; CT.x = root.position.x; CT.z = root.position.z; CT.merged = merged; G.events.emit('anim:contact', CT); }
+  /** pad i's touchdown at tc (game s) → its contact: the second pad of a couplet (merged) only leaves its print and dust; a sounded one aims
+   *  its peak at tc, never within PAD_GAP of the last one's (decided on its touchdown frame: its peak as soon as it can — motion.js) */
+  function padEmit(i, tc, merged) {
+    const now = G.time.now;
+    if (merged) { contact('pad', PADF[i], tc - now, true); return; }
+    const at = Math.max(tc, kA + PAD_GAP);
+    kT = tc; kA = at; kI = i; kX = false; pads[i].ann = true;
+    contact('pad', PADF[i], Math.max(1e-3, at - now));
+  }
   const off = [0, 0, 0, 0], foldA = R ? R.legs.map(() => [0, 0, 0, 0]) : null;
-  const bodyM = new THREE.Matrix4(), bodyMI = new THREE.Matrix4(), rigM = new THREE.Matrix4();
+  const bodyM = new THREE.Matrix4(), bodyMI = new THREE.Matrix4();
   // P6 phase 0 knee pin (critique M2): animal.js's G.p6.pin holds each front carpus on the sand through the kneel's hind stage and
   // the rise's (loaded with every story level; see loadAnimal)
   if (R) {
@@ -344,7 +371,7 @@ export function createQuadruped(G, modelId, opts = {}) {
 
   // p5_smooth S2: updateB's per-pad loops as small functions (inline, a big mid-tier function boxed their numbers every frame);
   // QB carries this tick's values (fields, written in place)
-  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity };
+  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity, vn: 0, dv: 0, ph: 0, gi: 0, vg: 0, sc: 1, tc: 0, tj: 0 };
   /** pad i: planted / swinging / stepping this tick */
   function padFoot(i) {
     const p = root.position, T = G.world.terrain, dt = QB.dt, kneelK = QB.kneelK, wasIdle = QB.wasIdle, duty = QB.duty, sweep = QB.sweep, f = QB.f;
@@ -373,7 +400,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     pd.step = -1;
     const lp = ((phase - off[i]) % 1 + 1) % 1, st = lp < duty;
     if (st && !pd.stance) { pd.y = T.heightAt(pd.x, pd.z); }                 // touchdown: plant where the swing put it
-    if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; pd.lf = 0; }   // lift-off (lf: the height this swing reached)
+    if (!st && pd.stance) { pd.sx = pd.x; pd.sy = pd.y; pd.sz = pd.z; }   // lift-off
     pd.stance = st;
     if (st) {
       // a planted pad dragged out of reach (an owner's sudden turn of speed) slides back to the edge of its sweep
@@ -393,7 +420,7 @@ export function createQuadruped(G, modelId, opts = {}) {
       // (late in the swing the line from lift-off to the landing spot hands over to the sand under the pad: on a slope it lands at LAND too)
       const ln = lerp(pd.sy, pd.ty, e);
       pd.y = (s > 0.5 ? lerp(ln, T.heightAt(pd.x, pd.z), smoothstep(0.5, LAND, s)) : ln) + Math.pow(Math.sin(Math.PI * Math.min(1, s / LAND)), 0.8) * lift;
-      pd.s = s; pd.lf = Math.max(pd.lf, pd.y - pd.ty);
+      pd.s = s;
     }
     if (pd.stance) pd.s = -1;
   }
@@ -412,6 +439,33 @@ export function createQuadruped(G, modelId, opts = {}) {
     const h2 = reach * reach - hz * hz - (2 * (lg.px - lg.x) * hx + hx * hx), need = (h2 > 0 ? Math.sqrt(h2) : 0) + PADJ + Lp * Math.cos(tl) - lg.gy;   // girdle may sit this far above rest
     const gyW = (qy - p.y) / scale;                                       // the pad's ground relative to the root
     QB.hmax = Math.min(QB.hmax, gyW + need + extra);
+  }
+  /** P9: pad i back on the sand this frame (≤ PAD_ON after > PAD_UP), timed between this frame and the last: the last sounded touchdown's
+   *  time becomes exact; a deferred one that got here undecided is decided on it */
+  function padLand(i) {
+    const pd = pads[i], h = pd.h = pd.y - G.world.terrain.heightAt(pd.x, pd.z), dt = QB.dt;
+    if (h > PAD_UP) pd.up = true;
+    else if (pd.up && h <= PAD_ON) {
+      pd.up = false;
+      const tl = G.time.now - dt + dt * (pd.hp > h ? clamp01((pd.hp - PAD_ON) / (pd.hp - h)) : 1);
+      if (i === kI && !kX) { kT = tl; kX = true; }
+      // (deferred, or — a prediction that never saw it coming — a gait swing landing unannounced: decided on its touchdown)
+      if (pd.dec !== 1 && !idle) { pd.dec = 1; padEmit(i, tl, tl - kT < PAD_CO); kX = true; }
+    }
+    pd.hp = h;
+  }
+  /** P9: pad i's touchdown sound (moving gait), once per swing: ok = it may sound (swinging, risen, undecided) — animal.js (G.p6.pads,
+   *  updateB) predicts every such pad and calls the couplets in touchdown order. Without the chunk (it failed to load): P7's linear guess
+   *  at LAND of the swing */
+  function padSound(i) {
+    const pd = pads[i], lp = ((phase - off[i]) % 1 + 1) % 1, duty = QB.duty;
+    pd.ok = false;
+    if (lp < duty) { pd.ann = false; pd.dec = 0; return; }
+    if (pd.dec === 1 || !pd.up) return;                                // (a pad that barely leaves the sand as she sets off: no step)
+    pd.ok = true;
+    if (G.p6) return;
+    const inS = (duty + (1 - duty) * LAND - lp) / QB.f;
+    if (inS <= QB.dt + LOOK_PAD) { const tc = G.time.now + Math.max(0, inS); pd.dec = 1; padEmit(i, tc, tc - kT < PAD_CO); }
   }
   /** leg i: IK to its pad, the swing curl, the fold while she kneels → shader uniforms */
   function legPose(i) {
@@ -444,7 +498,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     const sw = gw[0] + gw[1] + gw[2];
     let f = 0, duty = 0, td = 0;
     for (let k = 0; k < 3; k++) { const g = GT[k], w = gw[k] / sw; f += g.f(v) * w; duty += g.duty(v) * w; td += g.td * w; }
-    for (let i = 0; i < 4; i++) { const o = SPEC.camel.gaits; off[i] = (o.walk.off[i] * gw[0] + o.pace.off[i] * gw[1] + o.gallop.off[i] * gw[2]) / sw; }
+    for (let i = 0; i < 4; i++) off[i] = (GOFF[0][i] * gw[0] + GOFF[1][i] * gw[1] + GOFF[2][i] * gw[2]) / sw;
     const wasIdle = idle; idle = v < IDLE_V;
     if ((idle && !wasIdle) || squash > 0.02) cancelPads();
     if (!idle) phase = (phase + f * dt) % 1;
@@ -473,18 +527,22 @@ export function createQuadruped(G, modelId, opts = {}) {
     const baseY = (hF + hH) / 2 - p.y - (dF + dH) / 2 * scale;
     // ---- feet: planted / swinging / stepping; then the trunk height that every planted pad reaches
     if (jump) {
-      for (let i = 0; i < 4; i++) { restWorld(R.legs[i], p.x, p.z, yaw, _rw); const pd = pads[i]; pd.x = _rw.x; pd.y = _rw.y; pd.z = _rw.z; pd.stance = true; pd.step = -1; }
+      for (let i = 0; i < 4; i++) { restWorld(R.legs[i], p.x, p.z, yaw, _rw); const pd = pads[i]; pd.x = _rw.x; pd.y = _rw.y; pd.z = _rw.z; pd.stance = true; pd.step = -1; pd.up = false; pd.dec = 0; }
       trunkY = baseY; fresh = false;
     }
     const kneelK = Math.max(kneelF, kneelH);
     QB.v = v; QB.duty = duty; QB.f = f; QB.sweep = sweep; QB.td = td; QB.sw = sw; QB.sy = sy; QB.cy = cy; QB.dt = dt; QB.wasIdle = wasIdle; QB.kneelK = kneelK;
+    QB.vn = vNow; QB.dv = dt > 0 ? clamp((v - vLast) / dt, -20, 20) : 0; vLast = v;   // (P9: G.p6.pads — the root's speed and its trend,
+    QB.ph = phase; QB.gi = gait; QB.vg = vG; QB.sc = scale;                          //  the phase, gait, gait speed and scale)
     for (let i = 0; i < 4; i++) padFoot(i);
-    // P7-TIMING: each pad's touchdown — its lift back on the sand (LAND of the swing) —, announced up to LOOK_PAD (+ the frame) ahead, once per swing
-    if (!idle && kneelK <= 0.02 && f > 1e-3) for (let i = 0; i < 4; i++) {
-      const pd = pads[i], lp = ((phase - off[i]) % 1 + 1) % 1;
-      if (lp < duty) { pd.ann = false; continue; }
-      if (!pd.ann && pd.lf > 0.012) { const inS = Math.max(0, (duty + (1 - duty) * LAND - lp) / f); if (inS <= dt + LOOK_PAD) { pd.ann = true; contact('pad', PADF[i], inS); } }   // (a pad that barely leaves the sand as she sets off: no step)
-    }
+    // P7-TIMING: each pad's touchdown sound, announced up to LOOK_PAD (+ the frame) ahead, once per swing. P9: the touchdown is the frame the
+    // pad is seen back on the sand (its height, padLand), predicted on the solver's own equations (G.p6.pads), and the couplet merge is decided
+    // here on those heights (padSound) — motion.js merged on announced times, which missed the pads' landing by −40…+10 ms in the gait blends,
+    // so two pads 67–90 ms apart were merged / not merged against what the pads showed (check_sync A9)
+    // (P9 verify: in touchdown order, not pad order — at 30 fps a pace's front pad and the hind that lands 25 ms before it were called on
+    //  one frame, front first: the hind merged, the front sounded 25 ms late)
+    for (let i = 0; i < 4; i++) padLand(i);
+    if (!idle && kneelK <= 0.02 && f > 1e-3) { for (let i = 0; i < 4; i++) padSound(i); if (G.p6) G.p6.pads(QB, R.legs, pads, gw, kT, G.time.now, padEmit); }
     // trunk height: the gait's nominal height, lowered where a planted (or landing / lifting) pad would be out of reach
     QB.hmax = Infinity;
     for (let i = 0; i < 4; i++) padReach(i);
@@ -607,7 +665,6 @@ export function createQuadruped(G, modelId, opts = {}) {
     },
     dispose(keepMaterial = false) { if (lodReg) lodReg.remove(); if (blob) blob.remove(); G.scene.remove(root); if (mat && !keepMaterial) mat.dispose(); },   // keepMaterial: prewarm.js
   };
-  void scratch;
   CT.actor = body; CX.actor = body;
   body.place(0, 0, 0);
   return body;
