@@ -12,8 +12,15 @@
  * breaks: ['calls','tris','skinned','tex'] → T30: after the normal load, one short phase per kind with a deliberate overload in
  * front of the camera (130 extra meshes · a 264k-triangle sphere · 13 one-triangle skinned meshes · 80 MiB of textures); the gate
  * must fail exactly that limit in that phase.
+ * S1-WORLD item 7: world({ sec, every }) → the same maxima for the world entry's region (systems/world.js on this page, as world-main.js
+ * installs it): L1 free play at the arrival night, the family at the fire, the guest mounts his camel and rides from the camp over the
+ * ridge to the gravel flat, the ridge wolves (ch3's pack ringed on the ridge + one full hero wolf on its crest), then a full look round.
  */
 import * as THREE from 'three';
+import { installWorld } from '../src/systems/world.js';
+import { FLAG_DEFAULTS } from '../src/systems/director.js';
+import { LEVELS } from '../src/chapters/levels.js';
+import { animalModule, createQuadruped } from '../src/actors/quadruped.js';
 
 export const assets = [];
 const DT = 1 / 60;
@@ -114,5 +121,44 @@ export async function run(G) {
     return { load, phases, wallMs: Math.round(performance.now() - t0), errors: errors() };
   }
 
-  return { moment };
+  /** the world route: mount at once, ride the waypoints at a gallop, stop and look round for the last LOOK seconds */
+  function worldDriver(W, total) {
+    const WP = [{ x: -8, z: 30 }, { x: 34, z: 56 }, { x: 60, z: 62 }, { x: 80, z: 100 }], LOOK = 6;
+    let t = 0, k = 0, asked = false;
+    return { update(dt) {
+      t += dt;
+      const pl = G.actors.player, camel = G.actors.camels.get(W.region.heroes.camels[0]);
+      if (G.state.mode !== 'play') { G.input.feed({ move: { x: 0, y: 0 }, hold: [] }); return; }
+      if (!pl.mounted) { if (!asked && camel) { asked = true; const p = pl.mount(camel); if (p && p.catch) p.catch(() => {}); } G.input.feed({ move: { x: 0, y: 0 }, hold: [] }); return; }
+      if (t > total - LOOK) { G.input.feed({ move: { x: 0, y: 0 }, look: { x: 1.1 * dt, y: 0 }, hold: [] }); return; }
+      const q = WP[Math.min(k, WP.length - 1)], d = Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z);
+      if (d < 6 && k < WP.length - 1) k++;
+      let a = Math.atan2(q.x - pl.pos.x, q.z - pl.pos.z) - pl.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+      G.input.feed({ move: { x: Math.max(-1, Math.min(1, -a * 2.2)), y: d < 4 ? 0 : Math.abs(a) < 1.6 ? 1 : 0.3 }, hold: [] });
+    } };
+  }
+
+  async function world({ sec = 30, every = 1 }) {
+    const t0 = performance.now();
+    const ov = G.loop.systems.findIndex(s => s.sys === (G.dev && G.dev.overlay)); if (ov >= 0) G.loop.systems.splice(ov, 1);
+    document.querySelectorAll('body > pre').forEach(e => e.remove());
+    G.state.fastText = false;
+    const W = installWorld(G, { flags: FLAG_DEFAULTS, levels: LEVELS });
+    W.start();
+    const deadline = performance.now() + 600000;
+    while (!(G.state.beat === 'w_free' && G.state.mode === 'play')) { if (performance.now() > deadline) throw new Error('world load timeout'); await new Promise(r => setTimeout(r, 100)); }
+    G.loop.stop(); G.renderer.setPixelRatio(0.1);
+    // the ridge wolves: ch3's pack ringed on the ridge (instanced silhouettes and eyes) + one full hero wolf on its crest, facing the camp
+    const R = W.region.level.pois.ridge, A = animalModule();
+    const wolf = (A ? A.createAnimal : createQuadruped)(G, 'wolf', { name: 'gateRidgeWolf', scale: 1.22, tint: 0x6e6258 });
+    wolf.place(R.x + 6, R.z - 2, Math.atan2(-R.x, -R.z)); if (wolf.setVisible) wolf.setVisible(true);
+    G.actors.wolves.spawnPack({ cx: R.x, cz: R.z, radius: 12, arc: { centerYaw: Math.PI, width: Math.PI } });
+    const load = { ms: Math.round(performance.now() - t0), beat: G.state.beat, programs: G.renderer.info.programs.length, texMB: +texMB().toFixed(1), tier: G.quality.tier };
+    G.loop.add(worldDriver(W, sec), 1);
+    const r = await play(Math.round(sec * 60), every);
+    return { load, ...r, sim: +G.time.now.toFixed(1), wallMs: Math.round(performance.now() - t0), errors: (H.errors || []).slice(0, 5),
+      route: { mounted: !!G.actors.player.mounted, x: +G.actors.player.pos.x.toFixed(1), z: +G.actors.player.pos.z.toFixed(1) } };
+  }
+
+  return { moment, world };
 }

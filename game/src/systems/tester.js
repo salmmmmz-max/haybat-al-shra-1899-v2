@@ -1,0 +1,47 @@
+/**
+ * The tester line's log (S1-WORLD item 6 · PRIVACY-REVIEW §15 «سطر المختبر») — what the owner's test play leaves on this device:
+ * when each beat started, the hints shown, the help steps of the fights, the frame time. Nothing is sent: the line is built only when
+ * the tester opens its panel (ui/tester-panel.js), and leaves the device only if he copies it himself.
+ * The line carries NO identifier: no save id or counter, no device or browser name, no date or clock time — only sim seconds since
+ * this page started, the entry ('world'), the build stamp and the in-game day.
+ *   createTesterLog(G, clock?) → { update(dt), line(meta) } · testerLine(rec, { entry, build, day }) → the plain object the codec encodes
+ *   line = { v: 1, e: entry, b: build, d: day, s: seconds, bt: [[beat, s]], h: [[hintKey, level, s]], hp: [[fight, help, s]],
+ *            f: { p50, p95, n } }   (frame times in ms over the last ≤ 1024 drawn frames)
+ * Frame time = the real interval between drawn frames, read from `clock` (ms; performance.now) — not the loop's dt, which stops at
+ * 50 ms (core/loop.js), so a slow phone's p95 would hide behind it. A gap over 250 ms (paused, hidden, the frame after a load) is not
+ * a frame. In ?test=1 (no RAF: ticks are driven by the test) the frame time is the tick's dt.
+ */
+const KEEP = 64;                         // the last 64 entries of each list (a line stays short enough to paste)
+const r1 = x => Math.round(x * 10) / 10;
+
+const realClock = () => performance.now();
+
+export function createTesterLog(G, clock = G.opts && G.opts.test || typeof performance === 'undefined' ? null : realClock) {
+  const t0 = G.time.now, beats = [], hints = [], help = [];
+  const ft = new Float32Array(1024); let fn = 0, fk = 0, prev = -1e9;
+  const at = () => r1(G.time.now - t0);
+  const push = (list, row) => { list.push(row); if (list.length > KEEP) list.shift(); };
+  G.events.on('beat:start', e => push(beats, [String(e && e.beat), at()]));
+  G.events.on('hint:show', e => { if (e && e.key) push(hints, [String(e.key), e.level | 0, at()]); });
+  G.events.on('combat:start', e => { if (e && e.help > 0) push(help, [String(e.id), e.help | 0, at()]); });
+  return {
+    /** once per drawn frame (world.js) — no allocation */
+    update(dt) {
+      let ms = dt * 1000;
+      if (clock) { const t = clock(); ms = t - prev; prev = t; if (!(ms > 0 && ms <= 250)) return; }
+      ft[fk] = ms; fk = (fk + 1) & 1023; if (fn < 1024) fn++;
+    },
+    line(meta) { return testerLine({ beats, hints, help, frames: ft.slice(0, fn), seconds: G.time.now - t0 }, meta); },
+  };
+}
+
+/** percentile of an unsorted Float32Array (copied, sorted) */
+export function pct(a, p) { if (!a.length) return 0; const s = Float32Array.from(a).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; }
+
+export function testerLine({ beats = [], hints = [], help = [], frames = new Float32Array(0), seconds = 0 }, { entry = 'world', build = '', day = 0 } = {}) {
+  return {
+    v: 1, e: String(entry), b: String(build), d: day | 0, s: r1(seconds),
+    bt: beats.map(r => [r[0], r[1]]), h: hints.map(r => [r[0], r[1], r[2]]), hp: help.map(r => [r[0], r[1], r[2]]),
+    f: { p50: r1(pct(frames, 0.5)), p95: r1(pct(frames, 0.95)), n: frames.length },
+  };
+}

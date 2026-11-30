@@ -7,11 +7,17 @@
  *   node tools/gate_budget.cjs --scenes        worst moments only      --only c5_signal,r_wave3      --fresh  ignore the cache
  *   node tools/gate_budget.cjs --release       also require that the newest build is a --release build (tools/pack.sh)
  *   node tools/gate_budget.cjs --selftest      T30: deliberately broken cases — a dev bundle, an oversize boot, and one scene with
- *                                              each overload — must each fail exactly their limit (exit 0 when they all do)
- * Static (fast): boot closure (game.js + its static imports) gzip-9 ≤ 350,000 B; release build: no inline source map, minified,
- *   index.html not stamped "dev" and stamped like the newest chunks/builds.json entry, game.js carrying that same stamp (it is in
- *   the bundle as __BUILD__: core/assets.js fetches manifest.json?t=<stamp>) — so a game.js from another build than the page
- *   (e.g. one a refused build wrote) fails (review R1) —, every statically imported chunk present, no eval( / new Function in shipped JS.
+ *                                              each overload — must each fail exactly their limit (exit 0 when they all do); S1-WORLD:
+ *                                              a world entry over its cap, a missing world entry, a world bundle of another build, a
+ *                                              story boot over its line (under the hard cap) — each fails exactly its own entry
+ *                                              (--selftest --static: the static cases only)
+ * Static (fast), per entry (S1-WORLD item 7: ENTRIES — the story index.html → game.js, the world world.html → world.js): each boot
+ *   closure (the bundle + its static imports) gzip-9 within its own cap — the story ≤ its line 335,000 B and ≤ its base 334,770 B +
+ *   1,024 B (GDD-P1 method 7), the world ≤ its cap (proposed: the story line; the lead sets it), both ≤ the hard cap 350,000 B —; release
+ *   build: no inline source map, minified, the page not stamped "dev" and stamped like the newest chunks/builds.json entry, the bundle
+ *   carrying that same stamp (it is in the bundle as __BUILD__: core/assets.js fetches manifest.json?t=<stamp>) — so a bundle from
+ *   another build than its page (e.g. one a refused build wrote) fails (review R1) —, every statically imported chunk present, no
+ *   eval( / new Function in shipped JS. Items: story `boot-gzip` + `release` (names kept), world `world-boot-gzip` + `world-release`.
  * Scenes (≈ 10 min, one browser, sequential): each worst moment of the study (§2.5/A1 §3) is played in a fresh page of a private
  *   harness build (node tools/build.mjs --dev --tag gate) by harness/gate_budget.js; limits (ARCHITECTURE §11): draw calls ≤ 120,
  *   triangles ≤ 250,000, skinned meshes drawn ≤ 12, live GPU textures ≤ 64 MiB. The study's tighter PF-06 targets are reported
@@ -32,6 +38,13 @@ const PUB = path.resolve(arg('pub', path.join(GAME, '../app/public')));
 const CACHE = path.join(GAME, '.cache/gate');
 
 const LIMIT = { bootGz: 350000, calls: 120, tris: 250000, skinned: 12, texMB: 64 };
+/** S1-WORLD item 7: every entry's boot closure has its own cap (the hard cap above stays for all). `base` + `perRound`: GDD-P1 method 7
+ *  (a round adds ≤ 1,024 B over its base unless the lead approves). The world cap is the builder's proposal from measurement (S1:
+ *  world 334,565 B, story 334,940 B) — the lead sets it. Item keys: the story keeps its old names. */
+const ENTRIES = [
+  { id: 'story', page: 'index.html', js: 'game.js', cap: 335000, base: 334770, perRound: 1024, bootKey: 'boot-gzip', relKey: 'release' },
+  { id: 'world', page: 'world.html', js: 'world.js', cap: 335000, bootKey: 'world-boot-gzip', relKey: 'world-release' },
+];
 const WARN = { calls: 100, tris: 230000, programs: 32, texMB: 48 };
 /** the study's worst moment of each chapter (A1 §3.1; table.py names) */
 const MOMENTS = [
@@ -43,6 +56,10 @@ const MOMENTS = [
   { id: 'r_duel', ch: 7, beat: 'r_duel', sec: 30, label: 'raid duel' },
   { id: 'c4_collapse', ch: 4, beat: 'c4_collapse', sec: 25, label: 'ch4 collapse' },
   { id: 'c5_signal', ch: 5, beat: 'c5_signal', sec: 25, label: 'ch5 c5_signal (caravan cast + beacon)' },
+  // S1-WORLD item 7: the world entry's region — L1 free play at night with the camp and its family, the guest's camel ridden from the camp
+  // to the ridge and the gravel flat, the ridge wolves (ch3's pack — proxies, the lent skin, the alpha — ringed on the ridge, as S2/S3
+  // will bring them) and a full look round at the end (harness/gate_budget.js world())
+  { id: 'w1_free', world: true, sec: 30, label: 'world L1 free play (camp, ridge wolves, camel)' },
 ];
 
 // ------------------------------------------------------------------------------------------------ static checks
@@ -59,33 +76,38 @@ function closure(pub, f, seen = new Set(), missing = []) {
   return { seen, missing };
 }
 function checkStatic(pub, { requireRelease = false } = {}) {
-  const items = {};
-  if (!fs.existsSync(path.join(pub, 'game.js'))) { items.release = { pass: false, problems: ['game.js missing'] }; items['boot-gzip'] = { pass: false, problems: ['game.js missing'] }; return items; }
-  const { seen, missing } = closure(pub, 'game.js'); const boot = [...seen];
-  const files = boot.map(f => { const b = fs.readFileSync(path.join(pub, f)); return { f, raw: b.length, gz: gz(b) }; });
-  const bootGz = files.reduce((a, x) => a + x.gz, 0), bootRaw = files.reduce((a, x) => a + x.raw, 0);
-  items['boot-gzip'] = { pass: bootGz <= LIMIT.bootGz, bytes: bootGz, limit: LIMIT.bootGz, raw: bootRaw, files: files.map(x => `${x.f} ${x.gz}`) };
-  const problems = [];
-  for (const f of missing) problems.push(`statically imported chunk missing: ${f}`);
-  const shipped = [...new Set([...boot, ...(fs.existsSync(path.join(pub, 'chunks')) ? fs.readdirSync(path.join(pub, 'chunks')).filter(x => x.endsWith('.js')).map(x => 'chunks/' + x) : [])])];
-  for (const f of boot) {
-    const s = fs.readFileSync(path.join(pub, f), 'utf8');
-    if (/\/\/# sourceMappingURL=data:/.test(s)) problems.push(`${f}: inline source map (dev build)`);
-    const modComments = (s.match(/^\/\/ (?:src|node_modules|\.\.)\//gm) || []).length;   // esbuild writes a "// <path>" line per module unless minified
-    if (modComments > 0) problems.push(`${f}: not minified (${modComments} module-path comments)`);
-  }
-  for (const f of shipped) { const s = fs.readFileSync(path.join(pub, f), 'utf8'); if (/\beval\(|new Function\b/.test(s)) problems.push(`${f}: eval( / new Function`); }
-  let stamp = null;
-  try { const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8'); const m = /game\.js\?v=([\w.-]+)/.exec(html); stamp = m ? m[1] : null;
-    if (!m) problems.push('index.html does not load game.js?v=<stamp>'); else if (stamp === 'dev') problems.push('index.html is stamped "dev" (last build was --dev)'); }
-  catch { problems.push('index.html missing'); }
+  const items = {}, shipped = new Set(fs.existsSync(path.join(pub, 'chunks')) ? fs.readdirSync(path.join(pub, 'chunks')).filter(x => x.endsWith('.js')).map(x => 'chunks/' + x) : []);
   let log = null; try { log = JSON.parse(fs.readFileSync(path.join(pub, 'chunks/builds.json'), 'utf8')); } catch { /* none */ }
   const newest = Array.isArray(log) && log[0];
-  if (newest && stamp && newest.stamp !== stamp) problems.push(`index.html stamp ${stamp} ≠ newest build ${newest.stamp} (stale page or bundle)`);
-  const own = stamp && new RegExp(`(^|[^\\w.-])${stamp.replace(/[.-]/g, '\\$&')}(?![\\w.-])`);
-  if (stamp && stamp !== 'dev' && !own.test(fs.readFileSync(path.join(pub, 'game.js'), 'utf8'))) problems.push(`game.js does not carry the stamp ${stamp} that index.html loads (game.js is from another build, e.g. a refused one)`);
-  if (requireRelease && !(newest && newest.release)) problems.push('newest build is not a --release build (tools/pack.sh builds with --release)');
-  items.release = { pass: problems.length === 0, stamp, problems };
+  for (const E of ENTRIES) {
+    if (!fs.existsSync(path.join(pub, E.js))) { items[E.relKey] = { pass: false, problems: [`${E.js} missing`] }; items[E.bootKey] = { pass: false, problems: [`${E.js} missing`] }; continue; }
+    const { seen, missing } = closure(pub, E.js); const boot = [...seen];
+    const files = boot.map(f => { const b = fs.readFileSync(path.join(pub, f)); return { f, raw: b.length, gz: gz(b) }; });
+    const bootGz = files.reduce((a, x) => a + x.gz, 0), bootRaw = files.reduce((a, x) => a + x.raw, 0);
+    const limit = Math.min(LIMIT.bootGz, E.cap, E.base ? E.base + E.perRound : Infinity);
+    items[E.bootKey] = { pass: bootGz <= limit, bytes: bootGz, limit, cap: E.cap, hardCap: LIMIT.bootGz, ...(E.base ? { base: E.base, overBase: bootGz - E.base } : {}), raw: bootRaw, files: files.map(x => `${x.f} ${x.gz}`) };
+    const problems = [];
+    for (const f of missing) problems.push(`statically imported chunk missing: ${f}`);
+    for (const f of boot) {
+      shipped.add(f);
+      const s = fs.readFileSync(path.join(pub, f), 'utf8');
+      if (/\/\/# sourceMappingURL=data:/.test(s)) problems.push(`${f}: inline source map (dev build)`);
+      const modComments = (s.match(/^\/\/ (?:src|node_modules|\.\.)\//gm) || []).length;   // esbuild writes a "// <path>" line per module unless minified
+      if (modComments > 0) problems.push(`${f}: not minified (${modComments} module-path comments)`);
+    }
+    let stamp = null;
+    try { const html = fs.readFileSync(path.join(pub, E.page), 'utf8'); const re = new RegExp(E.js.replace('.', '\\.') + '\\?v=([\\w.-]+)'); const m = re.exec(html); stamp = m ? m[1] : null;
+      if (!m) problems.push(`${E.page} does not load ${E.js}?v=<stamp>`); else if (stamp === 'dev') problems.push(`${E.page} is stamped "dev" (last build was --dev)`); }
+    catch { problems.push(`${E.page} missing`); }
+    if (newest && stamp && newest.stamp !== stamp) problems.push(`${E.page} stamp ${stamp} ≠ newest build ${newest.stamp} (stale page or bundle)`);
+    const own = stamp && new RegExp(`(^|[^\\w.-])${stamp.replace(/[.-]/g, '\\$&')}(?![\\w.-])`);
+    if (stamp && stamp !== 'dev' && !own.test(fs.readFileSync(path.join(pub, E.js), 'utf8'))) problems.push(`${E.js} does not carry the stamp ${stamp} that ${E.page} loads (${E.js} is from another build, e.g. a refused one)`);
+    if (requireRelease && !(newest && newest.release)) problems.push('newest build is not a --release build (tools/pack.sh builds with --release)');
+    items[E.relKey] = { pass: problems.length === 0, stamp, problems };
+  }
+  const evals = [];
+  for (const f of shipped) { if (!fs.existsSync(path.join(pub, f))) continue; const s = fs.readFileSync(path.join(pub, f), 'utf8'); if (/\beval\(|new Function\b/.test(s)) evals.push(`${f}: eval( / new Function`); }
+  if (evals.length) for (const E of ENTRIES) if (items[E.relKey]) { items[E.relKey].problems.push(...evals); items[E.relKey].pass = false; }
   return items;
 }
 
@@ -142,7 +164,7 @@ async function runScenes(list, { breaks = null, sec = null } = {}) {
         await page.goto(`${base}/harness-gate/harness.html?m=gate_budget&q=medium`, { waitUntil: 'load' });
         await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 180000 });
         const herr = await page.evaluate(() => window.__harness.error); if (herr) throw new Error(herr);
-        const r = await page.evaluate(o => window.__harness.api.moment(o), { ch: m.ch, beat: m.beat, wave: m.wave || 0, sec: sec || m.sec, every: 1, breaks });
+        const r = await page.evaluate(o => (o.world ? window.__harness.api.world(o) : window.__harness.api.moment(o)), { ch: m.ch, beat: m.beat, wave: m.wave || 0, sec: sec || m.sec, every: 1, breaks, world: !!m.world });
         out[m.id] = { ...r, errors: [...(r.errors || []), ...errors].slice(0, 6), wallS: Math.round((Date.now() - t0) / 1000) };
       } catch (e) { out[m.id] = { error: String(e).slice(0, 400), errors, wallS: Math.round((Date.now() - t0) / 1000) }; }
       await ctx.close();
@@ -185,6 +207,22 @@ async function selftest() {
   const gj = path.join(mixPub, 'game.js'); fs.writeFileSync(gj, fs.readFileSync(gj, 'utf8').split(st).join('0.0.0-otherbuild'));
   const d = checkStatic(mixPub);
   items['T30.mixed-build'] = { pass: !!st && st !== 'dev' && d.release.pass === false && d.release.problems.some(x => x.startsWith('game.js does not carry')), expect: 'release fails (game.js ≠ the page\'s build)', got: d.release.problems.slice(0, 3) };
+  // (e) S1-WORLD: each entry against its own cap — a broken world entry fails the world items only, the story stays green; the story
+  // over its line (but under the hard cap) fails boot-gzip only
+  const copyPub = n => { const d = path.join(tmp, n); fs.cpSync(PUB, d, { recursive: true, filter: x => !x.includes(`${path.sep}assets`) }); return d; };
+  const only = (r, keys) => Object.keys(r).filter(k => !r[k].pass).sort().join(',') === keys.slice().sort().join(',');
+  { const d = copyPub('worldbig'); fs.appendFileSync(path.join(d, 'world.js'), '\n/*' + crypto.randomBytes(9000).toString('base64') + '*/');
+    const r = checkStatic(d); items['T30.world-oversize'] = { pass: only(r, ['world-boot-gzip']), expect: 'only world-boot-gzip fails', got: { world: r['world-boot-gzip'].bytes, story: r['boot-gzip'].bytes, failing: Object.keys(r).filter(k => !r[k].pass) } }; }
+  { const d = copyPub('worldgone'); fs.rmSync(path.join(d, 'world.js'));
+    const r = checkStatic(d); items['T30.world-missing'] = { pass: only(r, ['world-boot-gzip', 'world-release']), expect: 'only the world items fail', got: Object.keys(r).filter(k => !r[k].pass) }; }
+  { const d = copyPub('worldmix'); const st2 = (/world\.js\?v=([\w.-]+)/.exec(fs.readFileSync(path.join(d, 'world.html'), 'utf8')) || [])[1] || '';
+    const wj = path.join(d, 'world.js'); fs.writeFileSync(wj, fs.readFileSync(wj, 'utf8').split(st2).join('0.0.0-otherbuild'));
+    const r = checkStatic(d); items['T30.world-mixed'] = { pass: !!st2 && st2 !== 'dev' && only(r, ['world-release']) && r['world-release'].problems.some(x => x.startsWith('world.js does not carry')), expect: 'only world-release fails (world.js ≠ its page\'s build)', got: r['world-release'].problems.slice(0, 2) }; }
+  { const d = copyPub('storyline'); const before = checkStatic(d)['boot-gzip'].bytes, need = ENTRIES[0].cap - before + 400;
+    if (need > 0) fs.appendFileSync(path.join(d, 'game.js'), '\n/*' + crypto.randomBytes(Math.ceil(need)).toString('base64') + '*/');
+    const r = checkStatic(d), b2 = r['boot-gzip'].bytes;
+    items['T30.story-line'] = { pass: only(r, ['boot-gzip']) && b2 > ENTRIES[0].cap && b2 < LIMIT.bootGz, expect: `only boot-gzip fails, between the line ${ENTRIES[0].cap} and the hard cap ${LIMIT.bootGz}`, got: b2 }; }
+  if (flag('static')) { fs.rmSync(tmp, { recursive: true, force: true }); return items; }
   // (c) one real moment with each overload in its own phase: exactly that limit must fail
   const res = await runScenes([MOMENTS.find(m => m.id === 'c2_storm')], { breaks: ['calls', 'tris', 'skinned', 'tex'], sec: 1.5 });
   const r = res.c2_storm;

@@ -37,6 +37,7 @@ export function createDirector(G) {
   let loadedKey = null;
   let L = null;
   let failScope = null;          // the fail→retry transition in flight (owns its card/fade writes; at most one)
+  let solo = null;               // S1-WORLD: the beat world mode asked for (runOne: { def, resolve }) — at most one
   // p4_combat E4-06 «السالفة»: every continue of a saved journey opens on a two-line card (where you are · what is at stake), from
   // STORY.text 'recap.<beatId>|<chapter>.where|stake' — shown over black before the first beat starts (not over the beat: F24)
   let recapNext = false;
@@ -312,12 +313,12 @@ export function createDirector(G) {
     G.ui.cards.hide(); G.input.unlock('fail');
   }
 
-  async function runBeat(ch, n, i, cold, my) {
+  async function runBeat(ch, n, i, cold, my, one) {
     const beat = ch.beats[i];
     if (G.assets.failed.length) G.assets.retryFailed();            // models/sounds that failed earlier: try again (backoff-gated)
     const sc = createScope('beat:' + beat.id);
     G.scope = sc;
-    cur = { ch, n, i, beat, scope: sc };
+    cur = { ch, n, i, beat, scope: sc, one };
     G.state.chapter = n; G.state.beat = beat.id;
     const sd = G.save.data; sd.chapter = n; sd.beat = beat.id; sd.done = false;   // a journey with a checkpoint exists again
     sd.unlocked = Math.max(sd.unlocked || 1, storyPos(n) + 1);   // review: the chapter being played is always open in chapter select (deployed v2 saves mid-ch1)
@@ -356,14 +357,15 @@ export function createDirector(G) {
     }
   }
 
-  /** Start (or jump to) a chapter. beatId = start cold at that beat. */
-  async function startChapter(n, beatId = null) {
+  /** Start (or jump to) a chapter. beatId = start cold at that beat. `one` (runOne): play only that beat, then hand control back. */
+  async function startChapter(n, beatId = null, one = null) {
     const my = ++token;
     cancelFail();
+    if (solo !== one) { if (solo) solo.resolve('aborted'); solo = one; }   // any other start supersedes a beat run on request
     if (cur) { cur.scope.abort(); cur = null; }
     G.scope = G.rootScope;
-    const ch = CHAPTERS[n - 1];
-    if (!ch) { finish(); return; }
+    const ch = one && one.def || CHAPTERS[n - 1];
+    if (!ch) return one ? one.resolve('error') : finish();
     G.state.chapter = n;
     loadChapter(n).catch(() => {});                      // p2_pacing: the chapter's code (a lazy chunk) arrives while the level loads
     const code = () => (ch.beats ? Promise.resolve(true) : chapterCode(n, my));   // p2_fix2 F1: asked again when missing, never a stale promise
@@ -423,7 +425,7 @@ export function createDirector(G) {
       G.ui.loading.show(false);
       { const s = session(); if (s) s.removeItem(RELOAD_KEY); }   // the code arrived: a later lost chunk may reload once again
       let i = beatId ? ch.beats.findIndex(b => b.id === beatId) : 0;
-      if (i < 0) i = 0;
+      if (i < 0) { if (one) return one.resolve('error'); i = 0; }   // (S1-WORLD: a beat asked for by a wrong id is an error, not beat 0)
       const sd = G.save.data; const sv = ch.survival || { thirst: 100, sips: 0, drain: false };
       const hasCp = sd.cp && sd.cp.beat === ch.beats[i].id;
       if (!hasCp) { G.sys.survival.set({ thirst: sv.thirst, sips: sv.sips }); G.state.flags = Object.assign({}, FLAG_DEFAULTS, sd.flags || {}); }
@@ -431,8 +433,9 @@ export function createDirector(G) {
       let cold = true; let crashes = 0;
       while (i < ch.beats.length) {
         if (my !== token) return;
-        const outcome = await runBeat(ch, n, i, cold, my);
+        const outcome = await runBeat(ch, n, i, cold, my, one);
         if (outcome === 'aborted') return;
+        if (one) { cur = solo = null; return one.resolve(outcome); }   // S1-WORLD: one beat, then control goes back to world mode
         if (outcome === 'error') { if (++crashes > 1) { crashes = 0; i++; } cold = true; continue; }   // retry once cold, then skip the beat
         crashes = 0; cold = false; i++;
         if (standInStale && i < ch.beats.length) {       // a failed model arrived meanwhile: restart cold on the next beat with a rebuilt level
@@ -464,11 +467,26 @@ export function createDirector(G) {
     G.events.emit('game:end', { flags: G.state.flags, stats: sd.stats });
   }
 
-  function restartBeat() { if (cur) return startChapter(cur.n, cur.beat.id); return Promise.resolve(); }
+  function restartBeat() { if (cur) return startChapter(cur.n, cur.beat.id, cur.one); return Promise.resolve(); }
+
+  /**
+   * S1-WORLD (study §5.5 (ب)): run ONE beat on request and hand control back — world mode's door into the story.
+   * `chapter`: a story chapter number (its level, code, heroes and setup load as the chain loads them) or a chapter-like def
+   * { id, index, level, assets?, heroes?, setup?, sky?, lst?, survival?, beats } (a world region's own beats). Loads the level when
+   * another one is up, starts the beat cold → Promise 'done' | 'error' (no such chapter or beat id; no `chapter`) | 'aborted'
+   * (another start or stop() came first). A fail or
+   * «أعد المشهد» restarts the same beat (the promise follows it; the beat's checkpoint — thirst, flags — is restored as in the chain).
+   * Never goes on to the next beat or chapter, never finishes the story. Its progress writes go to G.save as the chain's do: in the
+   * world entry that is world mode's in-memory save (systems/world.js), so the story save is never written there.
+   * The chapter chain (startChapter) stays the default path, unchanged for the story entry.
+   */
+  function runOne(id, { chapter = 0 } = {}) {
+    return new Promise(resolve => startChapter(chapter.index || chapter, id, { def: chapter.beats && chapter, resolve }));
+  }
 
   function failAndRestart(textKey) {
     if (!cur) { const r = Promise.reject(new BeatAbort()); r.catch(() => {}); return r; }
-    const n = cur.n, id = cur.beat.id; const my = ++token;
+    const n = cur.n, id = cur.beat.id, one = cur.one; const my = ++token;
     cur.scope.abort(); cur = null; G.scope = G.rootScope;
     cancelFail();
     G.save.data.stats.retries = (G.save.data.stats.retries || 0) + 1;
@@ -488,7 +506,7 @@ export function createDirector(G) {
       } catch (e) { if (!(e instanceof BeatAbort)) console.error('[director] fail transition', e); }
       if (failScope !== fs || my !== token) return;                // superseded: cancelFail() already cleaned up
       failScope = null; G.ui.cards.hide(); G.input.unlock('fail');
-      startChapter(n, id);
+      startChapter(n, id, one);
     })();
     const r = Promise.reject(new BeatAbort('beat failed: ' + (textKey || ''))); r.catch(() => {});
     return r;
@@ -498,6 +516,7 @@ export function createDirector(G) {
   function stop() {
     token++;
     cancelFail();
+    if (solo) solo.resolve('aborted'); solo = null;
     if (cur) { cur.scope.abort(); cur = null; }
     G.scope = G.rootScope;
     teardown(); setFade(0);                                        // the title backdrop must not sit under a half-finished fade
@@ -512,7 +531,7 @@ export function createDirector(G) {
   });
 
   return {
-    startChapter, restartBeat, stop, failAndRestart, d, prefetch,
+    startChapter, restartBeat, stop, failAndRestart, d, prefetch, runBeat: runOne,
     get current() { return cur ? { chapter: cur.n, beat: cur.beat.id, index: cur.i, beatDef: cur.beat } : null; },
     get level() { return L; },
     get chapters() { return CHAPTERS; },

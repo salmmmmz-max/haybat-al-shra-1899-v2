@@ -35,7 +35,7 @@ Assets: `G.assets.instance(id)` → Object3D | null (static: on y=0, centred, fa
 - Budgets: ≤ 120 draw calls, ≤ 250k triangles on screen, particles small (dust ≤ 300, rain ≤ 700, embers ≤ 24 per fire on medium).
 
 ## Glue between modules (binding)
-- Only the director/chapters call `G.ui.*`. Other modules expose state + emit events; the UI polls state each frame and listens to events.
+- Only the director/chapters and world mode (`systems/world.js` and the world region's beats; S1-WORLD, study §5.5 (أ): the progress panel, tasks, notices, the tester panel) call `G.ui.*`. Other modules expose state + emit events; the UI polls state each frame and listens to events.
 - `objectives.current → null|{key,text}` · `objectives.hint → null|{key,text,level}` · `objectives.marks → [{id, icon, bearing(deg, 0=N, clockwise)|null, dist|null}]` (stable array). Events `objective:set {key,text}`, `objective:done`, `hint:show {key,text,level}`.
 - `interact.verb` = one reused `{kind:'steady'|'swing'|'use'|null, labelKey, at:{x,y,z}|null, progress:0..1}`.
 - `steady.activeRequest → null|{kind:'hold'|'brace'|'walk', target, labelKey, seconds}` · `steady.progress` · `steady.tension`.

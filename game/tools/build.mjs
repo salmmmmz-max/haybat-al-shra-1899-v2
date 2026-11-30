@@ -6,6 +6,9 @@
  *   node tools/build.mjs --harness  also build the dev harness bundle into .cache/harness/
  *   node tools/build.mjs --watch    rebuild on change (dev)
  *   node tools/build.mjs --release  production build of a release (tools/pack.sh): its chunks stay for the next two releases (keepChunks)
+ * S1-WORLD: two entries, two separate esbuild builds (so the story bundle is exactly what it was): the story (src/main.js → game.js,
+ * game.css; page index.html) and the world (src/world-main.js → world.js, world.css; page world.html). Both share chunks/ (content-hashed
+ * names), are checked for notices and written together (a refused build writes nothing), and one keepChunks entry lists both.
  */
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -57,14 +60,16 @@ const common = {
 
 // p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter). The harness
 // stays one file (__SPLIT__ false: every chapter is in it at once). Old chunks: see keepChunks (p2_fix2 F2).
-const builds = tag ? [] : [{
+/** S1-WORLD: the entries (page → bundle name → source); gate_budget.cjs checks each boot closure against its own cap */
+const ENTRIES = [{ page: 'index.html', name: 'game', src: 'src/main.js' }, { page: 'world.html', name: 'world', src: 'src/world-main.js' }];
+const builds = tag ? [] : ENTRIES.map(e => ({
   ...common,
   define: { ...common.define, __SPLIT__: 'true' },
   splitting: true,
   chunkNames: 'chunks/[name]-[hash]',
-  entryPoints: { game: path.join(GAME, 'src/main.js') },
+  entryPoints: { [e.name]: path.join(GAME, e.src) },
   outdir: PUB,
-}];
+}));
 if (tag || args.has('--harness') || args.has('--watch')) {
   // auto-registry: every harness/<name>.js (except main.js) becomes a selectable module (?m=<name>)
   const hdir = path.join(GAME, 'harness');
@@ -108,25 +113,28 @@ if (args.has('--watch')) {
   for (const b of builds) { const ctx = await esbuild.context(b); await ctx.watch(); }
   console.log('watching…');
 } else {
+  const pending = [];                                  // the split builds' outputs, written together once all are checked
   for (const b of builds) {
-    // the game bundle is built in memory and written only after the notices check (review R1: a refused build writes nothing, so
-    // app/public keeps the previous, consistent build — game.js, chunks, index.html stamp and builds.json all of one build)
+    // the game bundles are built in memory and written only after the notices check (review R1: a refused build writes nothing, so
+    // app/public keeps the previous, consistent build — game.js / world.js, chunks, the pages' stamps and builds.json all of one build)
     const r = await esbuild.build({ ...b, metafile: true, write: !b.splitting });
     for (const [file, o] of Object.entries(r.metafile.outputs)) console.log(`  ${path.relative(GAME, file)}  ${(o.bytes / 1024).toFixed(0)} KB`);
     if (b.splitting) {   // p4_base OSS-01: every shipped third-party file needs its notice (production: a missing one fails the build)
       let notices = ''; try { notices = fs.readFileSync(path.join(PUB, 'THIRD_PARTY_NOTICES.txt'), 'utf8'); } catch { /* reported below */ }
       const n = checkNotices({ files: shippedFiles(r.metafile, FONTS.map(f => f[0]), { game: GAME }), notices, nodeModules: path.join(GAME, 'node_modules'), game: GAME });
-      console.log(`  notices: ${n.files.length} third-party files, ${n.ok ? 'all listed in THIRD_PARTY_NOTICES.txt' : n.problems.length + ' problem(s)'}`);
+      console.log(`  notices (${Object.keys(b.entryPoints)[0]}): ${n.files.length} third-party files, ${n.ok ? 'all listed in THIRD_PARTY_NOTICES.txt' : n.problems.length + ' problem(s)'}`);
       if (!n.ok) { for (const p of n.problems) console.error('  notices: ' + p); if (!dev) { console.error('build refused: fix app/public/THIRD_PARTY_NOTICES.txt (nothing written: app/public keeps the previous build)'); process.exit(1); } }
-      for (const o of r.outputFiles) { fs.mkdirSync(path.dirname(o.path), { recursive: true }); fs.writeFileSync(o.path, o.contents); }
-      keepChunks(Object.keys(r.metafile.outputs));
+      pending.push(r);
     }
   }
-  // stamp the page so browsers never mix old and new bundles
-  const html = path.join(PUB, 'index.html');
-  if (!tag && fs.existsSync(html)) {
-    const s = fs.readFileSync(html, 'utf8').replace(/(game\.(?:js|css))\?v=[\w.-]*/g, `$1?v=${stamp}`);
-    fs.writeFileSync(html, s);
+  for (const r of pending) for (const o of r.outputFiles) { fs.mkdirSync(path.dirname(o.path), { recursive: true }); fs.writeFileSync(o.path, o.contents); }
+  if (pending.length) keepChunks([...new Set(pending.flatMap(r => Object.keys(r.metafile.outputs)))]);
+  // stamp the pages so browsers never mix old and new bundles
+  for (const e of tag ? [] : ENTRIES) {
+    const html = path.join(PUB, e.page);
+    if (!fs.existsSync(html)) continue;
+    const re = new RegExp(`(${e.name}\\.(?:js|css))\\?v=[\\w.-]*`, 'g');
+    fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`));
   }
   console.log('build', stamp);
 }

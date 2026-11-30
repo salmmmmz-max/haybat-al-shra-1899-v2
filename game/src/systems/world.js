@@ -1,0 +1,143 @@
+/**
+ * World mode (S1-WORLD; study §5.5 (أ)) — the second way to play, beside the director: a region to roam freely, a day clock, the
+ * world save, the tester line. The region's beats (chapters/region1.js) run one at a time through director.runBeat (§5.5 (ب)) and
+ * hand control back here; the story chain is never involved. LEAN (docs/LEAN.md, glue): world mode is one of the modules that may
+ * call G.ui.* — the notices, the version label, the tester panel (and, from S2, the progress panel and the tasks).
+ *   installWorld(G, { tester }) → G.sys.world = api        (once; the world entry's lazy chunk — world-main.js)
+ *   api.start()            free play ⇄ sleep, until a stop; the pause menu's «القائمة الرئيسية» saves and starts it again
+ *   api.progress · api.data (the world save's data) · api.region · api.want ('sleep' | null, the free-play beat's request)
+ *   api.advanceDay()       the night passes: day + 1, the morning; the guest wakes at the fire; autosave 'sleep'
+ *   api.activityDone(id)   S3 hook: an activity ended → autosave 'activity:<id>'
+ *   api.capture()          the guest's and the camel's places into the save data · api.save(reason) · api.inCircle(x, z)
+ *   api.notice             { key, vars } shown by the next free-play beat (the day line)
+ * The world entry never writes the story save (`hs1899.save.v1`): G.save is replaced by a story-shaped save that lives in memory and
+ * whose commit() keeps only this entry's settings, in the world save. Autosave: on sleep, after an activity (hook), when the page is
+ * hidden, and before the pause menu's restart. No wall clock anywhere: the clock is in days and moves only with sleep.
+ * Boot budget: this chunk imports nothing the boot bundle has (the story flags' defaults and chapter 1's LevelDef come in `opts` from
+ * world-main.js), so esbuild splits no shared chunk out of the boot closure and the world entry's boot stays at the story's size.
+ */
+import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
+import { createWorldSave, MAX_DAY } from './worldsave.js';
+import { createTesterLog } from './tester.js';
+
+const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : '';
+const ORDER_WORLD = 11;                                  // right after the director (10)
+const r2 = v => Math.round(v * 100) / 100;
+
+/** the story-shaped save the engine reads (settings, flags, help…): in memory; commit() stores only the settings, in the world save */
+function settingsSave(G, ws) {
+  const own = ws.data.profile.settings; let last = JSON.stringify(own);
+  const data = { v: 2, chapter: 0, beat: null, flags: {}, cp: null, stats: { playSeconds: 0, retries: 0 }, done: false, finished: false,
+    unlocked: 1, help: {}, storyOffered: false, settings: { ...G.save.settings, ...(own || {}) } };   // (the story's settings are read once)
+  return {
+    load: () => data, reset() {},
+    commit() {                                         // (the director commits at every beat start: written only when a setting changed)
+      const s = JSON.stringify(data.settings); if (s === last) return true;
+      last = s; ws.data.profile.settings = { ...data.settings }; return ws.save('settings');
+    },
+    get data() { return data; }, get settings() { return data.settings; },
+    get hasProgress() { return false; }, get finished() { return false; }, get failing() { return ws.failing; },
+  };
+}
+
+/** @param {{ tester?: boolean, flags: object, levels: object }} opts  flags = director FLAG_DEFAULTS · levels = chapters/levels.js LEVELS */
+export function installWorld(G, { tester = false, flags, levels }) {
+  if (G.sys.world) return G.sys.world;
+  const REGION = makeRegion(levels.camp);
+  Object.assign(G.story.text, REGION.strings.text);    // (content/story.ar.js addStory, for text only)
+  const ws = createWorldSave({ events: G.events, defaults: G.save.settings });
+  const loaded = ws.load();
+  G.save = settingsSave(G, ws);
+  G.state.flags = { ...flags };                         // the story's flags stay with the story
+  { const s = G.save.settings, root = G.ui && G.ui.root;    // this entry's settings over the story's
+    G.quality.set(s.quality); if (G.loop.refreshPolicy) G.loop.refreshPolicy();
+    if (root) { const ts = s.textScale || 1; root.style.setProperty('--ts', String(ts)); root.classList.toggle('ts-l', ts >= 1.25); }
+    G.events.emit('settings:changed', s); }
+  const log = createTesterLog(G);
+  let running = 0, arrivalShown = false;
+
+  const api = {
+    region: REGION, centre: CENTRE, radius: RADIUS, loaded,
+    get data() { return ws.data; },
+    get progress() { return ws.data.progress; },
+    want: null, notice: null,
+    inCircle(x, z) { return Math.hypot(x - CENTRE.x, z - CENTRE.z) <= RADIUS - 2; },
+    capture() {
+      const pl = G.actors.player, c = G.actors.camels && G.actors.camels.get(CAMEL), w = ws.data.world;
+      if (!G.world.level.current || !pl || G.state.chapter !== REGION.index) return;   // only places of this region
+      if (c) w.camel = { x: r2(c.pos.x), z: r2(c.pos.z), yaw: r2(c.yaw) };
+      if (pl.mounted && c) { w.player = { x: r2(c.pos.x + Math.cos(c.yaw) * 1.45), z: r2(c.pos.z - Math.sin(c.yaw) * 1.45), yaw: r2(c.yaw) }; }   // on foot at her left
+      else w.player = { x: r2(pl.pos.x), z: r2(pl.pos.z), yaw: r2(pl.yaw) };
+    },
+    save(reason = 'manual') { api.capture(); return ws.save(reason); },
+    advanceDay() {
+      api.capture();                                   // the camel is saved where she was left (else she wakes at her last saved place)
+      const p = ws.data.progress, f = REGION.level.pois.fire, s = REGION.level.pois.sleep;
+      p.day = Math.min(MAX_DAY, p.day + 1); p.phase = 'morning';
+      ws.data.world.player = { x: s.x, z: s.z, yaw: r2(Math.atan2(f.x - s.x, f.z - s.z) + Math.PI) };   // up from the fire, his back to it
+      api.notice = p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
+      ws.save('sleep');
+    },
+    activityDone(id) { return api.save('activity:' + id); },
+    start() {
+      const my = ++running;
+      if (!arrivalShown && ws.data.progress.day === 0) { arrivalShown = true; api.notice = { key: 'w.night.arrival' }; }
+      (async () => {
+        let next = 'w_free', errors = 0;
+        while (my === running) {
+          const r = await G.sys.director.runBeat(next, { chapter: REGION });
+          if (my !== running || r === 'aborted') return;
+          if (r === 'error') { if (++errors > 2) { console.error('[world] the region keeps failing'); return; } next = 'w_free'; continue; }
+          errors = 0; next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : 'w_free';
+        }
+      })();
+    },
+    stop() { running++; },
+    /** the tester line's object (built when its panel opens) */
+    testerLine() { return log.line({ entry: 'world', build: BUILD, day: ws.data.progress.day }); },
+    openTester() { return import('../ui/tester-panel.js').then(m => m.openTester(G, api)).catch(e => console.warn('[world] tester panel', e)); },
+    runWhenPaused: false,
+    update(dt) { log.update(dt); },
+  };
+  G.sys.world = api;
+  G.loop.add(api, ORDER_WORLD);
+
+  // autosave when the page is hidden (the phone locks, the tab changes)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) api.save('hidden'); });
+  // the pause menu's «القائمة الرئيسية»: this entry has no title screen — save, and free play starts again from the save
+  G.events.on('state:mode', e => {
+    if (!e || e.mode !== 'title') return;
+    api.save('menu');
+    queueMicrotask(() => { if (G.ui && G.ui.menus) G.ui.menus.hideAll(); });
+    api.start();
+  });
+  G.events.on('world:saveFailed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('w.saveFailed'), 5, { sticky: true }); });
+  versionLabel(G, api, tester);
+  return api;
+}
+
+/** the version label (top left, under the pause button — clear of the stick's half of the screen): it lives on the pause screen
+ *  (shown only while that screen is the open one — never over the settings or another menu) — and with ?tester=1 it also stays on
+ *  screen in play, under every menu, where a tap opens the tester panel; a long press (≥ 0.6 s) opens it either way. The build stamp
+ *  is isolated left-to-right inside the Arabic label (else the RTL line reads it backwards). UI timing from the pointer events' own
+ *  time stamps (no timers). */
+function versionLabel(G, api, always) {
+  const root = G.ui && G.ui.root; if (!root) return;
+  const pause = root.querySelector('.menu[data-id="pause"]');
+  const el = document.createElement('div');
+  el.className = 'w-ver'; el.dir = 'rtl'; el.setAttribute('role', 'button');
+  const [pre, post = ''] = G.t('w.version').split('{b}'), b = document.createElement('bdi');
+  b.dir = 'ltr'; b.textContent = BUILD || 'dev'; el.append(pre, b, post);
+  el.style.cssText = 'position:absolute;left:calc(var(--sa-l) + 18px);top:calc(var(--sa-t) + 68px);z-index:79;padding:7px 12px;border-radius:14px;' +
+    'background:#1c120bb8;color:#f3e6cc;font:500 12px/1.2 Tajawal,sans-serif;opacity:.85;pointer-events:auto;user-select:none;-webkit-user-select:none;' +
+    '-webkit-touch-callout:none;touch-action:none';
+  // paused → on the pause screen (it shows and hides with it); in play → on the root under the menus (z 79 < .menu 80), ?tester=1 only
+  const host = paused => { const at = paused && pause ? pause : root; if (el.parentNode !== at) at.appendChild(el); el.style.display = paused || always ? 'block' : 'none'; };
+  host(false);
+  let down = -1;
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); down = e.timeStamp; });
+  el.addEventListener('pointerup', e => { e.stopPropagation(); if (down >= 0 && (always || e.timeStamp - down >= 600)) api.openTester(); down = -1; });
+  el.addEventListener('pointercancel', () => { down = -1; });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  G.events.on('pause', e => host(!!(e && e.paused)));
+}
