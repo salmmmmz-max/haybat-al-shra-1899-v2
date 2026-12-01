@@ -31,7 +31,9 @@ async function run(browser, origin, index) {
     page.setDefaultTimeout(240000);
     const errors=[];
     page.on('pageerror',e=>errors.push(String(e.message||e)));
-    await page.goto(origin+'/__blank__');
+    const blank=origin+'/__blank__';
+    await context.route(blank,route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html>'}));
+    await page.goto(blank);
     await page.evaluate(textScale => localStorage.setItem('hs1899.save.v1',JSON.stringify({v:2,chapter:3,beat:'c3_fire',settings:{quality:'low',textScale},done:false})),landscape ? 1 : 1.3);
     const url=origin+'/world.html?test=1&seed='+(71+index*157);
     const opts={full:index===0 && !broken && !args.includes('--opening-only'),broken,

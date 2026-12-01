@@ -68,13 +68,14 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
       const page = await ctx.newPage(), errors = []; page.setDefaultNavigationTimeout(240000); page.setDefaultTimeout(240000);
       page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
-      // plant a story save on the same origin before the world page ever runs
-      await page.goto(base + '/__blank__');   // (a 404 page on the same origin: storage before the world page runs)
+      // An inert same-origin document lets the fixture modify storage without the world saving on unload.
+      const blank = base + '/__blank__';
+      await ctx.route(blank, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }));
+      await page.goto(blank);
       await page.evaluate(({ key, story, keys, legacy }) => {
         localStorage.clear(); localStorage.setItem(key, story);
         for (const k of keys) localStorage.setItem(k, legacy);
       }, { key: STORY_KEY, story: PLANTED, keys: COPIES, legacy });
-      errors.length = 0;                                   // (that page's own 404)
       const open = async (q = '', beat = 'w_free') => {
         await page.goto(`${base}/world.html?test=1${q}`, { waitUntil: 'load' });
         // the level loads without ticks (network, level build); the beat's fade-in needs them
@@ -194,18 +195,18 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
       // ---------------------------------------------------------------------------------------------- W7 a damaged copy
       if (want('W7') && desk && saved) {
         // damaged with no world page alive (leaving a world page saves it: 'hidden' on unload would repair the copy)
-        await page.goto(base + '/__blank__'); errors.length = 0;
+        await page.goto(blank);
         await page.evaluate(k => { const s = localStorage.getItem(k); const i = Math.floor(s.length / 2); localStorage.setItem(k, s.slice(0, i) + (s[i] === '5' ? '6' : '5') + s.slice(i + 1)); }, COPIES[0]);
         await open();
         const one = await stateOf();
-        await page.goto(base + '/__blank__'); errors.length = 0;
+        await page.goto(blank);
         await page.evaluate(ks => { for (const k of ks) localStorage.setItem(k, '0badc0de{"v":1}'); }, COPIES);
         await open('', 'w_night');
         const both = await stateOf();
         rec(tag('W7'), one.loaded.from === 'b' && one.loaded.damaged.join() === 'a' && Math.hypot(one.p.x - saved.p.x, one.p.z - saved.p.z) < 0.3 && one.day === saved.day &&
           both.loaded.from === 'fresh' && both.loaded.damaged.join() === 'a,b' && both.day === 0 && both.sky === 'night' && both.beat === 'w_night',
           { oneDamaged: { loaded: one.loaded, p: one.p, day: one.day }, bothDamaged: { loaded: both.loaded, beat: both.beat, day: both.day } });
-        await page.goto(base + '/__blank__');
+        await page.goto(blank);
         await page.evaluate(({ ks, copies }) => ks.forEach((k, i) => localStorage.setItem(k, copies[i])), { ks: COPIES, copies: saved.copies });
         await open();
       }
