@@ -213,5 +213,84 @@
         ]
       }
     }
+  },
+  "regressions": {
+    "fullWebKitStory": {
+      "checks": 14,
+      "passed": 14,
+      "chapters": 7
+    },
+    "worldWebKitGTK": {
+      "checks": 16,
+      "passed": 16,
+      "includes": [
+        "damaged world data recovery",
+        "mounted capture, menu, settings and Continue",
+        "preserved story bytes"
+      ]
+    },
+    "audioAssetFiles": {
+      "passed": 132,
+      "failed": 0
+    },
+    "quad": {
+      "passed": 7
+    },
+    "animation": {
+      "passed": 3
+    },
+    "supplementalDesktopWebKitSync": {
+      "identicalMetricsAgainstBaseline": 62,
+      "failedGatedRowsOnBoth": 39,
+      "mp3DecoderOffsetMsApprox": 25,
+      "offlineEventRun": "timed out",
+      "passedGatedRowsOnBoth": 3,
+      "informational": 20,
+      "maxDecoderDifferenceMs": 85
+    },
+    "budgetNegativeChecks": {
+      "passed": 7
+    },
+    "chromiumStory": {
+      "passed": 14,
+      "chapters": 7
+    },
+    "chromiumAudio": {
+      "eventsPassed": 107,
+      "silentEvents": 0,
+      "fightPeakVoices": 11,
+      "droppedVoices": 0
+    },
+    "chromiumSync": {
+      "gatedPassed": 42,
+      "gatedFailed": 0,
+      "informational": 20,
+      "maxDecoderDifferenceMs": 0
+    },
+    "worldChromium": {
+      "functionalChecks": "W1–W13 passed across desktop and phone runs",
+      "intentionalBrokenCasesDetected": 2,
+      "passedGameplayAndStaticRows": 18,
+      "negativeHttpControl": "real missing asset produced a failing exit (1)",
+      "qaRevision": "8f980f715f46aad7ff55fc51db1ba11d09083e8a"
+    },
+    "frameRateIndependence": {
+      "pass": true,
+      "resultRows": 9,
+      "movementHz": [
+        20,
+        30,
+        60,
+        120
+      ],
+      "combatHz": [
+        20,
+        30,
+        60,
+        120
+      ],
+      "reportedOnly20HzTurn90PercentDelta": 9.6,
+      "realIPhoneFrameTimeMeasured": false
+    }
   }
 }
