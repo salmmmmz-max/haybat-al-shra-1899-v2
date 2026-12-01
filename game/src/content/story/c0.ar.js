@@ -15,6 +15,8 @@ export default {
 
   },
   text: {
+    'recap.6.where': 'فوق النفود، عند مخيّم ربع ثامر… والليل ساكن.',
+    'recap.6.stake': 'ست بنادق تراقبك… وكل خطوة لها حساب.',
     // ════ Ch0 «الافتتاحية» (cold open) — L3 at night. ════
     // ── c0_walk
     'c0_walk.obj': 'انزل إليهم',

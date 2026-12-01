@@ -99,6 +99,10 @@ export default {
 
   },
   text: {
+    'recap.7.where': 'شعيب شرق الجال، مع أول الضو.',
+    'recap.7.stake': 'الغزو خذوا الحلال… والفزعة ما تنتظر.',
+    'recap.r_duel.where': 'وسط الشعيب، قدّام عقيد الغزو.',
+    'recap.r_duel.stake': 'اقرأ سيفه قبل لا تضرب… والحلال وراه.',
     // ════ «الفزعة» (p2_raid) — L2 «الجال», first light → morning. ════
     // ── r_alarm
     'r_pursuit.bounds': 'العجاج من المشرق… والحلال قدّامك لا وراك.',
