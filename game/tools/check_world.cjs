@@ -184,12 +184,12 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           document.dispatchEvent(new Event('visibilitychange'));
           delete document.hidden; delete document.visibilityState;
           return { p: { x: pl.pos.x, z: pl.pos.z, yaw: pl.yaw }, c: { x: camel.pos.x, z: camel.pos.z }, day: W.progress.day, phase: W.progress.phase, saves: __log.saves.slice(-2),
-            copies: [localStorage.getItem('${COPIES[0]}'), localStorage.getItem('${COPIES[1]}')].map(s => s && s.length) };`);
+            copies: [localStorage.getItem('${COPIES[0]}'), localStorage.getItem('${COPIES[1]}')] };`);
         await open();
         const s = await stateOf();
         const dp = Math.hypot(s.p.x - saved.p.x, s.p.z - saved.p.z), dc = s.c ? Math.hypot(s.c.x - saved.c.x, s.c.z - saved.c.z) : 99;
         if (want('W6')) rec(tag('W6'), saved.saves.includes('hidden') && dp < 0.3 && dc < 0.3 && s.day === saved.day && s.phase === saved.phase && s.sky === saved.phase && s.loaded.from === 'a',
-          { saved: { p: saved.p, c: saved.c, day: saved.day, reasons: saved.saves, copyBytes: saved.copies }, restored: s, dPlayer: +dp.toFixed(3), dCamel: +dc.toFixed(3) });
+          { saved: { p: saved.p, c: saved.c, day: saved.day, reasons: saved.saves, copyBytes: saved.copies.map(s => s && s.length) }, restored: s, dPlayer: +dp.toFixed(3), dCamel: +dc.toFixed(3) });
       }
       // ---------------------------------------------------------------------------------------------- W7 a damaged copy
       if (want('W7') && desk && saved) {

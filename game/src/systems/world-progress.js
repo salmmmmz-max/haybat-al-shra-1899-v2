@@ -7,7 +7,6 @@ export const OPENING_STAGES = ['night', 'fire', 'name', 'pen', 'chase', 'trail',
 
 const SKILLS = { trail: 'firasa', ridge: 'combat', calm: 'riding' };
 const TASKS = ['lookout', 'stray', 'sleep'];
-const has = (obj, key) => Object.hasOwn(obj, key);
 const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
 export function freshProgress() {
@@ -65,7 +64,8 @@ export function nextOpening(data, expectedStage, choice = {}) {
     progress.phase = 'morning';
     progress.day = Math.max(1, p.day);
   }
-  if (has(SKILLS, expectedStage)) progress.skills = { ...p.skills, [SKILLS[expectedStage]]: 1 };
+  const skill = SKILLS[expectedStage];
+  if (skill) progress.skills = { ...p.skills, [skill]: 1 };
   if (expectedStage === 'ride') { progress.standing = Math.max(p.standing, 1); progress.rideCrest = false; }
   if (progress.stage === 'free') refreshTasks(progress);
   return { ...data, character, progress };
