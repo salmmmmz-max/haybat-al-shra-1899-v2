@@ -5,6 +5,7 @@
 export default {
   text: {
     'w_free.bounds': 'ارجع للمضرب، ما ورا هذا إلا الخلا',
+    'w.task.lookout.done': 'وصلت مرقب المضرب',
     'w.label.sleep': 'نم عند النار',
     'w.night.arrival': 'ليلة الوصول — المضرب نايم والنار باقية',
     'w.morning.1': 'صباح اليوم الأول', 'w.morning.2': 'صباح اليوم الثاني', 'w.morning.3': 'صباح اليوم الثالث',

@@ -20,7 +20,7 @@
 import STRINGS from '../content/story/c1.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import * as THREE from 'three';
 import { LEVELS } from './levels.js';
-import { at, yawTo, toast, prompt, hud, goal, use, music, pause } from './kit.js';
+import { at, yawTo, toast, prompt as showPrompt, hud, goal, use, music, pause } from './kit.js';
 import { pointOf, yawOf, clamp, lerp, wrapPi } from '../core/math.js';
 import { createQuadruped, animalModule } from '../actors/quadruped.js';
 import { SPEEDS } from '../actors/player.js';
@@ -40,6 +40,8 @@ const PULL_S = 0.45;
 // ------------------------------------------------------------------------------------------------ small helpers
 const free = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const player = G => G.actors.player;
+// Optional instruction copy is supplied by each entry. The guest learns through the actions and two delayed hints.
+function prompt(G, key) { if (!key || G.story.text[key]) showPrompt(G, key); }
 const pdist = (G, p) => { const q = player(G).pos, t = pointOf(p); return Math.hypot(q.x - t.x, q.z - t.z); };
 const hAt = (G, x, z) => G.world.terrain.heightAt(x, z);
 const P3 = (G, x, z, h) => [x, hAt(G, x, z) + h, z];
@@ -209,7 +211,7 @@ function makeDrift(G) {
 }
 
 // ------------------------------------------------------------------------------------------------ staging (one table, every beat)
-function stage(G, L, id, resumed) {
+function stage(G, L, id, resumed, resumeRideOnFoot = false) {
   const i = ORDER.indexOf(id), p = places(L), pl = player(G), A = G.actors, W = G.world;
   // sky, weather, HUD, senses, sound
   W.sky.setPreset(i <= 1 ? 'dawn' : 'morning', { duration: resumed ? 0 : id === 'c1_trail' ? 40 : 0 });
@@ -255,6 +257,7 @@ function stage(G, L, id, resumed) {
     c1_ride: { x: p.ledge.x + 2, z: p.ledge.z - 3, yaw: yawTo({ x: p.ledge.x + 2, z: p.ledge.z - 3 }, p.crestHome) },   // facing home (the ride frames the crest)
     c1_mud: { x: p.home.x + 6, z: p.home.z + 12, yaw: yawTo({ x: p.home.x + 6, z: p.home.z + 12 }, p.sheikhWell) },
   }[id];
+  if (resumeRideOnFoot) return;   // the guest's world checkpoint restores both Wadha and her rider, on foot, before remount
   const wantMount = id === 'c1_ride' || id === 'c1_mud';
   const place = () => {
     if (wantMount) wadha.place(start.x, start.z, start.yaw);
@@ -292,7 +295,7 @@ const BEATS = {
     calfCalls(G, d);
     // black: the chapter card, then fade in on فهيد running from the pen, shouting
     await d.fade(true, 0);
-    await d.card('c1', { seconds: 2.6 });
+    if (!G.sys.world) await d.card('c1', { seconds: 2.6 });
     d.fade(false, 1.0);
     fuhaid.place(p.fuhaid0.x, p.fuhaid0.z, yawTo(p.fuhaid0, pl.pos));
     const run = fuhaid.goTo(pl.pos.x + 2.2, pl.pos.z + 1.0, { speed: 4.2, stop: 0.6 }); free(run);
@@ -401,18 +404,18 @@ const BEATS = {
     const L0 = tr.length, aFork = tr.arcOf(p.fork), aEnd = L0 - 22;
     // what the prints tell on the way: she spun round here (the wolf came close) · the wolf's line over hers, up to the rocks
     d.spawn(async d2 => { await d2.until(() => pdist(G, p.spin) < 6.5); pace(G, 'discovery', 'c1_spin'); toast(G, 'c1_trail.toast.spin', 4.2); });
-    d.spawn(async d2 => { const q = p.STALK[Math.floor(p.STALK.length * 0.55)]; await d2.until(() => pdist(G, q) < 6.5); pace(G, 'discovery', 'c1_stalk'); toast(G, 'c1_trail.toast.stalk', 4.2); });
+    d.spawn(async d2 => { const q = p.STALK[Math.floor(p.STALK.length * 0.55)]; await d2.until(() => pdist(G, q) < 6.5); pace(G, 'discovery', 'c1_stalk'); if (G.story.text['c1_trail.toast.stalk']) toast(G, 'c1_trail.toast.stalk', 4.2); });
     tr.erode({ rate: ERODE_RATE, from: L0 - SHELTER, delay: fast ? 0 : ERODE_DELAY });
     if (drift) d.onEnd(() => drift.set(null, false));
     // the objective rides along her trail 14 m ahead of him (never past the front, never past the fork before he chooses)
-    let stage2 = 'follow', forkSeen = false, wrong = false, lost = false, won = false;
+    let stage2 = 'follow', forkSeen = false, forkRead = false, wrong = false, lost = false, won = false;
     Object.assign(trailState, { tr, wolf, aFork, stage: 'follow', won: false, lost: false });
     d.task(() => { trailState.stage = stage2; return undefined; });
     // (inside the eaten stretch: when the sheltered prints are in sight he crosses the gap to them; otherwise the trail is lost)
     const ahead = () => {
       const s = tr.arcOf(pl.pos);
       let tgt = Math.min(s + 14, L0);
-      if (!forkSeen) tgt = Math.min(tgt, aFork);
+      if (!forkSeen || (G.sys.world && !forkRead && !lost)) tgt = Math.min(tgt, aFork);
       if (tr.front < tr.shelter && tgt > tr.front && tgt < tr.shelter) tgt = tr.shelter - s <= LOST_GAP + 0.5 ? Math.min(L0, tr.shelter + 4) : Math.max(s, tr.front - 0.5);
       return tr.pointAt(tgt, aheadPt);
     };
@@ -460,12 +463,13 @@ const BEATS = {
           pace(G, 'surprise', 'c1_dead');
           toast(G, 'c1_trail.toast.dead', 3.8);
           await d2.wait(fast ? 0.05 : 3.0);
-          toast(G, 'c1_trail.toast.grand', 4.4);
+          if (G.story.text['c1_trail.toast.grand']) toast(G, 'c1_trail.toast.grand', 4.4);
           stage2 = 'back'; aimAt(d2, 'c1_trail.fork.obj', tr.pointAt(aFork + 13), { hintAfter: [15, 30] });
           await d2.until(onHers);
         }
       }
       if (lost) return;
+      forkRead = true;
       stage2 = 'follow'; aimAt(d2, 'c1_trail.obj', ahead(), { hintAfter: [25, 50] });
     });
     // he beats the wind: the sheltered prints in sight (within LOST_GAP of them) before the front reaches him → over the gap to them
@@ -505,8 +509,10 @@ const BEATS = {
       toast(G, 'c1_trail.toast.found', 4.2);
       stage2 = 'follow'; aimAt(d2, 'c1_trail.obj', ahead(), { hintAfter: [25, 50] });
     });
+    // World progress rewards reading the right trail or recovering its signs. A shortcut directly to the ledge cannot earn it.
+    const guestTrackRead = () => !G.sys.world || forkRead || (lost && stage2 === 'follow');
     // near the ledge: her bell, and a wolf's snarl
-    await d.until(() => stage2 === 'follow' && tr.arcOf(pl.pos) > aEnd && pdist(G, p.ledge) < 26);
+    await d.until(() => stage2 === 'follow' && guestTrackRead() && tr.arcOf(pl.pos) > aEnd && pdist(G, p.ledge) < 26);
     aimDone(d); prompt(G, null);
     pace(G, 'danger', 'c1_bell');
     G.audio.sfx('sfx_bell', { at: p.ledge, volume: 1 });
@@ -645,7 +651,7 @@ const BEATS = {
       ],
     });
     cam.softLock(head);                                            // the view follows her real head (it keeps it clear of his: P1-16)
-    const ok = await holding;
+    const ok = await d.wrap(holding);
     cam.setFov(null, 0.8);
     wobble.cancel(); void ok; void pulling;
     prompt(G, null);
@@ -675,7 +681,7 @@ const BEATS = {
     aimAt(d, 'c1_ride.obj', p.crestHome, { hintAfter: [25, 50] });
     frame(G, p.crestHome, 1.0);
     prompt(G, 'c1_ride.prompt.ride');
-    d.bark('c1_ride.bark.3');
+    if (G.story.talk['c1_ride.bark.3']) d.bark('c1_ride.bark.3');
     d.onEnd(() => { cam.setDistance(null); cam.setFov(null, 0.6); });
     // camera low and fast while she trots (closer arm, wider lens)
     // (p4_move M1-07: the speed camera does this for every ride now — this chapter shot only stands in when it is off, A/B)
@@ -688,19 +694,26 @@ const BEATS = {
       if (mi) go(mi, 4.6, 9.5, { speed: 2.2, stop: 0.4 });
       if (mo) { mo.play('idle'); go(mo, 3.4, 7.6, { speed: 2.0, stop: 0.4 }); }
     };
-    await d.near(p.crestHome, 10);
+    const pastCrest = G.sys.world && G.sys.world.progress.rideCrest;
+    if (!pastCrest) await d.near(p.crestHome, 10);
     prompt(G, null);
     gather();
-    pace(G, 'surprise', 'c1_reveal');
-    d.bark('c1_ride.bark.1');                                       // the four tents in the morning light
-    // the crest reveal: a beat of camera over his left shoulder onto the camp below — he on the right edge of the frame, all four
-    // tents in its middle (the camera sits behind him on the line to the camp and steps to his left, so he never hides a tent)
-    const hx = pl.pos.x, hz = pl.pos.z, cl = Math.hypot(hx, hz + 8) || 1, dx = -hx / cl, dz = (-8 - hz) / cl;
-    await d.cine([
-      { pos: P3(G, hx - 3.1 * dx + 1.9 * dz, hz - 3.1 * dz - 1.9 * dx, 3.4), look: P3(G, 1, -8, 2.0), dur: 0.02, cut: true, fov: 38 },
-      { pos: P3(G, hx - 2.6 * dx + 1.7 * dz, hz - 2.6 * dz - 1.7 * dx, 3.3), look: P3(G, 1, -7, 1.8), dur: 2.6, fov: 36 },
-    ]);
-    giveBackCamera(G, 0.8);
+    if (!pastCrest) {
+      if (G.sys.world) {
+        G.sys.world.progress.rideCrest = true;
+        G.sys.world.save('wadha:crest');
+      }
+      pace(G, 'surprise', 'c1_reveal');
+      d.bark('c1_ride.bark.1');                                       // the four tents in the morning light
+      // the crest reveal: a beat of camera over his left shoulder onto the camp below — he on the right edge of the frame, all four
+      // tents in its middle (the camera sits behind him on the line to the camp and steps to his left, so he never hides a tent)
+      const hx = pl.pos.x, hz = pl.pos.z, cl = Math.hypot(hx, hz + 8) || 1, dx = -hx / cl, dz = (-8 - hz) / cl;
+      await d.cine([
+        { pos: P3(G, hx - 3.1 * dx + 1.9 * dz, hz - 3.1 * dz - 1.9 * dx, 3.4), look: P3(G, 1, -8, 2.0), dur: 0.02, cut: true, fov: 38 },
+        { pos: P3(G, hx - 2.6 * dx + 1.7 * dz, hz - 2.6 * dz - 1.7 * dx, 3.3), look: P3(G, 1, -7, 1.8), dur: 2.6, fov: 36 },
+      ]);
+      giveBackCamera(G, 0.8);
+    }
     // p4_move M1-06 (study speed dependency 19): the gallop home ends at the crest — he rides into the camp at her walk, among
     // the people, the calf and فهيد running out (this also keeps ch1 inside O-08's 3–9 min at the new gaits: 2.97 min without it)
     d.own(pl.limit('c1_camp', { run: false }));
@@ -710,7 +723,8 @@ const BEATS = {
     if (calf) { calf.place(p.hwar.x, p.hwar.z, 0); go(calf, p.fuhaidOut.x + 2, p.fuhaidOut.z - 1, { speed: 4.4, stop: 1.2 }); }
     d.spawn(async d2 => { await d2.until(() => fuhaid && pdist(G, fuhaid.pos) < 22, { timeout: 12 }); d2.bark('c1_ride.bark.2'); if (calf) G.audio.sfx('sfx_calf', { at: calf.pos }); if (fuhaid) fuhaid.play('wave'); });
     aimAt(d, 'c1_ride.obj', p.home, { hintAfter: [25, 50] });
-    await d.first({ near: d.near(p.home, 10), t: d.wait(75) });     // (a fast rider who misses the camp: the scene comes to him)
+    if (G.sys.world) await d.near(p.home, 10);  // the welcome and standing require returning the camel
+    else await d.first({ near: d.near(p.home, 10), t: d.wait(75) });     // (a fast rider who misses the camp: the scene comes to him)
     aimDone(d);
   },
 
@@ -877,7 +891,7 @@ export default {
     // level-lifetime staging objects (LEAN: made at level load, never lazily)
     const A = animalModule();                                       // P6: a hero body (the director loaded animal.js for wadha)
     wolfBody = (A ? A.createAnimal : createQuadruped)(G, 'wolf', { name: 'ridgeWolf', scale: 1.22, tint: 0x6e6258 }); wolfBody.setVisible(false);
-    rig = makeRig(G, L); drift = makeDrift(G);
+    rig = G.sys.world ? null : makeRig(G, L); drift = makeDrift(G);
     calmProxy = new THREE.Object3D(); calmProxy.name = 'calmTarget'; G.scene.add(calmProxy);
     L.own(() => { if (wolfBody) wolfBody.dispose(); wolfBody = null; if (rig) rig.remove(); rig = null; if (drift) drift.remove(); drift = null; if (calmProxy) G.scene.remove(calmProxy); calmProxy = null; });
     // the Sheikh has no pull of his own: lend him Dhari's (same 24-bone rig) before any Mani is made — see the report
@@ -902,7 +916,7 @@ export default {
   beats: ORDER.map(id => ({
     id, startBlack: id === 'c1_scream',
     state: id === 'c1_trail' ? trailState : id === 'c1_ridge' ? ridgeState : id === 'c1_mud' ? mudState : null,
-    enter(G, L, ctx) { stage(G, L, id, ctx.resumed); },
+    enter(G, L, ctx) { stage(G, L, id, ctx.resumed, ctx.resumeRideOnFoot); },
     run: BEATS[id],
     bot: BOTS[id],
   })),

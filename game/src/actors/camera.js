@@ -340,12 +340,13 @@ export function createCam(G) {
     return n.actor;
   }
   /** a scene without Dhari (he is far away): the speaker's partner is the other speaker of the block nearest in the lines, if close */
+  const playerSpeaker = () => pl().speaker || 'dhari';
   function otherNear(who, i, a) {
     const lines = G.story && G.story.talk && G.story.talk[talk.id]; if (!lines) return null;
     a.root.getWorldPosition(_k);
     for (let k = 1; k < lines.length; k++) for (let j = 0; j < 2; j++) {
       const li = lines[j ? i + k : i - k]; if (!li) continue;
-      const w = li[0]; if (w === who || w === 'dhari' || w === 'narrator') continue;
+      const w = li[0]; if (w === who || w === playerSpeaker() || w === 'narrator') continue;
       const o = npcActor(w); if (!o) continue;
       o.root.getWorldPosition(_c); if (Math.hypot(_c.x - _k.x, _c.z - _k.z) < 8) return o;
     }
@@ -355,12 +356,12 @@ export function createCam(G) {
   function resolve(e) {
     const who = e.who, hero = pl().actor, heroOn = hero && hero.root && shown(hero.root);
     if (!who || who === 'narrator') return null;
-    if (who === 'dhari') {
+    if (who === playerSpeaker()) {
       if (!heroOn) return null;
       let lis = talk.lastNpc && npcActor(talk.lastNpc);
       if (!lis) {                                            // the next speaker of the block is who he talks to
         const lines = G.story && G.story.talk && G.story.talk[talk.id];
-        if (lines) for (let i = (e.i || 0) + 1; i < lines.length && !lis; i++) { const w = lines[i][0]; if (w !== 'dhari' && w !== 'narrator') lis = npcActor(w); }
+        if (lines) for (let i = (e.i || 0) + 1; i < lines.length && !lis; i++) { const w = lines[i][0]; if (w !== playerSpeaker() && w !== 'narrator') lis = npcActor(w); }
       }
       if (!lis) return null;
       headPos(lis, _k); headPos(hero, _c); if (Math.hypot(_k.x - _c.x, _k.z - _c.z) > 6) return null;

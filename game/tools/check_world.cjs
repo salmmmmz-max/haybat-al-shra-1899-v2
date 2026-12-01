@@ -42,7 +42,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isM
 const DESK = { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 };
 const BROKEN = {
   'story-write': { check: 'W8', init: `addEventListener('load', () => { try { localStorage.setItem('${STORY_KEY}', '{"v":2,"broken":true}'); } catch (e) {} });` },
-  'no-restore': { check: 'W6', init: `try { localStorage.removeItem('${COPIES[0]}'); localStorage.removeItem('${COPIES[1]}'); } catch (e) {}` },
+  'no-restore': { check: 'W6' },
 };
 
 async function run({ broken = null, only = null, devices = ['desktop', 'phone'] } = {}) {
@@ -51,31 +51,41 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
   const { createServer } = await import(path.join(__dirname, 'serve.mjs')); const server = createServer(); await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const codec = await import(path.join(GAME, 'src/systems/codec.js'));
+  const { seal } = await import(path.join(GAME, 'src/systems/worldsave.js'));
+  // S1 regressions exercise a real pre-opening save, just as a returning player does.
+  const legacy = seal({ v: 1, seq: 1, progress: { day: 0, phase: 'night' }, world: {} });
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
   try {
     for (const dev of devices) {
       const P = dev === 'phone' ? PHONE : DESK, tag = s => `${s}.${dev}`, desk = dev === 'desktop';
       const ctx = await browser.newContext({ ...P, locale: 'ar-SA' });
       try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base }); } catch { /* */ }
-      if (broken) await ctx.addInitScript(BROKEN[broken].init);
+      if (broken === 'no-restore') {
+        await ctx.addInitScript(({ keys, value }) => {
+          for (const key of keys) localStorage.setItem(key, value);
+        }, { keys: COPIES, value: legacy });
+      } else if (broken) await ctx.addInitScript(BROKEN[broken].init);
       const page = await ctx.newPage(), errors = []; page.setDefaultNavigationTimeout(240000); page.setDefaultTimeout(240000);
       page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
       // plant a story save on the same origin before the world page ever runs
       await page.goto(base + '/__blank__');   // (a 404 page on the same origin: storage before the world page runs)
-      await page.evaluate(([k, v]) => { localStorage.clear(); localStorage.setItem(k, v); }, [STORY_KEY, PLANTED]);
+      await page.evaluate(({ key, story, keys, legacy }) => {
+        localStorage.clear(); localStorage.setItem(key, story);
+        for (const k of keys) localStorage.setItem(k, legacy);
+      }, { key: STORY_KEY, story: PLANTED, keys: COPIES, legacy });
       errors.length = 0;                                   // (that page's own 404)
-      const open = async (q = '') => {
+      const open = async (q = '', beat = 'w_free') => {
         await page.goto(`${base}/world.html?test=1${q}`, { waitUntil: 'load' });
         // the level loads without ticks (network, level build); the beat's fade-in needs them
-        await page.waitForFunction('window.__hs && window.__hs.G && window.__hs.G.sys.world && window.__hs.G.state.beat === "w_free"', null, { timeout: 240000, polling: 250 });
+        await page.waitForFunction(id => window.__hs?.G.sys.world && window.__hs.G.state.beat === id, beat, { timeout: 240000, polling: 250 });
         await page.evaluate(`(async () => {
           const G = __hs.G; window.__log = { beats: [], saves: [], toasts: [], bounds: 0, fadeMax: 0 };
           G.events.on('beat:start', e => __log.beats.push(e.beat)); G.events.on('world:saved', e => __log.saves.push(e.reason));
           G.events.on('player:bounds', () => __log.bounds++);
           const t = G.ui.hud.toast.bind(G.ui.hud); G.ui.hud.toast = (m, s, o) => { __log.toasts.push(typeof m === 'string' ? m : (m && m.text) || ''); return t(m, s, o); };
           const f = G.ui.cards.setFade.bind(G.ui.cards); G.ui.cards.setFade = a => { if (a > __log.fadeMax) __log.fadeMax = a; return f(a); };
-          await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play', 1200); await __hs.step(30);
+          await __hs.until(G => G.state.beat === ${JSON.stringify(beat)} && (G.state.mode === 'play' || G.state.mode === 'cine'), 1200); await __hs.step(30);
         })()`);
       };
       const ev = js => page.evaluate(`(async () => { const G = __hs.G, W = G.sys.world, pl = G.actors.player, camel = G.actors.camels.get('rahila'); ${js} })()`);
@@ -178,7 +188,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         await open();
         const s = await stateOf();
         const dp = Math.hypot(s.p.x - saved.p.x, s.p.z - saved.p.z), dc = s.c ? Math.hypot(s.c.x - saved.c.x, s.c.z - saved.c.z) : 99;
-        if (want('W6')) rec(tag('W6'), saved.saves.includes('hidden') && dp < 0.3 && dc < 0.3 && s.day === saved.day && s.phase === saved.phase && s.sky === 'morning' && s.loaded.from === 'a',
+        if (want('W6')) rec(tag('W6'), saved.saves.includes('hidden') && dp < 0.3 && dc < 0.3 && s.day === saved.day && s.phase === saved.phase && s.sky === saved.phase && s.loaded.from === 'a',
           { saved: { p: saved.p, c: saved.c, day: saved.day, reasons: saved.saves, copyBytes: saved.copies }, restored: s, dPlayer: +dp.toFixed(3), dCamel: +dc.toFixed(3) });
       }
       // ---------------------------------------------------------------------------------------------- W7 a damaged copy
@@ -190,11 +200,14 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         const one = await stateOf();
         await page.goto(base + '/__blank__'); errors.length = 0;
         await page.evaluate(ks => { for (const k of ks) localStorage.setItem(k, '0badc0de{"v":1}'); }, COPIES);
-        await open();
+        await open('', 'w_night');
         const both = await stateOf();
         rec(tag('W7'), one.loaded.from === 'b' && one.loaded.damaged.join() === 'a' && Math.hypot(one.p.x - saved.p.x, one.p.z - saved.p.z) < 0.3 && one.day === saved.day &&
-          both.loaded.from === 'fresh' && both.loaded.damaged.join() === 'a,b' && both.day === 0 && both.sky === 'night' && Math.hypot(both.p.x + 17, both.p.z - 10) < 0.5,
-          { oneDamaged: { loaded: one.loaded, p: one.p, day: one.day }, bothDamaged: { loaded: both.loaded, p: both.p, day: both.day } });
+          both.loaded.from === 'fresh' && both.loaded.damaged.join() === 'a,b' && both.day === 0 && both.sky === 'night' && both.beat === 'w_night',
+          { oneDamaged: { loaded: one.loaded, p: one.p, day: one.day }, bothDamaged: { loaded: both.loaded, beat: both.beat, day: both.day } });
+        await page.goto(base + '/__blank__');
+        await page.evaluate(({ ks, copies }) => ks.forEach((k, i) => localStorage.setItem(k, copies[i])), { ks: COPIES, copies: saved.copies });
+        await open();
       }
       // ---------------------------------------------------------------------------------------------- W8 the story save is untouched
       if (want('W8')) {

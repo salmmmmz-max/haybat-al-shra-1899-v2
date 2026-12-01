@@ -108,7 +108,7 @@ export function createPlayer(G) {
 
   const tw = (d, fn) => (G.state.fastText ? G.scope.tween(0.05, fn) : G.scope.tween(d, fn));
   let realModel = false;     // the hero was built from the real model (false: capsule stand-in because the model had failed to load)
-  const ensure = () => { if (!actor) { realModel = !!G.assets.model('dhari'); actor = createHumanoid(G, 'dhari', { name: 'dhari', pinLod: true }); actor.root.rotation.order = 'YXZ'; } return actor; };
+  const ensure = () => { if (!actor) { realModel = !!G.assets.model(P.modelId); actor = createHumanoid(G, P.modelId, { pinLod: true }); actor.root.rotation.order = 'YXZ'; } return actor; };
 
   function aggregate() {
     lmSpeed = Infinity; lmMul = 1; lmRun = true; lmPace = Infinity; lmToward = null;
@@ -210,7 +210,7 @@ export function createPlayer(G) {
   }
   /** P7-TIMING: the mount / dismount moments as contacts of his actor (MC: one reused event object) */
   const MC = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'dhari' };
-  function moment(kind, inS, x, z) { MC.actor = actor; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }
+  function moment(kind, inS, x, z) { MC.actor = actor; MC.model = P.modelId; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }
   G.events.on('anim:contact', e => {
     if (!actor || !e) return;
     if (e.actor === actor && (e.kind === 'step' || e.kind === 'plant')) stepEvent(e.foot, e.clip === 'run', false, e.in, e.kind === 'plant', e.clip);
@@ -238,6 +238,7 @@ export function createPlayer(G) {
     m.position.y = len / 2; const g = new THREE.Group(); g.add(m); g.name = 'item:' + item; return (stand[item] = g);
   }
   const P = {
+    modelId: 'dhari',
     get actor() { return actor; },
     pos,
     get yaw() { return yaw; }, set yaw(v) { yaw = v; },
@@ -252,7 +253,7 @@ export function createPlayer(G) {
     get itemObject() { return itemObj; },
 
     spawn(x, z, y = 0) {
-      if (actor && !realModel && G.assets.model('dhari')) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
+      if (actor && !realModel && G.assets.model(P.modelId)) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
       ensure();
       P.onLevelUnload();
       G.scene.add(actor.root);

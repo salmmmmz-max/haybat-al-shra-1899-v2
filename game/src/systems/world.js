@@ -19,6 +19,13 @@
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
+import { advanceOpening, beginLegacyOpening, completeTask, refreshTasks, startStray } from './world-progress.js';
+import { chooseStraySeed } from './stray-trail.js';
+import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
+
+const stageBeat = stage => stage === 'legacy' || stage === 'free' ? 'w_free' : 'w_' + stage;
+const position = a => ({ x: r2(a.pos.x), z: r2(a.pos.z), yaw: r2(a.yaw) });
+const beside = a => ({ x: r2(a.pos.x + Math.cos(a.yaw) * 1.45), z: r2(a.pos.z - Math.sin(a.yaw) * 1.45), yaw: r2(a.yaw) });
 
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : '';
 const ORDER_WORLD = 11;                                  // right after the director (10)
@@ -44,7 +51,8 @@ function settingsSave(G, ws) {
 export function installWorld(G, { tester = false, flags, levels }) {
   if (G.sys.world) return G.sys.world;
   const REGION = makeRegion(levels.camp);
-  Object.assign(G.story.text, REGION.strings.text);    // (content/story.ar.js addStory, for text only)
+  for (const section of ['text', 'talk', 'cards', 'names']) Object.assign(G.story[section], REGION.strings[section]);
+  G.actors.player.speaker = 'guest';
   const ws = createWorldSave({ events: G.events, defaults: G.save.settings });
   const loaded = ws.load();
   G.save = settingsSave(G, ws);
@@ -54,26 +62,78 @@ export function installWorld(G, { tester = false, flags, levels }) {
     if (root) { const ts = s.textScale || 1; root.style.setProperty('--ts', String(ts)); root.classList.toggle('ts-l', ts >= 1.25); }
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
-  let running = 0, arrivalShown = false;
+  let running = 0, prepared = null, showBoard = false;
+
 
   const api = {
     region: REGION, centre: CENTRE, radius: RADIUS, loaded,
     get data() { return ws.data; },
     get progress() { return ws.data.progress; },
     want: null, notice: null,
+    chooseGuest(d) { return chooseGuest(G, d); },
+    openProgress() { return openProgress(G, api); },
+    enteredFree() {
+      if (showBoard) { showBoard = false; api.openProgress(); }
+    },
+    beginGuestOpening() {
+      if (G.state.beat !== 'w_free' || !beginLegacyOpening(ws.data)) return false;
+      api.capture(); ws.save('guest:begin'); api.want = 'opening'; return true;
+    },
+    finishStage(stage, options) {
+      if (!advanceOpening(ws.data, stage, options)) return false;
+      if (stage === 'name') {
+        G.story.names.guest = ws.data.character.name;
+        applyGuestLook(G, ws.data.character);
+      }
+      if (stage === 'calm') {
+        const wadha = G.actors.camels.get('wadha');
+        if (wadha) { ws.data.world.wadha = position(wadha); ws.data.world.player = beside(wadha); }
+      }
+      if (stage === 'well') {
+        const pl = G.actors.player;
+        if (pl) ws.data.world.player = position(pl);
+        showBoard = true;
+      }
+      api.lastStageSaved = ws.save('guest:' + stage);
+      return true;
+    },
+    visitLookout() {
+      if (!completeTask(api.progress, 'lookout')) return;
+      api.save('task:lookout');
+      G.ui.hud.toast(G.t('w.task.lookout.done'), 3);
+    },
+    startStray() {
+      const progress = api.progress;
+      if (G.state.beat !== 'w_free' || progress.stage !== 'free' || api.want) return false;
+      const seed = chooseStraySeed(progress.stray.last?.seed, (G.rng.next() * 4294967296) >>> 0);
+      if (!startStray(progress, seed)) return false;
+      api.save('stray:start'); api.want = 'stray'; return true;
+    },
     inCircle(x, z) { return Math.hypot(x - CENTRE.x, z - CENTRE.z) <= RADIUS - 2; },
     capture() {
       const pl = G.actors.player, c = G.actors.camels && G.actors.camels.get(CAMEL), w = ws.data.world;
       if (!G.world.level.current || !pl || G.state.chapter !== REGION.index || G.state.mode === 'title') return;   // keep the capture made before leaving the region
-      if (c) w.camel = { x: r2(c.pos.x), z: r2(c.pos.z), yaw: r2(c.yaw) };
-      if (pl.mounted && c) { w.player = { x: r2(c.pos.x + Math.cos(c.yaw) * 1.45), z: r2(c.pos.z - Math.sin(c.yaw) * 1.45), yaw: r2(c.yaw) }; }   // on foot at her left
-      else w.player = { x: r2(pl.pos.x), z: r2(pl.pos.z), yaw: r2(pl.yaw) };
+      // Only free travel moves the guest's camel. An unfinished opening reconstructs its own cast at its checkpoint.
+      if (G.state.beat === 'w_ride') {
+        const wadha = G.actors.camels.get('wadha');
+        if (wadha) {
+          w.wadha = position(wadha);
+          w.player = pl.mounted ? beside(wadha) : position(pl);
+        }
+        return;
+      }
+      if (G.state.beat !== 'w_free' && G.state.beat !== 'w_sleep') return;
+      if (c) w.camel = position(c);
+      w.player = pl.mounted && c ? beside(c) : position(pl);
     },
     save(reason = 'manual') { api.capture(); return ws.save(reason); },
     advanceDay() {
       api.capture();                                   // the camel is saved where she was left (else she wakes at her last saved place)
       const p = ws.data.progress, f = REGION.level.pois.fire, s = REGION.level.pois.sleep;
+      completeTask(p, 'sleep');
+      const lastDay = p.day;
       p.day = Math.min(MAX_DAY, p.day + 1); p.phase = 'morning';
+      if (p.stage === 'free' && p.day !== lastDay) refreshTasks(p);
       ws.data.world.player = { x: s.x, z: s.z, yaw: r2(Math.atan2(f.x - s.x, f.z - s.z) + Math.PI) };   // up from the fire, his back to it
       api.notice = p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
       ws.save('sleep');
@@ -82,16 +142,28 @@ export function installWorld(G, { tester = false, flags, levels }) {
     start() {
       G.setPaused(false);
       const my = ++running;
-      if (!arrivalShown && ws.data.progress.day === 0) { arrivalShown = true; api.notice = { key: 'w.night.arrival' }; }
+      const nextStage = () => api.progress.stray.active ? 'w_stray' : stageBeat(api.progress.stage);
       (async () => {
-        let next = 'w_free', errors = 0;
+        prepared ||= prepareGuest(G, ws.data.character);
+        await prepared;
+        if (my !== running) return;
+        let next = nextStage(), errors = 0;
         while (my === running) {
           const r = await G.sys.director.runBeat(next, { chapter: REGION });
           if (my !== running || r === 'aborted') return;
-          if (r === 'error') { if (++errors > 2) { console.error('[world] the region keeps failing'); return; } next = 'w_free'; continue; }
-          errors = 0; next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : 'w_free';
+          if (r === 'error') {
+            if (++errors > 1) throw new Error('World scene failed: ' + next);
+            continue;
+          }
+          errors = 0;
+          next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : nextStage();
         }
-      })();
+      })().catch(e => {
+        if (my !== running) return;
+        prepared = null;
+        console.error('[world]', e);
+        G.ui.loading.problem(G.t('ui.loadFail'), { retry: G.t('ui.loadRetry') }, () => api.start());
+      });
     },
     stop() { running++; },
     openMenu() {
@@ -107,6 +179,9 @@ export function installWorld(G, { tester = false, flags, levels }) {
     update(dt) { log.update(dt); },
   };
   G.sys.world = api;
+  if (ws.data.character.name) G.story.names.guest = ws.data.character.name;
+  G.events.on('beat:start', () => applyGuestLook(G, ws.data.character));
+  installProgressButton(G, api);
   G.loop.add(api, ORDER_WORLD);
 
   // autosave when the page is hidden (the phone locks, the tab changes)

@@ -22,6 +22,9 @@ export function createTesterLog(G, clock = G.opts && G.opts.test || typeof perfo
   const at = () => r1(G.time.now - t0);
   const push = (list, row) => { list.push(row); if (list.length > KEEP) list.shift(); };
   G.events.on('beat:start', e => push(beats, [String(e && e.beat), at()]));
+  G.events.on('world:milestone', e => {
+    if (e && (e.id === 'firstControl' || e.id === 'danger' || e.id === 'threeNights')) push(beats, ['w_' + e.id, at()]);
+  });
   G.events.on('hint:show', e => { if (e && e.key) push(hints, [String(e.key), e.level | 0, at()]); });
   G.events.on('combat:start', e => { if (e && e.help > 0) push(help, [String(e.id), e.help | 0, at()]); });
   return {

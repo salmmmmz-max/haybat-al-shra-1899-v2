@@ -1,0 +1,136 @@
+/** The world slice's local progress. An opening checkpoint is the NEXT playable stage.
+ * The caller saves a successful transition before showing its notice. Repeated or stale
+ * events cannot advance a stage, grant a second skill, or finish a second activity.
+ */
+export const GUEST_NAMES = ['راكان', 'ناصر', 'عوّاد', 'سند'];
+export const OPENING_STAGES = ['night', 'fire', 'name', 'pen', 'chase', 'trail', 'ridge', 'calm', 'ride', 'well', 'free'];
+
+const SKILLS = { trail: 'firasa', ridge: 'combat', calm: 'riding' };
+const TASKS = ['lookout', 'stray', 'sleep'];
+const has = (obj, key) => Object.hasOwn(obj, key);
+const between = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+
+export function freshProgress() {
+  return {
+    day: 0, phase: 'night', stage: 'night', sip: null, hints: 0, rideCrest: false,
+    skills: {}, standing: 0, tasks: [], taskDay: -1,
+    stray: { active: null, last: null },
+  };
+}
+
+function dailyTasks(day) {
+  if (day <= 1) return ['lookout', 'sleep'];
+  if (day % 2 === 0) return ['stray', 'sleep'];
+  return TASKS;
+}
+
+/** Call after changing day and before the same sleep save is written. */
+export function refreshTasks(progress) {
+  if (progress.stage !== 'free' || progress.taskDay === progress.day) return false;
+  progress.tasks = dailyTasks(progress.day).map(id => ({ id, done: false }));
+  progress.taskDay = progress.day;
+  return true;
+}
+
+export function completeTask(progress, id) {
+  if (progress.stage !== 'free' || progress.taskDay !== progress.day) return false;
+  const row = progress.tasks.find(task => task.id === id);
+  if (!row || row.done) return false;
+  row.done = true;
+  return true;
+}
+
+/** Existing S1 worlds return directly to their saved camp until the player chooses the opening. */
+export function beginLegacyOpening(data) {
+  if (data.progress.stage !== 'legacy') return false;
+  data.progress.stage = 'night';
+  return true;
+}
+
+/** Pure transition. Sharing the previous snapshot until a relevant field changes lets the UI
+ * consume precisely the value that will be saved; the stage itself is the award receipt.
+ */
+export function nextOpening(data, expectedStage, choice = {}) {
+  const p = data.progress, at = OPENING_STAGES.indexOf(expectedStage);
+  if (at < 0 || at >= OPENING_STAGES.length - 1 || p.stage !== expectedStage) return null;
+  const progress = { ...p, stage: OPENING_STAGES[at + 1] };
+  let character = data.character;
+  if (expectedStage === 'fire') {
+    if (choice.sip !== 'drink' && choice.sip !== 'half') return null;
+    progress.sip = choice.sip;
+  }
+  if (expectedStage === 'name') {
+    if (!GUEST_NAMES.includes(choice.name) || !between(choice.preset, 0, 2)) return null;
+    character = { name: choice.name, preset: choice.preset };
+    progress.phase = 'morning';
+    progress.day = Math.max(1, p.day);
+  }
+  if (has(SKILLS, expectedStage)) progress.skills = { ...p.skills, [SKILLS[expectedStage]]: 1 };
+  if (expectedStage === 'ride') { progress.standing = Math.max(p.standing, 1); progress.rideCrest = false; }
+  if (progress.stage === 'free') refreshTasks(progress);
+  return { ...data, character, progress };
+}
+
+export function advanceOpening(data, expectedStage, choice) {
+  const next = nextOpening(data, expectedStage, choice);
+  if (!next) return false;
+  data.character = next.character;
+  data.progress = next.progress;
+  return true;
+}
+
+/** After free play starts, each round is an independent, locally recorded performance.
+ * The caller chooses a seed for a new path; an active attempt always resumes its own seed.
+ */
+export function startStray(progress, seed) {
+  if (progress.stage !== 'free') return null;
+  const stray = progress.stray;
+  if (stray.active) return stray.active;
+  if (!between(seed, 0, 0xffffffff) || stray.last?.seed === seed) return null;
+  stray.active = { seed, leg: 0, errors: 0, elapsed: 0, wrong: false };
+  return stray.active;
+}
+
+/** Called on reaching the stranded camel after all four forks. No XP is minted per seed. */
+export function finishStray(progress) {
+  const stray = progress.stray, a = stray.active;
+  if (!a || a.leg !== 4 || a.wrong) return null;
+  stray.last = { seed: a.seed, errors: a.errors, elapsed: a.elapsed };
+  stray.active = null;
+  completeTask(progress, 'stray');
+  return stray.last;
+}
+
+function readAttempt(o, active) {
+  if (!o || !between(o.seed, 0, 0xffffffff) || !between(o.errors, 0, Number.MAX_SAFE_INTEGER) ||
+      !Number.isFinite(o.elapsed) || o.elapsed < 0 || o.elapsed > Number.MAX_SAFE_INTEGER) return null;
+  const score = { seed: o.seed, errors: o.errors, elapsed: o.elapsed };
+  if (!active) return score;
+  if (!between(o.leg, 0, 4) || typeof o.wrong !== 'boolean' || (o.leg === 4 && o.wrong)) return null;
+  return { ...score, leg: o.leg, wrong: o.wrong };
+}
+
+/** Reconstruct only known slice fields from a checked v1 save. The original day, phase
+ * and standing have already been restored by worldsave. Saves predating S2 use free roam.
+ */
+export function readSliceProgress(progress, src) {
+  progress.stage = OPENING_STAGES.includes(src.stage) || src.stage === 'legacy' ? src.stage : 'legacy';
+  progress.sip = ['drink', 'half'].includes(src.sip) ? src.sip : null;
+  progress.hints = between(src.hints, 0, 3) ? src.hints : 0;
+  progress.rideCrest = progress.stage === 'ride' && src.rideCrest === true;
+  for (const skill of Object.values(SKILLS)) {
+    if (src.skills?.[skill] === 1) progress.skills[skill] = 1;
+  }
+  if (progress.stage !== 'free') return;
+  // Regenerate the available rows. A prior day's completions or an unknown task cannot
+  // make today's board read "done"; a save from the opening may have no board yet.
+  refreshTasks(progress);
+  if (src.taskDay === progress.day && Array.isArray(src.tasks)) {
+    for (const row of src.tasks.slice(0, TASKS.length)) {
+      if (row?.done === true) completeTask(progress, row.id);
+    }
+  }
+  progress.stray.last = readAttempt(src.stray?.last, false);
+  progress.stray.active = readAttempt(src.stray?.active, true);
+  if (progress.stray.active && progress.stray.active.seed === progress.stray.last?.seed) progress.stray.active = null;
+}

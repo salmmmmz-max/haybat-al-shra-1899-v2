@@ -59,7 +59,11 @@ const MOMENTS = [
   // S1-WORLD item 7: the world entry's region — L1 free play at night with the camp and its family, the guest's camel ridden from the camp
   // to the ridge and the gravel flat, the ridge wolves (ch3's pack — proxies, the lent skin, the alpha — ringed on the ridge, as S2/S3
   // will bring them) and a full look round at the end (harness/gate_budget.js world())
-  { id: 'w1_free', world: true, sec: 30, label: 'world L1 free play (camp, ridge wolves, camel)' },
+  { id: 'w1_free', beat: 'w_free', world: true, sec: 30, label: 'world L1 free play (camp, ridge wolves, camel)' },
+  { id: 'w1_night', beat: 'w_night', world: true, sec: 46, label: 'guest arrival, guards and camp' },
+  { id: 'w1_ridge', beat: 'w_ridge', world: true, sec: 18, label: 'guest, Wadha and ridge wolf' },
+  { id: 'w1_well', beat: 'w_well', world: true, sec: 20, label: 'guest and Wadha at Mani’s well' },
+  { id: 'w1_stray', beat: 'w_stray', world: true, sec: 24, label: 'seeded trail, fork and stray' },
 ];
 
 // ------------------------------------------------------------------------------------------------ static checks

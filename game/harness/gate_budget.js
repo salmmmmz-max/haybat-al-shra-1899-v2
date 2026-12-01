@@ -138,23 +138,31 @@ export async function run(G) {
     } };
   }
 
-  async function world({ sec = 30, every = 1 }) {
+  async function world({ beat = 'w_free', sec = 30, every = 1 }) {
     const t0 = performance.now();
     const ov = G.loop.systems.findIndex(s => s.sys === (G.dev && G.dev.overlay)); if (ov >= 0) G.loop.systems.splice(ov, 1);
     document.querySelectorAll('body > pre').forEach(e => e.remove());
     G.state.fastText = false;
     const W = installWorld(G, { flags: FLAG_DEFAULTS, levels: LEVELS });
+    // Stage the actual slice scene to measure, without playing all preceding story beats.
+    const stray = beat === 'w_stray';
+    W.progress.stage = stray ? 'free' : beat.slice(2);
+    if (beat !== 'w_night') { W.progress.day = 1; W.progress.phase = 'morning'; }
+    if (stray) W.progress.stray.active = { seed: 1899, leg: 1, wrong: false, errors: 0, elapsed: 60 };
+    W.data.character.name = 'راكان';
     W.start();
     const deadline = performance.now() + 600000;
-    while (!(G.state.beat === 'w_free' && G.state.mode === 'play')) { if (performance.now() > deadline) throw new Error('world load timeout'); await new Promise(r => setTimeout(r, 100)); }
+    while (!(G.state.beat === beat && ['play', 'cine', 'dialogue'].includes(G.state.mode))) { if (performance.now() > deadline) throw new Error('world load timeout'); await new Promise(r => setTimeout(r, 100)); }
     G.loop.stop(); G.renderer.setPixelRatio(0.1);
-    // the ridge wolves: ch3's pack ringed on the ridge (instanced silhouettes and eyes) + one full hero wolf on its crest, facing the camp
-    const R = W.region.level.pois.ridge, A = animalModule();
-    const wolf = (A ? A.createAnimal : createQuadruped)(G, 'wolf', { name: 'gateRidgeWolf', scale: 1.22, tint: 0x6e6258 });
-    wolf.place(R.x + 6, R.z - 2, Math.atan2(-R.x, -R.z)); if (wolf.setVisible) wolf.setVisible(true);
-    G.actors.wolves.spawnPack({ cx: R.x, cz: R.z, radius: 12, arc: { centerYaw: Math.PI, width: Math.PI } });
+    if (beat === 'w_free') {
+      // the ridge wolves: ch3's pack ringed on the ridge (instanced silhouettes and eyes) + one full hero wolf on its crest, facing the camp
+      const R = W.region.level.pois.ridge, A = animalModule();
+      const wolf = (A ? A.createAnimal : createQuadruped)(G, 'wolf', { name: 'gateRidgeWolf', scale: 1.22, tint: 0x6e6258 });
+      wolf.place(R.x + 6, R.z - 2, Math.atan2(-R.x, -R.z)); if (wolf.setVisible) wolf.setVisible(true);
+      G.actors.wolves.spawnPack({ cx: R.x, cz: R.z, radius: 12, arc: { centerYaw: Math.PI, width: Math.PI } });
+    }
     const load = { ms: Math.round(performance.now() - t0), beat: G.state.beat, programs: G.renderer.info.programs.length, texMB: +texMB().toFixed(1), tier: G.quality.tier };
-    G.loop.add(worldDriver(W, sec), 1);
+    if (beat === 'w_free') G.loop.add(worldDriver(W, sec), 1);
     const r = await play(Math.round(sec * 60), every);
     return { load, ...r, sim: +G.time.now.toFixed(1), wallMs: Math.round(performance.now() - t0), errors: (H.errors || []).slice(0, 5),
       route: { mounted: !!G.actors.player.mounted, x: +G.actors.player.pos.x.toFixed(1), z: +G.actors.player.pos.z.toFixed(1) } };
