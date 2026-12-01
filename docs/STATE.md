@@ -680,3 +680,24 @@ User approved two hosts in the cloud environment allowlist: `haybat-alsahra-1899
 - Open: full-suite seed 6 A9 counts one sound 13 ms early on the other side of the moving/stopping cut (a camel collision on the
   landing frame; a check-classification edge, not changed); stop re-steps can sound a pad that lifts again (info row, as HEAD);
   A10/B4/B4L fail on some non-default seeds identically on HEAD (pre-existing, to look at later). Notes: /home/user/lw/p9_camel_NOTES.md.
+- 2026-11-30: P9-CAMEL (d87f2bb) live on Cloudflare and Higgsfield.
+
+## 2026-12-01 — S1 slice round (world build) done and approved: second entry, world mode, region L1, sleep, world save, tester line
+- Brief docs/briefs/S1-WORLD-ENTRY.md; notes /home/user/lw/s1_world_NOTES.md. Build → review → fix, 0 credits, no new assets.
+- Second entry app/public/world.html + src/world-main.js (not linked from the story; noindex). The only two core changes:
+  systems/world.js (world mode, may open the UI; LEAN updated) and director.runBeat(id, opts) (one beat on request; a bad id or no
+  options resolve 'error'; the story chain is untouched).
+- chapters/region1.js: free play in a 330 m circle around (45, 95) with five landmarks from existing models (camp, ridge stone,
+  lookout cairn, wadi with acacias and rock clusters, shooting rocks); the story's soft boundary holds the player with the line
+  «ارجع للمضرب، ما ورا هذا إلا الخلا» (owner chose the soft hold, 2026-12-01). Sleep at the fire advances the day (fade, morning sky).
+- systems/worldsave.js: hs1899.world.v1, two checksummed copies, autosave on sleep / hide; a newer-version copy is never overwritten;
+  the story save hs1899.save.v1 is never written. systems/codec.js (+crc32): shared versioned codec for the export code and the
+  tester line; systems/tester.js + ui/tester-panel.js: beat times, hints, help steps, real frame-time p95, no identifier; opened by a
+  long press on the version label or ?tester=1, explained in Arabic before copying.
+- gate_budget checks both entries (story 334,948 B, world 334,571 B; cap 335,000 each) plus the w1_free world scene (57 calls,
+  185k tris, 7 skinned, 25.4 MiB textures, 33 programs vs the study's 32 target). check_world.cjs W1–W13 with a selftest.
+- Review: 3 defects (camel reset after sleep, version label over settings, build number reversed in RTL) + verifiable suspected items,
+  all fixed. Regressions on the final code: all pass except the known P1-01 and gate_hitch rows; check_sync 42/42; unit 57/57.
+- Owner page https://claude.ai/artifact/Ft6dtqRJAzXgg1ELpzCL9u — approved: round OK, soft edge, Arabic lines OK.
+- Not tried on a real iPhone (no WebKit here): long press and clipboard to be checked by the owner. Next: S2 script first (owner reads
+  every line), then the S2 build.
