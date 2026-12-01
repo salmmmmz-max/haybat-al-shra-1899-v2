@@ -126,18 +126,18 @@ test('stray: pending decoy and timing resume, duplicate completion/reload do not
   assert.equal(startStray(data.progress, -1), null);
   const first = startStray(data.progress, 0);
   assert.strictEqual(startStray(data.progress, 17), first);
-  Object.assign(first, { leg:2, errors:1, elapsed:94.25, wrong:true });
+  Object.assign(first, { leg:1, errors:1, elapsed:94.25, wrong:true });
   assert.equal(finishStray(data.progress), null);
   const resumed = unseal(seal(data)).progress;
   assert.deepEqual(resumed.stray.active, first);
-  Object.assign(resumed.stray.active, { leg:4, elapsed:201.75, wrong:false });
+  Object.assign(resumed.stray.active, { leg:2, elapsed:201.75, wrong:false });
   const ready = unseal(seal({ ...data, progress:resumed })).progress;
   assert.deepEqual(finishStray(ready), { seed:0, errors:1, elapsed:201.75 });
   assert.deepEqual(ready.tasks[0], { id:'stray', done:true });
   const finished = unseal(seal({ ...data, progress:ready })).progress;
   assert.equal(finishStray(finished), null);
   assert.equal(startStray(finished, 0), null);
-  Object.assign(startStray(finished, 45), { leg:4, errors:2, elapsed:214.5 });
+  Object.assign(startStray(finished, 45), { leg:2, errors:2, elapsed:214.5 });
   assert.deepEqual(finishStray(finished), { seed:45, errors:2, elapsed:214.5 });
   assert.deepEqual(finished.skills, originalSkills);
   assert.equal(finished.standing, 1);
@@ -167,4 +167,11 @@ test('a stale menu/hide capture cannot overwrite a completed checkpoint or a fut
   bytes.set(COPY_KEYS[1], later);
   assert.equal(play.save('menu'), false);
   assert.equal(bytes.get(COPY_KEYS[1]), later);
+});
+
+test('a four-fork checkpoint keeps its pending wrong turn and score on the shorter route', () => {
+  const data = openedWorld();
+  data.progress.stray.active = {seed:42,leg:3,wrong:true,elapsed:144,errors:2};
+  const active = unseal(seal(data)).progress.stray.active;
+  assert.deepEqual(active,{seed:42,leg:1,wrong:true,elapsed:144,errors:2,routeVersion:2});
 });

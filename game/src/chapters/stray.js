@@ -22,7 +22,7 @@ function lineToFork(G, i, leg) {
     kind: 'camel', fresh: 1, spacing: 1.25, reveal: 52, chunk: 10 });
   // A gust takes a short exposed stretch. Prints in its lee and at the fork survive.
   const crest = track.length * 0.56;
-  track.erode({ from: crest, to: crest - 8, rate: 1.6, delay: 20 });
+  if (track.length > 32) track.erode({ from: crest, to: crest - 4, rate: 1.6, delay: 20 });
   return track;
 }
 
@@ -151,6 +151,7 @@ export const strayBeat = {
     const pos = route.final[route.final.length-1];
     const camels = G.actors.camels, camel = camels.spawn(camelId, { x: pos.x, z: pos.z, yaw: yaw(pos,route.final[1]) });
     camel.stop();
+    G.audio.sfx('sfx_camel', { at: camel.pos, volume: 0.75 });
     d.onEnd(() => camels.remove(camelId));
     const guide = followTrail(G, d, last, pos, 'w.stray.final');
     let caught = false;

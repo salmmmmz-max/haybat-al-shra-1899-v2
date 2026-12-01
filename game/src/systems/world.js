@@ -52,8 +52,19 @@ export function installWorld(G, { tester = false, flags, levels }) {
   const REGION = makeRegion(levels.camp);
   for (const section of ['text', 'talk', 'cards', 'names']) Object.assign(G.story[section], REGION.strings[section]);
   G.actors.player.speaker = 'guest';
-  const ws = createWorldSave({ events: G.events, defaults: G.save.settings });
+  const trial = new URLSearchParams(location.search).get('try') === 'stray';
+  const ws = createWorldSave({ events: G.events, defaults: G.save.settings,
+    copyKeys: trial ? ['hs1899.trial.stray', 'hs1899.trial.stray.b'] : undefined });
+
   const loaded = ws.load();
+  if (trial && loaded.from === 'fresh' && !loaded.newer) {
+    const { character, progress } = ws.data;
+    character.name = 'راكان';
+    progress.stage = 'free'; progress.day = 1; progress.phase = 'morning';
+    refreshTasks(progress);
+    startStray(progress, (G.rng.next() * 4294967296) >>> 0);
+    ws.save('trial:start');
+  }
   G.save = settingsSave(G, ws);
   G.state.flags = { ...flags };                         // the story's flags stay with the story
   { const s = G.save.settings, root = G.ui && G.ui.root;    // this entry's settings over the story's

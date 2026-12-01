@@ -87,14 +87,14 @@ export function startStray(progress, seed) {
   const stray = progress.stray;
   if (stray.active) return stray.active;
   if (!between(seed, 0, 0xffffffff) || stray.last?.seed === seed) return null;
-  stray.active = { seed, leg: 0, errors: 0, elapsed: 0, wrong: false };
+  stray.active = { routeVersion: 2, seed, leg: 0, errors: 0, elapsed: 0, wrong: false };
   return stray.active;
 }
 
-/** Called on reaching the stranded camel after all four forks. No XP is minted per seed. */
+/** Called on reaching the stranded camel after both forks. No XP is minted per seed. */
 export function finishStray(progress) {
   const stray = progress.stray, a = stray.active;
-  if (!a || a.leg !== 4 || a.wrong) return null;
+  if (!a || a.leg !== 2 || a.wrong) return null;
   stray.last = { seed: a.seed, errors: a.errors, elapsed: a.elapsed };
   stray.active = null;
   completeTask(progress, 'stray');
@@ -106,8 +106,11 @@ function readAttempt(o, active) {
       !Number.isFinite(o.elapsed) || o.elapsed < 0 || o.elapsed > Number.MAX_SAFE_INTEGER) return null;
   const score = { seed: o.seed, errors: o.errors, elapsed: o.elapsed };
   if (!active) return score;
-  if (!between(o.leg, 0, 4) || typeof o.wrong !== 'boolean' || (o.leg === 4 && o.wrong)) return null;
-  return { ...score, leg: o.leg, wrong: o.wrong };
+  // Old attempts covered four forks. Keep their time, mistakes and any pending wrong turn.
+  const count = o.routeVersion == null ? 4 : 2;
+  if (o.routeVersion != null && o.routeVersion !== 2) return null;
+  if (!between(o.leg, 0, count) || typeof o.wrong !== 'boolean' || (o.leg === count && o.wrong)) return null;
+  return { ...score, routeVersion: 2, leg: count === 4 ? Math.floor(o.leg / 2) : o.leg, wrong: o.wrong };
 }
 
 /** Reconstruct only known slice fields from a checked v1 save. The original day, phase

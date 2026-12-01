@@ -138,6 +138,9 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       currentRoute=true;
     }
     const key=G.sys.objectives.current?.key, leg=route.legs[a.leg];
+    if (key==='w.stray.read' && a.leg===0 && !checks['first-fork']) {
+      check('first-fork',a.elapsed<=8,n(a.elapsed));
+    }
     if (key==='w.stray.recover') {
       go(G.sys.objectives.current.at);
     } else if (key==='w.stray.findFork') {
@@ -180,7 +183,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
     if (!score || score.seed===m.results[index-1]?.seed) return false;
     const both=saved(), expectedErrors=index===0?1:0;
     const observed=m.observed?.[score.seed] || 0;
-    check('stray-score-'+index, Math.abs(observed-score.elapsed)<1.5 && score.elapsed>=180 && score.elapsed<=300 && score.errors===expectedErrors &&
+    check('stray-score-'+index, Math.abs(observed-score.elapsed)<1.5 && score.elapsed>0 && score.elapsed<=75 && score.errors===expectedErrors &&
       both.every(o=>o && !o.progress.stray.active && o.progress.stray.last.seed===score.seed && o.progress.stray.last.errors===expectedErrors && o.progress.stray.last.elapsed===score.elapsed),
       {seed:score.seed,elapsed:n(score.elapsed),observed:n(observed),errors:score.errors});
     m.results.push({...score}); return true;

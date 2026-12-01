@@ -75,7 +75,7 @@ export function unseal(s, defaults) { const o = opened(s); return o ? normalize(
 /** a sealed copy of a later version than this build reads (v > 1) */
 export const isNewer = s => { const o = opened(s); return plain(o) && typeof o.v === 'number' && o.v > 1; };
 
-export function createWorldSave({ store = () => { try { return window.localStorage; } catch { return null; } }, events = null, defaults = {} } = {}) {
+export function createWorldSave({ store = () => { try { return window.localStorage; } catch { return null; } }, events = null, defaults = {}, copyKeys = COPY_KEYS } = {}) {
   let data = freshWorld(), failing = false, newer = false, lastSeq = 0;
   const ws = {
     get data() { return data; },
@@ -83,7 +83,7 @@ export function createWorldSave({ store = () => { try { return window.localStora
     last: null,                                      // what the last load found (tests, the tester line never sees it)
     load() {
       const st = store(), got = [], damaged = [];
-      COPY_KEYS.forEach((k, i) => {
+      copyKeys.forEach((k, i) => {
         let raw = null; try { raw = st ? st.getItem(k) : null; } catch { raw = null; }
         if (raw == null) return;
         const o = unseal(raw, defaults); if (o) got.push({ o, from: i ? 'b' : 'a' }); else if (isNewer(raw)) newer = true; else damaged.push(i ? 'b' : 'a');
@@ -102,7 +102,7 @@ export function createWorldSave({ store = () => { try { return window.localStora
       // tab must not undo a reward, a finished activity or a newer save format.
       if (!newer && st) {
         try {
-          for (const key of COPY_KEYS) {
+          for (const key of copyKeys) {
             const copy = opened(st.getItem(key));
             if (copy?.v > 1) newer = true;
             else if (copy?.v === 1 && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
@@ -113,7 +113,7 @@ export function createWorldSave({ store = () => { try { return window.localStora
       else if (!err) {
         data.seq = lastSeq + 1;
         const s = seal(data);
-        for (const k of COPY_KEYS) { try { if (!st) throw new Error('storage unavailable'); st.setItem(k, s); ok++; } catch (e) { err = e; } }
+        for (const k of copyKeys) { try { if (!st) throw new Error('storage unavailable'); st.setItem(k, s); ok++; } catch (e) { err = e; } }
       }
       if (ok) { lastSeq = data.seq; failing = false; if (events) events.emit('world:saved', { reason, seq: data.seq }); return true; }
       const first = !failing; failing = true;

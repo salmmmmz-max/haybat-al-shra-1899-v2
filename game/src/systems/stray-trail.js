@@ -1,12 +1,11 @@
-/** Seeded paths for «الشارد». L1 ground coordinates (+z south); four forks followed by the animal.
+/** Seeded paths for «الشارد». L1 ground coordinates (+z south); two nearby forks followed by the animal.
  * The gate starts both routes. Successive attempts start on opposite sides of the pen, and
- * the seed controls the radius, turn, bends and false branch at each individual fork.
+ * the seed controls the distance, bends and false branch at each individual fork.
  */
 import { makeRng } from '../core/rng.js';
 
-const centre = { x: 45, z: 95 };
 const gate = { x: 6, z: 27 };
-const rad = Math.PI / 180;
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const round = value => Math.round(value * 10) / 10;
 const point = (x, z) => ({ x: round(x), z: round(z) });
@@ -34,40 +33,37 @@ function bend(a, b, fraction, offset) {
 }
 
 function trace(seed, rng) {
-  const east = (seed & 1) === 1;
-  const turn = rng.chance(0.5) ? rad : -rad;
-  let angle = east ? rng.range(-0.95, -0.25) : rng.range(2.8, 3.8);
-  const anchors = [];
-  for (let i = 0; i < 5; i++) {
-    const radius = rng.range(203, 251);
-    anchors.push(point(centre.x + radius * Math.cos(angle), centre.z + radius * Math.sin(angle)));
-    angle += turn * rng.range(65, 81);
-  }
-  const first = east ? point(35, 34) : point(-21, 47);
+  const side = seed & 1 ? 1 : -1;
+  const offset = (x, z) => point(gate.x + side * x, gate.z + z);
+  const anchors = [
+    offset(rng.range(12, 20), rng.range(12, 19)),
+    offset(rng.range(20, 35), rng.range(50, 62)),
+    offset(rng.range(48, 68), rng.range(76, 91)),
+  ];
   const paths = [];
   let from = gate;
   for (let i = 0; i < anchors.length; i++) {
-    const to = anchors[i], start = i ? from : first;
-    const middle = bend(start, to, rng.range(0.42, 0.62), rng.range(-22, 22));
-    paths.push(i ? [from, middle, to] : [gate, first, middle, to]);
+    const to = anchors[i];
+    const middle = bend(from, to, 0.64, rng.range(-3, 3));
+    paths.push([from, middle, to]);
     from = to;
   }
   const legs = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < anchors.length - 1; i++) {
     const approach = paths[i], fork = anchors[i], next = paths[i + 1][1];
     const heading = Math.atan2(next.z - fork.z, next.x - fork.x);
-    const length = rng.range(23, 30);
-    const away = heading + (rng.chance(0.5) ? 1 : -1) * rng.range(0.91, 1.32);
+    const length = rng.range(13, 16);
+    const away = heading + (rng.chance(0.5) ? 1 : -1) * rng.range(1.22, 1.55);
     const good = point(fork.x + Math.cos(heading) * length, fork.z + Math.sin(heading) * length);
     const bad = point(fork.x + Math.cos(away) * length, fork.z + Math.sin(away) * length);
     legs.push({ approach, fork, good, bad, old: (i + (seed >>> 3)) % 2 === 1 });
     // The next approach starts precisely where the player confirmed these prints.
     paths[i + 1][0] = good;
   }
-  return { legs, final: paths[4] };
+  return { legs, final: paths[paths.length - 1] };
 }
 
-const openPath = path => path.slice(1).every((p, i) => openSegment(path[i], p));
+const openPath = path => path.slice(1).every((p, i) => distance(path[i], p) > 2 && openSegment(path[i], p));
 function playable(route) {
   return openPath(route.final) && route.legs.every(({ approach, fork, good, bad }) =>
     openPath(approach) && openSegment(fork, good) && openSegment(fork, bad));

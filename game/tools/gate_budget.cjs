@@ -64,7 +64,7 @@ const MOMENTS = [
   { id: 'w1_ridge', beat: 'w_ridge', world: true, sec: 18, label: 'guest, Wadha and ridge wolf' },
   { id: 'w1_well', beat: 'w_well', world: true, sec: 20, label: 'guest and Wadha at Mani’s well' },
   { id: 'w1_stray', beat: 'w_stray', world: true, sec: 36, label: 'seeded trail and decoy fork' },
-  { id: 'w1_catch', beat: 'w_stray', leg: 4, world: true, sec: 30, label: 'last trail and stray camel' },
+  { id: 'w1_catch', beat: 'w_stray', leg: 2, world: true, sec: 30, label: 'last trail and stray camel' },
 ];
 
 // ------------------------------------------------------------------------------------------------ static checks
