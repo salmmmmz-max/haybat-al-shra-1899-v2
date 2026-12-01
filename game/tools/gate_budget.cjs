@@ -63,7 +63,8 @@ const MOMENTS = [
   { id: 'w1_night', beat: 'w_night', world: true, sec: 46, label: 'guest arrival, guards and camp' },
   { id: 'w1_ridge', beat: 'w_ridge', world: true, sec: 18, label: 'guest, Wadha and ridge wolf' },
   { id: 'w1_well', beat: 'w_well', world: true, sec: 20, label: 'guest and Wadha at Mani’s well' },
-  { id: 'w1_stray', beat: 'w_stray', world: true, sec: 24, label: 'seeded trail, fork and stray' },
+  { id: 'w1_stray', beat: 'w_stray', world: true, sec: 36, label: 'seeded trail and decoy fork' },
+  { id: 'w1_catch', beat: 'w_stray', leg: 4, world: true, sec: 30, label: 'last trail and stray camel' },
 ];
 
 // ------------------------------------------------------------------------------------------------ static checks
@@ -168,7 +169,7 @@ async function runScenes(list, { breaks = null, sec = null } = {}) {
         await page.goto(`${base}/harness-gate/harness.html?m=gate_budget&q=medium`, { waitUntil: 'load' });
         await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 180000 });
         const herr = await page.evaluate(() => window.__harness.error); if (herr) throw new Error(herr);
-        const r = await page.evaluate(o => (o.world ? window.__harness.api.world(o) : window.__harness.api.moment(o)), { ch: m.ch, beat: m.beat, wave: m.wave || 0, sec: sec || m.sec, every: 1, breaks, world: !!m.world });
+        const r = await page.evaluate(o => (o.world ? window.__harness.api.world(o) : window.__harness.api.moment(o)), { ch: m.ch, beat: m.beat, leg: m.leg, wave: m.wave || 0, sec: sec || m.sec, every: 1, breaks, world: !!m.world });
         out[m.id] = { ...r, errors: [...(r.errors || []), ...errors].slice(0, 6), wallS: Math.round((Date.now() - t0) / 1000) };
       } catch (e) { out[m.id] = { error: String(e).slice(0, 400), errors, wallS: Math.round((Date.now() - t0) / 1000) }; }
       await ctx.close();

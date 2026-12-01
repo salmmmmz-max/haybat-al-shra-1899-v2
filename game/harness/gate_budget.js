@@ -138,7 +138,7 @@ export async function run(G) {
     } };
   }
 
-  async function world({ beat = 'w_free', sec = 30, every = 1 }) {
+  async function world({ beat = 'w_free', leg = 1, sec = 30, every = 1 }) {
     const t0 = performance.now();
     const ov = G.loop.systems.findIndex(s => s.sys === (G.dev && G.dev.overlay)); if (ov >= 0) G.loop.systems.splice(ov, 1);
     document.querySelectorAll('body > pre').forEach(e => e.remove());
@@ -147,8 +147,8 @@ export async function run(G) {
     // Stage the actual slice scene to measure, without playing all preceding story beats.
     const stray = beat === 'w_stray';
     W.progress.stage = stray ? 'free' : beat.slice(2);
-    if (beat !== 'w_night') { W.progress.day = 1; W.progress.phase = 'morning'; }
-    if (stray) W.progress.stray.active = { seed: 1899, leg: 1, wrong: false, errors: 0, elapsed: 60 };
+    if (beat !== 'w_night' && beat !== 'w_free') { W.progress.day = 1; W.progress.phase = 'morning'; }
+    if (stray) W.progress.stray.active = { seed: 1899, leg, wrong: false, errors: 0, elapsed: 60 };
     W.data.character.name = 'راكان';
     W.start();
     const deadline = performance.now() + 600000;
@@ -162,7 +162,7 @@ export async function run(G) {
       G.actors.wolves.spawnPack({ cx: R.x, cz: R.z, radius: 12, arc: { centerYaw: Math.PI, width: Math.PI } });
     }
     const load = { ms: Math.round(performance.now() - t0), beat: G.state.beat, programs: G.renderer.info.programs.length, texMB: +texMB().toFixed(1), tier: G.quality.tier };
-    if (beat === 'w_free') G.loop.add(worldDriver(W, sec), 1);
+    G.loop.add(beat === 'w_free' ? worldDriver(W, sec) : driver(), 1);
     const r = await play(Math.round(sec * 60), every);
     return { load, ...r, sim: +G.time.now.toFixed(1), wallMs: Math.round(performance.now() - t0), errors: (H.errors || []).slice(0, 5),
       route: { mounted: !!G.actors.player.mounted, x: +G.actors.player.pos.x.toFixed(1), z: +G.actors.player.pos.z.toFixed(1) } };

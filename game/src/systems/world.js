@@ -2,10 +2,10 @@
  * World mode (S1-WORLD; study §5.5 (أ)) — the second way to play, beside the director: a region to roam freely, a day clock, the
  * world save, the tester line. The region's beats (chapters/region1.js) run one at a time through director.runBeat (§5.5 (ب)) and
  * hand control back here; the story chain is never involved. LEAN (docs/LEAN.md, glue): world mode is one of the modules that may
- * call G.ui.* — the notices, the version label, the tester panel (and, from S2, the progress panel and the tasks).
+ * call G.ui.* — the notices, the version label, the tester panel, the guest creator and the progress board.
  *   installWorld(G, { tester }) → G.sys.world = api        (once; the world entry's lazy chunk — world-main.js)
- *   api.start()            free play ⇄ sleep, until a stop; api.openMenu() saves and opens this world's title menu
- *   api.progress · api.data (the world save's data) · api.region · api.want ('sleep' | null, the free-play beat's request)
+ *   api.start()            resume the saved opening, activity, or free roam; api.openMenu() saves and opens this world's title menu
+ *   api.progress · api.data (the world save's data) · api.region · api.want (sleep, activity or opening requested during free play)
  *   api.advanceDay()       the night passes: day + 1, the morning; the guest wakes at the fire; autosave 'sleep'
  *   api.activityDone(id)   S3 hook: an activity ended → autosave 'activity:<id>'
  *   api.capture()          the guest's and the camel's places into the save data · api.save(reason) · api.inCircle(x, z)
@@ -13,8 +13,7 @@
  * The world entry never writes the story save (`hs1899.save.v1`): G.save is replaced by a story-shaped save that lives in memory and
  * whose commit() keeps only this entry's settings, in the world save. Autosave: on sleep, after an activity (hook), when the page is
  * hidden, and before leaving for the world's title menu. No wall clock anywhere: the clock is in days and moves only with sleep.
- * Boot budget: this chunk imports nothing the boot bundle has (the story flags' defaults and chapter 1's LevelDef come in `opts` from
- * world-main.js), so esbuild splits no shared chunk out of the boot closure and the world entry's boot stays at the story's size.
+ * The world entry lazy-loads this module. The story entry and both boot sizes are checked independently.
  */
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
@@ -63,7 +62,6 @@ export function installWorld(G, { tester = false, flags, levels }) {
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
   let running = 0, prepared = null, showBoard = false;
-
 
   const api = {
     region: REGION, centre: CENTRE, radius: RADIUS, loaded,

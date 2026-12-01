@@ -87,7 +87,6 @@ const BEATS = {
   /** free play: roam on foot or on the camel; the context button mounts, dismounts, and (held at the fire) sleeps */
   async w_free(G, L, d) {
     const W = G.sys.world, pl = G.actors.player, camel = G.actors.camels.get(CAMEL), fire = L.poi('fire'), I = G.sys.interact;
-    W.want = null;
     W.enteredFree();
     const lookout = L.poi('lookout');
     let pendingVisit = W.progress.tasks.some(task => task.id === 'lookout' && !task.done);
@@ -95,10 +94,14 @@ const BEATS = {
     const mount = I.add({ id: 'w_mount', at: camel.root, label: 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
     const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
-    d.spawn(d2 => d2.task(() => { if (pendingVisit && Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6) {
-      pendingVisit = false; W.visitLookout();
-    }
-    const m = !!pl.mounted; mount.setEnabled(!m); down.setEnabled(m); sleep.setEnabled(!m); return undefined; }));
+    d.spawn(d2 => d2.task(() => {
+      if (pendingVisit && Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6) {
+        pendingVisit = false;
+        W.visitLookout();
+      }
+      const mounted = !!pl.mounted;
+      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(!mounted);
+    }));
     await d.until(() => W.want !== null);
     // he sits down by the fire and the night goes: a short fade to black (the sleep beat runs under it)
     if (W.want !== 'sleep') return;
@@ -155,8 +158,12 @@ export function makeRegion(L1) {
       P.rockOutcrop(90, 92, { r: 1.6, h: 1.4, seed: 31 }); P.rockOutcrop(95, 101, { r: 1.3, h: 1.1, seed: 37 }); P.rockOutcrop(91, 110, { r: 1.8, h: 1.6, seed: 41 });
     },
     beats: [
-      ...guestOpeningBeats, ...guestWadhaBeats, strayBeat,
-      { id: 'w_free', enter(G, L, ctx) { hideGuestWadha(G); stage(G, L, ctx.cold); }, run: BEATS.w_free },
+      ...guestOpeningBeats, ...guestWadhaBeats,
+      { ...strayBeat, enter(G, L) {
+        stage(G, L, false);  // Restore the camp cast and the guest's camel even when resuming directly onto a trail.
+        strayBeat.enter(G, L);
+      } },
+      { id: 'w_free', enter(G, L, ctx) { G.sys.world.want = null; hideGuestWadha(G); stage(G, L, ctx.cold); }, run: BEATS.w_free },
       { id: 'w_sleep', startBlack: true, run: BEATS.w_sleep },
     ],
   };

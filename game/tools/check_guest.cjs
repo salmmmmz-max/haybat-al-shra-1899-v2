@@ -31,7 +31,7 @@ async function run(browser, origin, index) {
     page.setDefaultTimeout(240000);
     const errors=[];
     page.on('pageerror',e=>errors.push(String(e.message||e)));
-    await page.goto(origin+'/robots.txt');
+    await page.goto(origin+'/__blank__');
     await page.evaluate(textScale => localStorage.setItem('hs1899.save.v1',JSON.stringify({v:2,chapter:3,beat:'c3_fire',settings:{quality:'low',textScale},done:false})),landscape ? 1 : 1.3);
     const url=origin+'/world.html?test=1&seed='+(71+index*157);
     const opts={full:index===0 && !broken && !args.includes('--opening-only'),broken,
@@ -41,7 +41,13 @@ async function run(browser, origin, index) {
       await page.goto(url,{waitUntil:'load'});
       await page.waitForFunction(()=>window.__hs?.G.sys.world);
       await page.addScriptTag({path:script});
-      const outcome=await page.evaluate(options=>window.runGuestCheck(options),{...opts,memo});
+      let heartbeat;
+      if (args.includes('--trace')) heartbeat=setInterval(async()=>{
+        try { console.error('  '+JSON.stringify(await page.evaluate(()=>window.__guestCheckState))); } catch {}
+      },10000);
+      let outcome;
+      try { outcome=await page.evaluate(options=>window.runGuestCheck(options),{...opts,memo}); }
+      finally { clearInterval(heartbeat); }
       if (errors.length) return {status:'failed',failure:{id:'browser-errors',detail:errors},memo:outcome.memo};
       if (outcome.status!=='reload') return outcome;
       memo=outcome.memo;
