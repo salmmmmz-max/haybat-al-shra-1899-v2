@@ -138,7 +138,17 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       currentRoute=true;
     }
     const key=G.sys.objectives.current?.key, leg=route.legs[a.leg];
-    if (key==='w.stray.back') go(leg.fork);
+    if (key==='w.stray.recover') {
+      go(G.sys.objectives.current.at);
+    } else if (key==='w.stray.findFork') {
+      const goal=G.sys.objectives.marks.get('goal');
+      check('wander-recovery', goal?.at===leg.fork && a.errors===0, {leg:a.leg, errors:a.errors});
+      m.recoveredFork=true;
+      go(leg.fork);
+    } else if (key==='w.stray.read' && !m.recoveredFork && !m.results.length && a.leg===0) {
+      // Leave both sets of prints before choosing either. Walk opposite their bisector.
+      go({x:3*leg.fork.x-leg.good.x-leg.bad.x, z:3*leg.fork.z-leg.good.z-leg.bad.z});
+    } else if (key==='w.stray.back') go(leg.fork);
     else if (key==='w.stray.read') go(m.results.length===0 && a.leg===0 && a.errors===0 ? leg.bad : leg.good);
     else if (key==='w.stray.final') {
       if (G.sys.interact.current?.id==='w_stray_catch') { halt(); G.input.feed({hold:['interact']}); }
@@ -215,6 +225,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
         } else if (state.beat==='w_free' && state.mode==='play') {
           if (finishAttempt()) {
             if (m.results.length===1) { m.phase='resume-result'; status='reload'; break; }
+            check('walked-back-to-fork',m.recoveredFork===true,m.recoveredFork);
             check('distinct-geometry', m.routes.length===2 && m.routes[0]!==m.routes[1] && m.results[0].seed!==m.results[1].seed,m.results.map(r=>r.seed));
             check('no-replay-XP',Object.values(W.progress.skills).join(',')==='1,1,1' && W.progress.standing===1,W.progress.skills);
             m.phase='sleep'; m.day=W.progress.day;

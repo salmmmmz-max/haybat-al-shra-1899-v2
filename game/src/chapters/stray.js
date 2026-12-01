@@ -26,28 +26,42 @@ function lineToFork(G, i, leg) {
   return track;
 }
 
+// A compass cue leads back to nearby prints only while the player needs it.
+function followTrail(G, d, track, goal, key) {
+  const pos = G.actors.player.pos, cue = { x: 0, z: 0 };
+  let best = 0, idle = 0, guiding = false, cueArc = 0;
+  const normal = () => d.objective(key, { at: goal, mark: 'never', hints: [] });
+  normal();
+  return d.spawn(child => child.task(dt => {
+    if (G.state.mode !== 'play') return;
+    const arc = track.arcOf(pos), away = track.distanceTo(pos);
+    if (guiding) {
+      if (away < 6 && (near(pos, cue, 4) || arc >= cueArc + 4)) {
+        guiding = false; idle = 0; best = arc;
+        normal();
+      }
+      return;
+    }
+    if (away < 8 && arc > best + 2) { best = arc; idle = 0; }
+    else idle += dt;
+    if (away < 13 && idle < 9) return;
+    cueArc = Math.min(track.length, best + 9);
+    // Wind hides whole ten-metre sections. Point to surviving prints beyond the gap.
+    if (track.front < track.shelter && cueArc >= track.front - 10 && cueArc <= track.shelter + 10)
+      cueArc = Math.min(track.length, track.shelter + 12);
+    track.pointAt(cueArc, cue);
+    guiding = true;
+    d.objective('w.stray.recover', { at: cue, mark: 'always', hints: [] });
+  }));
+}
+
 async function readFork(G, d, W, a, leg) {
   const i = a.leg, pl = G.actors.player;
   const lead = lineToFork(G, i, leg);
   const fresh = prints(G, 'stray-true-' + i, [leg.fork,leg.good]);
   const decoy = prints(G, 'stray-decoy-' + i, [leg.fork,leg.bad], leg.old ? 'camel' : 'wolf', leg.old ? 0.24 : 0.85);
   if (!a.wrong) {
-    d.objective(i ? 'w.stray.next' : 'w.stray.follow', { at: leg.fork, mark: 'never', hints: [] });
-    const last = { ...leg.approach[0] };
-    let lost = false;
-    const remember = d.spawn(child => child.task(() => {
-      const away = lead.distanceTo(pl.pos);
-      if (away < 7) {
-        lead.pointAt(lead.arcOf(pl.pos), last);
-        if (lost) {
-          lost = false;
-          d.objective(i ? 'w.stray.next' : 'w.stray.follow', { at: leg.fork, mark: 'never', hints: [] });
-        }
-      } else if (!lost && away > 25) {
-        lost = true;
-        d.objective('w.stray.recover', { at: last, mark: 'always', hints: [] });
-      }
-    }));
+    const remember = followTrail(G, d, lead, leg.fork, i ? 'w.stray.next' : 'w.stray.follow');
     await d.near(leg.fork, 5.5);
     remember.cancel();
   }
@@ -59,11 +73,21 @@ async function readFork(G, d, W, a, leg) {
       a.wrong = false;
       W.save('stray:return');
     }
-    d.objective('w.stray.read', { at: leg.fork, mark: 'never', hints: [] });
-    G.ui.hud.toast(G.t(leg.old ? 'w.stray.oldClue' : 'w.stray.wolfClue'), 4.2);
+    const clue = G.t(leg.old ? 'w.stray.oldClue' : 'w.stray.wolfClue');
+    const read = () => d.objective('w.stray.read', { vars: { clue }, at: leg.fork, mark: 'never', hints: [] });
+    read();
+    let offFork = false;
     const correct = await d.task(() => {
-      if (near(pl.pos, leg.good, 3.8)) return 'correct';
-      if (near(pl.pos, leg.bad, 3.8)) return 'wrong';
+      if (near(pl.pos, leg.good, 5)) return 'correct';
+      if (near(pl.pos, leg.bad, 5)) return 'wrong';
+      const away = Math.min(fresh.distanceTo(pl.pos), decoy.distanceTo(pl.pos));
+      if (!offFork && away > 12) {
+        offFork = true;
+        d.objective('w.stray.findFork', { at: leg.fork, mark: 'always', hints: [] });
+      } else if (offFork && away < 6) {
+        offFork = false;
+        read();
+      }
       return undefined;
     });
     if (correct === 'correct') break;
@@ -123,16 +147,17 @@ export const strayBeat = {
     }));
     while (a.leg < route.legs.length) await readFork(G, d, W, a, route.legs[a.leg]);
 
-    prints(G, 'stray-last', route.final);
+    const last = prints(G, 'stray-last', route.final);
     const pos = route.final[route.final.length-1];
     const camels = G.actors.camels, camel = camels.spawn(camelId, { x: pos.x, z: pos.z, yaw: yaw(pos,route.final[1]) });
     camel.stop();
     d.onEnd(() => camels.remove(camelId));
-    d.objective('w.stray.final', { at: pos, mark: 'never', hints: [] });
+    const guide = followTrail(G, d, last, pos, 'w.stray.final');
     let caught = false;
     G.sys.interact.add({ id: 'w_stray_catch', at: camel.root, label: 'w.stray.catch', radius: 3, hold: 0.6,
       once: true, onUse() { caught = true; } });
     await d.until(() => caught);
+    guide.cancel();
     timer.cancel();
     const result = finishStray(W.progress);
     if (result) {
