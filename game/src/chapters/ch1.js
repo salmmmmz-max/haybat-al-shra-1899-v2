@@ -41,7 +41,7 @@ const PULL_S = 0.45;
 const free = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const player = G => G.actors.player;
 // Optional instruction copy is supplied by each entry. The guest learns through the actions and two delayed hints.
-function prompt(G, key) { if (!key || G.story.text[key]) showPrompt(G, key); }
+function prompt(G, key) { if (!key || !G.sys.world || key === 'c1_scream.label.skip') showPrompt(G, key); }
 const pdist = (G, p) => { const q = player(G).pos, t = pointOf(p); return Math.hypot(q.x - t.x, q.z - t.z); };
 const hAt = (G, x, z) => G.world.terrain.heightAt(x, z);
 const P3 = (G, x, z, h) => [x, hAt(G, x, z) + h, z];
@@ -404,7 +404,7 @@ const BEATS = {
     const L0 = tr.length, aFork = tr.arcOf(p.fork), aEnd = L0 - 22;
     // what the prints tell on the way: she spun round here (the wolf came close) · the wolf's line over hers, up to the rocks
     d.spawn(async d2 => { await d2.until(() => pdist(G, p.spin) < 6.5); pace(G, 'discovery', 'c1_spin'); toast(G, 'c1_trail.toast.spin', 4.2); });
-    d.spawn(async d2 => { const q = p.STALK[Math.floor(p.STALK.length * 0.55)]; await d2.until(() => pdist(G, q) < 6.5); pace(G, 'discovery', 'c1_stalk'); if (G.story.text['c1_trail.toast.stalk']) toast(G, 'c1_trail.toast.stalk', 4.2); });
+    d.spawn(async d2 => { const q = p.STALK[Math.floor(p.STALK.length * 0.55)]; await d2.until(() => pdist(G, q) < 6.5); pace(G, 'discovery', 'c1_stalk'); if (!G.sys.world) toast(G, 'c1_trail.toast.stalk', 4.2); });
     tr.erode({ rate: ERODE_RATE, from: L0 - SHELTER, delay: fast ? 0 : ERODE_DELAY });
     if (drift) d.onEnd(() => drift.set(null, false));
     // the objective rides along her trail 14 m ahead of him (never past the front, never past the fork before he chooses)
@@ -463,7 +463,7 @@ const BEATS = {
           pace(G, 'surprise', 'c1_dead');
           toast(G, 'c1_trail.toast.dead', 3.8);
           await d2.wait(fast ? 0.05 : 3.0);
-          if (G.story.text['c1_trail.toast.grand']) toast(G, 'c1_trail.toast.grand', 4.4);
+          if (!G.sys.world) toast(G, 'c1_trail.toast.grand', 4.4);
           stage2 = 'back'; aimAt(d2, 'c1_trail.fork.obj', tr.pointAt(aFork + 13), { hintAfter: [15, 30] });
           await d2.until(onHers);
         }
@@ -681,7 +681,7 @@ const BEATS = {
     aimAt(d, 'c1_ride.obj', p.crestHome, { hintAfter: [25, 50] });
     frame(G, p.crestHome, 1.0);
     prompt(G, 'c1_ride.prompt.ride');
-    if (G.story.talk['c1_ride.bark.3']) d.bark('c1_ride.bark.3');
+    if (!G.sys.world) d.bark('c1_ride.bark.3');
     d.onEnd(() => { cam.setDistance(null); cam.setFov(null, 0.6); });
     // camera low and fast while she trots (closer arm, wider lens)
     // (p4_move M1-07: the speed camera does this for every ride now — this chapter shot only stands in when it is off, A/B)

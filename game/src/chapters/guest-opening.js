@@ -242,6 +242,7 @@ async function drawBucket(G, L, d, misfer) {
   misfer.play('idle');
   await d.wait(G.state.fastText ? 0.05 : 0.6);
   cam.release({ duration: 0.4 });
+  return bucket;
 }
 
 const well = {
@@ -250,13 +251,13 @@ const well = {
     sceneAt(G, L, 'morning'); lendMisferClips(G);
     const well = L.poi('well'), home = L.poi('home');
     person(G, 'misfer', at(L, 'well', 0.1, -1.65), well);
-    person(G, 'mani', at(L, 'well', -1.75, -0.25), home);
+    person(G, 'mani', at(L, 'well', -1.75, -0.25), well);
     person(G, 'dhari', at(L, 'well', -2.75, 2.4), home);
+    if (!G.actors.player.mounted) placeGuest(G, home, well);
   },
   async run(G, L, d) {
     const pl = G.actors.player, well = L.poi('well'), home = L.poi('home');
-    if (pl.mounted) await d.wrap(pl.dismount());
-    placeGuest(G, home, well);
+    if (pl.mounted) { await d.wrap(pl.dismount()); placeGuest(G, home, well); }
     const cp = at(L, 'well', -3.5, 1.1);
     const camels = G.actors.camels;
     const wadha = camels.get('wadha') || camels.spawn('wadha', { x: cp.x, z: cp.z, tint: 0xf2ead8 });
@@ -266,11 +267,19 @@ const well = {
     d.objective('w_well.obj', { at: goal, hints: [], mark: 'never' });
     await d.near(goal, 3);
     d.objectiveDone();
-    await drawBucket(G, L, d, G.actors.npcs.get('misfer'));
+    const mani = G.actors.npcs.get('mani');
+    const bucket = await drawBucket(G, L, d, G.actors.npcs.get('misfer'));
+    mani.actor.lookAt(bucket);
+    d.onEnd(() => { mani.actor.lookAt(null); wadha.lookAt(null); });
     await d.talk('w_well.bucket');
+    mani.actor.faceTo(cp.x, cp.z, 5);
+    mani.actor.lookAt(wadha.head);
+    wadha.lookAt(mani.actor.socket('handR'));
     await d.wrap(wadha.pose('kneel', { duration: G.state.fastText ? 0.05 : 1.1 }));
-    G.actors.npcs.get('mani').play('kneel');
+    mani.play('kneel');
     await d.talk('w_well.green');
+    mani.actor.lookAt(null);
+    mani.actor.faceTo(well.x, well.z - 1.65, 4);
     await d.talk('w_well.scouts');
     const world = G.sys.world;
     d.onEnd(G.events.on('dialogue:line', event => {

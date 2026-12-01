@@ -89,6 +89,15 @@ function helpWhenStalled(G, d, stage, storyBeat) {
   });
 }
 
+// The story derives two hints per objective. The world has exactly two for the whole opening,
+// including in the unsplit development build where the chapter loader also contains the story's entire dictionary.
+function worldObjectives(d) {
+  const guest = Object.create(d);
+  guest.objective = (key, options) => d.objective(key, { ...options, hints: [] });
+  guest.spawn = fn => d.spawn(child => fn(worldObjectives(child)));
+  return guest;
+}
+
 export const guestWadhaBeats = stages.map(([stage, id], i) => {
   const source = chapter.beats.find(b => b.id === id);
   return {
@@ -110,7 +119,7 @@ export const guestWadhaBeats = stages.map(([stage, id], i) => {
       const session = sessions.get(G), W = G.sys.world, pl = G.actors.player;
       if (session.restoreRide) await resumeRide(G, session.restoreRide, d);
       if (stage === 'trail' || stage === 'calm') helpWhenStalled(G, d, stage, source);
-      await source.run(G, L, d);
+      await source.run(G, L, worldObjectives(d));
       if (stage === 'calm') {
         // mount() may be interrupted by pause. Wait for actual seating before granting riding.
         const camel = G.actors.camels.get('wadha');

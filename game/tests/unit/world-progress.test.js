@@ -90,6 +90,18 @@ test('S1 positions, day and character survive voluntary entry to opening; Wadha 
   assert.deepEqual(restored.world.player, old.world.player);
 });
 
+test('the homeward crest survives a ride reload and is retired when Wadha reaches camp', () => {
+  const data = freshWorld();
+  for (const stage of OPENING_STAGES.slice(0, OPENING_STAGES.indexOf('ride'))) {
+    assert.ok(advanceOpening(data, stage, choice(stage)));
+  }
+  data.progress.rideCrest = true;
+  const cold = unseal(seal(data));
+  assert.equal(cold.progress.rideCrest, true);
+  assert.ok(advanceOpening(cold, 'ride'));
+  assert.equal(unseal(seal(cold)).progress.rideCrest, false);
+});
+
 test('board follows in-game day, displays actual rows, and preserves checked tasks on the same day', () => {
   const data = openedWorld(), p = data.progress;
   assert.equal(completeTask(p, 'stray'), false);

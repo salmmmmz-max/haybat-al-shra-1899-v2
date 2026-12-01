@@ -7,7 +7,7 @@ const applied = new WeakMap();
 
 function lendMoves(G, source, target) {
   const existing = new Set(target.animations.map(c => c.name));
-  const wanted = ['run', 'steady', 'drink', 'fall', 'getup'];
+  const wanted = ['run', 'steady', 'drink', 'kneel', 'fall', 'getup'];
   source.scene.updateMatrixWorld(true);
   target.scene.updateMatrixWorld(true);
   const correction = new Map();
