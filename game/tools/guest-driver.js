@@ -176,6 +176,17 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
     check('hints',m.hints.length<=2,m.hints);
     check('checkpoint-rewards',m.grants.join(',')==='firasa,combat,riding,standing',m.grants);
     check('guest-choice',W.progress.sip===(options.sip||'drink') && W.data.character.preset===(options.preset??0) && W.data.character.name===['راكان','ناصر','عوّاد','سند'][options.name??0],W.data.character);
+    const mapOn = root => {
+      let map;
+      root?.traverse(node => { if (node.isSkinnedMesh && !map) map = node.material.map; });
+      return map;
+    };
+    const guestMap = mapOn(p.actor?.root), npcMap = mapOn(G.assets.model('jaber')?.scene);
+    const image = guestMap?.image, hero = mapOn(G.assets.model('dhari')?.scene)?.image;
+    const expected = ['sand','stone','samr'][options.preset ?? 0] + '.webp';
+    check('guest-appearance', hero && image?.currentSrc && new URL(image.currentSrc).pathname.endsWith('/' + expected)
+      && image.width >= hero.width && image.height >= hero.height && npcMap && guestMap.source !== npcMap.source,
+      { preset:expected, guestWidth:image?.width, heroWidth:hero?.width, npcWidth:npcMap?.image?.width });
     m.openingSeconds=elapsed;
   }
   function finishAttempt() {

@@ -2,14 +2,24 @@
  * use Dhari's clips on the same named skeleton, translated between the two bind poses
  * with the same rotations as tools/assets.mjs/mergeClip. Story actors keep their maps. */
 const FILES = ['sand', 'stone', 'samr'];
-const assets = 'assets/guest/';
 const applied = new WeakMap();
 
+export function guestArtUrl(name) {
+  const version = typeof __BUILD__ === 'undefined' ? 'dev' : __BUILD__;
+  return 'assets/guest/' + name + '.webp?v=' + encodeURIComponent(version);
+}
+
 function lendMoves(G, source, target) {
-  const existing = new Set(target.animations.map(c => c.name));
-  const wanted = ['run', 'steady', 'drink', 'kneel', 'fall', 'getup'];
+  const models = G.assets.manifest.models, markers = G.assets.manifest.markers;
+  const motion = { animations: [...target.animations], root: { ...models.jaber.root }, markers: { ...markers?.jaber } };
+  const existing = new Set(motion.animations.map(c => c.name));
+  const wanted = ['run', 'steady', 'drink', 'kneel', 'fall', 'getup', 'kick'];
   source.scene.updateMatrixWorld(true);
   target.scene.updateMatrixWorld(true);
+  const srcHips = source.scene.getObjectByName('Hips'), dstHips = target.scene.getObjectByName('Hips');
+  const srcHeight = srcHips?.getWorldPosition(srcHips.position.clone()).y;
+  const dstHeight = dstHips?.getWorldPosition(dstHips.position.clone()).y;
+  const scale = srcHeight > 0 && dstHeight > 0 ? dstHeight / srcHeight : 1;
   const correction = new Map();
   function bindCorrection(from, to) {
     if (!from || !to) return target.scene.quaternion.clone().identity();
@@ -20,7 +30,6 @@ function lendMoves(G, source, target) {
     }
     return correction.get(to);
   }
-  const markers = G.assets.manifest.markers;
   for (const clip of source.animations) {
     if (!wanted.includes(clip.name) || existing.has(clip.name)) continue;
     const copy = clip.clone();
@@ -36,15 +45,44 @@ function lendMoves(G, source, target) {
           rot.fromArray(values, i).premultiply(parent).multiply(correction).normalize().toArray(values, i);
       } else if (bone === 'Hips' && path === 'position') {
         const v = dst.position.clone();
-        const sy = src.getWorldPosition(v).y, ty = dst.getWorldPosition(v).y;
-        const scale = sy > 0 && ty > 0 ? ty / sy : 1;
         for (let i = 0; i < values.length; i += 3)
           v.fromArray(values, i).sub(src.position).applyQuaternion(parent).multiplyScalar(scale).add(dst.position).toArray(values, i);
       }
     }
-    target.animations.push(copy);
-    if (markers?.dhari?.[clip.name] && markers.jaber) markers.jaber[clip.name] = markers.dhari[clip.name];
+    motion.animations.push(copy);
+    // The baked get-up stores its horizontal travel separately from the joint tracks.
+    // Without it the planted foot slides under the guest as his hips rise.
+    const travel = models.dhari.root?.[clip.name];
+    if (travel) motion.root[clip.name] = travel.map(([t, x, z]) => [t, x * scale, z * scale]);
+    if (markers?.dhari?.[clip.name]) motion.markers[clip.name] = markers.dhari[clip.name];
   }
+  const kneel = motion.animations.find(clip => clip.name === 'kneel');
+  if (kneel) motion.animations.push(...bowlGestures(kneel));
+  return motion;
+}
+
+// Poses authored on the kneeling guest. His right palm supports the bowl from
+// below, then tips its rim to his mouth. The camel-watering clip is a standing pour.
+function bowlGestures(kneel) {
+  const arm = {
+    RightArm: [[-.27875,-.44332,.20901,.82588], [-.18679,-.38142,.28461,.85943], [-.15979,-.27679,.43165,.84352]],
+    RightForeArm: [[.79824,.06926,-.02468,.59783], [.83394,.07640,.12791,.53136], [.78635,.07737,.38488,.47701]],
+    RightHand: [[-.50463,.84048,.19457,-.03289], [-.45273,.88930,-.06445,.00449], [-.33782,.84047,-.24038,.34887]],
+  };
+  const times = [0, .30, .63, .98, 1.30, 1.55];
+  const hold = [], sip = [];
+  for (const track of kneel.tracks) {
+    const key = arm[track.name.split('.')[0]];
+    if (key && track.name.endsWith('.quaternion')) {
+      hold.push(new track.constructor(track.name, [0], key[0]));
+      sip.push(new track.constructor(track.name, times, [key[0], key[1], key[2], key[2], key[1], key[0]].flat()));
+    } else {
+      const rest = track.createInterpolant().evaluate(kneel.duration);
+      const still = new track.constructor(track.name, [0], rest);
+      hold.push(still); sip.push(still);
+    }
+  }
+  return [new kneel.constructor('bowlHold', 1, hold), new kneel.constructor('bowlSip', 1.55, sip)];
 }
 
 function loadImage(src) {
@@ -59,7 +97,7 @@ function loadImage(src) {
 const images = new Map();
 function presetImage(preset) {
   if (!images.has(preset)) {
-    const loading = loadImage(assets + FILES[preset] + '.webp').catch(error => {
+    const loading = loadImage(guestArtUrl(FILES[preset])).catch(error => {
       images.delete(preset); throw error;
     });
     images.set(preset, loading);
@@ -73,7 +111,7 @@ export async function prepareGuest(G, character) {
   const tasks = [G.assets.loadModel('dhari'), G.assets.loadModel('jaber'), presetImage(preset)];
   await Promise.allSettled(tasks);
   const source = G.assets.model('dhari'), target = G.assets.model('jaber');
-  if (source && target) lendMoves(G, source, target);
+  if (source && target) G.actors.player.motion = lendMoves(G, source, target);
   // beat:start precedes enter(), where the first spawn or stand-in recovery happens.
   const onStart = () => queueMicrotask(() => applyGuestLook(G, G.sys.world?.data.character || character));
   if (!G.actors.player.actor?.root) G.events.once('beat:start', onStart);
@@ -83,9 +121,8 @@ function normalizePreset(character) {
   return Number.isInteger(character?.preset) && FILES[character.preset] ? character.preset : 0;
 }
 
-/** The GLB is a single textured mesh, including skin and equipment. Each derived map
- * changes blue cloth texels within the body-height UV islands. Material shading,
- * map transform/sampler and LOD geometry are shared with the original. */
+/** Each 1024² preset uses the original character master, including face and equipment.
+ * Keep the mesh's UV transform, sampler and lighting when swapping the private map. */
 export async function applyGuestLook(G, character) {
   const actor = G.actors.player.actor, preset = normalizePreset(character);
   if (!actor?.tintable || actor.modelId !== 'jaber') return;

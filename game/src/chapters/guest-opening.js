@@ -173,18 +173,27 @@ const fire = {
     food.date.visible = false;
     G.actors.cam.release({ duration: 0.4 });
     await d.talk('w_fire.offer');
+    pl.actor.overlay('bowlHold', { fade: 0.2 });
+    d.onEnd(() => pl.actor?.overlay(null));
     pl.actor.socket('handR').add(food.bowl);
-    food.bowl.position.set(0, 0.018, 0.05);
+    food.bowl.position.set(-0.01746, -0.09002, 0.00716);
+    food.bowl.quaternion.set(-0.00433, 0.16211, -0.84027, 0.51735);
     const sip = await d.choice(null, [
       { key: 'w_fire.choice.drink', value: 'drink' }, { key: 'w_fire.choice.half', value: 'half' },
     ]);
     // Record the real choice immediately. The resumed name beat plays its reply from the world save.
     G.sys.world.finishStage('fire', { sip });
-    food.water.scale.setScalar(sip === 'drink' ? 0.01 : 0.73);
-    food.water.position.y = sip === 'drink' ? 0.005 : 0.03;
-    pl.pose('drink');
-    G.audio.sfx('sfx_drink', { volume: 0.8 });
-    await d.wait(G.state.fastText ? 0.06 : 1.1);
+    const head = pl.actor.socket('head').getWorldPosition(new THREE.Vector3());
+    const forwardX = Math.sin(pl.yaw), forwardZ = Math.cos(pl.yaw);
+    G.actors.cam.cut([head.x + 1.24 * forwardX - 0.7 * forwardZ, head.y + 0.09, head.z + 1.24 * forwardZ + 0.7 * forwardX],
+      [head.x + 0.19 * forwardX, head.y - 0.12, head.z + 0.19 * forwardZ], 36);
+    d.spawn(async child => {
+      await child.wait(G.state.fastText ? 0.03 : 0.63);
+      G.audio.sfx('sfx_drink', { volume: 0.8 });
+      food.water.scale.setScalar(sip === 'drink' ? 0.01 : 0.73);
+      food.water.position.y = sip === 'drink' ? 0.005 : 0.03;
+    });
+    await d.wrap(pl.actor.overlayOnce('bowlSip', { fade: 0.1 }));
   },
 };
 const name = {

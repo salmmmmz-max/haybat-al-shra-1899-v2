@@ -1,7 +1,7 @@
 /** World-only creator and activity board. The solo story never imports this view. */
 import './world-panels.css';
 import { GUEST_NAMES } from '../systems/world-progress.js';
-import { applyGuestLook } from '../actors/guest-look.js';
+import { applyGuestLook, guestArtUrl } from '../actors/guest-look.js';
 export { applyGuestLook, prepareGuest } from '../actors/guest-look.js';
 
 const LOOKS = ['رمل', 'صخر', 'سمر'];
@@ -78,7 +78,7 @@ function optionGroup(view, label, values, selected, select, portraits = false) {
     if (portraits) {
       const picture = element('span', 'w-portrait', b);
       picture.setAttribute('aria-hidden', 'true'); picture.style.backgroundPositionX = [100,50,0][i] + '%';
-      picture.style.backgroundImage = 'url("assets/guest/looks.webp")';
+      picture.style.backgroundImage = 'url("' + guestArtUrl('looks') + '")';
     }
     element('span', '', b, value);
     return b;

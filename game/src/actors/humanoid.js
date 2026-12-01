@@ -77,16 +77,18 @@ function swingPose(s, out) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // per-model measurements (once per model id): stride of walk/run, stance phase, root offsets of sit/kneel/lie
-const MEASURE = new Map();
-export function humanoidMeasure(G, id) {
-  if (MEASURE.has(id)) return MEASURE.get(id);
+const MEASURE = new Map(), MOTION_MEASURE = new WeakMap();
+export function humanoidMeasure(G, id, motion) {
+  const cache = motion ? MOTION_MEASURE : MEASURE;
+  const key = motion || id;
+  if (cache.has(key)) return cache.get(key);
   const M = { walk: { stride: WALK_SPEED, ph: 0 }, run: { stride: RUN_SPEED, ph: 0 }, ground: {}, seat: {}, ankle: 0.08, has: false };
   const inst = G.assets.instance(id);
   if (!inst) return M;                                   // stand-in: not cached, the real model may still arrive
-  MEASURE.set(id, M);
+  cache.set(key, M);
   try {
     const holder = new THREE.Group(); holder.add(inst); holder.updateMatrixWorld(true);
-    const clips = {}; for (const c of inst.userData.animations || []) clips[c.name] = c;
+    const clips = {}; for (const c of motion?.animations || inst.userData.animations || []) clips[c.name] = c;
     const mixer = new THREE.AnimationMixer(inst); const bones = []; let hips = null, lf = null, rf = null;
     inst.traverse(o => { if (o.isBone) { bones.push(o); if (o.name === 'Hips') hips = o; if (o.name === 'LeftFoot') lf = o; if (o.name === 'RightFoot') rf = o; } });
     const sample = (clip, t) => { const a = mixer.clipAction(clip); a.play(); a.time = t; mixer.update(0); holder.updateMatrixWorld(true); return a; };
@@ -148,7 +150,7 @@ export function createHumanoid(G, modelId, opts = {}) {
   const meta = G.assets.meta(modelId) || {};
   const scale = opts.scale || 1;
   const height = (meta.height || 1.75) * scale;
-  const M = inst ? humanoidMeasure(G, modelId) : null;
+  const M = inst ? humanoidMeasure(G, modelId, opts.motion) : null;
   let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
   const raw = {};            // clip name -> { clip, L, U, O, dur, mk (contact markers), eu / oe (emitted up to: base / overlay), ls / os (sync) }
@@ -160,7 +162,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     root.add(inst); root.updateMatrixWorld(true);
     mixer = new THREE.AnimationMixer(inst);
     inst.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
-    const anims = inst.userData.animations || [];
+    const anims = opts.motion?.animations || inst.userData.animations || [];
     let split = SPLIT.get(anims);
     if (!split || split.length !== anims.length) {      // (a clip lent later — ch1 gives mani dhari's 'pull' — rebuilds it)
       split = anims.map(clip => {
@@ -171,7 +173,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       SPLIT.set(anims, split);
     }
     for (const [clip, cL, cU] of split) raw[clip.name] = { clip, dur: clip.duration || 1, L: mixer.clipAction(cL), U: mixer.clipAction(cU), O: null, mk: null, eu: 0, oe: 0, ls: true, os: true, lx: false, ox: false, lr: 0 };
-    const MK = G.assets.manifest && G.assets.manifest.markers && G.assets.manifest.markers[modelId];
+    const MK = opts.motion?.markers || G.assets.manifest?.markers?.[modelId];
     if (MK) for (const n in raw) if (MK[n] && MK[n].length) { raw[n].mk = MK[n]; mkNames.push(n); }
     // explicit bounding spheres (inflated: animation raises arms) and LOD1 on the shared vertex buffers
     meshes.forEach((m, i) => {
@@ -537,7 +539,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     /** p6_motion: the hips' travel the pipeline took out of a clip (manifest root.<clip>, metres, actor space: +z forward, +x its left)
      *  at clip time t → out {x, z} (zero when the clip has none) — the game replays it on the root so planted feet do not slide */
     rootAt(name, t, out) {
-      const c = meta.root && meta.root[name]; out.x = 0; out.z = 0; if (!c || !c.length) return out;
+      const c = (opts.motion?.root || meta.root)?.[name]; out.x = 0; out.z = 0; if (!c || !c.length) return out;
       let i = 0; while (i < c.length - 2 && c[i + 1][0] <= t) i++;
       const A = c[i], B = c[Math.min(c.length - 1, i + 1)], u = B[0] > A[0] ? clamp((t - A[0]) / (B[0] - A[0]), 0, 1) : 0;
       out.x = (A[1] + (B[1] - A[1]) * u) * scale; out.z = (A[2] + (B[2] - A[2]) * u) * scale; return out;
