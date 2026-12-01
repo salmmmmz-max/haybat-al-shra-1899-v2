@@ -27,8 +27,9 @@
  *   W10 alloc    world.update allocates nothing per frame (heap before/after 200,000 calls, forced GC) (desktop only)
  *   W11 timing   the same stick for 4 s of sim time at 30 / 60 / 120 Hz: the same distance (±1 %) (desktop only)
  *   W12 static   the story page and the story UI never link to world.html; world.html is noindex
- *   W13 menu     the pause menu: «القائمة الرئيسية» saves and free play starts again at once (no story title left on screen, the guest
- *                where he was); «أعد المشهد» restarts free play from the save (desktop only)
+ *   W13 menu     «القائمة الرئيسية» saves a mounted journey and stays paused on the world title (only continue/settings; no scene
+ *                restart). Settings, back and hidden-page saves preserve that capture; continue restores the day/camel and the guest
+ *                on foot beside her, with the story save untouched (desktop only)
  */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -254,24 +255,69 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         const ds = [30, 60, 120].map(h => r[h].d), spread = (Math.max(...ds) - Math.min(...ds)) / Math.max(...ds);
         rec(tag('W11'), ds.every(d => d > 5) && spread <= 0.01, { ...r, spread: +spread.toFixed(4) });
       }
-      // ---------------------------------------------------------------------------------------------- W13 the pause menu
+      // ---------------------------------------------------------------------------------------------- W13 the world menu and mounted capture
       if (want('W13') && desk) {
         const r = await ev(`
-          if (G.state.beat !== 'w_free' || G.state.mode !== 'play') await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play', 1200);
-          pl.teleport(-30, 40, 1); G.actors.cam.snap(); await __hs.step(10);
-          const press = key => { const b = [...document.querySelectorAll('.menu.on .opt')].find(x => x.textContent === G.t(key)); if (b) b.click(); return !!b; };
+          const ready = await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play' && G.time.scale !== 0, 1200);
+          if (ready < 0) return { ready: false };
+          G.input.feed({ move: { x: 0, y: 0 }, hold: [] });
+          if (pl.mounted) { const d = pl.dismount(); if (d && d.catch) d.catch(() => {}); await __hs.until(G => !G.actors.player.mounted && G.actors.player.mode === 'foot', 900); }
+          // A non-zero day proves that continue did not silently start a fresh world, even when W13 runs alone.
+          if (W.progress.day === 0) {
+            const f = G.world.level.current.poi('fire'); pl.teleport(f.x + 1.6, f.z + 2.4, Math.PI); G.actors.cam.snap(); await __hs.step(10);
+            G.input.feed({ hold: ['interact'] }); await __hs.step(80); G.input.feed({ hold: [] });
+            const slept = await __hs.until(G => W.progress.day > 0 && G.state.beat === 'w_free' && G.state.mode === 'play', 1800);
+            if (slept < 0) return { ready: true, slept: false }; await __hs.step(60);
+          }
+          camel.place(-30, 40, 1); pl.teleport(camel.pos.x + Math.cos(camel.yaw) * 1.9, camel.pos.z - Math.sin(camel.yaw) * 1.9, 1); G.actors.cam.snap(); await __hs.step(10);
+          const mountVerb = G.sys.interact.current && G.sys.interact.current.id;
+          G.input.feed({ press: ['interact'] }); const mounted = await __hs.until(G => G.actors.player.mounted && G.actors.player.mode === 'mounted', 900);
+          if (mounted < 0) return { ready: true, mountVerb, mounted: false };
+          const expected = { day: W.progress.day, phase: W.progress.phase,
+            p: { x: camel.pos.x + Math.cos(camel.yaw) * 1.45, z: camel.pos.z - Math.sin(camel.yaw) * 1.45, yaw: camel.yaw },
+            c: { x: camel.pos.x, z: camel.pos.z, yaw: camel.yaw } };
+          const visible = e => !!e && e.offsetParent !== null && getComputedStyle(e).display !== 'none';
+          const press = key => { const b = [...document.querySelectorAll('.menu.on .opt')].find(x => visible(x) && x.textContent === G.t(key)); if (b) b.click(); return !!b; };
+          const stored = () => JSON.parse(localStorage.getItem('${COPIES[0]}').slice(8));
           const n0 = __log.beats.length, s0 = __log.saves.length;
           G.setPaused(true); G.ui.menus.showPause(true); await __hs.step(2);
-          const main = press('ui.mainMenu'); await __hs.step(2);
-          await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play', 1200); await __hs.step(70);
-          const afterMain = { mode: G.state.mode, beat: G.state.beat, menuOpen: G.ui.menus.open, p: { x: +pl.pos.x.toFixed(2), z: +pl.pos.z.toFixed(2) }, beats: __log.beats.slice(n0), saves: __log.saves.slice(s0) };
-          pl.teleport(-35, 45, 1); await __hs.step(5); const n1 = __log.beats.length;
-          G.setPaused(true); G.ui.menus.showPause(true); await __hs.step(2);
-          const again = press('ui.restartBeat'); await __hs.step(2);
-          await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play', 1200); await __hs.step(70);
-          return { main, afterMain, again, afterRestart: { mode: G.state.mode, menuOpen: G.ui.menus.open, p: { x: +pl.pos.x.toFixed(2), z: +pl.pos.z.toFixed(2) }, beats: __log.beats.slice(n1) } };`);
-        rec(tag('W13'), r.main && r.afterMain.mode === 'play' && !r.afterMain.menuOpen && Math.hypot(r.afterMain.p.x + 30, r.afterMain.p.z - 40) < 0.3 && r.afterMain.saves.includes('menu') &&
-          r.again && r.afterRestart.mode === 'play' && !r.afterRestart.menuOpen && r.afterRestart.beats.join() === 'w_free' && Math.hypot(r.afterRestart.p.x + 30, r.afterRestart.p.z - 40) < 0.3, r);
+          const restartHidden = ![...document.querySelectorAll('.menu[data-id="pause"] .opt')].some(x => visible(x) && x.textContent === G.t('ui.restartBeat'));
+          const main = press('ui.mainMenu'); await __hs.step(90);
+          const captured = stored(), keep = () => { const w = stored(); return JSON.stringify(w.world) === JSON.stringify(captured.world) && w.progress.day === expected.day && w.progress.phase === expected.phase; };
+          const titleState = () => ({ mode: G.state.mode, paused: G.time.scale === 0, title: !!document.querySelector('.menu[data-id="title"].on'),
+            options: [...document.querySelectorAll('.menu[data-id="title"] .opt')].filter(visible).map(x => x.textContent),
+            heading: (document.querySelector('.menu[data-id="title"] h1') || {}).textContent, beats: __log.beats.slice(n0) });
+          const afterMain = titleState(), expectedOptions = [G.t('w.menu.continue'), G.t('ui.settings')], story = [localStorage.getItem('${STORY_KEY}')];
+          const settings = press('ui.settings'); await __hs.step(2);
+          const inSettings = G.ui.menus.settingsOpen && G.state.mode === 'title' && G.time.scale === 0;
+          const master = document.querySelector('#set-master');
+          if (master) { master.value = '0.35'; master.dispatchEvent(new Event('input', { bubbles: true })); master.dispatchEvent(new Event('change', { bubbles: true })); }
+          await __hs.step(2); const afterSettings = { preserved: keep(), master: stored().profile.settings.master };
+          Object.defineProperty(document, 'hidden', { value: true, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.hidden; delete document.visibilityState; }
+          document.dispatchEvent(new Event('visibilitychange')); await __hs.step(2);
+          const afterHidden = { preserved: keep(), settings: G.ui.menus.settingsOpen, paused: G.time.scale === 0, mode: G.state.mode };
+          const back = document.querySelector('.menu[data-id="settings"] .hdr-back'), backVisible = visible(back); if (backVisible) back.click(); await __hs.step(90);
+          const afterBack = titleState(), backPreserved = keep(); story.push(localStorage.getItem('${STORY_KEY}'));
+          const copiesPreserved = ['${COPIES[0]}', '${COPIES[1]}'].every(k => { const w = JSON.parse(localStorage.getItem(k).slice(8)); return JSON.stringify(w.world) === JSON.stringify(captured.world) && w.progress.day === expected.day && w.progress.phase === expected.phase; });
+          const continued = press('w.menu.continue');
+          const resumed = await __hs.until(G => G.state.beat === 'w_free' && G.state.mode === 'play' && !G.actors.player.mounted && G.actors.player.mode === 'foot', 1500); await __hs.step(70);
+          const afterContinue = { mode: G.state.mode, beat: G.state.beat, paused: G.time.scale === 0, menuOpen: G.ui.menus.open, day: W.progress.day, phase: W.progress.phase, sky: G.world.sky.preset,
+            mounted: !!pl.mounted, p: { x: pl.pos.x, z: pl.pos.z }, c: { x: camel.pos.x, z: camel.pos.z }, beats: __log.beats.slice(n0) };
+          story.push(localStorage.getItem('${STORY_KEY}'));
+          return { ready: true, mounted: true, mountVerb, restartHidden, main, expected, captured: { world: captured.world, day: captured.progress.day, phase: captured.progress.phase },
+            afterMain, expectedOptions, worldHeading: G.t('w.menu.title'), settings, inSettings, afterSettings, afterHidden, backVisible, afterBack, backPreserved, copiesPreserved,
+            continued, resumed: resumed >= 0, afterContinue, saves: __log.saves.slice(s0), story };
+        `);
+        const menuOk = m => m && m.mode === 'title' && m.paused && m.title && m.options.join() === r.expectedOptions.join() && m.heading === r.worldHeading && m.beats.length === 0;
+        rec(tag('W13'), r.mounted && r.mountVerb === 'w_mount' && r.restartHidden && r.main && menuOk(r.afterMain) && r.expected.day > 0 &&
+          Math.hypot(r.captured.world.player.x - r.expected.p.x, r.captured.world.player.z - r.expected.p.z) < 0.02 &&
+          Math.hypot(r.captured.world.camel.x - r.expected.c.x, r.captured.world.camel.z - r.expected.c.z) < 0.02 &&
+          r.settings && r.inSettings && r.afterSettings.preserved && r.afterSettings.master === 0.35 && r.afterHidden.preserved && r.afterHidden.settings && r.afterHidden.paused && r.afterHidden.mode === 'title' &&
+          r.backVisible && menuOk(r.afterBack) && r.backPreserved && r.copiesPreserved && r.continued && r.resumed && r.afterContinue.mode === 'play' && r.afterContinue.beat === 'w_free' &&
+          !r.afterContinue.paused && !r.afterContinue.menuOpen && !r.afterContinue.mounted && r.afterContinue.day === r.expected.day && r.afterContinue.phase === r.expected.phase && r.afterContinue.sky === r.expected.phase &&
+          Math.hypot(r.afterContinue.p.x - r.expected.p.x, r.afterContinue.p.z - r.expected.p.z) < 0.3 && Math.hypot(r.afterContinue.c.x - r.expected.c.x, r.afterContinue.c.z - r.expected.c.z) < 0.3 &&
+          r.afterContinue.beats.join() === 'w_free' && r.saves.includes('menu') && r.saves.includes('settings') && r.saves.includes('hidden') && r.story.every(s => s === PLANTED), r);
       }
       if (want('W1') && errors.length) rec(tag('W-errors'), false, errors.slice(0, 5));
       await ctx.close();

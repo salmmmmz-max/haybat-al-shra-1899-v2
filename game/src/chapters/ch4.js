@@ -440,7 +440,11 @@ export default {
         const A = w.acacia, ms = spots.mani, gid = `c4_collapse.${gave ? 'gave' : 'refused'}`;
         hookLines(G, d, {
           [`${gid}:0`]: () => {
-            cut(G, [A.x - 5, gy(G, A.x - 5, A.z + 1) + 2.8, A.z + 1], [mani.pos.x, mani.pos.y + 2.4, mani.pos.z]); bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; }));
+            // Mounted pos is saddle-local. A world-space three-quarter shot keeps the camel's neck off the swaying torso.
+            const p = mani.actor.root.getWorldPosition(mani.actor.root.position.clone());
+            const yaw = mani.riding ? mani.riding.yaw : mani.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
+            cut(G, [p.x + fx * 2.4 - fz * 3.2, p.y + 1.1, p.z + fz * 2.4 + fx * 3.2], [p.x, p.y + 0.55, p.z]);
+            bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; }));
             music(G, null, 1.2); pace(G, 'surprise', 'c4_fall');            // p2_pacing C4-21: the grandfather sways in the saddle — the music drops away
           },
           [`${gid}:1`]: () => {

@@ -4,7 +4,7 @@
  * hand control back here; the story chain is never involved. LEAN (docs/LEAN.md, glue): world mode is one of the modules that may
  * call G.ui.* — the notices, the version label, the tester panel (and, from S2, the progress panel and the tasks).
  *   installWorld(G, { tester }) → G.sys.world = api        (once; the world entry's lazy chunk — world-main.js)
- *   api.start()            free play ⇄ sleep, until a stop; the pause menu's «القائمة الرئيسية» saves and starts it again
+ *   api.start()            free play ⇄ sleep, until a stop; api.openMenu() saves and opens this world's title menu
  *   api.progress · api.data (the world save's data) · api.region · api.want ('sleep' | null, the free-play beat's request)
  *   api.advanceDay()       the night passes: day + 1, the morning; the guest wakes at the fire; autosave 'sleep'
  *   api.activityDone(id)   S3 hook: an activity ended → autosave 'activity:<id>'
@@ -12,7 +12,7 @@
  *   api.notice             { key, vars } shown by the next free-play beat (the day line)
  * The world entry never writes the story save (`hs1899.save.v1`): G.save is replaced by a story-shaped save that lives in memory and
  * whose commit() keeps only this entry's settings, in the world save. Autosave: on sleep, after an activity (hook), when the page is
- * hidden, and before the pause menu's restart. No wall clock anywhere: the clock is in days and moves only with sleep.
+ * hidden, and before leaving for the world's title menu. No wall clock anywhere: the clock is in days and moves only with sleep.
  * Boot budget: this chunk imports nothing the boot bundle has (the story flags' defaults and chapter 1's LevelDef come in `opts` from
  * world-main.js), so esbuild splits no shared chunk out of the boot closure and the world entry's boot stays at the story's size.
  */
@@ -64,7 +64,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     inCircle(x, z) { return Math.hypot(x - CENTRE.x, z - CENTRE.z) <= RADIUS - 2; },
     capture() {
       const pl = G.actors.player, c = G.actors.camels && G.actors.camels.get(CAMEL), w = ws.data.world;
-      if (!G.world.level.current || !pl || G.state.chapter !== REGION.index) return;   // only places of this region
+      if (!G.world.level.current || !pl || G.state.chapter !== REGION.index || G.state.mode === 'title') return;   // keep the capture made before leaving the region
       if (c) w.camel = { x: r2(c.pos.x), z: r2(c.pos.z), yaw: r2(c.yaw) };
       if (pl.mounted && c) { w.player = { x: r2(c.pos.x + Math.cos(c.yaw) * 1.45), z: r2(c.pos.z - Math.sin(c.yaw) * 1.45), yaw: r2(c.yaw) }; }   // on foot at her left
       else w.player = { x: r2(pl.pos.x), z: r2(pl.pos.z), yaw: r2(pl.yaw) };
@@ -80,6 +80,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     },
     activityDone(id) { return api.save('activity:' + id); },
     start() {
+      G.setPaused(false);
       const my = ++running;
       if (!arrivalShown && ws.data.progress.day === 0) { arrivalShown = true; api.notice = { key: 'w.night.arrival' }; }
       (async () => {
@@ -93,6 +94,12 @@ export function installWorld(G, { tester = false, flags, levels }) {
       })();
     },
     stop() { running++; },
+    openMenu() {
+      api.save('menu');                         // capture before the director releases mounts and the active beat
+      api.stop(); G.sys.director.stop();
+      G.setPaused(true); G.setMode('title');
+      G.ui.menus.showTitle();
+    },
     /** the tester line's object (built when its panel opens) */
     testerLine() { return log.line({ entry: 'world', build: BUILD, day: ws.data.progress.day }); },
     openTester() { return import('../ui/tester-panel.js').then(m => m.openTester(G, api)).catch(e => console.warn('[world] tester panel', e)); },
@@ -104,13 +111,6 @@ export function installWorld(G, { tester = false, flags, levels }) {
 
   // autosave when the page is hidden (the phone locks, the tab changes)
   document.addEventListener('visibilitychange', () => { if (document.hidden) api.save('hidden'); });
-  // the pause menu's «القائمة الرئيسية»: this entry has no title screen — save, and free play starts again from the save
-  G.events.on('state:mode', e => {
-    if (!e || e.mode !== 'title') return;
-    api.save('menu');
-    queueMicrotask(() => { if (G.ui && G.ui.menus) G.ui.menus.hideAll(); });
-    api.start();
-  });
   G.events.on('world:saveFailed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('w.saveFailed'), 5, { sticky: true }); });
   versionLabel(G, api, tester);
   return api;

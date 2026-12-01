@@ -306,3 +306,51 @@
 #ui.h-tiny .setgrid .seg button { min-height: 30px; }
 .credits { text-align: center; font-family: 'Aref Ruqaa', serif; font-size: 1.15em; color: var(--brown); padding-top: 4px; }
 .menu.ending { background: radial-gradient(ellipse at center, #1a0f0acc, #0b0806f2); }
+
+/* Touch run/cruise states. Lock marker: 1.35 × 56 px stick radius, rounded to 76 px. */
+.stick.run {
+  box-shadow:0 0 0 3px var(--gold),0 0 18px 4px #e9b95c88;
+}
+.stick b.lk {
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:26px;
+  height:26px;
+  margin:-13px 0 0 -13px;
+  border:2px solid var(--gold);
+  border-radius:4px;
+  opacity:0;
+  transform:translate(0,-76px) rotate(45deg);
+  transition:opacity .12s,background .12s;
+  pointer-events:none;
+}
+.stick.run b.lk {
+  opacity:.8;
+}
+.stick.arm b.lk {
+  background:var(--gold);
+  opacity:1;
+}
+.stick.cruise {
+  opacity:.85;
+}
+.stick.cruise i {
+  background:var(--gold);
+}
+.stick.cruise b.lk {
+  opacity:1;
+  background:var(--gold);
+}
+.tb.cruise-stop {
+  left:calc(var(--sa-l) + 24px);
+  top:calc(var(--sa-t) + 106px);
+  min-height:44px;
+  padding:8px 12px;
+  border-radius:10px;
+  font-size:.9em;
+  background:#1c120bee;
+  color:var(--ivory);
+  border-color:var(--gold);
+  box-shadow:0 2px 8px #0008;
+}

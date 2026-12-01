@@ -86,6 +86,8 @@ export const UI_STRINGS = {
   // --- p4_move ---
   'ui.set.camFollow': 'الكاميرا تتبع الحركة',   // M1-09: the automatic follow behind the hero / the camel
   'ui.set.reduceMotion': 'تقليل الحركة',         // M1-07: the FOV stays still at speed
+  'ui.cruise.stop': 'أوقف السير',
+  'ui.cruise.help': 'السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف.',
   'ui.set.tabAV': 'الصورة والصوت',               // the two settings tabs, only where the list does not fit (smallest phones, big text)
   'ui.set.tabCtl': 'التحكم والكاميرا',
   // --- p4_combat ---

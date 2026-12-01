@@ -515,12 +515,14 @@ export default {
       enter(G, L, ctx) { stage(G, L, 'c5_verdict', ctx.resumed); },
       async run(G, L, d) {
         const fl = d.flags, pl = player(G), thamer = G.actors.npcs.get('thamer'), cam = G.actors.cam;
-        const SIDE = () => shotCut(G, d, P3(G, 4.6, 240.4, 1.7), P3(G, -0.6, 234.6, 1.4));
+        // Frame the two men at their actual meeting point, from Dhari's side with Thamer's face visible.
+        const SIDE = () => shotCut(G, d, P3(G, -2.8, 238.0, 1.65), P3(G, 0.4, 238.25, 1.35));
         lockAtFire(G);                                       // C5-03
         SIDE();
         thamer.actor.faceTo(pl.pos.x, pl.pos.z, 4);
         const hb = fl.haybah;
         await d.talk(hb >= 3 ? 'c5_verdict.words.high' : hb === 2 ? 'c5_verdict.words.mid' : 'c5_verdict.words.low');
+        cam.release({ duration: 0.6 });                        // the witness and replies use the existing speaker camera
         if (fl.gaveWater) {
           // جابر rides in from the dark on the Sheikh's own camel
           const start = at(L, 'crest', 5, 4), stop = { x: 3.6, z: 233.5 };
