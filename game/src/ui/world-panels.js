@@ -151,12 +151,19 @@ export function openProgress(G, W) {
       element('span', '', li, detail);
     }
     const stray = element('div', 'w-activity', view.body);
-    if (p.stray.last) {
+    if (p.stray.active?.deferred) {
+      element('strong', '', stray, 'محاولتك المؤجّلة');
+      element('span', '', stray, performanceText(p.stray.active));
+    } else if (p.stray.last) {
       element('strong', '', stray, 'آخر محاولة للشارد');
       element('span', '', stray, performanceText(p.stray.last));
     }
     const label = p.stray.active ? 'إكمال الشارد' : p.stray.last ? 'أثر جديد للشارد' : 'تتبّع الشارد';
-    button(stray, label, () => { close(); W.startStray(); }, 'opt primary');
+    const error = element('span', '', stray); error.hidden = true;
+    button(stray, label, () => {
+      if (W.startStray()) close();
+      else { error.hidden = false; error.textContent = G.t('w.saveFailed'); }
+    }, 'opt primary');
   }
   const back = button(view.footer, 'رجوع للمضرب', close);
   if (G.input.device === 'keyboard') back.focus({ preventScroll: true });

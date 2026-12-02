@@ -81,8 +81,9 @@ export function installWorld(G, { tester = false, flags, levels }) {
     get data() { return ws.data; },
     get progress() { return ws.data.progress; },
     resumeLine() {
-      if (trial) return '';
-      const p = ws.data.progress, goal = G.t(resumeGoal(p));
+      const p = ws.data.progress;
+      if (trial && !p.stray.active?.deferred) return '';
+      const goal = G.t(resumeGoal(p));
       return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
     },
     want: null, notice: null,
@@ -121,9 +122,34 @@ export function installWorld(G, { tester = false, flags, levels }) {
     startStray() {
       const progress = api.progress;
       if (G.state.beat !== 'w_free' || progress.stage !== 'free' || api.want) return false;
-      const seed = chooseStraySeed(progress.stray.last?.seed, (G.rng.next() * 4294967296) >>> 0);
-      if (!startStray(progress, seed)) return false;
-      api.save('stray:start'); api.want = 'stray'; return true;
+      const previous = progress.stray.active;
+      if (previous) delete previous.deferred;
+      else {
+        const seed = chooseStraySeed(progress.stray.last?.seed, (G.rng.next() * 4294967296) >>> 0);
+        if (!startStray(progress, seed)) return false;
+      }
+      if (!api.save('stray:start')) {
+        if (previous) previous.deferred = true;
+        else progress.stray.active = null;
+        return false;
+      }
+      api.want = 'stray'; return true;
+    },
+    deferStray() {
+      const run = api.progress.stray.active;
+      if (!run || run.deferred || G.state.beat !== 'w_stray' || !G.ui.menus.pauseOpen) return false;
+      const world = ws.data.world, previous = world.player;
+      const { arrive, fire } = REGION.level.pois;
+      world.player = { x: arrive.x, z: arrive.z, yaw: Math.atan2(fire.x - arrive.x, fire.z - arrive.z) };
+      run.deferred = true;
+      if (!ws.save('stray:defer')) {
+        delete run.deferred; world.player = previous;
+        return false;
+      }
+      api.notice = { key: 'w.stray.deferred' };
+      G.ui.menus.hideAll();
+      api.start();
+      return true;
     },
     inCircle(x, z) { return Math.hypot(x - CENTRE.x, z - CENTRE.z) <= RADIUS - 2; },
     capture() {
@@ -158,7 +184,10 @@ export function installWorld(G, { tester = false, flags, levels }) {
     start() {
       G.setPaused(false);
       const my = ++running;
-      const nextStage = () => api.progress.stray.active ? 'w_stray' : stageBeat(api.progress.stage);
+      const nextStage = () => {
+        const run = api.progress.stray.active;
+        return run && !run.deferred ? 'w_stray' : stageBeat(api.progress.stage);
+      };
       (async () => {
         prepared ||= prepareGuest(G, ws.data.character);
         await prepared;
@@ -201,7 +230,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     if (remindOnArrival) {
       remindOnArrival = false;
       // The stray already explains the specific wrong print and the way back on arrival.
-      if (!api.progress.stray.active?.wrong) G.ui.hud.toast(api.resumeLine(), 5, { sticky: true });
+      if (api.progress.stray.active?.deferred || !api.progress.stray.active?.wrong) G.ui.hud.toast(api.resumeLine(), 5, { sticky: true });
     }
   });
   installProgressButton(G, api);

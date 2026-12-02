@@ -37,7 +37,7 @@ function followTrail(G, d, track, goal, key) {
   };
   normal();
   function update(dt) {
-    if (G.state.mode !== 'play') return;
+    if (G.state.mode !== 'play' || G.input.locked) return;
     const arc = track.arcOf(pos), away = track.distanceTo(pos);
     if (guiding) {
       if (away < 6 && (near(pos, cue, 4) || arc >= cueArc + 4)) {
@@ -160,7 +160,7 @@ export const strayBeat = {
     }
     // This scope stops with the director. Pausing, the menu and the end screen do not add time.
     const timer = d.spawn(clock => clock.task(dt => {
-      if (G.state.mode === 'play') a.elapsed += dt;
+      if (G.state.mode === 'play' && !G.input.locked && !a.deferred) a.elapsed += dt;
     }));
     while (a.leg < route.legs.length) await readFork(G, d, W, a, route.legs[a.leg]);
 

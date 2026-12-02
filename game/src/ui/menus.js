@@ -172,6 +172,11 @@ export function createMenus(G, root, ctx) {
   const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
   const restartB = btn(pCol, t('ui.restartBeat'), () => { menus.showPause(false); G.sys.director.restartBeat(); });
+  const deferB = btn(pCol, '', () => {
+    if (!G.sys.world.deferStray()) { deferError.textContent = t('w.saveFailed'); deferError.classList.remove('hidden'); }
+  });
+  const deferError = h('p', 'hidden', pP.body);
+  deferError.setAttribute('role', 'status');
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
   btn(pCol, t('ui.mainMenu'), () => { if (G.sys.world) return G.sys.world.openMenu(); menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle(); });
   // ---------------------------------------------------------------- ending
@@ -226,6 +231,10 @@ export function createMenus(G, root, ctx) {
     showPause(on) {
       if (!on) { pauseOpen = false; menus.hideAll(); if (G.time.scale === 0) G.setPaused(false); return; }
       restartB.style.display = G.sys.world ? 'none' : '';
+      const onTrail = G.state.beat === 'w_stray' && !!G.sys.world?.progress.stray.active;
+      deferB.style.display = onTrail ? '' : 'none';
+      if (onTrail) deferB.textContent = t('w.stray.defer');
+      deferError.classList.add('hidden');
       pauseOpen = true; for (const k in screens) if (k !== 'pause') close(k); open('pause');
     },
     showEnding(summary) {

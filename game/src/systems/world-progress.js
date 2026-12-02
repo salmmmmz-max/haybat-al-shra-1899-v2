@@ -49,6 +49,7 @@ export function resumeGoal(progress) {
   if (progress.stage !== 'free') return OPENING_GOALS[progress.stage];
   const run = progress.stray.active;
   if (run) {
+    if (run.deferred) return 'w.stray.deferred';
     if (run.wrong) return 'w.resume.fork';
     return ['w.resume.first', 'w.resume.second', 'w.stray.final'][run.leg];
   }
@@ -112,7 +113,7 @@ export function startStray(progress, seed) {
 /** Called on reaching the stranded camel after both forks. No XP is minted per seed. */
 export function finishStray(progress) {
   const stray = progress.stray, a = stray.active;
-  if (!a || a.leg !== 2 || a.wrong) return null;
+  if (!a || a.deferred || a.leg !== 2 || a.wrong) return null;
   stray.last = { seed: a.seed, errors: a.errors, elapsed: a.elapsed };
   stray.active = null;
   completeTask(progress, 'stray');
@@ -128,7 +129,9 @@ function readAttempt(o, active) {
   const count = o.routeVersion == null ? 4 : 2;
   if (o.routeVersion != null && o.routeVersion !== 2) return null;
   if (!between(o.leg, 0, count) || typeof o.wrong !== 'boolean' || (o.leg === count && o.wrong)) return null;
-  return { ...score, routeVersion: 2, leg: count === 4 ? Math.floor(o.leg / 2) : o.leg, wrong: o.wrong };
+  const run = { ...score, routeVersion: 2, leg: count === 4 ? Math.floor(o.leg / 2) : o.leg, wrong: o.wrong };
+  if (o.deferred === true) run.deferred = true;
+  return run;
 }
 
 /** Reconstruct only known slice fields from a checked v1 save. The original day, phase

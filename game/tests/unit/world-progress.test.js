@@ -152,6 +152,20 @@ test('resume follows the saved checkpoint, active fork and unfinished work witho
   assert.equal(resumeGoal(unseal(seal({ v: 1, progress: { day: 2 } })).progress), 'w.resume.legacy');
 });
 
+test('a deferred trail survives save and reload without completing the activity', () => {
+  const data = openedWorld();
+  const run = startStray(data.progress, 17);
+  Object.assign(run, { leg: 2, errors: 1, elapsed: 53.25, deferred: true });
+  const progress = unseal(seal(data)).progress;
+  assert.deepEqual(progress.stray.active, run);
+  assert.equal(resumeGoal(progress), 'w.stray.deferred');
+  assert.equal(finishStray(progress), null);
+  assert.equal(progress.stray.last, null);
+  delete progress.stray.active.deferred;
+  assert.equal(resumeGoal(progress), 'w.stray.final');
+  assert.deepEqual(finishStray(progress), { seed: 17, errors: 1, elapsed: 53.25 });
+});
+
 test('stray: pending decoy and timing resume, duplicate completion/reload do not grant, new attempt records another score', () => {
   const data = openedWorld(); data.progress.day++; refreshTasks(data.progress);
   const originalSkills = { ...data.progress.skills };
