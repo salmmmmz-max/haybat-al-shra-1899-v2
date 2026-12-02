@@ -61,6 +61,9 @@ export function readStory(d) {
 
 export function createSave(G, sessionOnly = false) {
   let data = fresh();
+  // The original duel uses the story keys in sessionStorage. Named trials get separate slots in the same tab.
+  const suffix = typeof sessionOnly === 'string' ? '.' + sessionOnly : '';
+  const key = STORY_KEY + suffix, backupKey = STORY_BACKUP + suffix;
   // reading and writing are independent: a store that refuses writes (quota, private mode) can still be read
   const store = () => { try { return sessionOnly ? window.sessionStorage : window.localStorage; } catch { return null; } };
   let failing = false, saved = null, newer = false;
@@ -68,14 +71,14 @@ export function createSave(G, sessionOnly = false) {
   function load() {
     try {
       const st = store();
-      saved = st?.getItem(STORY_KEY) ?? null;
+      saved = st?.getItem(key) ?? null;
       let d;
       try { d = JSON.parse(saved); } catch { /* try the previous journey below */ }
       newer = d?.v > 2;
       const loaded = readStory(d);
       if (loaded) data = loaded;
       else if (!newer) {
-        const backup = readStory(JSON.parse(st?.getItem(STORY_BACKUP) ?? null));
+        const backup = readStory(JSON.parse(st?.getItem(backupKey) ?? null));
         if (backup) data = backup;
         else if (sessionOnly && !saved) {
           const story = JSON.parse(window.localStorage.getItem(STORY_KEY));
@@ -90,9 +93,9 @@ export function createSave(G, sessionOnly = false) {
     let err = null;
     try {
       const st = store();
-      if (!st || newer || st.getItem(STORY_KEY) !== saved) throw new Error('storage changed or unavailable');
+      if (!st || newer || st.getItem(key) !== saved) throw new Error('storage changed or unavailable');
       const raw = JSON.stringify(data);
-      st.setItem(STORY_KEY, raw);
+      st.setItem(key, raw);
       saved = raw;
     }
     catch (e) { err = e; }
@@ -108,7 +111,7 @@ export function createSave(G, sessionOnly = false) {
     commit();
   }
   return {
-    load, commit, reset, readStory, backupKey: STORY_BACKUP,
+    load, commit, reset, readStory, backupKey,
     get data() { return data; },
     get settings() { return data.settings; },
     /** true when there is a journey worth "continue": a checkpoint exists, or a chapter was finished and the next one is waiting.

@@ -48,10 +48,12 @@ const BALL = 320, HEAR = 30;
 let SILENT = null;
 function silentWavUrl() {
   if (SILENT) return SILENT;
-  const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+  // Prime the media elements in the score’s stereo format so WebKit keeps the same channels on first play.
+  const sampleRate = 44100, channels = 2, n = sampleRate * channels / 2; // half a second of 8-bit PCM
+  const b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
-  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, channels, true);
+  dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * channels, true); dv.setUint16(32, channels, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
   b.fill(128, 44);
   SILENT = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   return SILENT;

@@ -8,7 +8,10 @@ import { LEVELS } from './chapters/levels.js';
 import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/index.js';
 
 const q = new URLSearchParams(location.search);
-const duelTrial = q.get('try') === 'duel';
+const trial = [
+  { name: 'duel', chapter: 7, beat: 'r_duel', sessionSave: true },
+  { name: 'wolf', chapter: 1, beat: 'c1_ridge', sessionSave: 'wolf' },
+].find(scene => scene.name === q.get('try'));
 // dev tools exist only in development builds (the production bundle contains no test API)
 const TEST = __DEV__ && q.get('test') === '1', DEV = __DEV__ && (q.get('dev') === '1' || TEST);
 
@@ -21,7 +24,7 @@ function fatal(msg) {
 async function boot() {
   const canvas = document.getElementById('game');
   let G;
-  try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: duelTrial, seed: +(q.get('seed') || 1899) }); }
+  try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: trial?.sessionSave, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
   listenForAudioGesture(G.audio);
 
@@ -54,15 +57,17 @@ async function boot() {
     G.loop.tick(1 / 60);
     return;
   }
-  G.loop.start();
   G.ui.loading.set(1);
+  // Safari needs a gesture on this page before the wolf's opening footfalls can be heard.
+  if (trial?.name === 'wolf') await G.ui.loading.waitForStart(G.t('ui.wolfTrial'));
+  G.loop.start();
   const ch = +(q.get('ch') || 0);
-  if (duelTrial) {
+  if (trial) {
     const backToStory = () => location.replace(location.pathname);
     G.events.on('state:mode', ({ mode }) => { if (mode === 'title') backToStory(); });
-    G.sys.director.runBeat('r_duel', { chapter: 7 }).then(result => {
+    G.sys.director.runBeat(trial.beat, { chapter: trial.chapter }).then(result => {
       if (result === 'done') backToStory();
-      else if (result === 'error') fatal('duel trial');
+      else if (result === 'error') fatal(trial.name + ' trial');
     });
   } else if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
   else { titleScene(G); G.ui.loading.show(false); G.setMode('title'); G.ui.menus.showTitle(); }

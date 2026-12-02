@@ -58,6 +58,16 @@ export function createLoading(G, root) {
       if (!b) loading.problem(null);
       el.classList.toggle('hidden', !b);
     },
+    waitForStart(label) {
+      const button = h('button', 'opt primary', el, label);
+      bar.classList.add('hidden'); wis.classList.add('hidden');
+      return new Promise(resolve => onPress(button, () => {
+        G.audio.unlock();
+        button.remove();
+        bar.classList.remove('hidden'); wis.classList.remove('hidden');
+        resolve();
+      }));
+    },
     /** problem(text, {retry, skip?}, cb) → cb(true) on retry, cb(false) on go-on (no skip label: no go-on button); problem(null) clears it */
     problem(text, labels, cb) {
       probBtns.textContent = ''; probCb = null;

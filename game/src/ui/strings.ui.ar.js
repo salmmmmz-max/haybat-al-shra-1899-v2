@@ -3,6 +3,7 @@ export const UI_STRINGS = {
   'ui.title': 'هيبة الصحراء',
   'ui.subtitle': 'الربع الخالي — ١٨٩٩م',
   'ui.start': 'ابدأ الرحلة',
+  'ui.wolfTrial': 'واجه ذيب الحزم',
   'ui.continue': 'أكمل الرحلة',
   'ui.chapters': 'الفصول',
   'ui.settings': 'الإعدادات',
