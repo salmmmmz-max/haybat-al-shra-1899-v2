@@ -1,7 +1,6 @@
 {
   "runtime": "b771eeeaaede9aab89474ebc215957b8c2a75f98",
   "baseline": "028479ea6994c5b44651ac4ef1c5c405b41c66ca",
-  "fittedSource": "b771eeeaaede9aab89474ebc215957b8c2a75f98",
   "sword": {
     "meshSha256": "3ad5c2dbed47a230c29258b46ff7dc996ec3a09c6a0f906392c030022e4891c8",
     "lowerLodSha256": "8ff5808119deca652e6cd70005e2acb8603ab9761754d52b2ad6f65d95abbcaf",
@@ -218,22 +217,6 @@
           "fitted": 29
         }
       ]
-    },
-    "surfaceSamples": {
-      "method": "Five hilt cross sections, each probed on 16 radial directions in the live duel. Number of directions with skin within 5 mm of the actual hilt surface.",
-      "sampleCountPerModel": 80,
-      "dhari": {
-        "previous": 16,
-        "fitted": 41
-      },
-      "leader": {
-        "previous": 2,
-        "fitted": 27
-      },
-      "raider": {
-        "previous": 10,
-        "fitted": 29
-      }
     }
   },
   "contacts": {
@@ -483,7 +466,49 @@
       "worldBytes": 323800,
       "maximumBytes": 335000
     },
-    "device": "Desktop browser engines with mobile layouts. Physical iPhone not measured."
+    "device": "Desktop browser engines with mobile layouts. Physical iPhone not measured.",
+    "peakScenesWebKit": {
+      "r_wave3": {
+        "drawCalls": 45,
+        "triangles": 175954,
+        "skinned": 8
+      },
+      "r_duel": {
+        "drawCalls": 51,
+        "triangles": 160544,
+        "skinned": 5
+      },
+      "both": {
+        "programs": 32,
+        "textureMiB": 29.4,
+        "budgetWarnings": 0
+      }
+    }
   },
-  "assetSource": "Existing project sword in game/assets.sources.json. Handle reshaped by game/tools/assets.mjs; original texture, character meshes, and animations retained."
+  "assetSource": "Existing project sword in game/assets.sources.json. Handle reshaped by game/tools/assets.mjs; original texture, character meshes, and animations retained.",
+  "release": {
+    "commit": "a32cf3bbef23b9bae2fc6ddbb42bcfe0052282a9",
+    "privateDeployment": "https://haybat-al-shra-1899-v2-oyztnftoy-no-team-21f8.vercel.app",
+    "authChecks": {
+      "signedInDuelStatus": 200,
+      "signedInPracticeStatus": 200,
+      "signedInGalleryStatus": 200,
+      "remoteGalleryImages": 20,
+      "storyBuildStampMatches": true,
+      "signedOutDuelStatus": 302,
+      "signedOutGalleryStatus": 302
+    },
+    "releaseBootGzip9": {
+      "storyBytes": 323889,
+      "worldBytes": 323802,
+      "maximumBytes": 335000
+    },
+    "productionPractice": {
+      "check": "production-duel-practice",
+      "pass": true,
+      "engine": "webkit",
+      "persistentSaveCopies": 4
+    },
+    "beforeAfterTapsAcrossTwoViewportsAndTwoBrowsers": 40
+  }
 }
