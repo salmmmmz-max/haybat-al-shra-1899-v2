@@ -1,0 +1,271 @@
+{
+  "source": "297cca6",
+  "rateHz": 60,
+  "measurement": "Ridge path at 1.22, shipped GLB. Sixteen lowest neutral vertices within 7.5 cm (scaled to character size) of the right hind foot-end in x/z. Follow the same vertices after skinning in world coordinates. Distances are horizontal from the first reported stance frame.",
+  "stances": {
+    "base-low": {
+      "leg": "r_hind",
+      "frames": [
+        694,
+        736
+      ],
+      "gait": [
+        "stalk"
+      ],
+      "maxToeCm": 27.09,
+      "maxPatchTravelCm": 27.18,
+      "maxPatchHeightCm": 5.36,
+      "maxLowestVertexCm": 5.09,
+      "near1cm": {
+        "frames": 21,
+        "travelCm": 1.65
+      },
+      "near2cm": {
+        "frames": 25,
+        "travelCm": 3.02
+      },
+      "lowestWithin1cm": {
+        "frames": 22,
+        "travelCm": 1.65
+      },
+      "lowestWithin2cm": {
+        "frames": 26,
+        "travelCm": 4.03
+      }
+    },
+    "cand-low": {
+      "leg": "r_hind",
+      "frames": [
+        694,
+        736
+      ],
+      "gait": [
+        "stalk"
+      ],
+      "maxToeCm": 16.62,
+      "maxPatchTravelCm": 16.73,
+      "maxPatchHeightCm": 3.15,
+      "maxLowestVertexCm": 2.87,
+      "near1cm": {
+        "frames": 35,
+        "travelCm": 7.24
+      },
+      "near2cm": {
+        "frames": 38,
+        "travelCm": 10.91
+      },
+      "lowestWithin1cm": {
+        "frames": 36,
+        "travelCm": 8.35
+      },
+      "lowestWithin2cm": {
+        "frames": 39,
+        "travelCm": 12.34
+      }
+    }
+  },
+  "timing": [
+    {
+      "path": "run",
+      "announcements": 208,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 1.25,
+        "p95": 3.98,
+        "max": 5.01
+      },
+      "after": {
+        "median": 1.25,
+        "p95": 3.98,
+        "max": 5.01
+      }
+    },
+    {
+      "path": "ridge",
+      "announcements": 581,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.52,
+        "p95": 6.2,
+        "max": 27.09
+      },
+      "after": {
+        "median": 0.52,
+        "p95": 4.96,
+        "max": 16.62
+      }
+    },
+    {
+      "path": "orbitCW",
+      "announcements": 163,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.61,
+        "p95": 1.53,
+        "max": 1.63
+      },
+      "after": {
+        "median": 0.61,
+        "p95": 1.53,
+        "max": 1.63
+      }
+    },
+    {
+      "path": "orbitCCW",
+      "announcements": 163,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.6,
+        "p95": 1.44,
+        "max": 1.57
+      },
+      "after": {
+        "median": 0.6,
+        "p95": 1.44,
+        "max": 1.57
+      }
+    }
+  ],
+  "phases": [
+    {
+      "path": "ridge",
+      "phase": "0",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.52,
+        "p95": 10.98,
+        "max": 33.75
+      },
+      "after": {
+        "median": 0.52,
+        "p95": 6.79,
+        "max": 21.99
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".125",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.49,
+        "p95": 7.31,
+        "max": 26.72
+      },
+      "after": {
+        "median": 0.49,
+        "p95": 7.18,
+        "max": 15.05
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".250",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.5,
+        "p95": 13.55,
+        "max": 24.4
+      },
+      "after": {
+        "median": 0.5,
+        "p95": 7.31,
+        "max": 14.23
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".375",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.48,
+        "p95": 11.2,
+        "max": 17.88
+      },
+      "after": {
+        "median": 0.48,
+        "p95": 7.91,
+        "max": 8.89
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".500",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.47,
+        "p95": 10.71,
+        "max": 36.9
+      },
+      "after": {
+        "median": 0.46,
+        "p95": 6.55,
+        "max": 25.81
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".625",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.44,
+        "p95": 6.64,
+        "max": 29.54
+      },
+      "after": {
+        "median": 0.47,
+        "p95": 6.64,
+        "max": 18.1
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".750",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.45,
+        "p95": 10.55,
+        "max": 27.82
+      },
+      "after": {
+        "median": 0.45,
+        "p95": 7.93,
+        "max": 17.19
+      }
+    },
+    {
+      "path": "ridge",
+      "phase": ".875",
+      "announcements": 579,
+      "rootAndPhaseEqual": true,
+      "contactScheduleEqual": true,
+      "before": {
+        "median": 0.56,
+        "p95": 12.22,
+        "max": 21.02
+      },
+      "after": {
+        "median": 0.56,
+        "p95": 6.3,
+        "max": 10.39
+      }
+    }
+  ]
+}

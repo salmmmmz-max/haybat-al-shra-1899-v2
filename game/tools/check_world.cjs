@@ -83,6 +83,12 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         await page.waitForFunction(id => window.__hs?.G.sys.world && window.__hs.G.state.beat === id, beat, { timeout: 240000, polling: 250 });
         await page.evaluate(`(async () => {
           const G = __hs.G; window.__log = { beats: [], saves: [], toasts: [], bounds: 0, fadeMax: 0 };
+          // Observe every simulation tick of a movement check and draw its final pose once.
+          window.__sampleSteps = async (ticks, sample) => {
+            const probe = G.loop.add({ lateUpdate: sample }, 100);
+            try { await __hs.step(ticks); }
+            finally { G.loop.systems.splice(G.loop.systems.findIndex(entry => entry.sys === probe), 1); }
+          };
           G.events.on('beat:start', e => __log.beats.push(e.beat)); G.events.on('world:saved', e => __log.saves.push(e.reason));
           G.events.on('player:bounds', () => __log.bounds++);
           const t = G.ui.hud.toast.bind(G.ui.hud); G.ui.hud.toast = (m, s, o) => { __log.toasts.push(typeof m === 'string' ? m : (m && m.text) || ''); return t(m, s, o); };
@@ -123,7 +129,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           const verb = G.sys.interact.current && G.sys.interact.current.id;
           G.input.feed({ press: ['interact'] }); const m = await __hs.until(G => G.actors.player.mounted && G.actors.player.mode === 'mounted', 900);
           const c0 = { x: pl.pos.x, z: pl.pos.z }; let vmax = 0; G.input.feed({ move: { x: 0, y: 1 } });
-          for (let i = 0; i < 420; i++) { await __hs.step(1); vmax = Math.max(vmax, pl.speed); }
+          await __sampleSteps(420, () => { vmax = Math.max(vmax, pl.speed); });
           const ride = Math.hypot(pl.pos.x - c0.x, pl.pos.z - c0.z); G.input.feed({ move: { x: 0, y: 0 } }); await __hs.step(120);
           const verb2 = G.sys.interact.current && G.sys.interact.current.id;
           G.input.feed({ press: ['interact'] }); const dn = await __hs.until(G => !G.actors.player.mounted && G.actors.player.mode === 'foot', 900);
@@ -137,17 +143,13 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           async function push(label, ticks) {
             let over = -1e9, jump = 0, px = pl.pos.x, pz = pl.pos.z; const b0 = __log.bounds;
             G.input.feed({ move: { x: 0, y: 1 } });
-            // Sample each simulation tick. step(ticks) draws the final pose, as in the other movement checks.
-            const probe = { lateUpdate() {
+            await __sampleSteps(ticks, () => {
               over = Math.max(over, dist() - R);
               jump = Math.max(jump, Math.hypot(pl.pos.x - px, pl.pos.z - pz));
               px = pl.pos.x; pz = pl.pos.z;
-            } };
-            G.loop.add(probe, 100);
-            try { await __hs.step(ticks); }
-            finally { G.loop.systems.splice(G.loop.systems.findIndex(entry => entry.sys === probe), 1); }
-            G.input.feed({ move: { x: 0, y: 0 } }); let back = -1;
-            for (let i = 0; i < 360; i++) { await __hs.step(1); if (dist() <= R + 0.05) { back = i; break; } }
+            });
+            G.input.feed({ move: { x: 0, y: 0 } }); await __hs.step(1);
+            const back = await __hs.until(() => dist() <= R + 0.05, 360);
             out[label] = { over: +over.toFixed(2), jumpPerTick: +jump.toFixed(3), backTicks: back, boundsEvents: __log.bounds - b0, endDist: +dist().toFixed(1) };
           }
           // on foot: 3 m inside the edge, east, running outward (camera behind him)
