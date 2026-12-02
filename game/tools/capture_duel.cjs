@@ -5,6 +5,7 @@
  *   node tools/capture_duel.cjs GAME OUT FIRST LAST      # JPEG sequence, 30 fps, 844 x 390
  *   node tools/capture_duel.cjs GAME OUT --mix           # 17 s of stereo 16-bit LE PCM, 44.1 kHz
  *   node tools/capture_duel.cjs GAME OUT --contacts [--offset]    # blade centerlines through each parry
+ *   node tools/capture_duel.cjs GAME OUT --grips duel|guard|wadi # matched hand details and phone frames
  * --offset adds a lateral opening and stops the initial approach 15 cm earlier.
  * FIRST and LAST are inclusive combat ticks (use an even span, e.g. 86 233). One image follows
  * each pair of simulation ticks. Choose comparable intervals relative to the first hitch and
@@ -20,12 +21,14 @@ const [gameDir, outputDir, ...options] = process.argv.slice(2);
 const mix = options.length === 1 && options[0] === '--mix';
 const contacts = options[0] === '--contacts' &&
   (options.length === 1 || (options.length === 2 && options[1] === '--offset'));
+const gripScene = options.length === 2 && options[0] === '--grips' && ['duel', 'guard', 'wadi'].includes(options[1]) ? options[1] : null;
+const fightId = gripScene === 'wadi' ? 'r_wadi.1' : 'r_duel';
 const offset = contacts && options[1] === '--offset';
 const first = Number(contacts ? 0 : options[0] || 0), last = Number(contacts ? 0 : options[1] || 0);
 const movie = options.length === 2 && Number.isSafeInteger(first) && Number.isSafeInteger(last)
   && first >= 0 && last > first && (last - first + 1) % 2 === 0;
-if (!gameDir || !outputDir || (options.length && !mix && !movie && !contacts)) {
-  console.error('Usage: node tools/capture_duel.cjs GAME OUT [FIRST LAST | --mix | --contacts [--offset]]');
+if (!gameDir || !outputDir || (options.length && !mix && !movie && !contacts && !gripScene)) {
+  console.error('Usage: node tools/capture_duel.cjs GAME OUT [FIRST LAST | --mix | --contacts [--offset] | --grips duel|guard|wadi]');
   process.exit(1);
 }
 
@@ -80,9 +83,10 @@ async function main() {
         };
         window.webkitAudioContext = window.AudioContext;
       });
-    await page.goto('http://127.0.0.1:' + server.address().port + '/?try=duel&dev=1&seed=71&q=medium');
+    const entry = gripScene === 'wadi' ? 'ch=7&beat=r_wadi' : 'try=duel';
+    await page.goto('http://127.0.0.1:' + server.address().port + '/?' + entry + '&dev=1&seed=71&q=medium');
     await page.waitForFunction(() => window.__G?.loop.running);
-    await page.evaluate(({ contacts, offset }) => {
+    await page.evaluate(({ contacts, offset, gripScene, fightId }) => {
       const G = window.__G;
       G.loop.stop();
       G.loop.render = false;
@@ -115,7 +119,9 @@ async function main() {
             return [(1 + v.x) * 422, (1 - v.y) * 195];
           }));
           const wrist = hand.getWorldPosition(v).toArray();
-          return { tick: state.tick, world, pixels, wrist };
+          // Keep the actual transforms for replay against the checked-in GLB surfaces.
+          const matrices = [player.itemObject, foe.wObj].map((weapon) => weapon.matrixWorld.toArray());
+          return { tick: state.tick, world, pixels, wrist, matrices };
         }
         G.events.on('combat:parry', ({ foe }) => {
           latest = { tick: state.tick, previousWrist: lastHand, decision: surfaces(foe), held: [] };
@@ -177,7 +183,7 @@ async function main() {
       state.frame = async function (draw) {
         const combat = G.sys.combat,
           fight = combat.active;
-        if (fight?.id === 'r_duel') {
+        if (fight?.id === fightId) {
           ++state.tick;
           const foe = fight.foes[0],
             now = combat.clock,
@@ -194,6 +200,9 @@ async function main() {
             }
             if (!p.charge && now >= p.at - 0.1 && now < p.until && foe.state !== 'stagger') guard = true;
           }
+          // The default contact angle hides the right hand behind the robe. An ordinary
+          // camera drag and held guard expose it in the guard comparison.
+          if (gripScene === 'guard' && state.tick >= 75 && state.tick <= 140) guard = true;
           if (guard !== state.guard) {
             state.actions.push({ frame: state.tick, action: guard ? 'guard on' : 'guard off' });
             state.guard = guard;
@@ -209,13 +218,22 @@ async function main() {
               x: offset && state.tick < 65 && distance > 1.9 ? 0.4 : 0,
               y: distance > (offset ? 2.25 : 2.1) && !state.pending.length ? 0.8 : 0,
             },
+            look: gripScene === 'guard' && state.tick >= 30 && state.tick <= 140 ? { x: -0.035, y: -0.012 } : undefined,
             hold: guard ? ['guard'] : [],
             press,
             dodge,
           });
         } else {
+          let move = { x: 0, y: 0 };
+          const objective = gripScene === 'wadi' && G.sys.objectives.current;
+          if (G.state.mode === 'play' && objective?.key === 'r_wadi.obj' && objective.at) {
+            // Walk from the Wadi checkpoint to the first wave's authored objective.
+            const p = G.actors.player.pos;
+            const angle = Math.atan2(objective.at.x - p.x, objective.at.z - p.z) - G.actors.cam.yaw;
+            move = { x: -Math.sin(angle), y: Math.cos(angle) };
+          }
           G.input.feed({
-            move: { x: 0, y: 0 },
+            move,
             hold: [],
             press: G.state.mode === 'dialogue' && state.steps % 22 === 0 ? ['skip'] : [],
           });
@@ -223,7 +241,7 @@ async function main() {
         ++state.steps;
         G.loop.render = draw;
         G.loop.tick(1 / 60);
-        if (fight?.id === 'r_duel') {
+        if (fight?.id === fightId) {
           if (state.readContact) state.readContact(fight.foes[0]);
           state.cameraFrames.push({
             tick: state.tick,
@@ -234,7 +252,7 @@ async function main() {
         }
         for (let k = 0; k < 6; k++) await null;
       };
-    }, { contacts, offset });
+    }, { contacts, offset, gripScene, fightId });
     await page.addStyleTag({ content: 'body > pre { display:none !important; }' });
     // A real finger gesture unlocks the ordinary game audio graph.
     await page.touchscreen.tap(25, 45);
@@ -302,17 +320,22 @@ async function main() {
       console.log(JSON.stringify({ rate: data.rate, frames: data.frames, peak: data.peak, rms: data.rms }));
       return;
     }
-    const start = await page.evaluate(async () => {
+    const start = await page.evaluate(async (fightId) => {
       const s = window.duelReview,
         G = window.__G;
       for (let i = 0; i < 12000; i++) {
-        if (G.sys.combat.active?.id === 'r_duel')
+        if (G.sys.combat.active?.id === fightId)
           return { mode: G.state.mode, beat: G.state.beat, gametime: G.time.now };
         await s.frame(false);
         if (i % 6 === 0) await new Promise((r) => setTimeout(r, 4));
       }
       throw Error('Duel failed to start: ' + G.state.mode + ' ' + G.state.beat);
-    });
+    }, fightId);
+    if (gripScene) {
+      await require('./capture_grip_frames.cjs').capture(page, gripScene, outputDir);
+      if (errors.length) throw Error(errors.join('\n'));
+      return;
+    }
     const stopFrame = movie ? last : 1020;
     let frame = 0,
       rendered = 0;
