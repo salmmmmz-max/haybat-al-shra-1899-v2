@@ -123,13 +123,18 @@ export function installMotion(G, K) {
   function heroStep(e) {
     setWho('hero'); setCur(G.actors.player.actor, e.camel ? 'pad' : e.clip); try { heroStep0(e); } finally { setCur(null, ''); curK = ''; }
   }
+  function groundStep(surface, run) {
+    if (surface === 'gravel') return 'step.gravel';
+    if (surface === 'soft') return 'step.soft';
+    return run ? 'step.run' : 'step.sand';
+  }
   function heroStep0(e) {
     if (e.merged) return;                                                     // (P9: the second pad of her couplet: the first pad's sound)
     if (!fresh(G.actors.player.actor, e.camel ? 'pad' : 'step', G.time.now + (e.in || 0))) return;
     const pan = e.foot === 'L' || e.foot === 'LF' || e.foot === 'LH' ? -0.08 : 0.08, inS = e.in || 0;
     if (e.camel) { cue(e.run ? 'pad.camel_run' : 'pad.camel', inS, null, e.run ? 1 : 0.85, pan); return; }
     const s = e.surface, w = e.run ? 1 : 0.8;
-    cue(e.plant ? (/^dodge/.test(e.clip) ? 'step.run' : 'step.plant') : s === 'gravel' ? 'step.gravel' : s === 'soft' ? 'step.soft' : e.run ? 'step.run' : 'step.sand', inS, null, w, pan);
+    cue(e.plant ? (/^dodge/.test(e.clip) ? 'step.run' : 'step.plant') : groundStep(s, e.run), inS, null, w, pan);
   }
   function onContact(e) { setCur(e.actor, e.clip); try { onContact0(e); } finally { setCur(null, ''); curK = ''; } }
   function onContact0(e) {
@@ -162,12 +167,18 @@ export function installMotion(G, K) {
     const c = G.camera.position; if (Math.hypot(e.x - c.x, e.z - c.z) > K.HEAR) return;
     _cp.x = e.x; _cp.z = e.z;
     switch (e.kind) {
-      case 'step': if (K.budget.n-- > 0) cue(e.clip === 'run' ? 'step.run' : 'step.sand', inS, _cp, 0.85, 0, 9); return;
-      case 'plant': cue('step.plant', inS, _cp, 0.85, 0, 9); return;
+      case 'step': {
+        if (K.budget.n-- > 0) {
+          const run = e.clip === 'run', surface = G.world.terrain?.surfaceAt?.(e.x, e.z);
+          cue(groundStep(surface, run), inS, _cp, run ? 0.8 : 0.68, 0, 5);
+        }
+        return;
+      }
+      case 'plant': cue('step.plant', inS, _cp, 0.72, 0, 5); return;
       case 'pad':
         if (K.budget.n-- <= 0) return;
-        if (e.model === 'wolf') cue('pad.wolf', inS, _cp, 0.8, 0, 9);
-        else { const g = a && a.gait; cue(g === 'pace' || g === 'gallop' ? 'pad.camel_run' : 'pad.camel', inS, _cp, 0.9, 0, 9); }
+        if (e.model === 'wolf') cue('pad.wolf', inS, _cp, 0.8, 0, 6);
+        else { const g = a && a.gait; cue(g === 'pace' || g === 'gallop' ? 'pad.camel_run' : 'pad.camel', inS, _cp, 0.85, 0, 7); }
         return;
       case 'swing': if (G.sys.combat && G.sys.combat.active && e.layer === 'base') cue('swing.sword', inS, _cp); return;
       case 'shove': {                                                     // the leader's shoulder lands (a charge still on course: not dodged)

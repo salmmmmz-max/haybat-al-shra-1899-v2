@@ -2,7 +2,7 @@
  * audiolib.cjs — measurement + processing helpers for the audio pipeline (P6-SOUND). Used by tools/assets.mjs (processing),
  * tools/check_audio.cjs (checks) and the raw-take picker. Node only; decoding / encoding through ffmpeg.
  *
- *   decode(file, { sr = 44100, ch }) → { sr, ch, data: [Float32Array per channel], dur }
+ *   decode(file, { sr = 44100, ch, af }) → decoded PCM, optionally filtered before resampling.
  *   loudness(pcm) → { mmax, smax, I, peak, tp } — EBU R128 / BS.1770-4 (K-weighting at any rate, 400 ms momentary, 3 s short-term,
  *                   gated integrated), sample peak and 4× oversampled true peak, all dB
  *   envelope(pcm, winMs, hopMs) → Float32Array of RMS dBFS (mono sum)
@@ -20,10 +20,10 @@
 'use strict';
 const { execFileSync } = require('node:child_process');
 
-function decode(file, { sr = 44100, ch } = {}) {
+function decode(file, { sr = 44100, ch, af } = {}) {
   const info = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels', '-of', 'csv=p=0', file]).toString().trim();
   const nch = ch || Math.max(1, Math.min(2, parseInt(info, 10) || 1));
-  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', String(nch), '-ar', String(sr), '-'], { maxBuffer: 1 << 30 });
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, ...(af ? ['-af', af] : []), '-f', 'f32le', '-ac', String(nch), '-ar', String(sr), '-'], { maxBuffer: 1 << 30 });
   const all = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4), n = all.length / nch, data = [];
   for (let c = 0; c < nch; c++) { const d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = all[i * nch + c]; data.push(d); }
   return { sr, ch: nch, data, dur: n / sr };

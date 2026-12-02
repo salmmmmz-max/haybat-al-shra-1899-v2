@@ -151,7 +151,10 @@ export const strayBeat = {
     const pos = route.final[route.final.length-1];
     const camels = G.actors.camels, camel = camels.spawn(camelId, { x: pos.x, z: pos.z, yaw: yaw(pos,route.final[1]) });
     camel.stop();
-    G.audio.sfx('sfx_camel', { at: camel.pos, volume: 0.75 });
+    // The stray is a crowd camel. Its short contact call also plays close up, where
+    // a full bellow is reserved for a rig with an animated jaw.
+    G.audio.sfx('sfx_camel_grunt', { at: camel.pos, volume: 0.95 });
+    camel.pose('raiseHead', { duration: 0.6 }).catch(() => {});
     d.onEnd(() => camels.remove(camelId));
     const guide = followTrail(G, d, last, pos, 'w.stray.final');
     let caught = false;

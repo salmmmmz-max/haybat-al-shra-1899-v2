@@ -221,11 +221,10 @@ async function flight(G, L, d, n, first) {
   d.own(fl);
   const rb = ribbon(G, from, to, 20); d.own(rb);
   const fa = G.sys.firasa;
-  let t = 0, snd = 0;
+  let t = 0;
   const watch = d.task(dt => {
-    t += dt; snd -= dt;
+    t += dt;
     rb.set(Math.min(0.55, (fa.amount || 0) * 0.55) * (t < 40 ? 1 : 0));
-    if (snd <= 0 && fl.position) { snd = 3.6; G.audio.sfx('sfx_qata', { at: fl.position }); }
     if (first) {
       const wantPrompt = t < 16 && !(fa.active || fa.amount > 0.3);
       if (wantPrompt && !watch.__p) { watch.__p = true; prompt(G, 'c4_search.prompt.qata'); }
@@ -235,7 +234,7 @@ async function flight(G, L, d, n, first) {
   });
   bg(watch);
   if (first) d.bark('c4_search.bark.1');
-  await fl.pass();
+  await fl.pass(position => G.audio.sfx('sfx_qata', { at: position }));
   if (first) prompt(G, null);
   await d.wait(G.state.fastText ? 0.05 : 6);               // the afterglow keeps the line lit a little longer
 }
@@ -348,10 +347,13 @@ export default {
         if (give) {
           hookLines(G, d, {
             'c4_stranger.give:1': () => {
-              pend.push(bg(pl.moveTo(...toXZ(spot(G, hand, c, -0.2, 1.3)), { speed: 2.4, stop: 0.5 }).then(() => { pl.setScripted(true); pl.actor.faceTo(hand.x, hand.z, 12); pl.actor.play('kneel'); })));
+              pend.push(bg(pl.moveTo(...toXZ(spot(G, hand, c, -0.2, 1.3)), { speed: 2.4, stop: 0.5 }).then(() => {
+                pl.setScripted(true); pl.actor.faceTo(hand.x, hand.z, 12); pl.actor.play('kneel');
+                G.audio.sfx('sfx_water', { at: man.actor.pos });
+              })));
               cut(G, shotAt(3.0, 2.2, 1.5), eye(-0.3));
             },
-            'c4_stranger.give:2': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.give:2': () => man.play('sit'),
           });
           await d.talk('c4_stranger.give');
           release(G);
@@ -366,11 +368,14 @@ export default {
             'c4_stranger.refuse:2': () => { c0.pose('kneel', { duration: 1.4 }); G.audio.sfx('sfx_camel', { at: c0.pos }); },
             'c4_stranger.refuse:3': () => {
               mani.unride(); misfer.unride();
-              pend.push(walkPose(G, mani, ...toXZ(spot(G, hand, c, -0.3, -1.3)), { speed: 1.4, stop: 0.5 }, () => { mani.actor.faceTo(hand.x, hand.z, 10); mani.play('kneel'); }));
+              pend.push(walkPose(G, mani, ...toXZ(spot(G, hand, c, -0.3, -1.3)), { speed: 1.4, stop: 0.5 }, () => {
+                mani.actor.faceTo(hand.x, hand.z, 10); mani.play('kneel');
+                G.audio.sfx('sfx_water', { at: man.actor.pos });
+              }));
               pend.push(walkPose(G, misfer, ...toXZ(spot(G, hand, c, -1.3, -2.8)), { speed: 1.9, stop: 0.7 }, () => { misfer.actor.faceTo(hand.x, hand.z, 10); misfer.play('idle'); }));
               cut(G, shotAt(4.4, 2.6, 1.7), eye(-0.2));
             },
-            'c4_stranger.refuse:4': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.refuse:4': () => man.play('sit'),
             'c4_stranger.refuse:5': () => release(G),                 // P1-01: his thanks — the dialogue camera films جابر
           });
           await d.talk('c4_stranger.refuse');

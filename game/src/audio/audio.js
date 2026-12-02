@@ -34,8 +34,8 @@ const MAX_VOICES = 24;
 /** master trim: the mix targets were set against the limiter's own make-up gain at a −2 dB threshold (+0.6 dB) */
 const TRIM = 1.07;
 /** category → [gain, outdoor reverb send] */
-const MIX = { gun: [1, 0.2], impact: [0.94, 0.15], swing: [1, 0.08], effort: [1, 0.1], foot: [1, 0.05], camel: [1, 0.05], creature: [1, 0.22], foley: [1, 0.08],
-  env: [1, 0.18], body: [1, 0.03], cue: [1, 0.25], ui: [1, 0], amb: [1, 0.1], sting: [1, 0], music: [1, 0] };
+const MIX = { gun: [1, 0.13], impact: [0.94, 0.08], swing: [1, 0.04], effort: [1, 0.05], foot: [1, 0.02], camel: [1, 0.025], creature: [1, 0.10], foley: [1, 0.04],
+  env: [1, 0.09], body: [1, 0.02], cue: [1, 0.04], ui: [1, 0], amb: [1, 0], sting: [1, 0], music: [1, 0] };
 /** Hijaz on D — the plucked star / clue notes (one oud pluck pitched, ≤ 7 semitones) */
 const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 /** the story's rain (ch5) is weather.rain(0.5): that is the rain bed's normal (full) strength */
@@ -114,8 +114,8 @@ export function createAudio(G) {
       e = 1 / Math.sqrt(e);
       for (let i = 0; i < n; i++) { const k = Math.min(0.9, 0.2 + (i / sr) * 0.9); lp += (1 - k) * (d[i] * e - lp); d[i] = lp; }   // … then darker as it decays (unity at DC)
     }
-    conv.buffer = ir; conv.normalize = false; conv.connect(master);
-    for (const k in MIX) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; s.connect(conv); send[k] = s; }
+    conv.buffer = ir; conv.normalize = false; conv.connect(sfxBus);
+    for (const k in MIX) if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; s.connect(conv); send[k] = s; }
     fadeIn = new Float32Array(32); fadeOut = new Float32Array(32);
     for (let i = 0; i < 32; i++) { const k = i / 31; fadeIn[i] = Math.sin(k * Math.PI / 2); fadeOut[i] = Math.cos(k * Math.PI / 2); }
     return true;
@@ -260,8 +260,11 @@ export function createAudio(G) {
     sp.gain = 1; sp.pan = pan || 0;
     if (!at) return sp;
     const c = G.camera.position, dx = at.x - c.x, dz = at.z - c.z, d = Math.hypot(dx, dz);
-    const yaw = (G.actors && G.actors.cam && G.actors.cam.yaw) || 0, rx = -Math.cos(yaw), rz = Math.sin(yaw);   // camera right
-    sp.pan = clamp(((dx * rx + dz * rz) / Math.max(d, 1)) * 0.85, -1, 1);
+    // A cinematic cut can face away from the orbit camera's stored yaw.
+    const right = G.camera.matrixWorld?.elements;
+    const yaw = G.actors?.cam?.yaw || 0;
+    const lateral = right ? dx * right[0] + dz * right[2] : -dx * Math.cos(yaw) + dz * Math.sin(yaw);
+    sp.pan = clamp(lateral / Math.max(d, 1) * 0.85, -1, 1);
     sp.gain = 1 / (1 + Math.pow(d / ref, 1.5));
     return sp;
   }
@@ -331,7 +334,6 @@ export function createAudio(G) {
     const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
     if (m.loopEnd) { src.loopStart = m.loopStart; src.loopEnd = m.loopEnd; }
     const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(ambBus);
-    if (send.amb) g.connect(send.amb);
     g.gain.setTargetAtTime((o.volume === undefined ? 1 : o.volume) * Math.SQRT1_2, now(), (o.fade === undefined ? 0.4 : o.fade) / 3 + 0.01);
     src.start(now(), m.loopStart || 0);
     let stopped = false;
@@ -349,7 +351,7 @@ export function createAudio(G) {
   }
   function bedStart(b) {
     const buf = buffer(b.id), m = meta(b.id); if (!buf || !m) return;
-    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? ambDry : ambBus); if (send.amb) b.g.connect(send.amb);
+    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? ambDry : ambBus);
     const n = b.wide ? 2 : 1, L = (m.loopEnd || buf.duration) - (m.loopStart || 0);
     for (let i = 0; i < n; i++) {
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = m.loopStart || 0; s.loopEnd = m.loopEnd || buf.duration;
@@ -546,15 +548,24 @@ export function createAudio(G) {
   on('survival:changed', () => { const s = G.sys && G.sys.survival; if (thirstBeat && s && s.thirst > 15) thirstBeat = false; });
   // (survival:collapse: he falls — director.js — and the fall sounds at its hips impact)
   on('survival:breath', e => fx('sfx_breath_dry', e && e.thirst < 20 ? 1.1 : 0.9));
-  on('firasa:seen', () => note(noteIx++ % 8, 0.7));
-  on('firasa:ping', e => { const yaw = (G.actors.cam && G.actors.cam.yaw) || 0, b = ((e.bearing || 0) * Math.PI) / 180; fx('sfx_firasa_ping', 0.9, null, 1, clamp(Math.sin(b - (Math.PI - yaw)), -1, 1) * 0.8); });
+  const heardClues = new Set();
+  on('firasa:seen', e => {
+    if (e.group && heardClues.has(e.group)) return;
+    if (e.group) heardClues.add(e.group);
+    note(0, 0.7);
+  });
+  on('firasa:ping', e => {
+    const b = (e.bearing || 0) * Math.PI / 180, right = G.camera.matrixWorld?.elements;
+    const pan = right ? right[0] * Math.sin(b) - right[2] * Math.cos(b) : -Math.sin(b + (G.actors.cam?.yaw || 0));
+    fx('sfx_firasa_ping', 0.9, null, 1, pan * 0.8);
+  });
   on('stars:found', () => note(noteIx++, 1));
-  on('beat:start', () => { noteIx = 0; hbReq = 0; });
+  on('beat:start', () => { heardClues.clear(); noteIx = 0; hbReq = 0; });
   on('beat:fail', () => fx('sfx_drum', 0.7));
   on('card:show', () => fx('sfx_drum', 0.5));
   on('choice:made', () => ui('confirm'));
   on('hint:show', () => ui('tick'));
-  on('dialogue:line', () => ui('blip'));
+  on('dialogue:open', () => ui('blip'));
   on('objective:done', () => note(2, 0.45));
   on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
   // ---- the fight (sound mapping only: the fight emits, this listens)

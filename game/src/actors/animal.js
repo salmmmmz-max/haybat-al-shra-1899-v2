@@ -584,9 +584,8 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       const shotAll = Math.min(1, shotWU + prevWU), legK = legKAt(t), lo = 1 - Math.min(1, shotWL * legK + prevWL);
       for (let i = 0; i < gaits.length; i++) { const g = gaits[i]; if (g.a) { g.a.setEffectiveWeight(g.w * lo); g.a.time = phase * g.a.getClip().duration; } }
       // P7-TIMING: the heaviest gait's paw touchdowns (≥ 0.3: the gaits blend three or four ways, where none reaches 0.5 — fix stage: its paws
-      // were then silent), announced up to 15 ms (+ the frame) ahead, each once (stepping back: none). P8 fix (review defect 7): a paw landing
-      // in the next frame sounds when its gait is ≥ 0.3 on this frame and on the next and the heaviest on the next — the next frame's weights
-      // are this frame's dampers one dt on — so the first paw after a blow hands the legs back to the gait is announced ahead, not a frame late
+      // were then silent). Predict through the next frame, whose weights follow from the current dampers. A contact beyond that frame
+      // can disappear when a wolf stops, recoils or leaves. Its paw sample now has an 8 ms attack, so one frame is enough lead.
       const inN = shot && t + dt < shotEnd, shotWn = !shot ? 0 : inN ? fadeK(fL, t + dt - shotT1) : damp(shotWL, 0, 7, dt);
       const loN = 1 - Math.min(1, shotWn * legKAt(t + dt) + (prev ? pL0 * (1 - fadeK(pFL, t + dt - pT0)) : 0));
       const vN = Math.max(damp(speedCur, speed, 6 + 8 * fear, dt), Math.min(damp(turnS, Math.abs(wYaw) * 0.33 * scale, 6, dt), 1.5));   // (next frame's v, gait pick, shares)
@@ -599,7 +598,7 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       if (gd >= 0 && gd !== pGait && dph > 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }
       if (gd < 0 || dph <= 1e-4) { if (pGait >= 0 && pEu > pAbs + 1e-4) { CX.actor = body; CX.clip = gaits[pGait].n; G.events.emit('anim:cancel', CX); } pEu = pAbs; pGait = gd; }   // (announced paws that will not land)
       else {
-        const P = gaits[gd].pads, k0 = Math.floor(pAbs), look = (G.time.dt || dt) + 0.015;   // (P8: real seconds — in the grapple's slow motion the body's dt is shorter than the frame)
+        const P = gaits[gd].pads, k0 = Math.floor(pAbs), look = G.time.dt || dt;   // (P8: real seconds — in the grapple's slow motion the body's dt is shorter than the frame)
         for (let c2 = 0; c2 < 2; c2++) for (let i = 0; i < P.length; i++) {
           const m = k0 + c2 + P[i].p; if (m <= pEu || m < pAbs - 0.25) continue;
           const inC = Math.max(0, (m - pAbs) / dph); if ((body.realFor ? body.realFor(inC) : inC) > look) continue;

@@ -1,0 +1,139 @@
+{
+  "Camel, calf, wolf & sandgrouse calls": {
+    "count": 21,
+    "poolNames": [
+      "sfx_calf",
+      "sfx_camel_bellow",
+      "sfx_camel_grunt",
+      "sfx_camels_panic",
+      "sfx_howl",
+      "sfx_qata",
+      "sfx_snarl",
+      "sfx_wolf_bite",
+      "sfx_wolf_close",
+      "sfx_wolf_lunge",
+      "sfx_wolf_pant",
+      "sfx_wolf_yelp"
+    ],
+    "auditDecision": "Check distance, creature identity and active animal. Restore nearby stray response, localize an airborne flock and suppress calls after its pass."
+  },
+  "Weather & directional bells": {
+    "count": 6,
+    "poolNames": [
+      "sfx_bell",
+      "sfx_gust",
+      "sfx_gust_warn",
+      "sfx_thunder"
+    ],
+    "auditDecision": "Check event and origin; storm warnings must remain distinguishable from close sand contacts or subjective danger cues."
+  },
+  "Water, well, respiration & body": {
+    "count": 8,
+    "poolNames": [
+      "sfx_breath_dry",
+      "sfx_drink",
+      "sfx_exhale",
+      "sfx_heartbeat",
+      "sfx_pulley",
+      "sfx_water_pour"
+    ],
+    "auditDecision": "Remove impossible liquid sound from chapter 1 dry well. Tie both chapter 4 pours to a giver actually reaching the recipient. Preserve water at the full chapter 5 well and drinking response."
+  },
+  "Equipment, rifle, handling & impact": {
+    "count": 11,
+    "poolNames": [
+      "sfx_aim",
+      "sfx_impact_sand",
+      "sfx_jambiya_draw",
+      "sfx_musket",
+      "sfx_reload",
+      "sfx_sword_draw",
+      "sfx_sword_drop",
+      "sfx_sword_sheathe",
+      "sfx_whiz"
+    ],
+    "auditDecision": "Check actual action ownership, spatial placement and layered report versus impact. Preserve silence for draw/sheath gestures that are never animated."
+  },
+  "Sandal, run, loose dune & gravel": {
+    "count": 14,
+    "poolNames": [
+      "sfx_foot_gravel",
+      "sfx_foot_sand_run",
+      "sfx_foot_sand_walk",
+      "sfx_foot_soft"
+    ],
+    "auditDecision": "Rebuild the 14 movement-specific contacts from existing source takes and replace stale segment windows. Test speed, surface and planted movement through gameplay."
+  },
+  "Hooves, paws, kneel & saddle": {
+    "count": 9,
+    "poolNames": [
+      "sfx_camel_run",
+      "sfx_camel_walk",
+      "sfx_saddle",
+      "sfx_wolf_paw"
+    ],
+    "auditDecision": "Check gait and body weight, separate camel and wolf contacts and rising/settling. The noisy reserved saddle take only has a purpose if a convincing interaction uses it."
+  },
+  "Strokes, dodge, stride & torch": {
+    "count": 12,
+    "poolNames": [
+      "sfx_dodge",
+      "sfx_evade",
+      "sfx_swing",
+      "sfx_swing_heavy",
+      "sfx_torch",
+      "sfx_whiff"
+    ],
+    "auditDecision": "Keep misses distinct from hits and staff/torch distinct from blade. Verify cue alignment and overlapping combat effects."
+  },
+  "Human exertion, blows, hits & falls": {
+    "count": 22,
+    "poolNames": [
+      "sfx_block",
+      "sfx_bodyfall",
+      "sfx_clash",
+      "sfx_effort_dhari",
+      "sfx_effort_raider",
+      "sfx_groan",
+      "sfx_hit_body",
+      "sfx_hurt_dhari",
+      "sfx_hurt_raider",
+      "sfx_warcry"
+    ],
+    "auditDecision": "Keep exertion attached to actual voices/events; separate block and successful parry timbre, avoid duplicated impact/grunt triggers."
+  },
+  "State, discovery & interface cues": {
+    "count": 12,
+    "poolNames": [
+      "sfx_cue_counter",
+      "sfx_cue_glint",
+      "sfx_drum",
+      "sfx_firasa_ping",
+      "sfx_oud_pluck",
+      "sfx_steady_hit",
+      "sfx_thump",
+      "sfx_ui_back",
+      "sfx_ui_blip",
+      "sfx_ui_confirm",
+      "sfx_ui_hint",
+      "sfx_ui_tap"
+    ],
+    "auditDecision": "Group trail samples under a single discovery cue, keep actual navigation feedback, eliminate ritual sounds on non-actions. Verify cue direction and mute controls."
+  },
+  "Weather, wind, fire, riding, focus & night beds": {
+    "count": 10,
+    "poolNames": [
+      "amb_bell_run",
+      "amb_firasa",
+      "amb_fire",
+      "amb_night",
+      "amb_rain",
+      "amb_rush",
+      "amb_sandstorm",
+      "amb_storm_whistle",
+      "amb_wind_calm",
+      "amb_wind_strong"
+    ],
+    "auditDecision": "Inspect loop seams, source region, conditional presence and masking against moving feet. Check the effect slider and focus duck on the actual ambience and wet buses."
+  }
+}

@@ -38,6 +38,7 @@ import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import * as THREE from 'three';
 import { inspectGlb, pinProblems } from './glbcheck.mjs';
+import { shapeFootFoley } from './foot-foley.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -831,9 +832,12 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
   console.log(`audio ${id}`);
   const raw = fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
   const kind = a.type, stereo = kind === 'music' || kind === 'sting' || a.stereo;
-  const pcm = AL.decode(raw, { ch: stereo ? 2 : 1 }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  const pcm = AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
   let ch, info = {};
-  if (kind === 'sfx') { const r = AL.shapeOneShot(pcm.data[0], sr, a); ch = [r.x]; info = r.info; }
+  if (kind === 'sfx') {
+    const r = a.footFoley ? shapeFootFoley(pcm.data[0], sr, a.footFoley) : AL.shapeOneShot(pcm.data[0], sr, a);
+    ch = [r.x]; info = r.info;
+  }
   else if (kind === 'sting') ch = trimStereo(pcm.data.map(c => AL.hp4(c, sr, 30)), sr);
   else {
     let hp = (a.shuffle ? AL.shuffleBed(pcm.data, sr, a.shuffle) : pcm.data).map(c => AL.hp4(c, sr, a.hp ?? 25));   // `shuffle`: a longer bed from a short steady stretch
@@ -861,6 +865,7 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
     gain += dl;
   }
   entry.limit = +lim.toFixed(2);
+  entry.rev = createHash('sha256').update(fs.readFileSync(outFile)).digest('hex').slice(0, 12);
   Object.assign(entry, { lufs: +res.lu.toFixed(2), tp: +res.tp.toFixed(2), dur: +(ch[0].length / sr).toFixed(3), gain: +gain.toFixed(2), info, bytes: fs.statSync(outFile).size });
   manifest.audio[id] = entry;
   console.log(`  → ${a.cat} ${entry.lufs} LU (target ${tgt}) tp ${entry.tp} · ${entry.dur} s · ${(entry.bytes / 1024).toFixed(0)} KB`);

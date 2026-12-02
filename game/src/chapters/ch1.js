@@ -781,17 +781,18 @@ const BEATS = {
       await shot; pullShot.on = false;
       if (rig) rig.mud.visible = true;
       mani.play('idle', { fade: 0.3 });
-      G.audio.sfx('sfx_water', { at: well, volume: 0.35, rate: 0.6 });
       await pause(G, d, 1.0);                                       // a beat on the black mud in the bucket
       cam.release({ duration: 0.6 });                               // (the dialogue camera films the two lines)
       await d.talk('c1_mud.mud');
     } finally { pl.setScripted(false); }
     // the sandgrouse cross the well and do not land; the Sheikh hears them (القطا: the seed of ch2 and the ch4 exam)
-    const f = G.world.props.flock({ from: at(L, 'well', -95, -60), to: at(L, 'well', 95, 60), count: 15, height: 17, speed: 13 });
-    d.own(f); free(f.pass()); G.audio.sfx('sfx_qata', { at: well });
+    const f = G.world.props.flock({ from: at(L, 'well', -22, -14), to: at(L, 'well', 95, 60), count: 15, height: 17, speed: 13 });
+    d.own(f); free(f.pass(position => {
+      G.audio.sfx('sfx_qata', { at: position });
+      d.bark('c1_mud.bark.1');
+    }));
     mani.actor.faceTo(well.x + 4, well.z - 30, 3);
     pace(G, 'surprise', 'c1_qata');
-    d.bark('c1_mud.bark.1');
     await pause(G, d, 3.6);
     rigState.on = false; if (rig) rig.hide();
     // the green on her muzzle: she kneels at the Sheikh's hand

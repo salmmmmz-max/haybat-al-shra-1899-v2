@@ -565,12 +565,16 @@ export function createProps(G) {
     place(0);
     const h = {
       dir, position,
-      pass() {
+      pass(onApproach) {
         const total = G.state.fastText ? 0.08 : (len + 60) / speed; let t = 0;
         mesh.visible = true; place(-30 / len);
         return G.scope.task(dt => {
           if (dead) return true;
           t += dt; const k = Math.min(1, t / total); place((-30 + (len + 60) * k) / len);
+          if (k < 1 && onApproach && position.distanceToSquared(G.camera.position) <= 38 * 38) {
+            onApproach(position);
+            onApproach = null;
+          }
           if (k >= 1) { mesh.visible = false; return true; }
         });
       },

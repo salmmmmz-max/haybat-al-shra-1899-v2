@@ -156,7 +156,7 @@ export function createAssets(G) {
     const meta = manifest.audio[id];
     if (!meta) { audio.set(id, null); return Promise.resolve(); }
     return once('audio', id, audio, force, async () => {
-      const r = await fetch(BASE + meta.url + v());
+      const r = await fetch(BASE + meta.url + (meta.rev ? '?v=' + meta.rev : v()));
       if (!r.ok) throw new Error('http ' + r.status);
       return r.arrayBuffer();
     });

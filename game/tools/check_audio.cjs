@@ -29,7 +29,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const L = require('./audiolib.cjs');
 const GAME = path.resolve(__dirname, '..'), PUB = path.resolve(GAME, '../app/public'), MAN = JSON.parse(fs.readFileSync(path.join(PUB, 'assets/manifest.json'), 'utf8'));
 const SRC = JSON.parse(fs.readFileSync(path.join(GAME, 'assets.sources.json'), 'utf8'));
-const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'fight', 'review'].some(flag);
+const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'routing', 'fight', 'review'].some(flag);
 const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
 const BASE = '6d3f729';
 /** ms by which a one-shot's main event must have arrived (sync-critical categories; others build up by nature) */
@@ -174,7 +174,10 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['drink', 'الشرب من القربة', null, "E('survival:drink',{})"],
   ['firasa_pad', 'نغمة الفراسة', null, "G.sys.firasa.amount=1", 5],
   ['firasa_ping', 'نقرة الفراسة', null, "E('firasa:ping',{bearing:90})"],
-  ['firasa_seen', 'رؤية أثر', null, "E('firasa:seen',{id:'t'})"],
+  ['firasa_seen', 'اكتشاف جرّة', null, "E('beat:start',{});E('firasa:seen',{id:'camel#0',group:'camel'})"],
+  ['_same_trail', 'طبعات أخرى من الجرّة نفسها', null, "E('firasa:seen',{id:'camel#1',group:'camel'});E('firasa:seen',{id:'camel#2',group:'camel'})"],
+  ['new_trail', 'اكتشاف جرّة ثانية', null, "E('firasa:seen',{id:'wolf#0',group:'wolf'})"],
+  ['next_beat_trail', 'نفس الجرّة في مهمة جديدة', null, "E('beat:start',{});E('firasa:seen',{id:'camel#0',group:'camel'})"],
   ['star_found', 'العثور على نجم', null, "E('stars:found',{})"],
   ['objective_done', 'إنجاز هدف', null, "E('objective:done',{})"],
   ['steady', 'الثبات (نبض ودرجات)', null, "E('steady:start',{});E('steady:progress',{p:0.6});E('steady:stage',{})", 4],
@@ -191,7 +194,8 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['ui_tap', 'لمس زر القائمة', 'ui', "A.ui('tap')"],
   ['ui_confirm', 'تأكيد الاختيار', 'ui', "E('choice:made',{})"],
   ['ui_hint', 'تلميح', 'ui', "E('hint:show',{})"],
-  ['ui_blip', 'سطر حوار', 'ui', "E('dialogue:line',{})"],
+  ['ui_blip', 'بداية الحوار', 'ui', "E('dialogue:open',{})"],
+  ['_subtitle', 'تتابع السطور في الحوار', null, "E('dialogue:line',{i:1});E('dialogue:line',{i:2})"],
   ['ui_back', 'رجوع', 'ui', "A.ui('back')"],
   ['music_march', 'موسيقى المسير', 'music', "A.music('music_march',{fade:0.05})", MUSICW('music_march')],
   ['music_night', 'موسيقى الليل', 'music', "A.music('music_night',{fade:0.05})", MUSICW('music_night')],
@@ -298,6 +302,7 @@ function measureEvent(r) {
 async function checkEvents(browser) {
   const res = await renderEvents(browser, 'new', EVENTS), rows = res.map(measureEvent), bad = [];
   for (const r of rows) if (!r.sound && r.key[0] !== '_') bad.push(r.key + ' silent');
+  for (const r of rows) if (r.sound && (r.key === '_same_trail' || r.key === '_subtitle')) bad.push(r.key + ' repeated cue');
   const table = {};
   for (const [k, [tg, tol]] of Object.entries(MIXT)) {
     const v = rows.filter((r, i) => EVENTS[i][2] === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in
@@ -310,6 +315,25 @@ async function checkEvents(browser) {
   fs.writeFileSync(path.join(GAME, '.cache/sound-review/events.json'), JSON.stringify(rows, null, 1));
   log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(table)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
   return res;
+}
+
+// Keep real buffers, contact dispatch and the whole graph. Isolating the gravel cue makes
+// a mistakenly selected sand cue observable as silence, independent of the recording's level.
+/** Also runnable on its own with --routing. */
+async function checkRouting(browser) {
+  const cases = [
+    ['cut-right', '', null, "G.camera.matrixWorld={elements:[1,0,0]}; A.sfx('sfx_impact_sand',{at:{x:4,z:0}})"],
+    ['companion-gravel', '', null, "G.world.terrain={surfaceAt:()=>'gravel'}; G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']}; W('npc',4,1.4)"],
+    ['effects-muted', '', null, "A.setVolumes({sfx:0}); A.sfx('sfx_impact_sand',{delay:.8})"],
+  ];
+  const [cut, companion, muted] = await renderEvents(browser, 'new', cases);
+  const energy = channel => channel.reduce((sum, sample) => sum + sample * sample, 0);
+  const [left, right] = cut.pcm.data.map(energy);
+  const usableRight = right > 0 && right > 4 * left;
+  const gravel = measureEvent(companion).sound;
+  const silent = muted.pcm.data.every(channel => channel.subarray(Math.floor(.7 * muted.pcm.sr)).every(sample => Math.abs(sample) <= 1 / 32767));
+  items.routing = { pass: usableRight && gravel && silent, cutPansRight: usableRight, companionGravel: gravel, mutedTail: silent };
+  log('routing:', JSON.stringify(items.routing));
 }
 
 // ------------------------------------------------------------------------------------------------ the fight: raid wave 3 in lockstep
@@ -402,10 +426,11 @@ async function review(browser, newRes) {
   if (all || flag('files')) checkFiles();
   if (all || flag('static')) checkStatic();
   let browser = null, ev = null;
-  const needB = all || flag('events') || flag('fight') || flag('review');
+  const needB = all || flag('events') || flag('routing') || flag('fight') || flag('review');
   if (needB) { const { chromium } = require('./perf/_ws.cjs').playwright(); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); }
   try {
     if (all || flag('events') || flag('review')) ev = await checkEvents(browser);
+    if (all || flag('events') || flag('routing')) await checkRouting(browser);
     if (all || flag('fight')) await checkFight(browser, +(A[A.indexOf('--secs') + 1] || 30) || 30);
     if (flag('review')) await review(browser, ev);
   } finally { if (browser) await browser.close(); }
