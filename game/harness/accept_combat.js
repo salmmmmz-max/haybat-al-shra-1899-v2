@@ -137,14 +137,15 @@ export async function run(G, params) {
       hipsWhileDown: hy.length ? [r2(Math.min(...hy)), r2(Math.max(...hy))] : null, clipWhileDown: [...new Set(held)], yieldAt: yieldT !== null ? r2(yieldT) : null, state: F.state, clip: F.actor.clip } };
   }
 
+  // Give a rate comparison its own seeded arena, including when other cases ran first.
+  async function withFightSeed(key, run) {
+    const previous = G.rng;
+    G.rng = previous.fork(key);
+    try { return await run(); } finally { G.rng = previous; }
+  }
+
   // ------------------------------------------------------------------------------------------------ K-02
   async function K02() {
-    // Compare the same seeded arena at every rate, including when K-01 ran first.
-    const previous = G.rng;
-    G.rng = previous.fork('K-02');
-    try { return await watchTelegraphs(); } finally { G.rng = previous; }
-  }
-  async function watchTelegraphs() {
     await fresh({ juice: true });
     const foes = [spawn('a', { x: -4, z: -1 }), spawn('b', { x: 4, z: -1, tint: 0xb4c0ff }), spawn('c', { x: 0, z: -4, style: 'feinter', tint: 0xf0d0b0 }),
       R.spawn('L', { model: 'leader', x: 0, z: 10, style: 'leader' })];
@@ -837,7 +838,23 @@ export async function run(G, params) {
       }
       off(); fight.end();
     }
-    return { guardsWithoutInput, unknownBlocks, blocked, hits };
+    await fresh();
+    const lifting = spawn('k16-lifting', { model: 'leader', style: 'leader', x: 0, z: 2.3, yaw: 0 });
+    const fight = C.start({ id: 'k16-lifting', foes: [lifting], arena: ARENA });
+    fight.nextAttack = Infinity; await step(2);
+    const raisingContacts = [];
+    const off = on('combat:hit', e => {
+      if (e.on === lifting.id) raisingContacts.push({ kind: e.kind, age: r3(lifting.t), poiseLost: lifting.maxPoise - lifting.poise });
+    });
+    // His sword starts rising 8 frames after the opener. The opener can land before it is up;
+    // the second slash should meet the raised blade.
+    for (let i = 0; i < 60; i++) {
+      if (i === 8) lifting.guard(1.2);
+      G.input.feed({ move: { x: 0, y: 0 }, hold: [], press: i === 0 || i === 18 ? ['strike'] : [] });
+      await step(1);
+    }
+    off(); fight.end();
+    return { guardsWithoutInput, unknownBlocks, blocked, hits, raisingContacts };
   }
   // ------------------------------------------------------------------------------------------------ K-16 (C2-07 telegraph language · C2-12 shake · E4-02 the early glint)
   async function K16() {
@@ -896,7 +913,10 @@ export async function run(G, params) {
       line.cueError < 0.01 && line.lateTurn < 0.01 && line.recovery);
     const thrustEscaped = out.lines.filter(line => line.pattern === 'thrust' && line.sidestep).every(line => line.miss === 1 && line.hit === 0);
     const contact = out.lines[0].hit === 1 && thrustEscaped && out.lines[2].hit === 1 && out.lines[3].strikes === 2;
-    const readableGuard = out.guard.guardsWithoutInput > 0 && out.guard.unknownBlocks === 0 && out.guard.blocked > 0 && out.guard.hits > 0;
+    const [earlyHit, followUp] = out.guard.raisingContacts;
+    const raise = earlyHit?.kind === 'hit' && earlyHit.poiseLost === C.TIMING.foe.strike && earlyHit.age > 0 && earlyHit.age < 0.1 &&
+      followUp?.kind === 'block' && followUp.age >= 0.1 && followUp.poiseLost === earlyHit.poiseLost;
+    const readableGuard = out.guard.guardsWithoutInput > 0 && out.guard.unknownBlocks === 0 && out.guard.blocked === 1 && out.guard.hits === 12 && raise;
     const ch = out.charge, sl = out.slash, sh = out.shake;
     const ok = footprint && contact && readableGuard && ch.kind === 'charge' && ch.ring === 240 && ch.glint[0] > 0.9 && ch.glint[1] < 0.4 && ch.warCry >= 1 &&
       sl.crescent === 84 && sl.lead > 0.15 && sl.early && sl.early[2] > 0.9 && sl.early[0] < 0.7 && sl.later && sl.later[0] > 0.9 && sl.later[2] < 0.5 &&
@@ -952,7 +972,7 @@ export async function run(G, params) {
     return { pass: ok, detail: out };
   }
 
-  const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13,
+  const ALL = { 'K-01': K01, 'K-02': () => withFightSeed('K-02', K02), 'K-03': K03, 'K-04': K04, 'K-05': () => withFightSeed('K-05', K05), 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13,
     'K-14': K14, 'K-15': K15, 'K-16': K16, 'K-17': K17, 'K-Target': targetHandover };
   return {
     fencer, masher, botFight, fresh, step,

@@ -88,6 +88,10 @@ async function check() {
       await page.locator('.choices .opt:not(.lock)').filter({ hasText: 'المراوغة' }).tap();
       await objective('تنحَّ عند الضربة').waitFor();
       await page.locator('button.tb.dodge:visible').tap();
+      await page.getByRole('button', { name: 'استراحة', exact: true }).tap();
+      await page.locator('.menu.on[data-id=pause]').getByRole('button', { name: 'غيّر التدريب', exact: true }).tap();
+      await page.locator('.choices .opt:not(.lock)').filter({ hasText: 'توقيت الردّ' }).tap();
+      await objective('صدّ ثم رُدّ').waitFor();
       await exit();
       assert.equal(await raw(wolfKey), oldWolf);
       assert.equal(await raw(STORY_KEY), oldDuel);

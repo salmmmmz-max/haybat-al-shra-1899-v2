@@ -58,7 +58,7 @@ export async function runDuelPractice(G, field, d) {
     : score() >= TARGET ? 'practice.complete' : 'practice.incomplete';
   const next = await d.choice(headline, [
     { key: 'practice.again', value: drill },
-    { key: 'practice.change', value: null },
+    { key: 'ui.changeDrill', value: null },
     EXIT,
   ], { count: Math.min(TARGET, score()), target: TARGET, counters, strikes: result.strikes, hits: result.hits });
   G.state.practiceDrill = next;

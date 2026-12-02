@@ -288,8 +288,9 @@ export function createRaiders(G) {
         F.poise = Math.max(0, F.poise - dmg); F.lastHitT = G.time.now;
         F.streak = G.time.now - F.lastStreakT < 2.2 ? F.streak + 1 : 1; F.lastStreakT = G.time.now;
         if (F.poise <= 0) return 'down';
-        // committed (the token holder closing in, winding up, striking): the blow lands anyway — the parry is the answer, not a race
-        if (F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern)) return 'armor';
+        // A hit during his guard raise deals full poise damage. If he is still standing, his blade keeps rising.
+        // His committed attacks likewise continue through a normal hit.
+        if (F.state === 'guard' || F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern)) return 'armor';
         if (F.state === 'stagger' && F.t < F.staggerT) return 'flinch';            // no re-stagger inside a stagger (no stun-lock)
         F.stagger(0.35); return 'flinch';
       },

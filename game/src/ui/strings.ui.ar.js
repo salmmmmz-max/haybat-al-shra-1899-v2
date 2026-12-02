@@ -5,6 +5,7 @@ export const UI_STRINGS = {
   'ui.start': 'ابدأ الرحلة',
   'ui.wolfTrial': 'واجه ذيب الحزم',
   'ui.duelPractice': 'تدريب المبارزة',
+  'ui.changeDrill': 'غيّر التدريب',
   'ui.continue': 'أكمل الرحلة',
   'ui.chapters': 'الفصول',
   'ui.settings': 'الإعدادات',

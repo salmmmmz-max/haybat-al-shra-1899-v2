@@ -188,7 +188,12 @@ export function createMenus(G, root, ctx) {
   // ---------------------------------------------------------------- pause
   const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
-  const restartB = btn(pCol, t('ui.restartBeat'), () => { menus.showPause(false); G.sys.director.restartBeat(); });
+  const practice = G.opts.sessionSave === 'practice';
+  const restartB = btn(pCol, t(practice ? 'ui.changeDrill' : 'ui.restartBeat'), () => {
+    if (practice) G.state.practiceDrill = null;
+    menus.showPause(false);
+    G.sys.director.restartBeat();
+  });
   const deferB = btn(pCol, '', () => {
     if (!G.sys.world.deferStray()) { deferError.textContent = t('w.saveFailed'); deferError.classList.remove('hidden'); }
   });

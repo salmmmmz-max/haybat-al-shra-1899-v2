@@ -12,17 +12,16 @@ async function check() {
   let browser;
   try {
     browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true });
     const origin = 'http://127.0.0.1:' + server.address().port;
     const story = readStory({ v: 2, id: 'practice-coverage', chapter: 2, beat: 'c2_ration', unlocked: 4 });
     const persistent = { [STORY_KEY]: JSON.stringify(story), [STORY_BACKUP]: JSON.stringify({ ...story, beat: 'c2_wall' }) };
     COPY_KEYS.forEach((key, index) => { persistent[key] = seal({ ...freshWorld(), seq: 3 + index }); });
+    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true,
+      storageState: { cookies: [], origins: [{ origin, localStorage: Object.entries(persistent).map(([name, value]) => ({ name, value })) }] } });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(origin + '/robots.txt');
-    await page.evaluate(values => { for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value); }, persistent);
     await page.goto(origin + '/?try=practice&dev=1&seed=71&q=low');
     const choices = page.locator('.choices:not(.hidden)');
     await choices.locator('button:not(.lock)').first().waitFor({ timeout: 120000 });

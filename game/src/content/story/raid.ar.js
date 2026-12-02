@@ -105,7 +105,6 @@ export default {
     'practice.spar': 'منازلة حرّة',
     'practice.exit': 'القائمة الرئيسية',
     'practice.again': 'أعد الجولة',
-    'practice.change': 'غيّر التدريب',
     'practice.counter.goal': 'صدّ ثم رُدّ · {count}/{target}',
     'practice.evade.goal': 'تنحَّ عند الضربة · {count}/{target}',
     'practice.spar.goal': 'نازل العقيد حتى يستسلم',
