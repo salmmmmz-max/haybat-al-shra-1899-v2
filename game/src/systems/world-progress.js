@@ -43,7 +43,7 @@ export function completeTask(progress, id) {
 
 const OPENING_GOALS = {
   legacy: 'w.resume.legacy', night: 'w.resume.night', fire: 'w.resume.fire', name: 'w.resume.name', pen: 'w.resume.pen',
-  chase: 'c1_chase.obj', trail: 'c1_trail.obj', ridge: 'c1_ridge.obj', calm: 'c1_calm.obj', ride: 'c1_ride.obj', well: 'w_well.obj',
+  chase: 'c1_chase.obj', trail: 'c1_trail.obj', ridge: 'c1_ridge.obj', calm: 'c1_calm.obj', ride: 'c1_calm.mount.obj', well: 'w_well.obj',
 };
 
 /** Read the next playable step from the normalized checkpoint, including an unfinished wrong turn. */

@@ -87,7 +87,7 @@ export function createUI(G) {
     early() { hud.measure(); flushNext(); },
     update(dt) {
       // pause UX: the UI owns it
-      if (G.input.pressed('pause')) {
+      if (G.input.pressed('pause') && !G.sys.world?.closeTester?.()) {
         if (menus.settingsOpen) { /* back via the arrow button */ }
         else if (menus.pauseOpen) menus.showPause(false);
         else pauseJourney();

@@ -11,6 +11,7 @@ import { h, onPress, enablePanelScroll } from './dom.js';
 let el = null, code = '';
 
 export async function openTester(G, world) {
+  if (world.closeTester) return;
   const t = G.t;
   if (!el) {
     el = h('div', 'menu dim w-sheet w-tester', G.ui.root); el.style.zIndex = '84';
@@ -34,13 +35,24 @@ export async function openTester(G, world) {
         if (w) w.then(() => { note.textContent = t('w.tester.copied'); }, manual); else manual();
       } catch { manual(); }
     });
-    onPress(h('button', 'opt', row, t('w.tester.close')), () => {
-      G.input.unlock('world-tester'); el._line = null; el.classList.remove('on'); el.classList.add('hidden');
-    });
+    onPress(h('button', 'opt', row, t('w.tester.close')), () => world.closeTester?.());
     el._ta = ta; el._note = note; el._copy = copy;
   }
   el._note.textContent = t('w.tester.building'); el._ta.value = ''; code = ''; el._copy.disabled = true;
   G.input.lock('world-tester');
+  const resume = G.time.scale !== 0;
+  if (resume) G.setPaused(true);
+  world.closeTester = () => {
+    world.closeTester = null;
+    G.input.unlock('world-tester');
+    el._line = null;
+    el.classList.remove('on'); el.classList.add('hidden');
+    if (resume && !G.ui.menus.pauseOpen) {
+      if (document.hidden || G.glLost) G.ui.menus.showPause(true);
+      else G.setPaused(false);
+    }
+    return true;
+  };
   const line = world.testerLine(), { n, p95 } = line.f; el._line = line;
   const number = v => v.toLocaleString('ar-QA', { useGrouping: false });
   el._frames.textContent = (n < 1024 ? t('w.tester.partial', { n: number(n) }) : t('w.tester.full', { ms: number(p95) }))

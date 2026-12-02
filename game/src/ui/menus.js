@@ -3,7 +3,7 @@ import { arDigits } from '../core/strings.js';
 import { h, icon, onPress, enablePanelScroll } from './dom.js';
 import { ICONS } from './art.js';
 import { UI_STRINGS } from './strings.ui.ar.js';
-import { PLAY, isUnlocked, displayNum } from '../chapters/index.js';
+import { PLAY, isUnlocked, displayNum, loadChapter } from '../chapters/index.js';
 
 const _sp = { x: 0, y: 0 };
 
@@ -144,11 +144,27 @@ export function createMenus(G, root, ctx) {
   seg(t('ui.set.reduceShake'), 'reduceShake', [[false, t('ui.off')], [true, t('ui.on')]]);
   seg(t('ui.set.autoAdvance'), 'autoAdvance', [[false, t('ui.off')], [true, t('ui.on')]]);
   seg(t('ui.set.textSpeed'), 'textSpeed', [[0.7, t('ui.set.slow')], [1, t('ui.set.normal')], [1.6, t('ui.set.fast')]]);
+  let backFromDetail;
+  function settingsDetail(id, title) {
+    const row = h('div', 'row', grid);
+    const button = btn(row, title, async () => {
+      try {
+        const { openDetail } = await import('./settings-details.js');
+        if (screens.settings.classList.contains('on')) {
+          backFromDetail = openDetail(G, id, button, { screens, layer, panel, backBtn, open, close, btn, chLabel, loadChapter, h });
+        }
+      } catch { G.ui.hud.toast(t('ui.loadFail'), 4); }
+    });
+    button.id = 'set-' + id;
+    return row;
+  }
+  const codeRow = settingsDetail('code', 'رمز الحفظ');
+  settingsDetail('counts', 'مشاركة أرقام اللعب');
   // p4_move + p4_combat: the new rows make the list longer than the smallest phones hold at the large text (UX-04, 568×320 @1.3).
   // Only where it does not fit, the list splits into tabs — picture & sound · controls · story & fight; where it fits there are no
   // tabs and every row shows
   const TABS = [null, ['set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
-    ['set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
+    ['set-code', 'set-counts', 'set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
   const tabOf = row => { for (let g = 1; g < TABS.length; g++) if (TABS[g].some(id => row.querySelector('#' + id))) return g; return 0; };
   const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.cssText = 'display:none;justify-content:center;margin:0 auto 6px;width:max-content';
   sP.body.insertBefore(setTabs, grid);
@@ -159,7 +175,7 @@ export function createMenus(G, root, ctx) {
   });
   function showTab() {
     const on = setTabs.style.display !== 'none';
-    for (const row of grid.children) row.style.display = on && tabOf(row) !== setTab ? 'none' : '';
+    for (const row of grid.children) row.style.display = row.hidden || (on && tabOf(row) !== setTab) ? 'none' : '';
     tabBtns.forEach((b, i) => { b.classList.toggle('on', i === setTab); b.setAttribute('aria-selected', String(i === setTab)); });
   }
   function fitTabs() {
@@ -178,17 +194,24 @@ export function createMenus(G, root, ctx) {
   const deferError = h('p', 'hidden', pP.body);
   deferError.setAttribute('role', 'status');
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
-  btn(pCol, t('ui.mainMenu'), () => { if (G.sys.world) return G.sys.world.openMenu(); menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle(); });
+  function returnToTitle() {
+    if (G.sys.world) return G.sys.world.openMenu();
+    menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle();
+  }
+  btn(pCol, t('ui.mainMenu'), returnToTitle);
   // ---------------------------------------------------------------- ending
   const end = layer('ending', 'ending'); const eP = panel(end, t('ui.theEnd'), false);
   // p1_ui UX-03: the two buttons are a footer outside the scrolling recap — always whole on screen
   const recap = h('ul', 'recap', eP.body); h('div', 'credits', eP.body, t('ui.credits'));
   const lic = h('a', 'credits', eP.body, t('ui.lic')); lic.href = 'THIRD_PARTY_NOTICES.txt'; lic.target = '_blank';   // p4_base OSS-01: licence notices (a flex item of .body: block, tappable)
   const eCol = h('div', 'col foot'); eP.p.insertBefore(eCol, eP.p.lastChild);
+  const endBack = backBtn(eP.p, returnToTitle);
+  endBack.setAttribute('aria-label', t('ui.mainMenu'));
+  endBack.title = t('ui.mainMenu');
   btn(eCol, t('ui.playAgain'), () => { menus.hideAll(); G.save.reset(); G.events.emit('ui:start', { continue: false }); }, 'primary');
   btn(eCol, t('ui.chapters'), () => openChapters('ending'));
 
-  function openSettings(from) { settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); setTab = 0; fitTabs(); }
+  function openSettings(from) { codeRow.hidden = !!(G.opts.sessionSave || G.sys.world?.trial); settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); setTab = 0; fitTabs(); }
   function openChapters(from) {
     chapFrom = from; chGrid.textContent = ''; const unlocked = (G.save.data && G.save.data.unlocked) || 1;
     chGrid.style.setProperty('--n', PLAY.length); chGrid.style.setProperty('--nn', Math.ceil(PLAY.length / 2));
@@ -201,10 +224,27 @@ export function createMenus(G, root, ctx) {
     close(from === 'ending' ? 'ending' : from); open('chapters');
   }
 
+  if (typeof __COUNTS__ !== 'undefined' && __COUNTS__) {
+    G.events.on('counts:notice', decide => {
+      if (!screens.title.classList.contains('on')) return;
+      const sheet = screens.privacyNotice || layer('privacyNotice', 'dim');
+      sheet.replaceChildren();
+      const { body } = panel(sheet, 'مشاركة أرقام اللعب');
+      h('p', 'cf', body, 'نرسل أرقامًا عامة عن اللعب لنحسّن اللعبة: بلا اسم، وبلا رقم يميّز جهازك، وبلا كوكيز. يمكنك الإيقاف من الإعدادات.');
+      const details = h('a', 'credits', body, 'التفاصيل'); details.href = '/privacy.html'; details.target = '_blank'; details.rel = 'noopener';
+      const row = h('div', 'col pair', body);
+      const choose = allowed => { decide(allowed); close('privacyNotice'); open('title'); };
+      const ok = btn(row, 'حسنًا', () => choose(true), 'primary');
+      btn(row, 'أوقف القياس', () => choose(false));
+      close('title'); open('privacyNotice'); ok.focus();
+    });
+    const privacy = h('a', 'credits', eP.body, 'الخصوصية');
+    privacy.href = '/privacy.html'; privacy.target = '_blank'; privacy.rel = 'noopener';
+  }
   const menus = {
     get open() { return !!root.querySelector('.menu.on'); },
     get pauseOpen() { return pauseOpen; },
-    get settingsOpen() { return screens.settings.classList.contains('on'); },
+    get settingsOpen() { return screens.settings.classList.contains('on') || !!screens.code?.classList.contains('on'); },
     showTitle() {
       menus.hideAll(); tBtns.textContent = '';
       const world = G.sys.world;
@@ -254,7 +294,9 @@ export function createMenus(G, root, ctx) {
     /** one step back (the system back gesture, p1_ui UX-13): settings / chapters / a confirm → the screen it came from, pause →
      *  resume. @returns {boolean} false when no sub-screen is open (title, ending, play) */
     back() {
+      if (G.sys.world?.closeTester?.()) return true;
       const on = id => screens[id].classList.contains('on');
+      if (backFromDetail?.()) return true;
       if (on('settings')) { close('settings'); open(settingsFrom); return true; }
       if (on('chapters')) { close('chapters'); open(chapFrom); return true; }
       if (on('confirm')) { close('confirm'); open('title'); return true; }

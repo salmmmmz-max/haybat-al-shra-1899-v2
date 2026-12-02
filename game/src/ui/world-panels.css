@@ -25,6 +25,9 @@
 .w-tasks li+li { margin-top:5px; }
 .w-board-open { position:absolute; z-index:60; pointer-events:auto; left:calc(var(--sa-l) + 79px); top:calc(var(--sa-t) + 12px); border:1px solid #dfc89b; padding:3px 9px; border-radius:8px;
 min-height:44px; font:700 1em/1.25 'Tajawal',system-ui,sans-serif; background:#332314ed; color:#fff4db; }
+/* Leave the compass and its destination marker visible while following a camp guide. */
+#ui:not(.w-narrow) .w-board-open { max-width:calc(var(--sw) * .33 - var(--sa-l) - 85px); }
+#ui.w-narrow .w-board-open { left:calc(var(--sa-l) + 24px); top:calc(var(--sa-t) + 68px); }
 #ui.h-short .w-portrait { --portrait-height:64px; }
 
 /* Keep large fork clues above the eye button on a short phone. The compass

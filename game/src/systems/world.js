@@ -79,18 +79,31 @@ export function installWorld(G, { tester = false, flags, levels }) {
   let remindOnArrival = trial !== 'stray' && loaded.from !== 'fresh';
 
   const api = {
-    region: REGION, centre: CENTRE, radius: RADIUS, loaded,
+    region: REGION, centre: CENTRE, radius: RADIUS, loaded, trial,
+    restore(data) {
+      const previous = { ...ws.data };
+      Object.assign(ws.data, data, { profile: previous.profile });
+      if (!ws.save('import')) { Object.assign(ws.data, previous); return false; }
+      api.stop();
+      prepared = null;
+      showBoard = false;
+      remindOnArrival = true;
+      api.want = api.notice = null;
+      G.story.names.guest = ws.data.character.name || REGION.strings.names.guest;
+      return true;
+    },
     get data() { return ws.data; },
     get progress() { return ws.data.progress; },
+    goal(progress) { return G.t(resumeGoal(progress)); },
     resumeLine() {
       const p = ws.data.progress;
       if (trial === 'stray' && !p.stray.active?.deferred) return '';
-      const goal = G.t(resumeGoal(p));
+      const goal = api.goal(p);
       return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
     },
     want: null, notice: null,
     chooseGuest(d) { return chooseGuest(G, d); },
-    openProgress() { return openProgress(G, api); },
+    openProgress(atFuhaid = false) { return openProgress(G, api, atFuhaid); },
     enteredFree() {
       if (showBoard) { showBoard = false; api.openProgress(); }
     },
@@ -159,9 +172,15 @@ export function installWorld(G, { tester = false, flags, levels }) {
       const next = { ...previous, stray: { ...previous.stray }, tasks: previous.tasks.map(task => ({ ...task })) };
       const result = finishStray(next);
       if (!result) return null;
+      // The search can be requested from the daily board anywhere. Save the handover
+      // beside Fuhaid together with the score, even if the page closes during the return.
+      const world = ws.data.world, departure = world.player;
+      const host = G.actors.npcs.get('fuhaid').pos;
+      // Look across the pen so the guest's silhouette leaves Fuhaid in view.
+      world.player = { x: r2(host.x + 1.5), z: r2(host.z + 1.5), yaw: -Math.PI / 2 };
       ws.data.progress = next;
       if (ws.save('activity:stray')) return result;
-      ws.data.progress = previous;
+      ws.data.progress = previous; world.player = departure;
       return null;
     },
     deferStray() {
@@ -273,6 +292,11 @@ export function installWorld(G, { tester = false, flags, levels }) {
 
   // autosave when the page is hidden (the phone locks, the tab changes)
   document.addEventListener('visibilitychange', () => { log.interrupt(); if (document.hidden) api.save('hidden'); });
+  // A GPU reset can discard the page before visibilitychange. Keep the last playable position.
+  G.events.on('gl:lost', () => {
+    log.interrupt();
+    if (G.state.mode === 'play') api.save('context-lost');
+  });
   G.events.on('world:saveFailed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('w.saveFailed'), 5, { sticky: true }); });
   versionLabel(G, api, tester);
   return api;

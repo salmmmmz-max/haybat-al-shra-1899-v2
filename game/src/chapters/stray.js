@@ -157,6 +157,7 @@ export const strayBeat = {
       await pl.dismount();
       placeAtCheckpoint(G, a, route);
     }
+    if (a.leg === 0 && a.elapsed === 0) d.bark('w.stray.missing');
     // This scope stops with the director. Pausing, the menu and the end screen do not add time.
     const timer = d.spawn(clock => clock.task(dt => {
       if (G.state.mode === 'play' && !G.input.locked && !a.deferred) a.elapsed += dt;
@@ -189,5 +190,6 @@ export const strayBeat = {
     G.events.emit('world:milestone', { id: 'strayDone' });
     W.notice = { key: 'w.stray.result', vars: { time: strayTime(result.elapsed), errors: result.errors } };
     d.objectiveDone();
+    await d.fade(true, 0.45);
   },
 };

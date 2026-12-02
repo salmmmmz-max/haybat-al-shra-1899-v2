@@ -7,8 +7,9 @@
  *       it imports), every key of its own content/story/<chapter>.ar.js, and the hint keys objectives.set derives from an objective
  *       (.hint1 / .hint2) — all resolve after the chapter is loaded (text: G.story.text[k], talk: G.story.talk[k]; G.t never ⟦k⟧);
  *       and no chapter's own keys are in the boot STORY (they come with the chunk)
- *   S-2 runtime: the bot plays the chapter (fast text) to its end or `--steps`: no '[strings] missing key' warning, no ⟦…⟧ anywhere
- *       in the UI at any of the sampled moments, no page error
+ *   S-2 runtime: the bot must reach chapter:end within `--steps`, with no '[strings] missing key' warning, raw ⟦…⟧ in the UI,
+ *       page error or director error. The next chapter's blocked chunk is expected only after the hand-over.
+ *   S-3: reload after refusing the stranger, before the next checkpoint. Continue remembers the refusal; replay can change it.
  *   node tools/check_story.cjs [--nobuild] [--only 6,1] [--steps 30000]
  * Prints one JSON line { check:'story', pass, items } (tools/verify_checks.sh style); exit 1 on a failure.
  */
@@ -20,6 +21,28 @@ const ONLY = arg('only', null) ? arg('only').split(',').map(Number) : null, STEP
 /** chapter number → its module, its strings part, the chunk name prefix */
 const CH = { 6: ['ch0', 'c0'], 1: ['ch1', 'c1'], 2: ['ch2', 'c2'], 3: ['ch3', 'c3'], 7: ['raid', 'raid'], 4: ['ch4', 'c4'], 5: ['ch5', 'c5'] };
 const LIBS = ['walk-lib', 'ch2-lib', 'ch4-fx', 'jambiya', 'kit'];
+
+async function waterDecision(page, start, give) {
+  return page.evaluate(async ({ start, give }) => {
+    const { G, bot } = window.__hs, dt = 1 / 60;
+    let reaction = null, picks = 0;
+    const offTalk = G.events.on('dialogue:open', ({ id }) => {
+      if (id === 'c4_stranger.give' || id === 'c4_stranger.refuse') reaction = id;
+    });
+    const offChoice = G.events.on('choice:made', () => { picks++; });
+    G.state.autoChoice = { c4_stranger: give };
+    G.events.emit('ui:start', start);
+    const deadline = performance.now() + 120000;
+    for (let i = 0; !reaction && i < 30000 && performance.now() < deadline; i++) {
+      if (G.state.mode === 'loading') await new Promise(resolve => setTimeout(resolve, 25));
+      bot.tick(dt); G.loop.render = false; G.loop.tick(dt);
+      for (let j = 0; j < 10; j++) await null;
+      if (i % 300 === 299) await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    offTalk(); offChoice();
+    return { reaction, picks, gaveWater: G.save.data.flags.gaveWater };
+  }, { start, give });
+}
 
 (async () => {
   if (!A.includes('--nobuild')) execFileSync(process.execPath, [path.join(GAME, 'tools/build.mjs'), '--dev'], { cwd: GAME, stdio: 'ignore' });
@@ -69,14 +92,29 @@ const LIBS = ['walk-lib', 'ch2-lib', 'ch4-fx', 'jambiya', 'kit'];
       // S-2: play it with the bot; sample the UI for raw keys
       const s2 = await page.evaluate(async ({ n, steps }) => {
         const api = window.__hs, G = api.G, ui = document.getElementById('ui') || document.body; let raw = null, samples = 0;
+        let ended = false;
+        const offEnd = G.events.on('chapter:end', e => { if (e.chapter === n) ended = true; });
         const off = G.events.on('beat:start', () => { samples++; if (!raw && /⟦[^⟧]*⟧/.test(ui.textContent)) raw = ui.textContent.match(/⟦[^⟧]*⟧/)[0] + ' @' + G.state.beat; });
         const scan = setInterval(() => { samples++; if (!raw && /⟦[^⟧]*⟧/.test(ui.textContent)) raw = ui.textContent.match(/⟦[^⟧]*⟧/)[0] + ' @' + G.state.beat; }, 50);
         const r = await api.bot.run(n, null, { maxSteps: steps, choices: { c2_ration: 'child', c4_stranger: true, 'c5_words.r1': 'a', 'c5_words.r2': 'a' } });
-        clearInterval(scan); off();
+        clearInterval(scan); off(); offEnd();
         if (!raw && /⟦[^⟧]*⟧/.test(ui.textContent)) raw = ui.textContent.match(/⟦[^⟧]*⟧/)[0];
-        return { steps: r.steps, beats: r.log.length, last: r.beat, timedOut: r.timedOut, ended: G.state.chapter !== n || G.state.mode === 'end' || r.log.length > 0, raw, samples, errors: r.errors };
+        return { steps: r.steps, beats: r.log.length, last: r.beat, timedOut: r.timedOut, ended, raw, samples, errors: r.errors };
       }, { n, steps: STEPS });
-      items['S-2:' + n] = { pass: !s2.raw && missing.length === 0 && errors.length === 0 && s2.beats > 0, ...s2, missing: missing.slice(0, 5), pageErrors: errors.slice(0, 3), refused: [...new Set(refused)] };
+      items['S-2:' + n] = { pass: s2.ended && !s2.raw && !s2.errors.length && !missing.length && !errors.length, ...s2, missing: missing.slice(0, 5), pageErrors: errors.slice(0, 3), refused: [...new Set(refused)] };
+      if (n === 4 && items['S-2:4'].pass) {
+        const start = { chapter: 4, beat: 'c4_stranger' };
+        const first = await waterDecision(page, start, false);
+        await page.reload();
+        await page.waitForFunction(() => window.__hs?.ready, null, { timeout: 120000 });
+        const continued = await waterDecision(page, { continue: true }, true);
+        const replayed = await waterDecision(page, start, true);
+        const refused = 'c4_stranger.refuse';
+        items['S-3:4'] = { pass: first.reaction === refused && first.picks === 1 && first.gaveWater === false &&
+          continued.reaction === refused && continued.picks === 0 && continued.gaveWater === false &&
+          replayed.reaction === 'c4_stranger.give' && replayed.picks === 1 && replayed.gaveWater === true && !errors.length,
+          first, continued, replayed };
+      }
       await ctx.close();
       process.stderr.write(`· ch ${n}: S-1 ${items['S-1:' + n].pass ? 'ok' : 'FAIL'} · S-2 ${items['S-2:' + n].pass ? 'ok' : 'FAIL'} (${s2.steps} steps, ${s2.beats} beats, last ${s2.last})\n`);
     }

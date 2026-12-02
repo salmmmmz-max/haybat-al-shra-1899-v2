@@ -98,6 +98,7 @@ test('the homeward crest survives a ride reload and is retired when Wadha reache
   data.progress.rideCrest = true;
   const cold = unseal(seal(data));
   assert.equal(cold.progress.rideCrest, true);
+  assert.equal(resumeGoal(cold.progress), 'c1_calm.mount.obj');
   assert.ok(advanceOpening(cold, 'ride'));
   assert.equal(unseal(seal(cold)).progress.rideCrest, false);
 });

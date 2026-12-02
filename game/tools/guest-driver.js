@@ -50,6 +50,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
   const cleanup = [], on = (name,fn) => cleanup.push(G.events.on(name,fn));
   const p = G.actors.player, halt = () => G.input.feed({move:{x:0,y:0},hold:[]});
   let lastSkip = -100, polyKey = '', waypoint = 1, currentRoute = false;
+  let restoreStorage;
   let warm = m.phase === 'resume-result' ? 'pause' : null, openingClock = 0;
   function note(name) {
     if (m.phase === 'opening' && m.control != null && m.gate == null) m.pacing.push([n(G.time.now),name]);
@@ -70,6 +71,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
   });
   on('hint:show', e => { if (m.phase === 'opening' && m.gate == null) m.hints.push([e.key,n(G.time.now)]); });
   on('beat:start', e => { if (m.phase === 'opening') m.steps.push([e.beat,n(G.time.now)]); });
+  on('dialogue:bark', e => { if (e.id === 'w.stray.returned' && e.who === 'fuhaid') m.handovers = (m.handovers || 0) + 1; });
   const reward = { trail:'firasa', ridge:'combat', calm:'riding', ride:'standing' };
   on('world:saved', e => {
     if (!e.reason.startsWith('guest:')) return;
@@ -161,8 +163,28 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
     } else if (key==='w.stray.back') go(leg.fork);
     else if (key==='w.stray.read') go(m.results.length===0 && a.leg===0 && a.errors===0 ? leg.bad : leg.good);
     else if (key==='w.stray.final') {
-      if (G.sys.interact.current?.id==='w_stray_catch') { halt(); G.input.feed({hold:['interact']}); }
+      if (G.sys.interact.current?.id==='w_stray_catch') {
+        if (!m.results.length && !restoreStorage && !m.retryChecked) {
+          const setItem=Storage.prototype.setItem;
+          m.departure={...W.data.world.player};
+          Storage.prototype.setItem=function(key,value) {
+            if (key.startsWith('hs1899.world.v1')) throw new DOMException('Full', 'QuotaExceededError');
+            return setItem.call(this,key,value);
+          };
+          restoreStorage=() => { Storage.prototype.setItem=setItem; };
+          cleanup.push(restoreStorage);
+        }
+        halt(); G.input.feed({hold:['interact']});
+      }
       else walkLine('final',route.final);
+    } else if (key==='w.stray.saveGoal') {
+      halt();
+      if (!m.retryChecked) {
+        const keep = copy => copy?.progress.stray.active?.seed===a.seed && !copy.progress.stray.last &&
+          JSON.stringify(copy.world.player)===JSON.stringify(m.departure);
+        check('failed-handover', keep(W.data) && saved().every(keep), { position:W.data.world.player, errors:a.errors });
+        restoreStorage(); m.retryChecked=true;
+      } else if (G.sys.interact.current?.id==='w_stray_save') G.input.tap('interact');
     } else if (leg) walkLine(String(a.leg),leg.approach);
     else halt();
   }
@@ -231,8 +253,15 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       if (m.phase==='opening') {
         if (state.beat==='w_free' && W.progress.stage==='free' && state.mode==='play' && q(board)) {
           completeOpening(); if (!options.full || failure) break;
-          m.phase='stray'; currentRoute=false;
+          m.phase='lookout'; currentRoute=false;
         } else playOpening();
+      }
+      if (m.phase==='lookout') {
+        const b=q(board); if (b) b.querySelector('.w-actions button').click();
+        const at=G.world.level.current.poi('lookout');
+        if (W.progress.tasks.find(t => t.id === 'lookout')?.done) {
+          halt(); m.phase='stray';
+        } else go(at);
       }
       if (m.phase==='resume-result') {
         if (warm==='pause' && state.beat==='w_free' && state.mode==='play') {
@@ -244,8 +273,17 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
           const b=menuButton('title',G.t('w.menu.continue')); if (b) { b.click(); warm='back'; }
         } else if (warm==='back' && state.beat==='w_free' && state.mode==='play') {
           check('warm-result',W.progress.stray.last.seed===m.results[0].seed && !W.progress.stray.active,W.progress.stray.last);
-          m.phase='stray'; currentRoute=false; warm=null;
+          m.phase='requester'; currentRoute=false; warm=null;
         }
+      }
+      if (m.phase==='requester') {
+        const b=q(board), fuhaid=G.actors.npcs.get('fuhaid');
+        if (b) {
+          check('requester-result', b.querySelector('.w-activity')?.textContent.includes('فهيد') && b.textContent.includes('آخر محاولة'), b.querySelector('.w-activity')?.textContent);
+          if (!failure) { b.querySelector('.w-activity button').click(); m.phase='stray'; }
+        } else if (G.sys.interact.current?.id==='w_fuhaid') {
+          halt(); G.input.tap('interact');
+        } else if (fuhaid) go(fuhaid.pos);
       }
       if (m.phase==='stray') {
         if (state.beat==='w_stray' && a) {
@@ -255,8 +293,14 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
             check('decoy-saved',copies.every(o=>o?.progress.stray.active?.wrong && o.progress.stray.active.errors===1),m.wrong);
             m.restoringWrong=true; status='reload'; break;
           }
-        } else if (state.beat==='w_free' && state.mode==='play') {
+        } else if (state.beat==='w_free' && state.mode==='play' && W.notice?.key !== 'w.stray.result') {
           if (finishAttempt()) {
+            const fuhaid = G.actors.npcs.get('fuhaid'), home = saved()[0]?.world.player;
+            const distance = pos => pos && fuhaid ? n(Math.hypot(pos.x-fuhaid.pos.x, pos.z-fuhaid.pos.z)) : Infinity;
+            const inScene = distance(p.pos), stored = distance(home);
+            check('returned-to-requester-'+m.results.length, inScene < 4 && stored < 4,
+              { inScene, saved:stored, position:[n(p.pos.x),n(p.pos.z)] });
+            check('heard-requester-'+m.results.length, m.handovers===m.results.length, m.handovers || 0);
             if (m.results.length===1) { m.phase='resume-result'; status='reload'; break; }
             check('walked-back-to-fork',m.recoveredFork===true,m.recoveredFork);
             check('crossed-decoy-while-lost',m.crossedDecoy===true,!!m.crossedDecoy);

@@ -47,12 +47,19 @@ for (const [src, dst] of tag ? [] : FONTS) {
   else console.warn('font missing:', src);
 }
 
+// The public preview stays static until its reviewed full notice, contact and counting host are supplied.
+const tm = JSON.parse(fs.readFileSync(path.join(PUB, 'tm.json'), 'utf8'));
+if (tm.enabled && (!tm.hosts?.length || !fs.existsSync(path.join(PUB, 'privacy.html')))) {
+  throw new Error('Counting requires the approved privacy page and a configured host.');
+}
+
 const common = {
   bundle: true,
   format: 'esm',
   target: ['es2020', 'safari15'],
   logLevel: 'info',
-  define: { __DEV__: JSON.stringify(dev), __BUILD__: JSON.stringify(stamp) },
+  define: { __DEV__: JSON.stringify(dev), __BUILD__: JSON.stringify(stamp), __COUNTS__: JSON.stringify(!dev && tm.enabled === true),
+    __COUNT_HOSTS__: JSON.stringify(tm.hosts || []) },
   loader: { '.glsl': 'text', '.css': 'css', '.woff2': 'file' },
   external: ['/fonts/*', 'fonts/*'],
   minify: !dev,

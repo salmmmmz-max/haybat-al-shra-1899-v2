@@ -32,13 +32,14 @@ function b64url(bytes) {
 }
 function unb64url(s) {
   if (!/^[A-Za-z0-9_-]*$/.test(s)) return null;
-  try { const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; }
+  try { const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b64url(b) === s ? b : null; }
   catch { return null; }
 }
 
 export async function encode(type, value, { compress = true } = {}) {
   if (!KNOWN.has(type)) throw new Error('codec: unknown type ' + type);
   let payload = new TextEncoder().encode(JSON.stringify(value)), flags = 0;
+  if (payload.length > MAX) throw new RangeError('codec: payload too big');
   if (compress && deflateOk()) { const z = await pipe(payload, new CompressionStream('deflate-raw')); if (z && z.length < payload.length) { payload = z; flags = 1; } }
   const out = new Uint8Array(3 + payload.length + 4);
   out[0] = VERSION; out[1] = type; out[2] = flags; out.set(payload, 3);

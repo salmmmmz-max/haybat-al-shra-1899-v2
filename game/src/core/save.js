@@ -8,7 +8,7 @@
  *   save.hasProgress                    a resumable journey exists (≠ finished the story once: `data.finished`, kept across resets)
  *   data.done                           the LAST journey ended (nothing to resume until a new beat is entered)
  */
-const KEY = 'hs1899.save.v1';
+export const STORY_KEY = 'hs1899.save.v1', STORY_BACKUP = 'hs1899.save.bak';
 // phase 2 (save v2): chapter NUMBERS are unchanged (chapters/index.js); `chapter: 0` = nothing started yet (the first chapter
 // in story order is not always 1: the cold open is number 6); `unlocked` counts story positions of ORDER = [6, 1, 2, 3, 7, 4, 5].
 // v1 `unlocked` k meant chapters 1..k: mapped to the position count that keeps the same chapters open (ch4 open → the raid
@@ -43,29 +43,43 @@ function fresh() {
   };
 }
 
+/** The same migration is used for an on-device save and for a previewed export code. */
+export function readStory(d) {
+  if (!d || (d.v !== 1 && d.v !== 2)) return null;
+  if (d.chapter !== undefined && (!Number.isInteger(d.chapter) || d.chapter < 0 || d.chapter > (d.v === 1 ? 5 : 7))) return null;
+  if (d.beat != null && typeof d.beat !== 'string') return null;
+  const base = fresh();
+  const data = { ...base, ...d, settings: { ...base.settings, ...d.settings }, flags: { ...d.flags }, stats: { ...base.stats, ...d.stats } };
+  if (d.done) data.finished = true;
+  if (d.v === 1) {
+    data.v = 2;
+    data.unlocked = V1_UNLOCKED[Math.max(1, Math.min(5, d.unlocked || 1))];
+    if (d.chapter === 1 && !d.beat && !d.done) data.chapter = 0;
+  }
+  return data;
+}
+
 export function createSave(G, sessionOnly = false) {
   let data = fresh();
   // reading and writing are independent: a store that refuses writes (quota, private mode) can still be read
   const store = () => { try { return sessionOnly ? window.sessionStorage : window.localStorage; } catch { return null; } };
-  let failing = false;
+  let failing = false, saved = null, newer = false;
 
   function load() {
     try {
-      const st = store(); const raw = st && st.getItem(KEY);
-      if (sessionOnly && !raw) {
-        // A first trial uses the player's reading, sound and control settings.
-        const story = JSON.parse(window.localStorage.getItem(KEY));
-        if (story && story.settings) Object.assign(data.settings, story.settings);
-      }
-      if (raw) {
-        const d = JSON.parse(raw);
-        if (d && (d.v === 1 || d.v === 2)) {
-          data = { ...fresh(), ...d, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) }, flags: { ...(d.flags || {}) }, stats: { ...fresh().stats, ...(d.stats || {}) } };
-          if (d.done) data.finished = true;               // saves from before `finished` existed
-          if (d.v === 1) {                                 // → v2: story positions; a v1 journey that never left ch1's start = not started
-            data.v = 2; data.unlocked = V1_UNLOCKED[Math.max(1, Math.min(5, d.unlocked || 1))];
-            if (d.chapter === 1 && !d.beat && !d.done) data.chapter = 0;
-          }
+      const st = store();
+      saved = st?.getItem(STORY_KEY) ?? null;
+      let d;
+      try { d = JSON.parse(saved); } catch { /* try the previous journey below */ }
+      newer = d?.v > 2;
+      const loaded = readStory(d);
+      if (loaded) data = loaded;
+      else if (!newer) {
+        const backup = readStory(JSON.parse(st?.getItem(STORY_BACKUP) ?? null));
+        if (backup) data = backup;
+        else if (sessionOnly && !saved) {
+          const story = JSON.parse(window.localStorage.getItem(STORY_KEY));
+          if (story?.settings) Object.assign(data.settings, story.settings);
         }
       }
     } catch (e) { console.warn('[save] load failed', e); }
@@ -74,7 +88,13 @@ export function createSave(G, sessionOnly = false) {
   /** @returns {boolean} true when the data really reached the store */
   function commit() {
     let err = null;
-    try { const st = store(); if (!st) throw new Error('storage unavailable'); st.setItem(KEY, JSON.stringify(data)); }
+    try {
+      const st = store();
+      if (!st || newer || st.getItem(STORY_KEY) !== saved) throw new Error('storage changed or unavailable');
+      const raw = JSON.stringify(data);
+      st.setItem(STORY_KEY, raw);
+      saved = raw;
+    }
     catch (e) { err = e; }
     if (!err) { failing = false; G.events.emit('save:committed', data); return true; }
     console.warn('[save] write failed', err);
@@ -88,7 +108,7 @@ export function createSave(G, sessionOnly = false) {
     commit();
   }
   return {
-    load, commit, reset,
+    load, commit, reset, readStory, backupKey: STORY_BACKUP,
     get data() { return data; },
     get settings() { return data.settings; },
     /** true when there is a journey worth "continue": a checkpoint exists, or a chapter was finished and the next one is waiting.

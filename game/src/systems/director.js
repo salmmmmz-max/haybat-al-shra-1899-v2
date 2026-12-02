@@ -159,6 +159,10 @@ export function createDirector(G) {
       },
       /** @param {string|null} promptKey @param {{key:string, value:any, confirm?:boolean}[]} options */
       async choice(promptKey, options) {
+        // A resumed story beat replays its staging. Use the answer already given during this checkpoint.
+        const cp = cur && !cur.one && promptKey ? G.save.data.cp : null;
+        const answered = options.find(o => o.key === cp?.choices?.[promptKey]);
+        if (answered) return answered.value;
         const sc = scope(); const prev = G.state.mode;
         G.setMode('dialogue'); G.input.lock('dialogue');
         let open = true;
@@ -178,6 +182,10 @@ export function createDirector(G) {
           return undefined;
         });
         close();
+        if (cp) {
+          cp.choices = { ...cp.choices, [promptKey]: options[idx].key };
+          G.save.commit();
+        }
         G.events.emit('choice:made', { key: options[idx].key, value: options[idx].value });
         return options[idx].value;
       },
@@ -313,7 +321,7 @@ export function createDirector(G) {
     G.ui.cards.hide(); G.input.unlock('fail');
   }
 
-  async function runBeat(ch, n, i, cold, my, one) {
+  async function runBeat(ch, n, i, cold, my, one, resumedChoices) {
     const beat = ch.beats[i];
     if (G.assets.failed.length) G.assets.retryFailed();            // models/sounds that failed earlier: try again (backoff-gated)
     const sc = createScope('beat:' + beat.id);
@@ -331,7 +339,9 @@ export function createDirector(G) {
         }
         G.events.emit('beat:reset');
       }
-      snapshot(beat.id); G.save.commit(); G.net.checkpoint(n, i);
+      snapshot(beat.id);
+      if (resumedChoices) sd.cp.choices = resumedChoices;
+      G.save.commit(); G.net.checkpoint(n, i);
       if (cold && recapNext) { recapNext = false; await recap(n, beat.id); }   // p4_combat E4-06: over black, before the beat starts
       // a beat with `startBlack` opens on its own (title card / cinematic): no HUD, no automatic fade-in
       G.setMode(beat.startBlack && cold ? 'cine' : 'play');
@@ -358,7 +368,7 @@ export function createDirector(G) {
   }
 
   /** Start (or jump to) a chapter. beatId = start cold at that beat. `one` (runOne): play only that beat, then hand control back. */
-  async function startChapter(n, beatId = null, one = null) {
+  async function startChapter(n, beatId = null, one = null, resumedChoices = null) {
     const my = ++token;
     cancelFail();
     if (solo !== one) { if (solo) solo.resolve('aborted'); solo = one; }   // any other start supersedes a beat run on request
@@ -433,7 +443,7 @@ export function createDirector(G) {
       let cold = true; let crashes = 0;
       while (i < ch.beats.length) {
         if (my !== token) return;
-        const outcome = await runBeat(ch, n, i, cold, my, one);
+        const outcome = await runBeat(ch, n, i, cold, my, one, ch.beats[i].id === beatId ? resumedChoices : null);
         if (outcome === 'aborted') return;
         if (one) { cur = solo = null; return one.resolve(outcome); }   // S1-WORLD: one beat, then control goes back to world mode
         if (outcome === 'error') { if (++crashes > 1) { crashes = 0; i++; } cold = true; continue; }   // retry once cold, then skip the beat
@@ -467,7 +477,11 @@ export function createDirector(G) {
     G.events.emit('game:end', { flags: G.state.flags, stats: sd.stats });
   }
 
-  function restartBeat() { if (cur) return startChapter(cur.n, cur.beat.id, cur.one); return Promise.resolve(); }
+  function restartBeat() {
+    if (!cur) return Promise.resolve();
+    if (typeof __COUNTS__ !== 'undefined' && __COUNTS__) G.net.retry?.();
+    return startChapter(cur.n, cur.beat.id, cur.one);
+  }
 
   /**
    * S1-WORLD (study §5.5 (ب)): run ONE beat on request and hand control back — world mode's door into the story.
@@ -532,6 +546,10 @@ export function createDirector(G) {
 
   return {
     startChapter, restartBeat, stop, failAndRestart, d, prefetch, runBeat: runOne,
+    resumeChapter() {
+      const { chapter, beat, cp } = G.save.data;
+      return startChapter(chapter, beat, null, cp?.beat === beat ? cp?.choices : null);
+    },
     get current() { return cur ? { chapter: cur.n, beat: cur.beat.id, index: cur.i, beatDef: cur.beat } : null; },
     get level() { return L; },
     get chapters() { return CHAPTERS; },

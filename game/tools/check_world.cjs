@@ -30,6 +30,7 @@
  *   W13 menu     «القائمة الرئيسية» saves a mounted journey and stays paused on the world title (only continue/settings; no scene
  *                restart). Settings, back and hidden-page saves preserve that capture; continue restores the day/camel and the guest
  *                on foot beside her, with the story save untouched (desktop only)
+ *   W14 GPU loss a reset while walking and before a hide event persists the current world position and keeps the story save.
  */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -249,6 +250,8 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         }
         const dec = code ? await codec.decode(code) : { ok: false };
         const found = []; if (dec.ok) scan(dec.value, 'line', found);
+        const returnedToPause = await ev(`G.ui.menus.back();
+          return G.time.scale === 0 && G.ui.menus.pauseOpen && !document.querySelector('.w-tester.on');`);
         await ev(`G.ui.menus.showPause(false); await __hs.step(2);`);
         const hiddenInPlay = await page.evaluate(() => getComputedStyle(document.querySelector('.w-ver')).display === 'none');
         // ?tester=1: the label stays in play
@@ -256,17 +259,17 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         const shownInPlay = await page.evaluate(() => { const e = document.querySelector('.w-ver'); return !!e && getComputedStyle(e).display !== 'none'; });
         await page.locator('.w-ver').click();
         await page.locator('.w-tester.on .opt.primary:enabled').waitFor();
-        const windowHeld = await ev(`const n = W.testerLine().f.n; await __hs.step(1050);
-          return G.input.locked && n < 1024 && W.testerLine().f.n === n && document.querySelector('.w-t-frames').textContent.includes('كمّل');`);
+        const windowHeld = await ev(`const n = W.testerLine().f.n, time = G.time.now; await __hs.step(1050);
+          return G.input.locked && G.time.now === time && n < 1024 && W.testerLine().f.n === n && document.querySelector('.w-t-frames').textContent.includes('كمّل');`);
         await page.locator('.w-tester').getByRole('button', {name:'إغلاق'}).click();
         await ev(`await __hs.step(1050);`);
         await page.locator('.w-ver').click();
         await page.locator('.w-tester.on .opt.primary:enabled').waitFor();
         const windowFull = await ev(`return W.testerLine().f.n === 1024 && document.querySelector('.w-t-frames').textContent.includes('٩٥٪');`);
         await page.locator('.w-tester').getByRole('button', {name:'إغلاق'}).click();
-        rec(tag('W9'), !!box && dec.ok && box.shown && box.fullStamp === (dec.value.b || 'dev') && box.stamp === box.fullStamp.replace(/-([a-f0-9]{10})[a-f0-9]{30}$/, '-$1') && windowHeld && windowFull && overSettings && overSettings.settings && !overSettings.onSettings && !overSettings.hitIsLabel && overSettings.backOnPause && dec.ok && dec.type === 3 && dec.value.e === 'world' && Array.isArray(dec.value.bt) && dec.value.bt.some(b => b[0] === 'w_free') &&
+        rec(tag('W9'), !!box && dec.ok && box.shown && box.fullStamp === (dec.value.b || 'dev') && box.stamp === box.fullStamp.replace(/-([a-f0-9]{10})[a-f0-9]{30}$/, '-$1') && returnedToPause && windowHeld && windowFull && overSettings && overSettings.settings && !overSettings.onSettings && !overSettings.hitIsLabel && overSettings.backOnPause && dec.ok && dec.type === 3 && dec.value.e === 'world' && Array.isArray(dec.value.bt) && dec.value.bt.some(b => b[0] === 'w_free') &&
           found.length === 0 && /بلا اسم ولا رقم جهاز/.test(explain) && clip === code && hiddenInPlay && shownInPlay,
-          { label: box && box.text, stampLTR: box && box.stamp, windowHeld, windowFull, overSettings, codeLen: code.length, type: dec.type, line: dec.ok ? { ...dec.value, f: dec.value.f } : dec, identifiers: found, copiedNote: copied, clipboardMatches: clip === code, hiddenInPlay, shownInPlay });
+          { label: box && box.text, stampLTR: box && box.stamp, returnedToPause, windowHeld, windowFull, overSettings, codeLen: code.length, type: dec.type, line: dec.ok ? { ...dec.value, f: dec.value.f } : dec, identifiers: found, copiedNote: copied, clipboardMatches: clip === code, hiddenInPlay, shownInPlay });
       }
       // ---------------------------------------------------------------------------------------------- W10 no per-frame allocation
       if (want('W10') && desk) {
@@ -351,6 +354,25 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           !r.afterContinue.paused && !r.afterContinue.menuOpen && !r.afterContinue.mounted && r.afterContinue.day === r.expected.day && r.afterContinue.phase === r.expected.phase && r.afterContinue.sky === r.expected.phase &&
           Math.hypot(r.afterContinue.p.x - r.expected.p.x, r.afterContinue.p.z - r.expected.p.z) < 0.3 && Math.hypot(r.afterContinue.c.x - r.expected.c.x, r.afterContinue.c.z - r.expected.c.z) < 0.3 &&
           r.afterContinue.beats.join() === 'w_free' && r.saves.includes('menu') && r.saves.includes('settings') && r.saves.includes('hidden') && r.story.every(s => s === PLANTED), r);
+      }
+      if (want('W14')) {
+        await open();
+        const r = await ev(`
+          const origin = pl.pos.clone();
+          G.input.feed({ move: { x: 0, y: 1 } });
+          await __hs.step(120);
+          G.input.feed({ move: { x: 0, y: 0 } });
+          const expected = { x: pl.pos.x, z: pl.pos.z };
+          const gl = G.renderer.getContext().getExtension('WEBGL_lose_context');
+          const lost = new Promise(resolve => G.events.once('gl:lost', resolve));
+          gl.loseContext();
+          await lost;
+          const copies = ${JSON.stringify(COPIES)}.map(key => localStorage.getItem(key));
+          const stored = copies.map(raw => JSON.parse(raw.slice(8))).sort((a, b) => b.seq - a.seq)[0];
+          return { moved: Math.hypot(expected.x - origin.x, expected.z - origin.z), expected,
+            saved: stored.world.player, storyIntact: localStorage.getItem('${STORY_KEY}') === ${JSON.stringify(PLANTED)} };
+        `);
+        rec(tag('W14'), r.moved > 1 && r.saved && Math.hypot(r.saved.x - r.expected.x, r.saved.z - r.expected.z) < 0.02 && r.storyIntact, r);
       }
       if (want('W1') && errors.length) rec(tag('W-errors'), false, errors.slice(0, 5));
       await ctx.close();

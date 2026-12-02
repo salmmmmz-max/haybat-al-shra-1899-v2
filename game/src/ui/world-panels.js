@@ -117,7 +117,7 @@ function performanceText(last) {
   return 'الوقت ' + time + ' · الأخطاء ' + arabicNumber(last.errors);
 }
 
-export function openProgress(G, W) {
+export function openProgress(G, W, atFuhaid = false) {
   const p = W.progress;
   if (active.has(G) || !['free', 'legacy'].includes(p.stage) || G.time.scale === 0 || G.state.mode === 'title') return;
   const title = W.data.character.name ? W.data.character.name + ' · يومي في المضرب' : 'يومي في المضرب';
@@ -127,6 +127,7 @@ export function openProgress(G, W) {
   removers.push(G.events.on('pause', ({paused}) => { if (paused) close(); }));
   removers.push(G.events.on('state:mode', ({mode}) => { if (mode === 'title' || mode === 'loading') close(); }));
   removers.push(G.events.on('beat:end', close));
+  let nearbyAction;
   if (p.stage === 'legacy') {
     element('p', '', view.body, 'يومك ومكانك محفوظين. تقدر ترجع لليلة وصولك عند نار مانع.');
     button(view.body, 'بدء «ضيف الليل»', () => { close(); W.beginGuestOpening(); }, 'opt primary');
@@ -164,17 +165,19 @@ export function openProgress(G, W) {
       element('span', '', stray, performanceText(p.stray.active));
     } else if (p.stray.last) {
       element('strong', '', stray, 'آخر محاولة للشارد');
+      element('span', '', stray, G.t('w.stray.record'));
       element('span', '', stray, performanceText(p.stray.last));
-    }
+    } else element('span', '', stray, G.t('w.stray.request'));
     const label = p.stray.active ? 'إكمال الشارد' : p.stray.last ? 'أثر جديد للشارد' : 'تتبّع الشارد';
     const error = element('span', '', stray); error.hidden = true;
-    button(stray, label, () => {
+    nearbyAction = button(stray, label, () => {
       if (W.startStray()) close();
       else { error.hidden = false; error.textContent = G.t('w.saveFailed'); }
     }, 'opt primary');
   }
   const back = button(view.footer, 'رجوع للمضرب', close);
-  if (G.input.device === 'keyboard') back.focus({ preventScroll: true });
+  if (atFuhaid) view.body.scrollTop = view.body.scrollHeight;
+  if (G.input.device === 'keyboard') (atFuhaid && nearbyAction || back).focus({ preventScroll: true });
 }
 
 export function installProgressButton(G, W) {

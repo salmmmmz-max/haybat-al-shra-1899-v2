@@ -1,5 +1,10 @@
 /** World-only text for the seeded stray. Result is a local performance, not a grant. */
+const request = 'شردت لي ناقة. آخر ما شفت جرّتها عند باب المراح.';
 export default {
+  talk: {
+    'w.stray.missing': [['fuhaid', request]],
+    'w.stray.returned': [['fuhaid', 'بيّض الله وجهك، هذي هي.']],
+  },
   text: {
     'w_stray.bounds': 'الأثر داخل ديار المضرب.',
     'w.stray.follow': 'اتبع الجرّة من المراح. {eye} عشان تبيّن الطبعات.',
@@ -8,6 +13,9 @@ export default {
     'w.stray.defer': 'أجّل الشارد وارجع للمضرب',
     'w.stray.deferred': 'محاولتك محفوظة. تقدر تكمّل الشارد من «يومي في المضرب».',
     'w.stray.next': 'كمّل على جرّة الشارد',
+    'w.stray.askFuhaid': 'اسأل فهيد عن الشارد',
+    'w.stray.request': 'فهيد يقول «' + request + '»',
+    'w.stray.record': 'هدّيت الشارد. تقدر تطلب من فهيد أثر جديد.',
     'w.stray.read': 'افتح العين ونزّل نظرك للطبعتين. {clue}',
     'w.stray.wolfClue': 'للذيب أربع أصابع. دوّر الخفّ المشقوق.',
     'w.stray.oldClue': 'اتبع الطبعة اللي حدّها بيّن. القديمة طمسها السافي.',
@@ -21,6 +29,6 @@ export default {
     'w.stray.catch': 'تهدئة الشارد',
     'w.stray.saveGoal': 'هدأ الشارد. أعد حفظ النتيجة عنده.',
     'w.stray.retrySave': 'احفظ النتيجة',
-    'w.stray.result': 'لقيت الشارد · الوقت {time} · الأخطاء {errors}',
+    'w.stray.result': 'ردّيت الشارد لفهيد · الوقت {time} · الأخطاء {errors}',
   },
 };

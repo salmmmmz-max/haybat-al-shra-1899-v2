@@ -43,7 +43,7 @@ async function boot() {
   G.events.on('ui:start', e => {
     const sd = G.save.data;
     if (e.chapter) G.sys.director.startChapter(e.chapter, e.beat || null);
-    else if (e.continue && G.save.hasProgress) G.sys.director.startChapter(sd.chapter, sd.beat);
+    else if (e.continue && G.save.hasProgress) G.sys.director.resumeChapter();
     else { if (G.save.hasProgress || sd.done) G.save.reset(); G.state.flags = G.save.data.flags; G.sys.director.startChapter(FIRST_CHAPTER); }   // the cold open
   });
 

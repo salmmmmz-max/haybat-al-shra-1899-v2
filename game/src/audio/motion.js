@@ -293,7 +293,6 @@ export function installMotion(G, K) {
   on('combat:qte', e => { if (e.glint) fx('sfx_cue_glint', 1); });         // (the kick / the stab: their contacts)
   on('combat:down', e => fx('sfx_groan', 0.9, foe(e)));                    // (the fall itself: the hips impact)
   on('combat:yield', e => fx('sfx_groan', 0.7, foe(e)));                   // (the blade: its landing — raiders.js drops it)
-  on('combat:flee', e => fx('sfx_foot_sand_run', 1, foe(e)));
   on('combat:knockdown', () => { if (hurt()) fx('sfx_hurt_dhari', 0.6); });
   on('rifle:fire', () => cue('gun.fire'));
   on('raider:fire', e => {                                                 // the report lags the flash by d / 343, the ball whizzes as it arrives

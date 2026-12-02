@@ -86,7 +86,7 @@ export function enablePanelScroll(stage, body) {
   body.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' || !stage.rotated || id !== null) return;
     rng = e.target.closest ? e.target.closest('.sl') : null;
-    if (!rng && e.target.closest && e.target.closest('input')) return;
+    if (!rng && e.target.closest && e.target.closest('input,textarea')) return;
     id = e.pointerId; dragged = false; stage.toLocal(e.clientX, e.clientY, point); py = sy = point.y; sx = point.x;
   }, true);
   body.addEventListener('pointermove', e => {

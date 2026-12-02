@@ -133,7 +133,7 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['low_poise', 'نبض القلب عند ضعف الثبات', null, "G.sys.combat={active:true,player:{poise:20,state:'idle'}}", 4],
   ['enemy_down', 'سقوط الخصم', null, "E('combat:down',{foe:F(4)})"],
   ['enemy_yield', 'استسلام الخصم (وسقوط سيفه)', null, "E('combat:yield',{foe:F(4)});K('drop',{x:2.4,z:4,in:0.35})"],
-  ['enemy_flee', 'فرار الخصم', null, "E('combat:flee',{foe:F(5)})"],
+  ['_enemy_flee', 'قرار الفرار قبل أول وطأة', null, "E('combat:flee',{foe:F(5)})"],
   ['riposte', 'نافذة الضربة المضادة', null, "E('combat:riposte',{foe:F(2)})"],
   ['qte_glint', 'لمعة القتال القريب', null, "E('combat:qte',{glint:true})"],
   ['_qte_ok', 'نجاح القتال القريب (P7: الركلة / الطعنة على لحظتهما — kick / stab)', null, "E('combat:qte',{ok:true})"],
@@ -313,6 +313,7 @@ async function checkEvents(browser) {
   const res = await renderEvents(browser, 'new', EVENTS), rows = res.map(measureEvent), bad = [];
   for (const r of rows) if (!r.sound && r.key[0] !== '_') bad.push(r.key + ' silent');
   for (const r of rows) if (r.sound && (r.key === '_same_trail' || r.key === '_subtitle')) bad.push(r.key + ' repeated cue');
+  for (const r of rows) if (r.key === '_enemy_flee' && r.sound) bad.push('footstep before fleeing raider makes contact');
   const table = {};
   for (const [k, [tg, tol]] of Object.entries(MIXT)) {
     const v = rows.filter((r, i) => EVENTS[i][2] === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in

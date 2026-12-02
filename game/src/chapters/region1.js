@@ -90,10 +90,16 @@ const BEATS = {
     W.enteredFree();
     const lookout = L.poi('lookout');
     let lastGuide, atLookout = false;
-    if (W.notice) { G.ui.hud.toast(G.t(W.notice.key, W.notice.vars), 4.2); W.notice = null; }
+    if (W.notice) {
+      G.ui.hud.toast(G.t(W.notice.key, W.notice.vars), 4.2);
+      if (W.notice.key === 'w.stray.result') d.bark('w.stray.returned');
+      W.notice = null;
+    }
     const mount = I.add({ id: 'w_mount', at: camel.root, label: 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
     const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
+    if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos, label: 'w.stray.askFuhaid',
+      radius: 3, onUse: () => W.openProgress(true) });
     d.spawn(d2 => d2.task(() => {
       const near = Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6;
       if (near && !atLookout) W.visitLookout();
