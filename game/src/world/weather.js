@@ -25,7 +25,7 @@ const STREAK_VS = `
     vec3 r = mod(p - cameraPosition + uBox * 0.5, uBox) - uBox * 0.5;
     r.y *= uSpread;
     vAl = (aSeed.w < uAmt ? 1.0 : 0.0) * smoothstep(0.6, 2.5, length(r)) * (1.0 - smoothstep(0.35, 0.5, length(r) / uBox));
-    r -= uDir * (uLen * sp) * aEnd;
+    r -= uDir * (uLen * sp * smoothstep(0.0, 8.0, length(r))) * aEnd;
     vec4 mvPosition = viewMatrix * vec4(cameraPosition + r, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -73,11 +73,11 @@ const SHEET_FS = SHADE_PARS_FRAGMENT + `
   void main() {
     vec2 q = vec2(vP.x * uAspect, vP.y);
     float al = dot(q, uDir), ac = dot(q, vec2(-uDir.y, uDir.x));
-    float n1 = vn(vec2(al * 0.7 - uPhase * 2.4, ac * 16.0));
     float n2 = vn(vec2(al * 0.28 - uPhase, ac * 5.0));
+    float n1 = vn(vec2(al * 0.7 - uPhase * 2.4, ac * 9.0 + n2));
     float streak = smoothstep(0.35, 0.95, n1) * (0.4 + 0.6 * n2);
     float wv = smoothstep(-0.2, 1.2, dot(vP, -uDir * vec2(1.0 / uAspect, 1.0)));
-    float a = uStorm * (0.1 + 0.34 * streak) + uWarn * wv * (0.15 + 0.25 * streak) + uStorm * 0.18 * n2 * (0.4 + 0.6 * wv);
+    float a = uStorm * (0.1 + 0.22 * streak) + uWarn * wv * (0.15 + 0.25 * streak) + uStorm * 0.18 * n2 * (0.4 + 0.6 * wv);
     if (a < 0.003) discard;
     gl_FragColor = vec4(fogColor * (0.82 + 0.3 * streak), min(a, 0.7));
     #include <colorspace_fragment>

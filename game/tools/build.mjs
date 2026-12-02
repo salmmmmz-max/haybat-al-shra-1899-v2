@@ -134,7 +134,13 @@ if (args.has('--watch')) {
     const html = path.join(PUB, e.page);
     if (!fs.existsSync(html)) continue;
     const re = new RegExp(`(${e.name}\\.(?:js|css))\\?v=[\\w.-]*`, 'g');
-    fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`));
+    const outputs = pending[ENTRIES.indexOf(e)].metafile.outputs;
+    const loader = Object.entries(outputs).find(([, out]) => out.entryPoint?.endsWith('src/core/model-loader.js'));
+    if (!loader) throw new Error('Missing model loader chunk for ' + e.name);
+    const attr = 'data-model-loader="' + path.posix.join('chunks', path.basename(loader[0])) + '"';
+    const page = fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`).replace(/<script type="module"(?: data-model-loader="[^"]*")? src=/,
+      '<script type="module" ' + attr + ' src=');
+    fs.writeFileSync(html, page);
   }
   console.log('build', stamp);
 }

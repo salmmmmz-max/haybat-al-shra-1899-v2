@@ -173,7 +173,7 @@ export function createTouch(G, root, ctx) {
     el, active: false,
     reset() {
       uncruise();
-      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel();
+      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel(); dgUp();
     },
     update() {
       const m = G.state.mode;
@@ -203,5 +203,7 @@ export function createTouch(G, root, ctx) {
       }
     },
   };
+  // A focus change can swallow the final pointerup without hiding the page.
+  window.addEventListener('blur', touch.reset);
   return touch;
 }

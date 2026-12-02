@@ -19,17 +19,28 @@ const realClock = () => performance.now();
 export function createTesterLog(G, clock = G.opts && G.opts.test || typeof performance === 'undefined' ? null : realClock) {
   const t0 = G.time.now, beats = [], hints = [], help = [];
   const ft = new Float32Array(1024); let fn = 0, fk = 0, prev = -1e9;
+  let awaitingInput = false, firstInput = false;
+  const actions = ['interact', 'firasa', 'drink', 'run', 'strike', 'guard', 'dodge', 'pause'];
   const at = () => r1(G.time.now - t0);
   const push = (list, row) => { list.push(row); if (list.length > KEEP) list.shift(); };
   G.events.on('beat:start', e => push(beats, [String(e && e.beat), at()]));
   G.events.on('world:milestone', e => {
-    if (e && (e.id === 'firstControl' || e.id === 'danger' || e.id === 'threeNights')) push(beats, ['w_' + e.id, at()]);
+    if (!e) return;
+    if (e.id === 'firstControl') awaitingInput = !firstInput;
+    if (['firstControl', 'danger', 'threeNights', 'strayDone'].includes(e.id)) push(beats, ['w_' + e.id, at()]);
   });
   G.events.on('hint:show', e => { if (e && e.key) push(hints, [String(e.key), e.level | 0, at()]); });
   G.events.on('combat:start', e => { if (e && e.help > 0) push(help, [String(e.id), e.help | 0, at()]); });
   return {
     /** once per drawn frame (world.js) — no allocation */
     update(dt) {
+      if (awaitingInput && G.state.mode === 'play' && G.time.scale !== 0) {
+        const input = G.input;
+        if (input.moveMag > 0 || actions.some(input.pressed)) {
+          push(beats, ['w_firstInput', at()]);
+          awaitingInput = false; firstInput = true;
+        }
+      }
       let ms = dt * 1000;
       if (clock) { const t = clock(); ms = t - prev; prev = t; if (!(ms > 0 && ms <= 250)) return; }
       ft[fk] = ms; fk = (fk + 1) & 1023; if (fn < 1024) fn++;

@@ -273,7 +273,7 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   const sNeck = mkS(), sTail = [mkS(), mkS(), mkS(), mkS()], sEar = mkS();
   let bellowT = 0, bellowD = 0, bellowTok = 0;
   const CT = contactOf(body, 'camel');
-  let lastPitch = 0, lastRoll = 0;
+  let lastPitch = 0, lastRoll = 0, breathPhase = 0;
   const tween = (d, fn) => (G.state.fastText || d <= 0 ? (fn(1), Promise.resolve()) : G.scope.tween(d, fn));
 
   body.hero = true; body.mixer = mixer; body.skin = sk;
@@ -305,6 +305,11 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     if (!body.root.visible) { solver.update(dt); return; }
     // 1 the mixer (upper body): kneel_idle while couched, idle while she stands still, a head pose over both
     const kk = smoothstep(0.55, 0.95, body.kneelK), still = 1 - smoothstep(0.12, 0.7, body.speed);
+    // Soft neck rise and nasal release share the same breathing cycle at rest.
+    const resting = body.id === 'wadha' && body.speed < 0.12 && !bellowD && !headPose && body.kneelK < 0.02;
+    const previousPhase = breathPhase;
+    breathPhase = resting ? (breathPhase + dt / 4.8) % 1 : 0;
+    if (previousPhase < 0.48 && breathPhase >= 0.48) emitContact(G, CT, 'breath', null, 'idle', 0);
     const kh = headPose ? headRate : 4;
     wDown = damp(wDown, headPose === A.down ? 1 : 0, kh, dt); wUp = damp(wUp, headPose === A.up ? 1 : 0, kh, dt);
     wKneel = damp(wKneel, kk, 6, dt); wIdle = damp(wIdle, (1 - kk) * still, 4, dt);
@@ -331,6 +336,7 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     // The brass clapper strikes on one reversal of the neck's actual side-to-side swing.
     if (body.id === 'wadha' && amt > 0.4 && body.speed > 0.3 && neckV > 0 && sNeck.v <= 0) emitContact(G, CT, 'bellSwing', null, 'bellSwing', 0);
     for (let i = 0; i < neck.length; i++) { const n = neck[i]; addRot(n.I, n.I.x, pitch * n.p); addRot(n.I, n.I.y, yaw * n.y + cy * (i ? 0.5 : 0)); }
+    if (resting) addRot(headI, headI.x, 0.018 * Math.sin(Math.PI * breathPhase) ** 2);
     addRot(headI, headI.y, -cy * 0.6);                                        // (the head stays on its line)
     const dRoll = dt > 0 ? (roll - lastRoll) / dt : 0; lastRoll = roll;
     let tgt = 1.3 * roll + 0.06 * Math.sin(U.uQTail.value) * amt - 0.05 * dRoll;
@@ -351,7 +357,7 @@ const WSPEC = { saddle: [0, 0.72, 0], head: [0, 0.86, 0.5], blob: 0.5, lod: 14 }
 // P8-WOLF — the gait tables of tools/blender/rig_wolf.py GT (touchdown offsets [LF, RF, LH, RH] and duty): each leg's planted phase, for the
 // ground compensation below (keep in step with the script)
 const WTAB = { walk: { off: [0.25, 0.75, 0, 0.5], duty: 0.6 }, trot: { off: [0.5, 0, 0, 0.5], duty: 3 / 7 }, run: { off: [0.5, 0.4, 0, 0.1], duty: 0.3 }, stalk: { off: [8 / 30, 23 / 30, 0, 15 / 30], duty: 22 / 30 } };
-const PADX = [0.09, -0.09, 0.09, -0.09], PADZ = [0.33, 0.33, -0.34, -0.34], OMAX = 0.16, SWV = 2.5;   // (SWV, P8 fix 2: a swinging pad's offset speed cap, body m/s)
+const PADX = [0.09, -0.09, 0.09, -0.09], PADZ = [0.33, 0.33, -0.34, -0.34], OMAX = 0.27, SWV = 2.5;   // (SWV, P8 fix 2: a swinging pad's offset speed cap, body m/s)
 // the lunge's push-off (rig_wolf.py TP / LT): the hop starts when the hinds leave the sand
 const PUSH = 0.15, HOP = 0.55;
 /** P8: the shot (a one-shot clip split into legs + upper) for a pose name and its options */
@@ -378,8 +384,16 @@ function legIK(C, qB, dx, dz, front) {
   // leg), so a pad dragged to the end of its reach straightened the leg and it snapped bent again a frame later; the last 6 % of the reach
   // is approached exponentially, measured from the clip's own pose, so a leg with no offset keeps the clip's angle)
   const LL = l1 + l2, ds = 0.06 * LL;
-  const Dc = clamp(H0 + softReach(D, LL - ds, ds) - softReach(H0, LL - ds, ds), Math.abs(l1 - l2) + 1e-4, LL - 1e-4);
-  _iq0.setFromUnitVectors(_id.copy(h0).divideScalar(H0), _ie.copy(ht).divideScalar(D));             // the triangle swung onto the target line
+  // The hind stifle needs some flex even when the authored pose starts near lockout.
+  const reach = softReach(D, LL - ds, ds);
+  const Dc = clamp(front ? H0 + reach - softReach(H0, LL - ds, ds) : reach, Math.abs(l1 - l2) + 1e-4, LL - 1e-4);
+  // When the planted target lies past the leg's reach, shorten its horizontal stride first.
+  // Scaling the whole girdle-to-hock vector pulled the supporting pad up off the sand.
+  const horizontal = Math.hypot(ht.x, ht.z);
+  ht.y = clamp(lerp(ht.y * Dc / D, ht.y, 0.45), -Dc, Dc);
+  const ratio = horizontal > 1e-5 ? Math.sqrt(Math.max(0, Dc * Dc - ht.y * ht.y)) / horizontal : 0;
+  ht.x *= ratio; ht.z *= ratio;
+  _iq0.setFromUnitVectors(_id.copy(h0).divideScalar(H0), _ie.copy(ht).divideScalar(Dc));             // the triangle swung onto the target line
   const e1 = _if.copy(e0).applyQuaternion(_iq0), n = _ig.crossVectors(_ie, e1);
   if (n.lengthSq() < 1e-10) n.set(front ? 1 : -1, 0, 0); else n.normalize();
   const a0 = Math.acos(clamp((l1 * l1 + H0 * H0 - l2 * l2) / (2 * l1 * H0), -1, 1)), a1 = Math.acos(clamp((l1 * l1 + Dc * Dc - l2 * l2) / (2 * l1 * Dc), -1, 1));
@@ -422,6 +436,8 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   const legC = LEGS.map(l => SEG.slice(0, 3).map(s => I[l + s])), legP = legC.map(c => (c[0] ? c[0].b.parent : null));
   const legOk = legC.every(c => c.every(Boolean)) && legP.every(Boolean);
   for (const c of legC) for (let i = 0; i < c.length; i++) c[i] = c[i] && c[i].b;
+  const toes = LEGS.map(l => I[l + '_foot_end']?.b);
+  const plants = toes.map(() => ({ x: 0, z: 0, down: false }));
   const ox = [0, 0, 0, 0], oz = [0, 0, 0, 0], o0x = [0, 0, 0, 0], o0z = [0, 0, 0, 0], spr = [0, 0, 0, 0], inSw = [false, false, false, false], tgx = [0, 0, 0, 0], tgz = [0, 0, 0, 0];
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true, t = 0;
   let gi = 0; const gx = [1, 0, 0], gxN = [0, 0, 0];                     // the picked gait (walk / trot / run) and its cross-fade (gxN: next frame's)
@@ -487,7 +503,7 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       // P8 fix (review defect 4): shown again (ch3's lent skin goes to the next wolf) it starts from its new owner's state, not the last wolf's
       vF = vL = wYaw = 0; speedCur = 0; wmS = 0; dphS = 0; dir = 1; gi = 0; gx[0] = 1; gx[1] = gx[2] = 0; crouch = 0; fear = 0; holdW = 0;
       crouchT = 0; fearT = 0; cowerHold = 0; snarlT = 0;                      // (neutral until its owner poses it: a flee's fear does not come back)
-      for (let k = 0; k < 4; k++) { ox[k] = oz[k] = o0x[k] = o0z[k] = spr[k] = tgx[k] = tgz[k] = 0; inSw[k] = false; }
+      for (let k = 0; k < 4; k++) { ox[k] = oz[k] = o0x[k] = o0z[k] = spr[k] = tgx[k] = tgz[k] = 0; plants[k].down = false; inSw[k] = false; }
       pivX = pivZ = rear = turnS = 0; shot = prev = null; shotWU = shotWL = prevWU = prevWL = 0; hopD = 0; arcD = 0; pGait = -1; pEu = pAbs; for (const g of gaits) g.pw = 0;
       fresh = true;                                                         // (its yaw / position history: from the first frame it is placed)
     },
@@ -640,7 +656,13 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
       const pd = Math.exp(-(fear > 0.05 && Math.abs(wy) > 0.5 ? 1.5 : 5) * dt); pivX *= pd; pivZ *= pd;
       { const sn = Math.sin(yaw), cs2 = Math.cos(yaw); rig.position.x = (pivX * cs2 - pivZ * sn) / scale; rig.position.z = (pivX * sn + pivZ * cs2) / scale; }
       rear = damp(rear, 0.32 * fear * smoothstep(1.5, 5, Math.abs(wy)), 12, dt);   // (the forequarters lift and swing round: the hinds carry the wheel)
-      rig.rotation.x = -rear; rig.position.y += 0.34 * Math.sin(rear);
+      const snYaw = Math.sin(yaw), csYaw = Math.cos(yaw);
+      _v.set(0, 1, 0);
+      G.world.terrain.normalAt?.(p.x, p.z, _v);
+      const nx = csYaw * _v.x - snYaw * _v.z, nz = snYaw * _v.x + csYaw * _v.z;
+      rig.rotation.x = clamp(Math.atan2(nz, _v.y), -0.55, 0.55) - rear;
+      rig.rotation.z = -Math.asin(clamp(nx, -0.52, 0.52));
+      rig.position.y += 0.34 * Math.sin(rear);
       // P8: ground compensation (a light leg solver for the gait clips): a planted pad does not skate when the body crabs sideways, turns,
       // or moves faster / slower than the clip's stride — each leg's pad is offset by what the ground did under it since it landed, and the
       // offset is carried back during its swing to where the next stance starts. P8 fix (review defect 3): the offset is placed by a two-bone
@@ -652,8 +674,28 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
         for (let k = 0; k < 4; k++) {
           const ux = vL / scale + wYaw * PADZ[k], uz = vF / scale - wYaw * PADX[k] - dph * (L / Math.max(sw, 1e-3));
           const lp = ((phase - tab.off[k]) % 1 + 1) % 1;
+          const pin = plants[k], foot = toes[k];
+          if (lp >= tab.duty || gwt < 0.85 || !foot) pin.down = false;
           if (gwt < 0.02) { ox[k] *= 0.85; oz[k] *= 0.85; inSw[k] = false; }
-          else if (lp < tab.duty) { inSw[k] = false; ox[k] = clamp(ox[k] - ux * dt, -OM, OM); oz[k] = clamp(oz[k] - uz * dt, -OM, OM); }
+          else if (lp < tab.duty) {
+            inSw[k] = false;
+            if (gwt >= 0.85 && foot) {
+              // Lock the clip's actual pad to the sand. The toe sweeps a changing radius as the knee
+              // bends, so integrating the turn at a nominal pad position made it skate on curves.
+              foot.getWorldPosition(_p);
+              const sn = snYaw, cs = csYaw;
+              if (!pin.down) {
+                pin.x = _p.x + scale * (cs * ox[k] + sn * oz[k]);
+                pin.z = _p.z + scale * (cs * oz[k] - sn * ox[k]);
+                pin.down = true;
+              }
+              const dx = (pin.x - _p.x) / scale, dz = (pin.z - _p.z) / scale;
+              ox[k] = clamp(cs * dx - sn * dz, -OM, OM);
+              oz[k] = clamp(sn * dx + cs * dz, -OM, OM);
+            } else {
+              ox[k] = clamp(ox[k] - ux * dt, -OM, OM); oz[k] = clamp(oz[k] - uz * dt, -OM, OM);
+            }
+          }
           else {
             const txT = clamp(ux * Tst * 0.5, -OM, OM), tzT = clamp(uz * Tst * 0.5, -OM, OM);
             if (!inSw[k]) { inSw[k] = true; o0x[k] = ox[k]; o0z[k] = oz[k]; spr[k] = 0; tgx[k] = txT; tgz[k] = tzT; }

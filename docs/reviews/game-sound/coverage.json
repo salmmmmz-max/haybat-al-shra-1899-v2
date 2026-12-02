@@ -1,6 +1,6 @@
 {
   "Camel, calf, wolf & sandgrouse calls": {
-    "count": 21,
+    "count": 23,
     "poolNames": [
       "sfx_calf",
       "sfx_camel_bellow",
@@ -13,9 +13,10 @@
       "sfx_wolf_close",
       "sfx_wolf_lunge",
       "sfx_wolf_pant",
-      "sfx_wolf_yelp"
+      "sfx_wolf_yelp",
+      "sfx_nostril"
     ],
-    "auditDecision": "Check distance, creature identity and active animal. Restore nearby stray response, localize an airborne flock and suppress calls after its pass."
+    "auditDecision": "Check distance, creature identity and active animal. Restore nearby stray response, localize an airborne flock and suppress calls after its pass. Wadha exhales at the top of her standing neck rise. Two original pressure-noise sources, cutoff at 10 m."
   },
   "Weather & directional bells": {
     "count": 6,
@@ -40,7 +41,7 @@
     "auditDecision": "Remove impossible liquid sound from chapter 1 dry well. Tie both chapter 4 pours to a giver actually reaching the recipient. Preserve water at the full chapter 5 well and drinking response."
   },
   "Equipment, rifle, handling & impact": {
-    "count": 11,
+    "count": 12,
     "poolNames": [
       "sfx_aim",
       "sfx_impact_sand",
@@ -50,9 +51,10 @@
       "sfx_sword_draw",
       "sfx_sword_drop",
       "sfx_sword_sheathe",
-      "sfx_whiz"
+      "sfx_whiz",
+      "amb_wick"
     ],
-    "auditDecision": "Check actual action ownership, spatial placement and layered report versus impact. Preserve silence for draw/sheath gestures that are never animated."
+    "auditDecision": "Check actual action ownership, spatial placement and layered report versus impact. Preserve silence for draw/sheath gestures that are never animated. Quiet ember texture while the aim is held. The existing handling take is windowed on measured hand strokes rather than retriggered in full."
   },
   "Sandal, run, loose dune & gravel": {
     "count": 14,
@@ -87,7 +89,7 @@
     "auditDecision": "Keep misses distinct from hits and staff/torch distinct from blade. Verify cue alignment and overlapping combat effects."
   },
   "Human exertion, blows, hits & falls": {
-    "count": 22,
+    "count": 23,
     "poolNames": [
       "sfx_block",
       "sfx_bodyfall",
@@ -98,9 +100,10 @@
       "sfx_hit_body",
       "sfx_hurt_dhari",
       "sfx_hurt_raider",
-      "sfx_warcry"
+      "sfx_warcry",
+      "sfx_inhale"
     ],
-    "auditDecision": "Keep exertion attached to actual voices/events; separate block and successful parry timbre, avoid duplicated impact/grunt triggers."
+    "auditDecision": "Keep exertion attached to actual voices/events; separate block and successful parry timbre, avoid duplicated impact/grunt triggers. The warning is an inhalation and the swing contact carries the raider voice."
   },
   "State, discovery & interface cues": {
     "count": 12,

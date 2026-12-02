@@ -308,6 +308,15 @@ export async function run(G, p) {
       await until(() => done, 60 * 10, idle); await step(30);
       CM.remove('wadha');
     },
+    async camelRest() {
+      await fresh({ item: null });
+      await CM.heroes(['wadha']);
+      const camel = CM.spawn('wadha', { x: 2, z: 0, yaw: Math.PI });
+      await step(60 * 8);
+      camel.place(38, 0);
+      await step(60 * 6);
+      CM.remove('wadha');
+    },
     async camel() {
       await fresh({ item: null }); pl.teleport(0, 10, Math.PI); G.actors.cam.snap();
       const c = CM.spawn('free_camel', { x: -10, z: 4, yaw: Math.PI / 2 }); await step(20);

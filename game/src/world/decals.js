@@ -68,18 +68,19 @@ const PRINT_FS = SHADE_PARS_FRAGMENT + `
     float fade = 1.0 - smoothstep(90.0, 240.0, age);
     float d = shape(p, k);
     float sm = smoothstep(0.35, 0.65, fr);
-    // fresh: crisp rim, soft pale lip
     float inF = smoothstep(0.008, -0.004, d);
     float rim = inF * smoothstep(-0.032, -0.004, d);
     float lip = (1.0 - inF) * smoothstep(0.012, -0.004, shape(p + vec2(0.012, -0.022), k)) * 0.8;
-    // old: soft, half filled, broken by ripples
     float inO = smoothstep(0.05, -0.035, d);
     float rp = 0.5 + 0.5 * sin(p.y * 46.0 + p.x * 9.0 + vn(vUv * 9.0) * 5.0);
     inO *= 0.38 * mix(0.25, 1.0, smoothstep(0.25, 0.75, rp + vn(vUv * 17.0) * 0.5 - 0.25));
-    float aF = inF * 0.34 + rim * 0.5;
+    float moon = 0.0;
+    #ifdef USE_FOG
+    moon = 1.0 - smoothstep(0.035, 0.18, fogColor.r);
+    #endif
+    float aF = inF * (0.34 + 0.32 * moon) + rim * 0.5;
     float a = mix(inO, aF, sm) * fade * vA.w;
     float lipA = lip * sm * fade * vA.w * 0.45;
-    // without the eye, fresh prints read only close to the camera
     float near = smoothstep(16.0, 8.0, vDist);
     float vis = mix(mix(near * 0.8 + 0.2, 1.0, uGold) , 1.0, 1.0 - sm);
     a *= vis; lipA *= vis;
@@ -87,13 +88,13 @@ const PRINT_FS = SHADE_PARS_FRAGMENT + `
     if (a + lipA < 0.004) discard;
     vec3 dark = vec3(0.17, 0.095, 0.045), pale = vec3(0.95, 0.78, 0.5);
     vec3 col = (dark * a + pale * lipA) / (a + lipA);
-    gl_FragColor = vec4(col, min(0.85, a + lipA));
+    gl_FragColor = vec4(mix(col, col * 0.08, moon * a / (a + lipA)), min(0.85, a + lipA));
     #include <colorspace_fragment>
     #include <fog_fragment>
     ${SHADE_FRAGMENT}
     float gp = sm * uGold * (0.55 + 0.45 * sin(uNow * 6.2832));
     float ga = (inF * 0.9 + (1.0 - inF) * smoothstep(0.03, 0.0, d) * 0.5) * gp * vA.w;
-    if (ga > 0.002) { vec3 gold = mix(vec3(0.12, 0.07, 0.02), vec3(1.0, 0.78, 0.25), smoothstep(-0.03, -0.004, d) * 0.0 + inF * (1.0 - rim * 0.8));
+    if (ga > 0.002) { vec3 gold = mix(vec3(0.12, 0.07, 0.02), vec3(1.0, 0.78, 0.25), inF * (1.0 - rim * 0.8));
       gl_FragColor = vec4(mix(gl_FragColor.rgb, gold, ga), max(gl_FragColor.a, ga)); }
     if (gl_FragColor.a < 0.004) discard;
   }`;

@@ -303,7 +303,7 @@ function analyse(R) {
   row('B3', "Dhari's effort grunt (vs his blow's hand peak)", 'strikes', C(c => c.who === 'dhari' && c.k === 'swing'), S('effort.dhari', /^sfx_effort_dhari/), { info: true, win: 0.4 });
   row('B4', "raider's swing whoosh", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('swing.sword', /^sfx_swing/, s => !hero(s)));
   row('B4L', "leader's swing whoosh", 'leader', C(c => c.who === 'leader' && c.k === 'swing'), S('swing.sword', /^sfx_swing/, s => !hero(s)));
-  row('B5', "raider's effort grunt (vs the blow)", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('effort.raider', /^sfx_effort_raider/), { info: true, win: 1.0 });
+  row('B5', "raider's effort grunt (vs the blow)", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('effort.raider.blow', /^sfx_effort_raider/), { win: 0.35 });
   row('B6', 'blade lands on a body (Dhari hits)', 'strikes', E2C('combat:hit', e => e.on !== 'player' && e.kind !== 'block'), S(['hit.body', 'hit.counter'], /^sfx_hit_body/));
   row('B6t', 'blade lands on Dhari', 'defend', E2C('combat:hit', e => e.on === 'player' && e.kind === 'hit'), S('hit.body', /^sfx_hit_body/, hero));
   row('B7', 'block / deflect', 'defend', E2C('combat:hit', e => e.kind === 'block'), S('block', /^sfx_block/));
@@ -317,7 +317,7 @@ function analyse(R) {
   row('B16', 'get-ups (foot plants, bones)', 'knockfight', C(c => c.who === 'dhari' && c.k === 'plant' && c.clip === 'getup').map(bonePlant), S('step.plant', /^sfx_foot_/, hero), { win: 0.25 });
   row('B16r', 'raider sit-up (foot plant)', 'strikes', C(c => c.who === 'r1' && c.k === 'plant'), S('step.plant', /^sfx_foot_/), { win: 0.25 });
   row('B17', "leader's shove (left-hand peak) — thump, no blade", 'leader', C(c => c.who === 'leader' && c.k === 'shove'), S('shove', /^sfx_hit_body|^sfx_bodyfall/), { win: 0.3 });
-  row('B18', 'war cry (start of the clip)', 'leader', E2C('combat:shout'), S('warcry', /^sfx_warcry/), { info: true });
+  row('B18', 'war cry (start of the clip)', 'leader', E2C('combat:shout'), S('warcry.mouth', /^sfx_warcry/), { mustHave: !!scene('leader'), start: true });
   row('B19', 'sword draw (no motion: dropped)', 'strikes', [], R.sounds.filter(rx(/^sfx_sword_draw/)), { info: true });
   row('B20', 'sword sheathe (no motion: dropped)', 'strikes', [], R.sounds.filter(rx(/^sfx_sword_sheathe/)), { info: true });
   row('B21', 'yield: the blade falls (prop landing)', 'strikes', R.events.filter(e => e.n === 'anim:contact' && e.k === 'drop').map(e => ({ t: e.t + (e.at !== undefined ? e.at - e.t : 0) })), S('drop', /^sfx_sword_drop/), { win: 1.5 });
@@ -331,6 +331,8 @@ function analyse(R) {
   { const sh = ev('raider:fire'); const cam = R.events; void cam;
     row('C4', 'distant report lags the flash by d/343', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - 0, (e.z || 0) - 4) / 343 })), S('gun.report', /^sfx_musket/), { win: 0.3, note: 'camera ≈ at Dhari (0, 4): d from the muzzle' });
     row('C5', 'ball whiz at its arrival', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - (e.tx || 0), (e.z || 0) - (e.tz || 0)) / 320 })), S('gun.whiz', /^sfx_whiz/), { win: 0.3, note: 'ball 320 m/s (assumed)' }); }
+  row('C7', 'reload handling at the hand strokes', 'rifle', C(c => c.who === 'dhari' && c.k === 'reload'), S('reload.step', /^sfx_reload/), { win: 0.2, mustHave: !!scene('rifle') });
+  row('E10', 'standing Wadha exhales within earshot', 'camelRest', ev('anim:contact', e => e.k === 'breath' && e.x < 10), S('camel.breath', /^sfx_nostril/), { win: 0.25, start: true, mustHave: !!scene('camelRest') });
   // ---- D: torch, staff, wolf
   row('D1', 'torch swing (arm peak +195 ms), one per swing', 'wave', C(c => c.k === 'torch'), S('swing.torch', /^sfx_torch/), { win: 0.5 });
   row('D2', 'staff swing (not the torch)', 'wolfduel', C(c => c.k === 'torch'), S('swing.staff', /^sfx_torch|^sfx_whiff/, hero), { win: 0.5 });

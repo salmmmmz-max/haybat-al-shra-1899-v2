@@ -28,10 +28,28 @@ function fit(x, y, z, out) {
   const nose = smooth(.777, .808, y) * smooth(.864, .830, y) * smooth(.032, .008, Math.abs(x));
   const cheek = smooth(.744, .783, y) * smooth(.848, .799, y) * smooth(.012, .047, Math.abs(x));
   const brow = smooth(.834, .853, y) * smooth(.885, .862, y);
-  out.set(x + .037 * tail - .018 * crown + x * (.33 * jaw + .10 * cheek) * face,
-    y + .031 * tail + (.025 * side - .011) * turnover - .018 * crown
+  // Cut the travelling thobe a little fuller at the calf, with the right
+  // side gathered higher to clear the sandal. The ankle and foot are below
+  // the hem. Taper the waist beneath the leather, then open the shoulders.
+  const body = smooth(.48, .30, Math.abs(x));
+  const skirt = smooth(-.75, -.705, y) * smooth(.08, -.60, y) * body;
+  const waist = smooth(-.18, .14, y) * smooth(.46, .21, y) * body;
+  const shoulders = smooth(.23, .53, y) * smooth(.70, .57, y)
+    * smooth(.025, .17, Math.abs(x)) * body;
+  const roll = smooth(-.045, -.13, z) * smooth(.49, .62, y) * smooth(.80, .70, y);
+  // Two long folds in the rear end of the shemagh follow the skinning of
+  // the upper back. Smooth the selvage to meet the nape and shoulder.
+  const length = Math.max(0, Math.min(1, (.715 - y) / .411));
+  const centre = .035 + .091 * length - .04 * Math.sin(Math.PI * length);
+  const width = .106 * (1 - .22 * length) * (1 - smooth(.67, 1, length));
+  const offset = x - centre;
+  const folded = smooth(width + .008, width - .009, Math.abs(offset))
+    * smooth(.302, .34, y) * smooth(.748, .699, y) * smooth(-.035, -.096, z);
+  const depth = folded * (.012 + .006 * Math.cos(70 * offset - 1.6 * length));
+  out.set(x * (1 + .14 * skirt - .09 * waist + .12 * shoulders) + .037 * tail - .018 * crown + x * (.33 * jaw + .10 * cheek) * face,
+    y + .030 * skirt * (.2 + .8 * side) + .012 * shoulders - .020 * roll + .031 * tail + (.025 * side - .011) * turnover - .018 * crown
       + (.021 * chin + .005 * brow * smooth(.063, .015, Math.abs(x))) * face,
-    z + .013 * tail + .010 * crown + (-.012 * chin + .015 * nose + .006 * cheek) * face);
+    z * (1 + .08 * skirt - .04 * waist) - .015 * roll - depth + .013 * tail + .010 * crown + (-.012 * chin + .015 * nose + .006 * cheek) * face);
   return out;
 }
 
@@ -44,7 +62,7 @@ function fitSurface(src, normal) {
     p.fromBufferAttribute(src, i);
     n.fromBufferAttribute(normal, i);
     const { x, y, z } = p;
-    if (y > .23 && Math.abs(x) < .29) {
+    if (y > -.75 && Math.abs(x) < .48) {
       fit(x, y, z, p);
       // Transport the artist's smooth normal through the local deformation,
       // including UV splits, rather than smoothing across hard garment edges.

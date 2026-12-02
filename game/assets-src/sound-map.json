@@ -18,7 +18,7 @@
     "hit.counter":   {"row": "B6", "layers": [{"vars": [{"id": "sfx_hit_body_1", "seg": [0, 0.17]}, {"id": "sfx_hit_body_2", "seg": [0, 0.17]}], "gain": 1.04}, {"id": "sfx_thump", "seg": [0.012, 0.17], "gain": 0.27, "off": 0.01}]},
     "hurt.dhari":    { "row": "B15", "layers": [{ "pool": "sfx_hurt_dhari", "gain": 0.9, "off": 0.03 }] },
     "hurt.raider":   { "row": "B15", "layers": [{ "pool": "sfx_hurt_raider", "gain": 0.85, "off": 0.03 }] },
-    "block":         {"row": "B7", "layers": [{"vars": [{"id": "sfx_block_1", "seg": [0.004, 0.106]}, {"id": "sfx_block_2", "seg": [0.005, 0.105]}]}, {"id": "sfx_clash_2", "seg": [0.024, 0.091], "gain": 0.24, "off": 0.01, "rate": 0.91}]},
+    "block":         {"row": "B7", "layers": [{"vars": [{"id": "sfx_block_1", "seg": [0.004, 0.106]}, {"id": "sfx_block_2", "seg": [0.013, 0.105]}]}, {"id": "sfx_clash_2", "seg": [0.024, 0.091], "gain": 0.24, "off": 0.01, "rate": 0.91}]},
     "clash":         {"row": "B8", "layers": [{"vars": [{"id": "sfx_clash_1", "seg": [0, 0.31]}, {"id": "sfx_clash_3", "seg": [0, 0.25]}], "j": 0.35, "gain": 1.21}]},
     "fall.body":     { "row": "B11 B12 B13 F2", "layers": [{ "pool": "sfx_bodyfall" }, { "id": "sfx_thump", "gain": 0.3 }, { "id": "sfx_impact_sand", "gain": 0.18, "seg": [0, 0.2], "off": 0.02 }], "todo": "cloth and gear; a real low body thump on sand" },
     "kick":          {"row": "B23", "layers": [{"id": "sfx_hit_body_2", "seg": [0, 0.11], "gain": 0.88}, {"id": "sfx_dodge_1", "seg": [0.085, 0.17], "gain": 0.23, "off": 0.028}]},
@@ -42,14 +42,14 @@
     "gun.impact":    { "row": "C6", "layers": [{ "id": "sfx_impact_sand" }] },
     "yelp":          { "row": "D8", "layers": [{ "vars": [{ "id": "sfx_wolf_yelp_1", "seg": [0.008, 0.7] }, { "id": "sfx_wolf_yelp_2", "seg": [0.012, 0.7] }] }] },
     "aim":           { "row": "C1", "layers": [{ "id": "sfx_aim" }] },
-    "match.hiss":    { "row": "C2", "layers": [], "todo": "a slow-match fizz loop through the aim hold (no file)" },
-    "reload.step":   { "row": "C7", "layers": [], "todo": "one sound per reload step on the clip's markers (one faded file today: sfx_reload still plays at the clip start)" },
+    "match.hiss": {"row": "C2", "layers": [{"id": "amb_wick", "gain": 0.36}]},
+    "reload.step": {"row": "C7", "layers": [{"vars": [{"id": "sfx_reload", "seg": [0.04, 0.14]}, {"id": "sfx_reload", "seg": [0.15, 0.29]}, {"id": "sfx_reload", "seg": [0.3, 0.42]}], "gain": 0.84, "j": 0.45}]},
     "grapple.loop":  {"row":"D7","layers":[{"id":"sfx_wolf_close","seg":[0.27184,0.85379],"gain":0.82,"j":0.35}],"note":"The wolf pin plays the recorded attack from the start, then sustains this quiet zero-crossing loop until the grapple releases."},
-    "camel.breath":  { "row": "E10", "layers": [], "todo": "an idle breathing / snort loop (no file)" },
+    "camel.breath": {"row": "E10", "layers": [{"pool": "sfx_nostril", "gain": 0.65, "j": 0.8}]},
     "bell.stride":   { "row": "E11", "layers": [{ "vars": [{"id": "sfx_bell_1", "seg": [0.013, 0.256]}, {"id": "sfx_bell_2", "seg": [0.265, 0.65]}], "gain": 0.86, "j": 0.35, "g": 0.8 }] },
-    "effort.raider.blow": { "row": "B5", "layers": [], "todo": "the raider's grunt AT his blow with a separate breath-in at the telegraph: no breath-in file — the telegraph grunt (sfx_effort_raider) stays as the colour-blind cue (raiders.js: sound carries the telegraph)" },
+    "effort.raider.blow": {"row": "B5", "layers": [{"pool": "sfx_effort_raider", "gain": 0.64, "j": 0.5}]},
     "drink.swallow": { "row": "F1", "layers": [{ "id": "sfx_drink", "seg": [0.008, 0.18], "gain": 0.80, "j": 0.25, "g": 0.5 }] },
     "drink.sip":     { "row": "F1", "layers": [{ "id": "sfx_drink", "seg": [0.052, 0.14], "gain": 0.55, "j": 0.25, "g": 0.5 }] },
-    "warcry.mouth":  { "row": "B18", "layers": [], "todo": "a Bedouin war cry; the leader's mouth is not animated (the cry stays at the clip start, combat:shout)" }
+    "warcry.mouth": { "row": "B18", "layers": [{ "id": "sfx_warcry", "j": 0.35, "g": 0.45 }] }
   }
 }

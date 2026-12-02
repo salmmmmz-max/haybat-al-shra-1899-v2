@@ -10,6 +10,15 @@ const MATERIAL = {
   gravel: { low: 98, top: 650, friction: 0.50, grit: 0.47, bright: 6600, load: 22, roll: 35, release: 55, length: 261 },
 };
 
+// Pressure shifts from heel to toe. Loose sand drags under the sole, while on
+// gravel the last few grains settle in separate clusters after the heel lands.
+const RELEASE = {
+  walk: { drag: 0.46, scatter: 0.26, delay: 14 },
+  run: { drag: 0.28, scatter: 0.35, delay: 8 },
+  soft: { drag: 0.96, scatter: 0.08, delay: 28 },
+  gravel: { drag: 0.20, scatter: 1.42, delay: 21 },
+};
+
 function rolloff(samples, sr, low, high) {
   return audio.biquad(audio.hp4(samples, sr, low), audio.lpCoefs(sr, high));
 }
@@ -36,6 +45,7 @@ function press(ms, attack, decay) {
 export function shapeFootFoley(take, sr, recipe) {
   const material = MATERIAL[recipe.surface];
   if (!material) throw new Error('Unknown footstep material: ' + recipe.surface);
+  const surface = RELEASE[recipe.surface];
   const duration = material.length + recipe.length;
   const count = Math.round(sr * duration / 1000);
   const heel = excerpt(rolloff(take, sr, material.low, material.top), recipe.heel, count, sr);
@@ -47,8 +57,10 @@ export function shapeFootFoley(take, sr, recipe) {
   for (let i = 0; i < count; i++) {
     const ms = 1000 * i / sr;
     const heelWeight = press(ms, 3.5, material.load);
-    const roll = press(ms - 2, 6, material.roll) + 0.24 * press(ms - recipe.toe, 15, material.roll);
-    const spill = press(ms - 5, 9, material.release) + 0.32 * press(ms - recipe.toe, 19, material.release);
+    const roll = 0.74 * press(ms - 2, 6, material.roll) + surface.drag * press(ms - recipe.toe * 0.7, 12, material.release);
+    const grainTime = ms - surface.delay;
+    const spill = 0.60 * press(ms - 3, 3, material.roll)
+      + surface.scatter * (press(grainTime, 3, 13) + 0.62 * press(grainTime - recipe.toe * 0.72, 4, 22));
     // Let the last grains settle into sand; no cut noise or repeat attack at the trim.
     const tail = Math.min(1, (duration - ms) / (duration * 0.47));
     result[i] = (heel[i] * heelWeight + material.friction * sole[i] * roll + material.grit * grains[i] * spill) * tail * tail;

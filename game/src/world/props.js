@@ -235,13 +235,23 @@ export function createProps(G) {
 
   // ---------- scatter (one InstancedMesh per kind) ----------
   const SK = {
-    shrub: { cap: 1200, f: [0.45, 0.75, 1], sway: 0.22, geo: () => merged([
-      part(ico(0), 0x8a9660, 0, 0.32, 0, 0.9, 0.62, 0.9, 0, 0.4, 0, [0.75, 1.2]),
-      part(ico(0), 0x98a46a, 0.28, 0.24, 0.1, 0.7, 0.5, 0.7, 0.2, 1.1, 0, [0.75, 1.2]),
-      part(ico(0), 0x7c8856, -0.22, 0.26, -0.18, 0.75, 0.55, 0.75, 0, 2.0, 0.2, [0.75, 1.2]),
-      part(new THREE.ConeGeometry(0.05, 0.4, 3, 1), 0x6a5a40, 0.08, 0.12, 0.28, 1, 1, 1, 0.5, 0, 0.2, [0.9, 1]),
-      part(new THREE.ConeGeometry(0.05, 0.36, 3, 1), 0x6a5a40, -0.2, 0.12, 0.2, 1, 1, 1, 0.4, 1, -0.4, [0.9, 1]),
-    ]) },
+    shrub: { cap: 1200, f: [0.45, 0.75, 1], sway: 0.22, side: THREE.DoubleSide, geo: () => {
+      const stems = [], rand = rng32(37);
+      for (let i = 0; i < 16; i++) {
+        const angle = i * 2.4, reach = 0.12 + rand() * 0.36, h = 0.2 + rand() * 0.32;
+        const x = Math.cos(angle) * reach, z = Math.sin(angle) * reach;
+        const dx = -Math.sin(angle), dz = Math.cos(angle);
+        const blade = (from, tx, ty, tz, width, color) => stems.push(part(tri(
+          x * from - dx * width, h * from, z * from - dz * width,
+          x * from + dx * width, h * from, z * from + dz * width, tx, ty, tz), color));
+        blade(0, x, h, z, 0.019, 0x66523a);
+        for (const side of [-1, 1]) {
+          const fork = 0.32 + rand() * 0.36, spread = side * (0.05 + rand() * 0.12);
+          blade(fork, x + dx * spread, h + rand() * 0.09, z + dz * spread, 0.018, i % 3 ? 0x818263 : 0xa18e61);
+        }
+      }
+      return merged(stems, true);
+    } },
     grass: { cap: 3000, f: [0.4, 0.7, 1], sway: 0.7, side: THREE.DoubleSide, geo: () => {
       const ps = [];
       for (let i = 0; i < 7; i++) {
@@ -366,7 +376,7 @@ export function createProps(G) {
     return addStatic(merged(ps), x, z, R() * 6.28, -0.04);
   }
   function rockOutcrop(x, z, { r = 10, h = 5, seed = 1 } = {}) {
-    const R = rng32(seed * 101 + 17), ps = [], cols = [0xb48a5a, 0x9c7449, 0xc09a68, 0x8c6840], n = 5 + Math.floor(R() * 3);
+    const R = rng32(seed * 101 + 17), ps = [], cols = [0xad8d68, 0xa78966, 0xb29570, 0x998164], n = 5 + Math.floor(R() * 3);
     let y = 0; const dir = R() * 6.28;
     for (let i = 0; i < n; i++) {
       const hh = (h / n) * (0.8 + R() * 0.5), rad = r * (1 - i * 0.1) * (0.9 + R() * 0.2);

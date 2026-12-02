@@ -175,6 +175,26 @@ const log = (...a) => console.error(...a);
     if (Math.abs(r) > 0.10) fail('wolfgait', wl); else ok('wolfgait', wl);
   }
 
+  // On a planar dune the four resting pads should stay at their flat-ground height after the
+  // wolf turns uphill, downhill or across it. Sampling the visible skeleton catches a level rig.
+  const gradient = Math.tan(Math.PI / 9);
+  const slopeG = Q.makeG(models, { heightAt: (x, z) => gradient * z });
+  slopeG.world.terrain.normalAt = (_x, _z, out) => out.set(0, 1, -gradient).normalize();
+  const slopeWolf = createAnimal(slopeG, 'wolf', { name: 'slopeWolf' });
+  const slopePads = LEGS.map(l => slopeWolf.skin.skeleton.getBoneByName(l + '_foot_end'));
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    slopeWolf.place(2, 3, yaw);
+    for (let i = 0; i < 120; i++) { slopeG.step(dt); slopeWolf.update(dt); }
+    const heights = slopePads.map(pad => {
+      pad.getWorldPosition(v3);
+      return v3.y - slopeG.world.terrain.heightAt(v3.x, v3.z);
+    });
+    const note = 'wolf on 20 degree slope, yaw ' + yaw.toFixed(2) + ': ' + heights.map(h => h.toFixed(3)).join(', ') + ' m';
+    if (heights.some(h => h < -0.01 || h > 0.05)) fail('wolfslope', note);
+    else ok('wolfslope', note);
+  }
+  slopeWolf.dispose();
+
   // ---- phase 0 on the crowd bodies: a crouched / cowering wolf steps; the tail clock runs standing
   for (const [pose, sp] of [['crouch', 1.5], ['cower', 1.5]]) {
     const w = createQuadruped(G, 'wolf', { name: 'p0' }); w.pose(pose, { duration: 0 }); let z = 0;

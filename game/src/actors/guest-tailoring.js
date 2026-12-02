@@ -40,12 +40,12 @@ export function guestGeometryVariant(data) {
     geometry.setAttribute('position', fitted.position);
     geometry.setAttribute('normal', fitted.normal);
     geometry.setIndex(original.index);
-    // Maximum displacement is .05 in bind coordinates. The actor also has an
+    // Maximum displacement is below .08 in bind coordinates. The actor also has an
     // inflated animated bounding sphere. Never expand the shared donor bounds.
-    if (original.boundingBox) geometry.boundingBox = original.boundingBox.clone().expandByScalar(.05);
+    if (original.boundingBox) geometry.boundingBox = original.boundingBox.clone().expandByScalar(.08);
     if (original.boundingSphere) {
       geometry.boundingSphere = original.boundingSphere.clone();
-      geometry.boundingSphere.radius += .05;
+      geometry.boundingSphere.radius += .08;
     }
     variants.set(original, geometry);
     return geometry;

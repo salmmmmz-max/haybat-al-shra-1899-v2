@@ -122,6 +122,21 @@ test('tester log: records beats, hints and help steps from the events, frame tim
   const found = []; scan(line, 'line', found); assert.deepEqual(found, []);
 });
 
+test('tester log waits for gameplay input and keeps separate activity completions', () => {
+  let milestone;
+  const G = { time: { now: 0, scale: 1 }, state: { mode: 'play' }, opts: { test: true },
+    events: { on(name, fn) { if (name === 'world:milestone') milestone = fn; } },
+    input: { moveMag: 0, pressed: () => false } };
+  const log = createTesterLog(G), tick = t => { G.time.now = t; log.update(1 / 60); };
+  milestone({ id: 'firstControl' });
+  tick(1);
+  G.input.moveMag = 1; G.time.scale = 0; tick(2);
+  G.time.scale = 1; tick(3); tick(4);
+  milestone({ id: 'strayDone' }); tick(5); milestone({ id: 'strayDone' });
+  assert.deepEqual(log.line({}).bt, [['w_firstControl', 0], ['w_firstInput', 3],
+    ['w_strayDone', 4], ['w_strayDone', 5]]);
+});
+
 test('tester log: frame time is the real interval between drawn frames — not clamped at the loop\'s 50 ms; gaps over 250 ms skipped', () => {
   const G = { time: { now: 0 }, events: { on() {} } };
   let t = 1000; const clock = () => t;

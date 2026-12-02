@@ -141,7 +141,7 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['jambiya', 'سلّ الجنبية', null, "G.state.flags.jambiya=true;E('wolf:grapple',{x:1,z:1})"],
   ['rifle_aim', 'التصويب بالبندق (الأخمص على الكتف)', null, "K('handle',{hero:1,in:0.53})"],
   ['rifle_fire', 'طلقة ضاري', 'gun', "E('rifle:fire',{hit:true,x:0,z:20})"],
-  ['reload', 'تعبئة البندق', null, "E('rifle:reload',{})", 3],
+  ['reload', 'تعبئة البندق', null, "K('reload',{hero:true,clip:'reload'})", 3],
   ['raider_fire', 'طلقة غازٍ وصفير الرصاصة', null, "E('raider:fire',{x:25,z:30,tx:0,tz:0})"],
   ['shot_impact', 'رصاصة في الرمل', null, "E('shot:impact',{x:2,z:4})"],
   ['ch5_shot', 'طلقة الفصل الخامس', null, "A.sfx('sfx_shot',{at:{x:20,z:30}})"],
@@ -324,15 +324,17 @@ async function checkRouting(browser) {
   const cases = [
     ['cut-right', '', null, "G.camera.matrixWorld={elements:[1,0,0]}; A.sfx('sfx_impact_sand',{at:{x:4,z:0}})"],
     ['companion-gravel', '', null, "G.world.terrain={surfaceAt:()=>'gravel'}; G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']}; W('npc',4,1.4)"],
+    ['dodge-gravel', '', null, "G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']};E('player:step',{surface:'gravel',plant:true,clip:'dodge',foot:'L'})"],
     ['effects-muted', '', null, "A.setVolumes({sfx:0}); A.sfx('sfx_impact_sand',{delay:.8})"],
   ];
-  const [cut, companion, muted] = await renderEvents(browser, 'new', cases);
+  const [cut, companion, dodge, muted] = await renderEvents(browser, 'new', cases);
   const energy = channel => channel.reduce((sum, sample) => sum + sample * sample, 0);
   const [left, right] = cut.pcm.data.map(energy);
   const usableRight = right > 0 && right > 4 * left;
   const gravel = measureEvent(companion).sound;
+  const dodgeGravel = measureEvent(dodge).sound;
   const silent = muted.pcm.data.every(channel => channel.subarray(Math.floor(.7 * muted.pcm.sr)).every(sample => Math.abs(sample) <= 1 / 32767));
-  items.routing = { pass: usableRight && gravel && silent, cutPansRight: usableRight, companionGravel: gravel, mutedTail: silent };
+  items.routing = { pass: usableRight && gravel && dodgeGravel && silent, cutPansRight: usableRight, companionGravel: gravel, dodgeGravel, mutedTail: silent };
   log('routing:', JSON.stringify(items.routing));
 }
 

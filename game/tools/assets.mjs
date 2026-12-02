@@ -38,6 +38,7 @@ import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import * as THREE from 'three';
 import { inspectGlb, pinProblems } from './glbcheck.mjs';
+import { renderAir } from './air-foley.mjs';
 import { shapeFootFoley } from './foot-foley.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -830,9 +831,9 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
   const stamp = JSON.stringify(a);
   if (!FORCE && fs.existsSync(outFile) && manifest.audio[id]?.stamp === stamp) continue;
   console.log(`audio ${id}`);
-  const raw = fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
+  const raw = a.air ? null : fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
   const kind = a.type, stereo = kind === 'music' || kind === 'sting' || a.stereo;
-  const pcm = AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  const pcm = a.air ? renderAir(a.air) : AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
   let ch, info = {};
   if (kind === 'sfx') {
     const r = a.footFoley ? shapeFootFoley(pcm.data[0], sr, a.footFoley) : AL.shapeOneShot(pcm.data[0], sr, a);

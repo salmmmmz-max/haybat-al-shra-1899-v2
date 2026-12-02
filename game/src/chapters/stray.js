@@ -166,6 +166,7 @@ export const strayBeat = {
     const result = finishStray(W.progress);
     if (result) {
       W.save('activity:stray');
+      G.events.emit('world:milestone', { id: 'strayDone' });
       W.notice = { key: 'w.stray.result', vars: { time: strayTime(result.elapsed), errors: result.errors } };
     }
     d.objectiveDone();

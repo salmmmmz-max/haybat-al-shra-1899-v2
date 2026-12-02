@@ -115,6 +115,32 @@ function glintTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// The leader's low-poly face and beard form one skinned surface, with no jaw bone.
+// Mask the lower face in its quantized bind coordinates, before skinning. The coat,
+// headwrap and hit-flash material continue to follow the normal character shader.
+function fitShout(material, opening) {
+  const base = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => key() + '|leader-jaw';
+  material.onBeforeCompile = function(shader, renderer) {
+    base.call(this, shader, renderer);
+    shader.uniforms.uJaw = opening;
+    const declarations = 'uniform float uJaw; varying vec3 vFace;\n';
+    shader.vertexShader = declarations + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vFace = position;
+      float chin = (1.0-smoothstep(.778,.796,position.y)) * smoothstep(.724,.762,position.y)
+        * (1.0-smoothstep(.032,.071,abs(position.x))) * smoothstep(.10,.155,position.z);
+      transformed.y -= .022 * chin * uJaw;
+      transformed.z -= .006 * chin * uJaw;`);
+    shader.fragmentShader = declarations + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 lip = vec2(vFace.x/.027,(vFace.y-.791+.003*uJaw)/(.002+.007*uJaw));
+      float aperture = (1.0-smoothstep(.67,1.0,dot(lip,lip))) * smoothstep(.148,.163,vFace.z);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.026,.009,.008),aperture*uJaw);`);
+  };
+  material.needsUpdate = true;
+}
+
 export function createRaiders(G) {
   const foes = new Map(), all = [];
   // ---- pools (construction time: no lazily created materials)
@@ -249,9 +275,11 @@ export function createRaiders(G) {
     };
     // p4_combat C2-02: own body materials made AT SPAWN (the 70 ms emissive flash never clones a material mid-fight; same programs)
     F.mats = []; F.fmats = []; F.flashT = 0; F.flashDur = 0; F.heavyT = 0;   // heavyT: metres of the counter's shove left
+    if (model === 'leader') F.jaw = { value: 0 };
     actor.root.traverse(m => {
       if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
       if (!m.userData.ownMat) { m.material = m.material.clone(); m.material.userData.hsShade = false; G.shade.patch(m.material); m.userData.ownMat = true; F.mats.push(m.material); }
+      if (F.jaw) fitShout(m.material, F.jaw);
       if (m.material.emissive) F.fmats.push(m.material);
     });
     F.flash = sec => { if (!F.fmats.length) return; F.flashT = F.flashDur = sec; };
@@ -366,6 +394,7 @@ export function createRaiders(G) {
     // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
     const lands = pat === 'charge' ? F.tele + 0.04 + Math.max(0, Math.hypot(tgt.x - F.pos.x, tgt.z - F.pos.z) - Tm.charge.hit) / Tm.charge.speed : F.tele;   // +0.04: the run starts a couple of ticks after the crouch (measured)
     ev('combat:telegraph', { foe: F, in: lands, kind: pat });
+    if (pat === 'charge') { F.shoutAge = 0; ev('combat:shout', { foe: F }); }
   }
   function tickFoe(F, dt) {
     const ctx = F.engaged, Tm = T();
@@ -426,7 +455,6 @@ export function createRaiders(G) {
       case 'windup': {
         const k = F.t / F.tele;
         if (F.pattern === 'charge') {
-          if (F.t < dt * 1.5) ev('combat:shout', { foe: F });
           faceRate = 10;
           if (F.t >= F.tele) {                                                 // the run: locked on Dhari's spot, a little homing
             F.state = 'strike'; F.t = 0; F.charge = { x: tgt.x, z: tgt.z, done: false, len: 0 };
@@ -596,6 +624,12 @@ export function createRaiders(G) {
         if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
         if (d > 0) tickFoe(F, d);
+        if (F.jaw && F.shoutAge != null) {
+          const t = F.shoutAge += d;
+          // The recorded voice rises at once, peaks at .3s and trails to room tone.
+          F.jaw.value = Math.max(0, Math.min(1, t / .11, (.83 - t) / .48));
+          if (!F.jaw.value && t >= .83) F.shoutAge = null;
+        }
         F.actor.update(d);
         feel(F, dt);
         if (F.state === 'down' || (F.state === 'yielded' && G.time.now - F.yieldT < 1.5)) groundFall(F);   // p2_raid

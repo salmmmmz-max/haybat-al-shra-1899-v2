@@ -47,7 +47,7 @@ async function open(o, url) {
   return page;
 }
 const pump = page => page.evaluate(() => { const G = __hs.G; window.__pump = setInterval(() => { G.loop.render = false; G.loop.tick(1 / 60); }, 16); });
-const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
+const touch = (page, type, pts, timestamp) => page.cdp.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
 
 (async () => {
   const { createServer } = await import(path.join(__dirname, 'serve.mjs'));
@@ -88,10 +88,12 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         await touch(page, 'touchEnd', []); await sleep(120);
         const slow = await page.evaluate(() => ({ dodges: window.__d, looks: window.__look }));
         // flick: 70 stage px to the stage's left in ≈ 50 ms → a dodge to the left (stick space x ≈ −1)
-        await touch(page, 'touchStart', [C(sx, sy)]); await sleep(16);
-        await touch(page, 'touchMove', [C(sx - 25, sy - 4)]); await sleep(16);
-        await touch(page, 'touchMove', [C(sx - 70, sy - 8)]); await sleep(16);
-        await touch(page, 'touchEnd', []); await sleep(200);
+        // Stamp the gesture samples: host scheduling under software GL can otherwise stretch a flick past 180 ms.
+        const flickStart = Date.now() / 1000;
+        await touch(page, 'touchStart', [C(sx, sy)], flickStart);
+        await touch(page, 'touchMove', [C(sx - 25, sy - 4)], flickStart + 0.016);
+        await touch(page, 'touchMove', [C(sx - 70, sy - 8)], flickStart + 0.032);
+        await touch(page, 'touchEnd', [], flickStart + 0.050); await sleep(200);
         const flick = await page.evaluate(() => ({ dodges: window.__d, dir: { x: +__hs.G.input.dodgeDir.x.toFixed(2), y: +__hs.G.input.dodgeDir.y.toFixed(2) } }));
         await sleep(500);
         // a tap on «اضرب» (with a small finger roll): one strike, no look
@@ -99,9 +101,26 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         const sw0 = await page.evaluate(() => window.__sw);
         await touch(page, 'touchStart', [{ x: b.x, y: b.y }]); await sleep(60); await touch(page, 'touchMove', [{ x: b.x + 6, y: b.y + 5 }]); await sleep(40); await touch(page, 'touchEnd', []); await sleep(400);
         const tap = await page.evaluate(s0 => ({ swings: window.__sw - s0, looks: window.__look }), sw0);
-        const ok = slow.dodges === 0 && slow.looks >= 5 && flick.dodges === 1 && flick.dir.x < -0.9 && tap.swings === 1 && tap.looks === 0 && /اضرب/.test(b.label) && b.key === 'J';
+        // A mobile overlay can blur the window and consume the original pointerup.
+        // Keep that pointer open while checking the button latch, then lift and try a new trusted touch.
+        await touch(page, 'touchStart', [{ x: b.x, y: b.y }]);
+        const releasedOnBlur = await page.evaluate(() => {
+          const strike = document.querySelector('.tb.ctx');
+          const wasDown = strike.classList.contains('down');
+          window.dispatchEvent(new Event('blur'));
+          return wasDown && !strike.classList.contains('down');
+        });
+        await touch(page, 'touchEnd', []);
+        await sleep(850);
+        const priorSwings = await page.evaluate(() => window.__sw);
+        await touch(page, 'touchStart', [{ x: b.x, y: b.y }]);
+        await sleep(60);
+        await touch(page, 'touchEnd', []);
+        await sleep(400);
+        const recovered = await page.evaluate(n => window.__sw === n + 1, priorSwings);
+        const ok = releasedOnBlur && recovered && slow.dodges === 0 && slow.looks >= 5 && flick.dodges === 1 && flick.dir.x < -0.9 && tap.swings === 1 && tap.looks === 0 && /اضرب/.test(b.label) && b.key === 'J';
         if (!ok) allOk = false;
-        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, slowDrag: slow, flick: { dodges: flick.dodges - slow.dodges, dir: flick.dir }, strikeTap: tap, buttonLabel: b.label.trim(), keyHint: b.key, ok });
+        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, slowDrag: slow, flick: { dodges: flick.dodges - slow.dodges, dir: flick.dir }, strikeTap: tap, releasedOnBlur, recovered, buttonLabel: b.label.trim(), keyHint: b.key, ok });
         await page.ctx.close();
       }
       items['K-04_touch'] = { pass: allOk, detail: rows };
