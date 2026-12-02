@@ -2,7 +2,7 @@
 import { arDigits } from '../core/strings.js';
 import { h, icon, onPress, enablePanelScroll } from './dom.js';
 import { ICONS } from './art.js';
-import { UI_STRINGS } from './strings.ui.ar.js';
+import { createMenuFocus } from './menu-focus.js';
 import { PLAY, isUnlocked, displayNum, loadChapter } from '../chapters/index.js';
 
 const _sp = { x: 0, y: 0 };
@@ -10,13 +10,28 @@ const _sp = { x: 0, y: 0 };
 export function createMenus(G, root, ctx) {
   const { t } = ctx;
   const screens = {};
-  let pauseOpen = false, settingsFrom = 'title';
+  let pauseOpen = false, settingsFrom = 'title', resumeFocus;
+  const focus = createMenuFocus(root, () => menus.back());
 
-  function layer(id, cls) { const m = h('div', 'menu hidden ' + (cls || ''), root); m.dataset.id = id; m.addEventListener('pointerdown', e => e.stopPropagation()); screens[id] = m; return m; }
-  function open(id) { const m = screens[id]; m.classList.remove('hidden'); void m.offsetWidth; m.classList.add('on'); const b = m.querySelector('.body'); if (b) cue(b); }
+  function layer(id, cls) {
+    const m = h('div', 'menu hidden ' + (cls || ''), root);
+    m.dataset.id = id;
+    m.addEventListener('pointerdown', e => e.stopPropagation());
+    // Safari leaves focus on the former action after tapping a button. Preserve the actual opener.
+    m.addEventListener('click', e => e.target.closest('button')?.focus({ preventScroll: true }), true);
+    screens[id] = m;
+    return m;
+  }
+  function open(id, restore = false) {
+    const m = screens[id];
+    m.classList.remove('hidden'); void m.offsetWidth; m.classList.add('on');
+    const body = m.querySelector('.body');
+    if (body) cue(body);
+    focus.enter(m, restore);
+  }
   /** p1_ui UX-03: a panel body that still has content below its fold says so (a fade at its bottom edge) */
   function cue(body) { body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2); }
-  function close(id) { const m = screens[id]; m.classList.remove('on'); m.classList.add('hidden'); }
+  function close(id) { const m = screens[id]; focus.leave(m); m.classList.remove('on'); m.classList.add('hidden'); }
   const btn = (parent, label, fn, cls) => {
     const b = h('button', 'opt ' + (cls || ''), parent, label);
     onPress(b, () => { if (G.audio && G.audio.unlock) { G.audio.unlock(); G.audio.ui('tap'); } ctx.vib(8); fn(); });
@@ -27,7 +42,7 @@ export function createMenus(G, root, ctx) {
     if (title) h('h2', '', p, title);
     const body = h('div', 'body', p); h('div', 'sadu b', p); enablePanelScroll(G.stage, body); body.addEventListener('scroll', () => cue(body)); return { p, body };
   }
-  function backBtn(p, fn) { const b = h('button', 'hdr-back', p); icon(ICONS.back, '', b); onPress(b, () => { ctx.vib(8); fn(); }); return b; }
+  function backBtn(p, fn) { const b = h('button', 'hdr-back', p); b.setAttribute('aria-label', t('ui.back')); icon(ICONS.back, '', b); onPress(b, () => { ctx.vib(8); fn(); }); return b; }
 
   // ---------------------------------------------------------------- title
   const title = layer('title', 'title');
@@ -38,14 +53,14 @@ export function createMenus(G, root, ctx) {
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
   const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col pair', cfP.body);
   cfRep.style.cssText = cfKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
-  btn(cfCol, t('ui.newJourney.keep'), () => { close('confirm'); open('title'); }, 'primary');   // the safe choice is the obvious one
+  btn(cfCol, t('ui.newJourney.keep'), () => { close('confirm'); open('title', true); }, 'primary');   // the safe choice is the obvious one
   btn(cfCol, t('ui.newJourney.go'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: false }); });
   // ---------------------------------------------------------------- replay a chapter (confirm before it replaces the checkpoint)
   const confC = layer('confirmCh', 'dim'); const ccP = panel(confC, t('ui.replay.title'));
   const ccRep = h('p', 'cf', ccP.body), ccKeep = h('p', 'cf', ccP.body, t('ui.newJourney.unlocked')); const ccCol = h('div', 'col pair', ccP.body);
   ccRep.style.cssText = ccKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
   let ccPending = 0;
-  btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters'); }, 'primary');
+  btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters', true); }, 'primary');
   const ccGo = btn(ccCol, t('ui.replay.go'), () => { const n = ccPending; ccPending = 0; menus.hideAll(); if (n) G.events.emit('ui:start', { chapter: n }); });
   /** «الفصل ٤: «الفزعة»» — or just «الافتتاحية» for the cold open, which has no number */
   const chLabel = n => (displayNum(n) ? t('ui.chNum') + ' ' + arDigits(displayNum(n)) + ': ' : '') + '«' + t('ui.ch.' + n) + '»';
@@ -58,13 +73,13 @@ export function createMenus(G, root, ctx) {
   }
   // ---------------------------------------------------------------- chapters
   const chap = layer('chapters', 'dim'); const chP = panel(chap, t('ui.chapters'), true);
-  backBtn(chP.p, () => { close('chapters'); open(chapFrom); });
+  backBtn(chP.p, () => { close('chapters'); open(chapFrom, true); });
   const chGrid = h('div', 'chs', chP.body); let chapFrom = 'title';
   btn(chP.body, t('ui.duelPractice'), () => location.assign('?try=practice'));
   // ---------------------------------------------------------------- settings
   // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
   const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true); const grid = h('div', 'setgrid', sP.body);
-  backBtn(sP.p, () => { close('settings'); open(settingsFrom); });
+  backBtn(sP.p, () => { close('settings'); open(settingsFrom, true); });
   const refreshers = [];
   const S = () => G.save.settings;
   function apply(k, v, commit = true) {
@@ -145,26 +160,31 @@ export function createMenus(G, root, ctx) {
   seg(t('ui.set.reduceShake'), 'reduceShake', [[false, t('ui.off')], [true, t('ui.on')]]);
   seg(t('ui.set.autoAdvance'), 'autoAdvance', [[false, t('ui.off')], [true, t('ui.on')]]);
   seg(t('ui.set.textSpeed'), 'textSpeed', [[0.7, t('ui.set.slow')], [1, t('ui.set.normal')], [1.6, t('ui.set.fast')]]);
-  let backFromDetail;
-  function settingsDetail(id, title) {
-    const row = h('div', 'row', grid);
-    const button = btn(row, title, async () => {
+  let backFromDetail, settingsDetailScreen;
+  function detailButton(parent, from, id, title) {
+    const button = btn(parent, title, async () => {
       try {
         const { openDetail } = await import('./settings-details.js');
-        if (screens.settings.classList.contains('on')) {
-          backFromDetail = openDetail(G, id, button, { screens, layer, panel, backBtn, open, close, btn, chLabel, loadChapter, h });
+        if (screens[from].classList.contains('on')) {
+          settingsDetailScreen = from === 'settings' ? id : null;
+          backFromDetail = openDetail(G, id, from, button, { screens, layer, panel, backBtn, open, close, btn, chLabel, loadChapter, h, cue });
         }
       } catch { G.ui.hud.toast(t('ui.loadFail'), 4); }
     });
-    button.id = 'set-' + id;
+    return button;
+  }
+  function settingsDetail(id, title) {
+    const row = h('div', 'row', grid);
+    detailButton(row, 'settings', id, title).id = 'set-' + id;
     return row;
   }
   const codeRow = settingsDetail('code', 'رمز الحفظ');
+  settingsDetail('controls', t('ui.controlsGuide'));
   settingsDetail('counts', 'مشاركة أرقام اللعب');
   // p4_move + p4_combat: the new rows make the list longer than the smallest phones hold at the large text (UX-04, 568×320 @1.3).
   // Only where it does not fit, the list splits into tabs — picture & sound · controls · story & fight; where it fits there are no
   // tabs and every row shows
-  const TABS = [null, ['set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
+  const TABS = [null, ['set-controls', 'set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
     ['set-code', 'set-counts', 'set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
   const tabOf = row => { for (let g = 1; g < TABS.length; g++) if (TABS[g].some(id => row.querySelector('#' + id))) return g; return 0; };
   const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.cssText = 'display:none;justify-content:center;margin:0 auto 6px;width:max-content';
@@ -174,10 +194,17 @@ export function createMenus(G, root, ctx) {
     const b = h('button', '', setTabs, txt); b.setAttribute('role', 'tab');
     onPress(b, () => { setTab = i; ctx.vib(8); showTab(); }); return b;
   });
+  setTabs.addEventListener('keydown', e => {
+    const i = tabBtns.indexOf(e.target), n = tabBtns.length;
+    if (i < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    setTab = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : (i + (e.key === 'ArrowLeft' ? 1 : n - 1)) % n;
+    showTab(); tabBtns[setTab].focus();
+  });
   function showTab() {
     const on = setTabs.style.display !== 'none';
     for (const row of grid.children) row.style.display = row.hidden || (on && tabOf(row) !== setTab) ? 'none' : '';
-    tabBtns.forEach((b, i) => { b.classList.toggle('on', i === setTab); b.setAttribute('aria-selected', String(i === setTab)); });
+    tabBtns.forEach((b, i) => { b.classList.toggle('on', i === setTab); b.setAttribute('aria-selected', String(i === setTab)); b.tabIndex = i === setTab ? 0 : -1; });
   }
   function fitTabs() {
     if (!screens.settings.classList.contains('on')) return;
@@ -199,6 +226,7 @@ export function createMenus(G, root, ctx) {
   });
   const deferError = h('p', 'hidden', pP.body);
   deferError.setAttribute('role', 'status');
+  detailButton(pCol, 'pause', 'controls', t('ui.controlsGuide'));
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
   function returnToTitle() {
     if (G.sys.world) return G.sys.world.openMenu();
@@ -224,6 +252,7 @@ export function createMenus(G, root, ctx) {
     PLAY.forEach(i => {                             // live chapters in story order; `unlocked` counts story positions (save v2)
       const lock = !isUnlocked(i, unlocked), num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);
       h('div', 'n', b, num ? arDigits(num) : '✦'); h('div', 't', b, t('ui.ch.' + i));
+      b.disabled = lock;
       if (lock) icon(ICONS.lock, 'lk', b); else h('div', 's', b, num ? t('ui.chNum') + ' ' + arDigits(num) : t('ui.chPrologue'));
       if (!lock) onPress(b, () => { if (G.audio && G.audio.unlock) { G.audio.unlock(); G.audio.ui('confirm'); } ctx.vib(8); startChapterPicked(i); });
     });
@@ -250,7 +279,7 @@ export function createMenus(G, root, ctx) {
   const menus = {
     get open() { return !!root.querySelector('.menu.on'); },
     get pauseOpen() { return pauseOpen; },
-    get settingsOpen() { return screens.settings.classList.contains('on') || !!screens.code?.classList.contains('on'); },
+    get settingsOpen() { return set.classList.contains('on') || !!screens[settingsDetailScreen]?.classList.contains('on'); },
     showTitle() {
       menus.hideAll(); tBtns.textContent = '';
       const world = G.sys.world;
@@ -274,8 +303,14 @@ export function createMenus(G, root, ctx) {
       btn(tBtns, t('ui.settings'), () => openSettings('title'));
       open('title');
     },
-    showPause(on) {
-      if (!on) { pauseOpen = false; menus.hideAll(); if (G.time.scale === 0) G.setPaused(false); return; }
+    showPause(on, opener = document.activeElement) {
+      if (!on) {
+        menus.hideAll();
+        if (G.time.scale === 0) G.setPaused(false);
+        (resumeFocus?.getClientRects().length ? resumeFocus : G.canvas)?.focus({ preventScroll: true });
+        return;
+      }
+      if (!pauseOpen) resumeFocus = opener === document.body ? G.canvas : opener;
       restartB.style.display = G.sys.world ? 'none' : '';
       const onTrail = G.state.beat === 'w_stray' && !!G.sys.world?.progress.stray.active;
       deferB.style.display = onTrail ? '' : 'none';
@@ -303,10 +338,10 @@ export function createMenus(G, root, ctx) {
       if (G.sys.world?.closeTester?.()) return true;
       const on = id => screens[id].classList.contains('on');
       if (backFromDetail?.()) return true;
-      if (on('settings')) { close('settings'); open(settingsFrom); return true; }
-      if (on('chapters')) { close('chapters'); open(chapFrom); return true; }
-      if (on('confirm')) { close('confirm'); open('title'); return true; }
-      if (on('confirmCh')) { close('confirmCh'); open('chapters'); return true; }
+      if (on('settings')) { close('settings'); open(settingsFrom, true); return true; }
+      if (on('chapters')) { close('chapters'); open(chapFrom, true); return true; }
+      if (on('confirm')) { close('confirm'); open('title', true); return true; }
+      if (on('confirmCh')) { close('confirmCh'); open('chapters', true); return true; }
       if (pauseOpen) { menus.showPause(false); return true; }
       return false;
     },

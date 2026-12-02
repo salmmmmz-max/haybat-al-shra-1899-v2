@@ -9,6 +9,7 @@ export const UI_STRINGS = {
   'ui.continue': 'أكمل الرحلة',
   'ui.chapters': 'الفصول',
   'ui.settings': 'الإعدادات',
+  'ui.controlsGuide': 'طريقة اللعب',
   'ui.back': 'رجوع',
   'ui.paused': 'استراحة',
   'ui.resume': 'أكمل',

@@ -159,7 +159,12 @@ export default {
         if (S.first) { S.first = false; await d.card('c2'); await d.talk('c2_march.lead'); }
         S.softTime = 0;
         C.follow(true);
-        if ('pitch' in G.actors.cam) G.actors.cam.pitch = 24 * DEG;          // look down over the string: the caravan must not hide the lead
+        // The first loaded camel follows only 4.5 m behind Wadha. Keep the follow lens
+        // ahead of its rider while the player steers the caravan or turns to look around.
+        const camera = G.actors.cam;
+        camera.pitch = 24 * DEG;
+        camera.setDistance(3.9);
+        d.onEnd(() => camera.setDistance(null));
         goal(d, 'c2_march.obj', { at: P.shade });
         prompt(G, 'c2_march.prompt.lead'); d.onEnd(() => prompt(G, null));
 

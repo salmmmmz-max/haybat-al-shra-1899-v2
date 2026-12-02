@@ -11,6 +11,12 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
   G.state.autoPlay = false;
   const m = options.memo || { phase: 'opening', grants: [], results: [], routes: [], steps: [], pacing: [], hints: [] };
   const checks = m.checks ||= {};
+  function checkReturnedCamel(id) {
+    const camels = G.actors.camels, c = camels.get('w_stray_camel'), pen = G.world.level.current.poi('pen');
+    const mount = camels.get('rahila');
+    const distance = c ? Math.hypot(c.pos.x - pen.x, c.pos.z - pen.z) : null;
+    check(id, c?.root.visible && distance < 7 && mount?.root.visible && c !== mount, { penDistance: distance });
+  }
   const storyKey = 'hs1899.save.v1';
   if (!('story' in m)) m.story = localStorage.getItem(storyKey);
   const saved = () => ['hs1899.world.v1','hs1899.world.v1.b'].map(key => {
@@ -265,6 +271,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       }
       if (m.phase==='resume-result') {
         if (warm==='pause' && state.beat==='w_free' && state.mode==='play') {
+          checkReturnedCamel('returned-camel-after-reload');
           const b=q(board); if (b) b.querySelector('.w-actions button')?.click();
           G.input.tap('pause'); warm='menu';
         } else if (warm==='menu') {
@@ -287,6 +294,9 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       }
       if (m.phase==='stray') {
         if (state.beat==='w_stray' && a) {
+          if (m.results.length && a.leg === 0 && !checks['camel-out-again']) {
+            check('camel-out-again', !G.actors.camels.get('w_stray_camel'), 'second search started');
+          }
           playStray();
           if (a.wrong && !m.wrong && !failure) {
             const copies=saved(); m.wrong={...a};
@@ -295,6 +305,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
           }
         } else if (state.beat==='w_free' && state.mode==='play' && W.notice?.key !== 'w.stray.result') {
           if (finishAttempt()) {
+            checkReturnedCamel('camel-back-in-pen-'+m.results.length);
             const fuhaid = G.actors.npcs.get('fuhaid'), home = saved()[0]?.world.player;
             const distance = pos => pos && fuhaid ? n(Math.hypot(pos.x-fuhaid.pos.x, pos.z-fuhaid.pos.z)) : Infinity;
             const inScene = distance(p.pos), stored = distance(home);
@@ -312,6 +323,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       }
       if (m.phase==='sleep') {
         if (W.progress.day>m.day && state.beat==='w_free' && state.mode==='play') {
+          checkReturnedCamel('returned-camel-next-morning');
           const both=saved();
           check('sleep-board',W.progress.day===m.day+1 && W.progress.tasks.some(t=>t.id==='stray' && !t.done) &&
             both.every(o=>o?.progress.day===W.progress.day && o.progress.taskDay===W.progress.day),W.progress.tasks);

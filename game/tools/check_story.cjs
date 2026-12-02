@@ -10,6 +10,7 @@
  *   S-2 runtime: the bot must reach chapter:end within `--steps`, with no '[strings] missing key' warning, raw ⟦…⟧ in the UI,
  *       page error or director error. The next chapter's blocked chunk is expected only after the hand-over.
  *   S-3: reload after refusing the stranger, before the next checkpoint. Continue remembers the refusal; replay can change it.
+ *   S-4: the same six known riflemen and the same two warnings survive Continue on the walk to the council.
  *   node tools/check_story.cjs [--nobuild] [--only 6,1] [--steps 30000]
  * Prints one JSON line { check:'story', pass, items } (tools/verify_checks.sh style); exit 1 on a failure.
  */
@@ -42,6 +43,48 @@ async function waterDecision(page, start, give) {
     offTalk(); offChoice();
     return { reaction, picks, gaveWater: G.save.data.flags.gaveWater };
   }, { start, give });
+}
+
+async function councilWalk(page, start) {
+  return page.evaluate(async start => {
+    const { G, bot } = window.__hs;
+    const marked = new Set(), shots = [];
+    const sentries = ['rf1', 'rf2', 'rf3', 'rf4', 'rf5', 'rf6'];
+    const glow = G.world.props.glow, glint = G.ui.hud.glint;
+    let warningAt = null;
+    G.world.props.glow = function (point, opts) {
+      if (G.sys.objectives.current?.key === 'c5_walk.obj' && warningAt === null) {
+        for (const id of sentries) {
+          const pos = G.actors.npcs.get(id)?.pos;
+          if (pos && Math.hypot(point.x - pos.x, point.z - pos.z) < .01) marked.add(id);
+        }
+      }
+      return glow.call(this, point, opts);
+    };
+    G.ui.hud.glint = function (...args) {
+      if (G.state.beat === 'c5_walk') warningAt = G.time.now;
+      return glint.apply(this, args);
+    };
+    const off = G.events.on('shot:impact', ({ shooter }) => {
+      if (G.state.beat === 'c5_walk') {
+        const warningMs = warningAt === null ? 0 : Math.round(1000 * (G.time.now - warningAt));
+        shots.push({ shooter, warningMs });
+      }
+    });
+    try {
+      G.events.emit('ui:start', start);
+      const deadline = performance.now() + 120000;
+      for (let i = 0; shots.length < 2 && i < 30000 && performance.now() < deadline; i++) {
+        if (G.state.mode === 'loading') await new Promise(resolve => setTimeout(resolve, 25));
+        bot.tick(1 / 60); G.loop.render = false; G.loop.tick(1 / 60);
+        for (let j = 0; j < 10; j++) await null;
+        if (i % 300 === 299) await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      return { marked: [...marked].sort(), shots, checkpoint: G.save.data.beat };
+    } finally {
+      G.world.props.glow = glow; G.ui.hud.glint = glint; off();
+    }
+  }, start);
 }
 
 (async () => {
@@ -114,6 +157,15 @@ async function waterDecision(page, start, give) {
           continued.reaction === refused && continued.picks === 0 && continued.gaveWater === false &&
           replayed.reaction === 'c4_stranger.give' && replayed.picks === 1 && replayed.gaveWater === true && !errors.length,
           first, continued, replayed };
+      }
+      if (n === 5 && items['S-2:5'].pass) {
+        const live = await councilWalk(page, { chapter: 5 });
+        await page.reload();
+        await page.waitForFunction(() => window.__hs?.ready, null, { timeout: 120000 });
+        const continued = await councilWalk(page, { continue: true });
+        items['S-4:5'] = { pass: live.checkpoint === 'c5_walk' && live.marked.length === 6 &&
+          live.shots.length === 2 && live.shots.every(s => s.warningMs >= 980) &&
+          JSON.stringify(live) === JSON.stringify(continued) && !errors.length, live, continued };
       }
       await ctx.close();
       process.stderr.write(`· ch ${n}: S-1 ${items['S-1:' + n].pass ? 'ok' : 'FAIL'} · S-2 ${items['S-2:' + n].pass ? 'ok' : 'FAIL'} (${s2.steps} steps, ${s2.beats} beats, last ${s2.last})\n`);

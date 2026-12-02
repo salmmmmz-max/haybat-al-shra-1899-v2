@@ -3,8 +3,8 @@
  * Everything is camera-relative, preallocated at construction (counts/alpha 0 when unused) and tier-scaled.
  */
 import * as THREE from 'three';
-import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
-import { DEG, lerp, clamp, smoothstep } from '../core/math.js';
+import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT, WEATHER_FOG_FRAGMENT } from '../core/shade.js';
+import { DEG, lerp, smoothstep } from '../core/math.js';
 
 const GRAINS = { low: 120, medium: 200, high: 300 };
 const RAIN = { low: 250, medium: 450, high: 700 };
@@ -14,7 +14,7 @@ const K = 14;                 // points per ribbon
 
 const STREAK_VS = `
   attribute vec4 aSeed; attribute float aEnd;
-  uniform float uPhase, uAmt, uLen, uBox, uSpread;
+  uniform float uPhase, uLen, uBox, uSpread;
   uniform vec3 uDir;
   varying float vAl;
   #include <fog_pars_vertex>
@@ -24,7 +24,7 @@ const STREAK_VS = `
     vec3 p = base + uDir * (uPhase * sp);
     vec3 r = mod(p - cameraPosition + uBox * 0.5, uBox) - uBox * 0.5;
     r.y *= uSpread;
-    vAl = (aSeed.w < uAmt ? 1.0 : 0.0) * smoothstep(0.6, 2.5, length(r)) * (1.0 - smoothstep(0.35, 0.5, length(r) / uBox));
+    vAl = smoothstep(0.6, 2.5, length(r)) * (1.0 - smoothstep(0.35, 0.5, length(r) / uBox));
     r -= uDir * (uLen * sp * smoothstep(0.0, 8.0, length(r))) * aEnd;
     vec4 mvPosition = viewMatrix * vec4(cameraPosition + r, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -37,7 +37,7 @@ const STREAK_FS = SHADE_PARS_FRAGMENT + `
     if (vAl < 0.01) discard;
     gl_FragColor = vec4(uColor, vAl * uAlpha);
     #include <colorspace_fragment>
-    #include <fog_fragment>
+    ${WEATHER_FOG_FRAGMENT}
     ${SHADE_FRAGMENT}
   }`;
 
@@ -56,7 +56,7 @@ const RIB_FS = SHADE_PARS_FRAGMENT + `
   void main() {
     gl_FragColor = vec4(uColor, vA * uAmt);
     #include <colorspace_fragment>
-    #include <fog_fragment>
+    ${WEATHER_FOG_FRAGMENT}
     ${SHADE_FRAGMENT}
   }`;
 
@@ -73,13 +73,14 @@ const SHEET_FS = SHADE_PARS_FRAGMENT + `
   void main() {
     vec2 q = vec2(vP.x * uAspect, vP.y);
     float al = dot(q, uDir), ac = dot(q, vec2(-uDir.y, uDir.x));
-    float n2 = vn(vec2(al * 0.28 - uPhase, ac * 5.0));
-    float n1 = vn(vec2(al * 0.7 - uPhase * 2.4, ac * 9.0 + n2));
-    float streak = smoothstep(0.35, 0.95, n1) * (0.4 + 0.6 * n2);
+    // Broad moving pockets of dust cross the view; the depth fog already hides the far dunes.
+    float n2 = vn(vec2(al * 0.85 - uPhase * 0.46, ac * 1.6));
+    float n1 = vn(vec2(al * 1.7 - uPhase * 0.85, ac * 4.0 + 2.5 * n2));
+    float plume = smoothstep(0.38, 0.86, n1) * smoothstep(0.24, 0.82, n2);
     float wv = smoothstep(-0.2, 1.2, dot(vP, -uDir * vec2(1.0 / uAspect, 1.0)));
-    float a = uStorm * (0.1 + 0.22 * streak) + uWarn * wv * (0.15 + 0.25 * streak) + uStorm * 0.18 * n2 * (0.4 + 0.6 * wv);
+    float a = uStorm * (0.025 + 0.14 * plume) + uWarn * wv * (0.16 + 0.24 * plume);
     if (a < 0.003) discard;
-    gl_FragColor = vec4(fogColor * (0.82 + 0.3 * streak), min(a, 0.7));
+    gl_FragColor = vec4(fogColor * (0.9 + 0.16 * plume), a);
     #include <colorspace_fragment>
     ${SHADE_FRAGMENT}
   }`;
@@ -103,7 +104,7 @@ const SPL_FS = SHADE_PARS_FRAGMENT + `
     if (a < 0.01) discard;
     gl_FragColor = vec4(0.78, 0.8, 0.82, a * 0.55);
     #include <colorspace_fragment>
-    #include <fog_fragment>
+    ${WEATHER_FOG_FRAGMENT}
     ${SHADE_FRAGMENT}
   }`;
 
@@ -134,7 +135,7 @@ export function createWeather(G) {
     g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
     g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     g.setDrawRange(0, 0);
-    const m = fogMat({ uPhase: { value: 0 }, uAmt: { value: 0 }, uLen: { value: len }, uBox: { value: box }, uSpread: { value: spread },
+    const m = fogMat({ uPhase: { value: 0 }, uLen: { value: len }, uBox: { value: box }, uSpread: { value: spread },
       uDir: { value: new THREE.Vector3(1, 0, 0) }, uColor: { value: new THREE.Color(color) }, uAlpha: { value: alpha }, uFirasa: sh }, STREAK_VS, STREAK_FS);
     const mesh = new THREE.LineSegments(g, m);
     mesh.frustumCulled = false; mesh.renderOrder = 50; mesh.visible = false;
@@ -199,7 +200,8 @@ export function createWeather(G) {
     return v;
   }
 
-  const _c = new THREE.Vector3();
+  function setQuality(t) { if (GRAINS[t]) tier = t; }
+  G.events.on('quality:changed', e => setQuality(e.tier));
   // p5_smooth S2: one ribbon per call of a small function (inline, the loop's numbers were heap-boxed every frame); RB = this frame's values
   const RB = { wx: 0, wz: 0, px: 0, pz: 0, spd: 0, dt: 0 };
   function ribbonAt(r, cam, T) {
@@ -271,7 +273,7 @@ export function createWeather(G) {
     },
     onBeatEnd() { gust.phase = 0; gust.id++; },
     onLevelUnload() { gust.phase = 0; gust.id++; dust = storm = rain = 0; tw.dust = tw.storm = tw.rain = null; },
-    setQuality(t) { if (GRAINS[t]) tier = t; },
+    setQuality,
     update(dt) {
       time += dt;
       for (const k in tw) { const t = tw[k]; if (!t) continue; t.t += dt; const a = Math.min(1, t.t / t.dur); t.set(t.from + (t.to - t.from) * a); if (a >= 1) tw[k] = null; }
@@ -297,22 +299,22 @@ export function createWeather(G) {
 
       // grains
       const gAmt = Math.max(storm, dust * 0.4, surge * 0.8, warnA * 0.2);
-      const gn = Math.ceil(GRAINS[tier] * Math.min(1, gAmt));
-      grains.mesh.visible = gAmt > 0.01; grains.g.setDrawRange(0, gAmt > 0.01 ? GRAINS[tier] * 2 : 0);
+      const gn = gAmt > 0.01 ? Math.ceil(GRAINS[tier] * Math.min(1, gAmt)) : 0;
+      grains.mesh.visible = gn > 0; grains.g.setDrawRange(0, gn * 2);
       if (grains.mesh.visible) {
         gPhase += dt * (12 + 38 * storm + 60 * surge) * (0.6 + wind.strength);
         const u = grains.m.uniforms;
-        u.uPhase.value = gPhase; u.uAmt.value = gn / GRAINS[tier] * (gAmt >= 1 ? 1 : 1);
+        u.uPhase.value = gPhase;
         u.uDir.value.set(wind.x, -0.04, wind.z); u.uLen.value = 0.14 + 0.48 * storm + 0.36 * surge;
         u.uAlpha.value = 0.3 + 0.35 * Math.min(1, gAmt);
       }
       // rain
       const rn = rain > 0.01;
-      rainS.mesh.visible = rn; rainS.g.setDrawRange(0, rn ? RAIN[tier] * 2 : 0);
+      rainS.mesh.visible = rn; rainS.g.setDrawRange(0, rn ? Math.ceil(RAIN[tier] * Math.min(1, rain)) * 2 : 0);
       if (rn) {
         rPhase += dt * 13;
         const u = rainS.m.uniforms;
-        u.uPhase.value = rPhase; u.uAmt.value = Math.min(1, rain);
+        u.uPhase.value = rPhase;
         u.uDir.value.set(wind.x * wind.strength * 3, -9, wind.z * wind.strength * 3).multiplyScalar(1 / 9);
         u.uDir.value.y = -1; u.uLen.value = 0.45 + 0.4 * rain; u.uAlpha.value = 0.25 + 0.25 * rain;
       }
@@ -330,6 +332,5 @@ export function createWeather(G) {
       }
     },
   };
-  void _c; void clamp;
   return api;
 }

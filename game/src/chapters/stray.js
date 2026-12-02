@@ -6,6 +6,22 @@ import { makeStrayTrail } from '../systems/stray-trail.js';
 const camelId = 'w_stray_camel';
 const yaw = (a,b) => Math.atan2(b.x-a.x,b.z-a.z);
 const near = (a,b,r) => (a.x-b.x)**2 + (a.z-b.z)**2 <= r*r;
+
+// The saved handover puts Fuhaid's camel back in the pen until he sends the guest
+// out on another trail. The guest's mount keeps its own saved position.
+export function showReturnedStray(G, L) {
+  const { last, active } = G.sys.world.progress.stray;
+  if (!last || active) return;
+  const pen = L.poi('pen'), host = G.actors.npcs.get('fuhaid');
+  const at = { x: pen.x - 4.3, z: pen.z + 1.7 };
+  const camel = G.actors.camels.spawn(camelId, { ...at, yaw: yaw(at, host.pos) });
+  G.scope.onEnd(() => G.actors.camels.remove(camelId));
+  if (G.sys.world.progress.phase === 'morning') {
+    host.actor.faceTo(at.x, at.z, 5);
+    camel.lookAt(host.actor.socket('head'));
+  }
+}
+
 const digits = '٠١٢٣٤٥٦٧٨٩';
 export function strayTime(seconds) {
   const n = Math.floor(seconds);

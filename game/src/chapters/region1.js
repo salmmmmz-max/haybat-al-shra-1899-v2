@@ -21,7 +21,7 @@ import WADHA from '../content/guest-wadha.ar.js';
 import STRAY from '../content/stray.ar.js';
 import { guestOpeningBeats } from './guest-opening.js';
 import { guestWadhaBeats, setupGuestWadha, hideGuestWadha } from './guest-wadha.js';
-import { strayBeat } from './stray.js';
+import { strayBeat, showReturnedStray } from './stray.js';
 
 export const CENTRE = { x: 45, z: 95 }, RADIUS = 330;   // study §3.1: 330 m without moving the centre (land blends at 432 m)
 export const CAMEL = 'rahila';                           // the guest's riding camel (a hero body, its own colour)
@@ -98,7 +98,8 @@ const BEATS = {
     const mount = I.add({ id: 'w_mount', at: camel.root, label: 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
     const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
-    if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos, label: 'w.stray.askFuhaid',
+    if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos,
+      label: W.progress.stray.last && !W.progress.stray.active ? 'w.stray.anotherTrail' : 'w.stray.askFuhaid',
       radius: 3, onUse: () => W.openProgress(true) });
     d.spawn(d2 => d2.task(() => {
       const near = Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6;
@@ -175,7 +176,10 @@ export function makeRegion(L1) {
         stage(G, L, false);  // Restore the camp cast and the guest's camel even when resuming directly onto a trail.
         strayBeat.enter(G, L);
       } },
-      { id: 'w_free', enter(G, L, ctx) { G.sys.world.want = null; hideGuestWadha(G); stage(G, L, ctx.cold); }, run: BEATS.w_free },
+      { id: 'w_free', enter(G, L, ctx) {
+        G.sys.world.want = null; hideGuestWadha(G); stage(G, L, ctx.cold);
+        showReturnedStray(G, L);
+      }, run: BEATS.w_free },
       { id: 'w_sleep', startBlack: true, run: BEATS.w_sleep },
     ],
   };

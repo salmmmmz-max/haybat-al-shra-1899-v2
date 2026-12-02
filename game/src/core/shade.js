@@ -11,6 +11,21 @@ export const SHADE_FRAGMENT = `
     gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(hsL), 0.65 * uFirasa) * (1.0 - 0.12 * uFirasa); }
 `;
 
+// In the thickest dust the follow camera sits several metres behind the player.
+// Preserve detail in that foreground and reach the original extinction at the visibility limit.
+export const WEATHER_FOG_FRAGMENT = `
+#if defined(USE_FOG) && defined(FOG_EXP2)
+  float opticalDepth = fogDensity * vFogDepth;
+  if (fogDensity > 0.035) {
+    float nearDust = smoothstep(0.035, 0.14, fogDensity) * (1.0 - smoothstep(0.55, 1.98, opticalDepth));
+    opticalDepth *= 1.0 - 0.45 * nearDust;
+  }
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-opticalDepth * opticalDepth));
+#else
+  #include <fog_fragment>
+#endif
+`;
+
 export function createShade() {
   const uFirasa = { value: 0 };
   const noImpact = { value: [0, 0, 0, 0] };
@@ -33,7 +48,9 @@ export function createShade() {
           }`);
       }
       shader.uniforms.uFirasa = uFirasa;
-      shader.fragmentShader = SHADE_PARS_FRAGMENT + shader.fragmentShader.replace('#include <dithering_fragment>', SHADE_FRAGMENT + '#include <dithering_fragment>');
+      shader.fragmentShader = SHADE_PARS_FRAGMENT + shader.fragmentShader
+        .replace('#include <fog_fragment>', WEATHER_FOG_FRAGMENT)
+        .replace('#include <dithering_fragment>', SHADE_FRAGMENT + '#include <dithering_fragment>');
     };
     const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : null;
     mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|hs-shade';

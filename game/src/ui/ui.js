@@ -64,8 +64,9 @@ export function createUI(G) {
   const inJourney = () => { const m = G.state.mode; return m === 'play' || m === 'dialogue' || m === 'cine' || m === 'loading'; };
   function pauseJourney() {
     if (!inJourney() || G.state.mode === 'loading' || G.time.scale === 0) return;
+    const opener = document.activeElement;
     G.setPaused(true);
-    menus.showPause(true);
+    menus.showPause(true, opener);
   }
   const arm = () => { if (guard || typeof history === 'undefined' || !history.pushState) return; try { history.pushState({ hs1899: 1 }, ''); guard = true; } catch { /* */ } };
   if (typeof window !== 'undefined') {
@@ -87,11 +88,7 @@ export function createUI(G) {
     early() { hud.measure(); flushNext(); },
     update(dt) {
       // pause UX: the UI owns it
-      if (G.input.pressed('pause') && !G.sys.world?.closeTester?.()) {
-        if (menus.settingsOpen) { /* back via the arrow button */ }
-        else if (menus.pauseOpen) menus.showPause(false);
-        else pauseJourney();
-      }
+      if (G.input.pressed('pause') && !menus.back()) pauseJourney();
       kb(G.input.device !== 'touch');
       if (!rotDone && rotShow(!G.stage.rotated) === false) { rotT -= dt; if (rotT <= 0) { rotT = 0.5; placeRot(); } }
       touch.update(); hud.update(dt); dialogue.update(dt); cards.update(dt); loading.update(dt);

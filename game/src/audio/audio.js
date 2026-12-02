@@ -68,7 +68,6 @@ export function listenForAudioGesture(audio) {
     if (!event.isTrusted || navigator.userActivation?.isActive === false) return;
     if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
     audio.unlock();
-    if (audio.unlocked) for (const type of events) window.removeEventListener(type, unlock, true);
   }
   for (const type of events) window.addEventListener(type, unlock, true);
 }
@@ -77,6 +76,7 @@ export function createAudio(G) {
   /** @type {AudioContext|null} */
   let ctx = null;
   let unlocked = false, suspendedByApp = false, keepAlive = null;
+  let pendingUi = null, uiDeadline = 0;
   let master, limiter, musicBus, sfxBus, ambBus, ambDry, duckNode, analyser, analyserBuf, fadeIn, fadeOut;
   const send = {};                     // category → reverb send gain
   const vol = { master: 0.9, music: 0.7, sfx: 1, voice: 1 };
@@ -106,6 +106,7 @@ export function createAudio(G) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch { try { ctx = new AC(); } catch { ctx = null; return false; } }
+    ctx.addEventListener('statechange', flushUi);
     master = ctx.createGain(); master.gain.value = vol.master * TRIM;
     // a true limiter for the rare overs only (the mix sits under it): no pumping in normal play
     limiter = ctx.createDynamicsCompressor();
@@ -140,20 +141,30 @@ export function createAudio(G) {
     return true;
   }
 
-  function decode(id) {
-    if (!ctx || buffers.has(id) || decoding.has(id)) return;
+  function decode(id, decoder = ctx) {
+    if (!decoder || buffers.has(id) || decoding.has(id)) return;
     const data = G.assets.audioData(id);
     if (!data || !data.byteLength) return;
     decoding.add(id);
     let fin = false;
-    const done = buf => { if (fin) return; fin = true; decoding.delete(id); buffers.set(id, buf || null); };
+    const done = buf => {
+      if (fin) return;
+      fin = true; decoding.delete(id);
+      if (buf || decoder === ctx) buffers.set(id, buf || null);
+      if (id === pendingUi) flushUi();
+      if (id === 'sfx_ui_tap') decodeAll();
+    };
     try {
       // PF-04: an effect decodes from the downloaded bytes themselves (detached: the encoded copy is freed); music from a copy
-      const p = ctx.decodeAudioData(isMusic(id) ? data.slice(0) : data, b => done(b), () => done(null));
+      const p = decoder.decodeAudioData(isMusic(id) || decoder !== ctx ? data.slice(0) : data, b => done(b), () => done(null));
       if (p && p.catch) p.catch(() => done(null));
     } catch { done(null); }
   }
-  function decodeAll() { const a = G.assets.manifest && G.assets.manifest.audio; if (a) for (const id in a) if (!isMusic(id)) decode(id); }
+  function decodeAll() {
+    if (!ctx || decoding.has('sfx_ui_tap')) return;
+    const a = G.assets.manifest && G.assets.manifest.audio;
+    if (a) for (const id in a) if (!isMusic(id)) decode(id);
+  }
   function releaseMusic(...keep) { for (const id of buffers.keys()) if (isMusic(id) && !keep.includes(id)) buffers.delete(id); }
   function buffer(id) { const b = buffers.get(id); if (b === undefined) decode(id); return b || null; }
   /** variant pools from the manifest: sfx_foo_1 … sfx_foo_n → 'sfx_foo' */
@@ -180,6 +191,7 @@ export function createAudio(G) {
   // ---------------------------------------------------------------------------------------------------- PF-04 streamed music
   let musicMode = MUSIC_MODE;
   const mvoices = [], urls = new Map();
+  const pausedVoice = v => v.playing && v.el.paused && !v.el.ended;
   function makeVoices() {
     if (musicMode !== 'stream' || mvoices.length || !ctx || !ctx.createMediaElementSource) { if (!ctx || !ctx.createMediaElementSource) musicMode = 'buffer'; return; }
     try {
@@ -476,7 +488,35 @@ export function createAudio(G) {
     O.volume = 0.9 * volume; O.rate = 1; O.at = null; O.pan = 0; O.t = 0; O.bus = null; O.j = 0; O.ref = 14; O.id = best; O.exact = bf;   // the nearest pluck, pitched exactly
     play('sfx_oud_pluck', O);
   }
-  function ui(kind) { fx(kind === 'confirm' ? 'sfx_ui_confirm' : kind === 'back' ? 'sfx_ui_back' : kind === 'tick' ? 'sfx_ui_hint' : kind === 'blip' ? 'sfx_ui_blip' : 'sfx_ui_tap', 1); }
+  function flushUi() {
+    if (!pendingUi || !live() || !buffers.get(pendingUi)) return;
+    const id = pendingUi;
+    pendingUi = null;
+    if (performance.now() <= uiDeadline) fx(id);
+  }
+  async function prepareTitleTap() {
+    const id = 'sfx_ui_tap', Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (buffers.has(id) || decoding.has(id) || !G.save.settings.master || !G.save.settings.sfx) return;
+    try {
+      await G.assets.loadAudio(id);
+      if (!buffers.has(id) && !decoding.has(id)) decode(id, ctx || (Offline && new Offline(1, 1, 44100)));
+    } catch { /* The button can retry when pressed. */ }
+  }
+  function ui(kind) {
+    const id = kind === 'confirm' ? 'sfx_ui_confirm' : kind === 'back' ? 'sfx_ui_back' : kind === 'tick' ? 'sfx_ui_hint' : kind === 'blip' ? 'sfx_ui_blip' : 'sfx_ui_tap';
+    if (kind === 'tap' || kind === 'confirm') {
+      pendingUi = null;
+      if (!ctx || suspendedByApp || !vol.master || !vol.sfx) return;
+      if (!live() || !buffers.get(id)) {
+        // The first button starts the decoder in this same gesture. Keep only this press while it is timely.
+        pendingUi = id; uiDeadline = performance.now() + 180;
+        if (G.assets.audioData(id)) decode(id);
+        else G.assets.loadAudio?.(id).then(() => decode(id), () => {});
+        return;
+      }
+    }
+    fx(id);
+  }
   function beatBpm() { return Math.max(steadyOn ? bpm : 0, hbReq, thirstBeat ? 72 : 0, lowBeat ? 96 : 0); }
 
   // ---------------------------------------------------------------------------------------------------- API
@@ -497,8 +537,13 @@ export function createAudio(G) {
     get stats() { return stats; },
     get voices() { return busy; },
     unlock() {
+      if (suspendedByApp) return;
+      if (unlocked) {
+        if (!live() || keepAlive?.paused || mvoices.some(pausedVoice)) this.resume();
+        return;
+      }
       if (!ctx && !build()) return;
-      if (ctx.state !== 'running' && !suspendedByApp) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+      if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (!keepAlive) {
         // iOS: a playing <audio> element moves the page to the "playback" session, so WebAudio is audible with the ring switch off
         try {
@@ -509,16 +554,15 @@ export function createAudio(G) {
         } catch { keepAlive = null; }
       }
       makeVoices(); installMotion();                                         // PF-04: inside the gesture · P7: (again, if its fetch failed)
-      if (!unlocked) {
-        unlocked = true;
-        for (const id of ['amb_wind_calm', 'amb_wind_strong', 'amb_sandstorm', 'amb_storm_whistle', 'amb_rain']) bed(id, true);
-        for (const id of ['amb_night', 'amb_rush', 'amb_firasa']) bed(id, false);
-        bed('amb_fire', false, 'dry');
-        decodeAll(); G.events.emit('audio:unlocked');
-      }
+      unlocked = true;
+      for (const id of ['amb_wind_calm', 'amb_wind_strong', 'amb_sandstorm', 'amb_storm_whistle', 'amb_rain']) bed(id, true);
+      for (const id of ['amb_night', 'amb_rush', 'amb_firasa']) bed(id, false);
+      bed('amb_fire', false, 'dry');
+      decode('sfx_ui_tap'); decode('sfx_ui_confirm'); decodeAll(); G.events.emit('audio:unlocked');
     },
     setVolumes(v = {}) {
       for (const k of ['master', 'music', 'sfx', 'voice']) if (typeof v[k] === 'number') vol[k] = clamp01(v[k]);
+      if (!vol.master || !vol.sfx) pendingUi = null;
       if (!ctx) return;
       const t = now();
       master.gain.setTargetAtTime(vol.master * TRIM * (paused ? 0.35 : 1), t, 0.05);
@@ -527,6 +571,7 @@ export function createAudio(G) {
       ambBus.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05); ambDry.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05);
     },
     suspend() {
+      pendingUi = null;
       suspendedByApp = true; if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } if (keepAlive) { try { keepAlive.pause(); } catch { /* ignore */ } }
       for (const v of mvoices) if (v.playing) { try { v.el.pause(); } catch { /* ignore */ } }
     },
@@ -534,8 +579,8 @@ export function createAudio(G) {
       suspendedByApp = false;
       if (!ctx || !unlocked) return;
       if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-      if (keepAlive) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
-      for (const v of mvoices) if (v.playing) { const p = v.el.play(); if (p && p.catch) p.catch(() => {}); }
+      if (keepAlive?.paused) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
+      for (const v of mvoices) if (pausedVoice(v)) { const p = v.el.play(); if (p && p.catch) p.catch(() => {}); }
     },
     get pcmBytes() { let b = 0; for (const x of buffers.values()) if (x) b += x.length * x.numberOfChannels * 4; return b; },
     get musicMode() { return musicMode; },
@@ -607,7 +652,7 @@ export function createAudio(G) {
   on('hint:show', () => ui('tick'));
   on('dialogue:open', () => ui('blip'));
   on('objective:done', () => note(2, 0.45));
-  on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
+  on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); prepareTitleTap(); } });
   // ---- the fight (sound mapping only: the fight emits, this listens)
   on('combat:start', () => {                                               // (no sword draw / sheathe: there is no draw motion)
     if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); }

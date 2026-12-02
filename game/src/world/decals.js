@@ -3,7 +3,7 @@
  * Shapes are drawn by the fragment shader (SDF): fresh = crisp dark rim + pale pushed-up edge, old = soft, rippled, faint.
  */
 import * as THREE from 'three';
-import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
+import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT, WEATHER_FOG_FRAGMENT } from '../core/shade.js';
 import { yawOf } from '../core/math.js';
 
 const KIND = { hero: 0, child: 1, camel: 2, wolf: 3 };
@@ -90,7 +90,7 @@ const PRINT_FS = SHADE_PARS_FRAGMENT + `
     vec3 col = (dark * a + pale * lipA) / (a + lipA);
     gl_FragColor = vec4(mix(col, col * 0.08, moon * a / (a + lipA)), min(0.85, a + lipA));
     #include <colorspace_fragment>
-    #include <fog_fragment>
+    ${WEATHER_FOG_FRAGMENT}
     ${SHADE_FRAGMENT}
     float gp = sm * uGold * (0.55 + 0.45 * sin(uNow * 6.2832));
     float ga = (inF * 0.9 + (1.0 - inF) * smoothstep(0.03, 0.0, d) * 0.5) * gp * vA.w;
@@ -117,7 +117,7 @@ const BLOB_FS = SHADE_PARS_FRAGMENT + `
     if (a < 0.003) discard;
     gl_FragColor = vec4(0.1, 0.06, 0.03, a);
     #include <colorspace_fragment>
-    #include <fog_fragment>
+    ${WEATHER_FOG_FRAGMENT}
     ${SHADE_FRAGMENT}
   }`;
 

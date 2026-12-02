@@ -367,6 +367,7 @@ async function checkGesture() {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
   const server = createServer();
   const entries = {};
+  let title;
   try {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     for (const entry of ['index', 'world']) {
@@ -383,12 +384,13 @@ async function checkGesture() {
       entries[entry] = await page.evaluate(() => window.__hs.G.audio.state);
       await page.close();
     }
+    title = await require('./gesture-audio-probe.cjs')(browser, 'http://127.0.0.1:' + server.address().port);
   } finally {
     await browser.close();
     server.close();
   }
-  items.gesture = { pass: Object.values(entries).every(state => state === 'running'), entries };
-  log('first touch:', JSON.stringify(entries));
+  items.gesture = { pass: Object.values(entries).every(state => state === 'running') && title.pass, entries, title };
+  log('first touch:', JSON.stringify(items.gesture));
 }
 
 // ------------------------------------------------------------------------------------------------ the fight: raid wave 3 in lockstep

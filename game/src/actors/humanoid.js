@@ -514,6 +514,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     get yaw() { return root.rotation.y; },
     set yaw(v) { root.rotation.y = v; yawTarget = v; },
     get clip() { return curName; },
+    get clipTime() { return raw[resolve(seatClip(curName))]?.L.time ?? 0; },
     get seated() { return seated; },
     get overlayClip() { return ovName; },
     /** 0 = full mesh, 1 = LOD1, -1 = no LOD registered */

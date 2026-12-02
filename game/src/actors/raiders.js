@@ -499,6 +499,19 @@ export function createRaiders(G) {
         if (F.pattern === 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
         if (F.pattern === 'hitch' && F.t >= F.poseRelease + Tm.hitch && F.t - dt < F.poseRelease + Tm.hitch) F.actor.retime(1);
         if (F.pattern !== 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(1);
+        // The fitted leader sweep crosses a front-facing guard at 634 ms. Further
+        // along its arc the contact advances 36 ms per radian of target bearing.
+        if (F.actor.modelId === 'leader' && F.weapon === 'sword' && F.pattern !== 'thrust' && F.tele - F.t <= 0.11) {
+          let rate = 1;
+          if (G.sys.combat?.player?.state === 'guard' && G.actors.player.item === 'sword') {
+            const bearing = clamp(wrapPi(toT - F.yaw), -0.65, 0.65);
+            const contact = 0.634 + 0.036 * bearing;
+            // The pose entering the active step is the one held during hit-stop.
+            const remaining = Math.max(1, 1 + Math.ceil((F.tele - F.t) / dt)) * dt;
+            rate = clamp((contact - F.actor.clipTime) / remaining, 0.65, 1.35);
+          }
+          F.actor.retime(rate);
+        }
         // A thrust reaches furthest. Once he sets its line, an ordinary sidestep can clear the point.
         // A sweep carries more width and can still turn until the blade starts down.
         const commitAt = F.pattern === 'thrust' ? F.tele * 0.25 : F.raiseEnd + (F.pattern === 'hitch' ? Tm.hitch : 0);
@@ -521,6 +534,9 @@ export function createRaiders(G) {
             F.state = 'recover'; F.t = 0;
           }
           break;
+        }
+        if (F.tAct === 0 && F.actor.modelId === 'leader' && F.weapon === 'sword' && F.struck === 1 && F.pattern !== 'thrust') {
+          F.actor.retime(1);
         }
         F.tAct += dt; faceRate = 0;
         ctx.onActive(F, F.pattern === 'thrust' ? 'thrust' : 'slash');                // combat resolves once per strike, inside the window
