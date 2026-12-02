@@ -137,7 +137,15 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           async function push(label, ticks) {
             let over = -1e9, jump = 0, px = pl.pos.x, pz = pl.pos.z; const b0 = __log.bounds;
             G.input.feed({ move: { x: 0, y: 1 } });
-            for (let i = 0; i < ticks; i++) { await __hs.step(1); over = Math.max(over, dist() - R); jump = Math.max(jump, Math.hypot(pl.pos.x - px, pl.pos.z - pz)); px = pl.pos.x; pz = pl.pos.z; }
+            // Sample each simulation tick. step(ticks) draws the final pose, as in the other movement checks.
+            const probe = { lateUpdate() {
+              over = Math.max(over, dist() - R);
+              jump = Math.max(jump, Math.hypot(pl.pos.x - px, pl.pos.z - pz));
+              px = pl.pos.x; pz = pl.pos.z;
+            } };
+            G.loop.add(probe, 100);
+            try { await __hs.step(ticks); }
+            finally { G.loop.systems.splice(G.loop.systems.findIndex(entry => entry.sys === probe), 1); }
             G.input.feed({ move: { x: 0, y: 0 } }); let back = -1;
             for (let i = 0; i < 360; i++) { await __hs.step(1); if (dist() <= R + 0.05) { back = i; break; } }
             out[label] = { over: +over.toFixed(2), jumpPerTick: +jump.toFixed(3), backTicks: back, boundsEvents: __log.bounds - b0, endDist: +dist().toFixed(1) };

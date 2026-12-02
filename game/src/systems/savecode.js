@@ -25,7 +25,21 @@ function validChoices(cp) {
 }
 
 const FLAG_KEYS = ['ration', 'raid', 'gaveWater', 'leftRifle', 'sawWolfPrint', 'jambiya', 'haybah'];
-function flags(values) { return fields(values || {}, FLAG_KEYS); }
+function flags(values) {
+  const result = fields(values || {}, FLAG_KEYS);
+  // Legacy saves may represent an unanswered choice with null. Let the director supply
+  // its defaults, including 'self' for the ration. An unplayed raid explicitly uses null.
+  for (const key of FLAG_KEYS) if (key !== 'raid' && result[key] == null) delete result[key];
+  return result;
+}
+function validFlags(values) {
+  return Object.entries(flags(values)).every(([key, value]) => {
+    if (key === 'ration') return OPTIONS.c2_ration.includes(value);
+    if (key === 'raid') return value === null || OPTIONS.r_duel.includes(value);
+    if (key === 'haybah') return integer(value, 0, 4);
+    return typeof value === 'boolean';
+  });
+}
 
 export function storyPayload(data) {
   const copy = fields(data, ['v', 'chapter', 'beat', 'flags', 'cp', 'done', 'finished', 'unlocked', 'help', 'storyOffered']);
@@ -51,9 +65,7 @@ function storySnapshot(value, readStory) {
       cp.thirst < 0 || cp.thirst > 100 || !Number.isFinite(cp.sips) || cp.sips < -1 || !plain(cp.flags) || !validChoices(cp))) return null;
   if (!Object.entries(value.help || {}).every(([key, n]) => /^[a-z][a-z0-9._-]*$/i.test(key) &&
       !Object.hasOwn(Object.prototype, key) && integer(n, 0, Number.MAX_SAFE_INTEGER))) return null;
-  for (const list of [value.flags, cp?.flags]) {
-    if (Object.values(flags(list)).some(v => v != null && !['string', 'number', 'boolean'].includes(typeof v))) return null;
-  }
+  if (!validFlags(value.flags) || !validFlags(cp?.flags)) return null;
   if (value.stats && Object.values(fields(value.stats, ['playSeconds', 'retries'])).some(n => !Number.isFinite(n) || n < 0)) return null;
   return readStory(storyPayload(value));
 }

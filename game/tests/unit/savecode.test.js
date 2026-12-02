@@ -50,6 +50,20 @@ test('portable story checkpoints retain confirmed answers for this beat, includi
   }
 });
 
+test('both flag maps enforce story meanings and accept unset legacy choices', async () => {
+  const bad = [
+    { gaveWater: 'false' }, { leftRifle: 0 }, { sawWolfPrint: 1 }, { jambiya: 'yes' },
+    { raid: 'paid' }, { ration: true }, { haybah: 5 }, { haybah: 1.5 },
+  ];
+  for (const flags of bad) for (const entry of [{ flags }, { cp: { ...mid.cp, flags } }]) {
+    assert.equal((await readCode(storyGame, await encode(TYPES.story, { ...mid, ...entry }))).error, 'damaged');
+  }
+  const flags = { gaveWater: null, leftRifle: false, ration: null, raid: null, haybah: 0 };
+  const read = await readCode(storyGame, await encode(TYPES.story, { ...mid, flags, cp: { ...mid.cp, flags } }));
+  assert.deepEqual(read.data.flags, { leftRifle: false, raid: null, haybah: 0 });
+  assert.deepEqual(read.data.cp.flags, read.data.flags);
+});
+
 test('a world code preserves an old tracking checkpoint and excludes profile and counters', async () => {
   const local = freshWorld();
   Object.assign(local.progress, { day: 2, phase: 'morning', stage: 'free' });
