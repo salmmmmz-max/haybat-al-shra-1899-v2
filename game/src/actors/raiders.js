@@ -75,8 +75,8 @@ void main() {
   #include <fog_fragment>
 }`;
 
-function crescentGeometry() {
-  const N = 14, r0 = 0.55, r1 = 1.75, half = 38 * DEG, pos = [], uv = [], idx = [];
+function crescentGeometry(reach, arc) {
+  const N = 14, r0 = 0.55, r1 = reach, half = arc * DEG / 2, pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) {
     const a = -half + 2 * half * i / N, s = Math.sin(a), c = Math.cos(a), v = -1 + 2 * i / N;
     pos.push(s * r0, 0, c * r0, s * r1, 0, c * r1); uv.push(0, v, 1, v);
@@ -141,10 +141,32 @@ function fitShout(material, opening) {
   material.needsUpdate = true;
 }
 
+// Keep the existing emissive pulse on the small area that took the contact. The
+// interpolated position is after skinning, so the shader sees the visible robe.
+function fitImpact(material, point) {
+  const base = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => key() + '|local-impact';
+  material.onBeforeCompile = function(shader, renderer) {
+    base.call(this, shader, renderer);
+    shader.uniforms.uImpactPatch = point;
+    shader.vertexShader = 'varying vec3 vImpactWorld;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      vImpactWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+    shader.fragmentShader = 'uniform vec4 uImpactPatch; varying vec3 vImpactWorld;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      #include <emissivemap_fragment>
+      if (emissive.r > 0.0 && uImpactPatch.w > 0.0) {
+        float radius = length(vImpactWorld - uImpactPatch.xyz) / uImpactPatch.w;
+        totalEmissiveRadiance *= 1.0 - smoothstep(0.16, 1.0, radius);
+      }`);
+  };
+  material.needsUpdate = true;
+}
+
 export function createRaiders(G) {
   const foes = new Map(), all = [];
   // ---- pools (construction time: no lazily created materials)
-  const cresGeo = crescentGeometry(), glintMat = new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false });
+  const cresGeo = crescentGeometry(TIMING.reach, TIMING.arc), thrustGeo = crescentGeometry(TIMING.thrustReach, TIMING.thrustArc);
+  const glintMat = new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false });
   const pool = [];
   for (let i = 0; i < MAXF; i++) {
     const mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFill: { value: 0 }, uAlpha: { value: 0 } }]), vertexShader: CRES_VS, fragmentShader: CRES_FS,
@@ -157,10 +179,11 @@ export function createRaiders(G) {
   // p4_combat C2-07: per-slot colours (added after the pool so its lines stay as they are) and the ring for the charge
   const ringGeo = ringGeometry();
   for (const s of pool) Object.assign(s.cres.material.uniforms, { uBase: { value: new THREE.Vector3(...TELE.amber.base) }, uFront: { value: new THREE.Vector3(...TELE.amber.front) } });
-  function teleLook(s, red) {
+  function teleLook(s, pattern) {
+    const red = pattern === 'charge';
     const L = red ? TELE.red : TELE.amber, u = s.cres.material.uniforms;
     u.uBase.value.set(L.base[0], L.base[1], L.base[2]); u.uFront.value.set(L.front[0], L.front[1], L.front[2]);
-    s.cres.geometry = red ? ringGeo : cresGeo; s.glint.material.color.setHex(L.glint);
+    s.cres.geometry = red ? ringGeo : pattern === 'thrust' ? thrustGeo : cresGeo; s.glint.material.color.setHex(L.glint);
   }
   const juiceDt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
   const ev = (n, p) => G.events.emit(n, p);
@@ -178,6 +201,8 @@ export function createRaiders(G) {
   function make(id, o) {
     const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
     const actor = createHumanoid(G, model, { name: id, tint: o.tint });
+    const guardRng = G.rng.fork('raider-guard-' + id);
+    let guardDecisionIn = 0;
     const F = {
       id, model, style, actor, pos: actor.root.position, slot: null,     // the telegraph slot is taken at the wind-up (takeSlot)
       weapon: null, wObj: null, poise: 0, maxPoise: o.poise || (model === 'leader' ? 160 : 100),
@@ -185,7 +210,7 @@ export function createRaiders(G) {
       // brain state
       t: 0, phase: 0, pattern: null, tele: 0, hits: 0, struck: 0, ang: 0, ringR: 3, orbit: 1, orbitT: 0, feintT: 0, guardT: 0, chain: 0,
       lastHitT: -99, streak: 0, moveV: 0, vx: 0, vz: 0, aim: null, job: null, downT: 0, slide: 0, slideX: 0, slideZ: 0, charge: null,
-      strikeDir: 0, reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
+      reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
       get yaw() { return actor.root.rotation.y; },
       place(x, z, yaw) { actor.place(x, z, yaw); putAway(F); },
       face(yaw) { actor.face(yaw, 8); },
@@ -229,23 +254,31 @@ export function createRaiders(G) {
         F.poise = ctx.poiseOf ? ctx.poiseOf(F) : F.maxPoise; F.maxPoise = F.poise;
         F.state = 'approach'; F.t = 0; F.ang = Math.atan2(F.pos.x - ctx.target().x, F.pos.z - ctx.target().z);
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
+        guardDecisionIn = guardRng.range(0.6, 1.2);
         F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
         actor.overlay(null); actor.play('stance', { fade: 0.3 });
       },
       disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
-      get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
+      get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
       attack(pattern) {
         if (F.out || !F.engaged) return false;
         F.pattern = pattern; F.state = 'approach'; F.t = 0; F.charge = null; F.struck = 0;
         return true;
       },
       feint() { if (F.out || F.busy || F.state === 'guard' || F.state === 'stagger') return; F.state = 'feint'; F.t = 0; actor.play('slash', { fade: 0.15, loop: false, from: CLIP.slash.from, speed: 0.9 }); ev('combat:feint', { foe: F }); },
-      guard(sec) { if (F.out || F.busy) return false; F.state = 'guard'; F.guardT = sec; F.t = 0; F.caught = true; actor.play('guard', { fade: 0.1 }); return true; },
+      guard(sec) { if (F.out || F.busy) return false; F.state = 'guard'; F.guardT = sec; F.t = 0; F.caught = true; actor.play('guard', { fade: TIMING.foeGuardRaise }); return true; },
+      considerGuard(dt, distance) {
+        if (!TIMING.catch[style] || distance > TIMING.thrustReach) return false;
+        guardDecisionIn -= dt;
+        if (guardDecisionIn > 0) return false;
+        guardDecisionIn = guardRng.range(0.9, 1.4);
+        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(0.55, 0.85));
+      },
       /** a deflected strike: p6_motion — a blow caught out of his ready stance (TIMING.catch) is a PARRY (148's blade catch); a blow on a
        *  guard he already held is a BLOCK: the guard stays and the blow rocks him back (p6_motion fix: the spine flinch away from Dhari —
        *  Block5 read as a boxer's cover-up with the blade trailing behind him, and no library sword clip absorbs a blow on the guard) */
       deflect() {
-        const caught = F.caught && F.t < 0.1, p = G.actors.player.pos; F.caught = false;
+        const caught = F.caught && F.t < TIMING.foeGuardRaise + 0.1, p = G.actors.player.pos; F.caught = false;
         if (caught) actor.play('parry', { fade: 0.06, loop: false, from: TIMING.anim.parry.from }); else F.flinch(F.pos.x - p.x, F.pos.z - p.z, 12);
         F.guardT = Math.max(F.guardT, 0.45);
       },
@@ -275,14 +308,20 @@ export function createRaiders(G) {
     };
     // p4_combat C2-02: own body materials made AT SPAWN (the 70 ms emissive flash never clones a material mid-fight; same programs)
     F.mats = []; F.fmats = []; F.flashT = 0; F.flashDur = 0; F.heavyT = 0;   // heavyT: metres of the counter's shove left
+    const impactPatch = { value: new THREE.Vector4(0, 0, 0, 0) };
     if (model === 'leader') F.jaw = { value: 0 };
     actor.root.traverse(m => {
       if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
       if (!m.userData.ownMat) { m.material = m.material.clone(); m.material.userData.hsShade = false; G.shade.patch(m.material); m.userData.ownMat = true; F.mats.push(m.material); }
       if (F.jaw) fitShout(m.material, F.jaw);
-      if (m.material.emissive) F.fmats.push(m.material);
+      if (m.material.emissive) { fitImpact(m.material, impactPatch); F.fmats.push(m.material); }
     });
-    F.flash = sec => { if (!F.fmats.length) return; F.flashT = F.flashDur = sec; };
+    F.flash = (sec, at) => {
+      if (!F.fmats.length) return;
+      if (at) impactPatch.value.set(at.x, at.y, at.z, 0.46);
+      else impactPatch.value.set(F.pos.x, F.pos.y + 1.15, F.pos.z, 0.46);
+      F.flashT = F.flashDur = sec;
+    };
     /** (b) additive spine flinch away from the blow (bx, bz = Dhari → foe): ≈ 7° peak, critically damped, settled in ≈ 0.25 s
      *  (p6_motion fix: done by humanoid.flinch — Dhari's block uses the same bend) */
     F.flinch = (bx, bz, deg = 7) => actor.flinch(yawOf(bx, bz), deg * DEG);
@@ -379,7 +418,7 @@ export function createRaiders(G) {
     F.state = 'windup'; F.t = 0; F.tele = pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0);
     F.hits = pat === 'double' ? 2 : 1; F.struck = 0;
     strikeSpec(F, pat === 'thrust' ? 'thrust' : 'slash');
-    const tgt = ctx.target(); F.strikeDir = yawOf(tgt.x - F.pos.x, tgt.z - F.pos.z);
+    const tgt = ctx.target();
     // p6_motion: the charge's crouch is the war cry (101 Sword_Shout: the blade goes up over his head as the crouch ends)
     if (pat === 'charge') { const W = CLIP.warcry; F.actor.play('warcry', { fade: 0.2, loop: false, from: W.from, speed: (W.raised - W.from) / Math.max(0.3, F.tele) }); }
     else {
@@ -389,7 +428,7 @@ export function createRaiders(G) {
     }
     if (!F.slot) takeSlot(F);
     F.lead = ctx.helpLead ? Math.min(F.tele * 0.5, ctx.helpLead(F)) : 0;     // E4-02: the help shows as an early glint (الفراسة tint)
-    if (F.slot) { teleLook(F.slot, pat === 'charge'); F.slot.glint.visible = true; F.slot.cres.visible = true; }
+    if (F.slot) { teleLook(F.slot, pat); F.slot.glint.visible = true; F.slot.cres.visible = true; }
     F.impactAt = G.time.now + F.tele;
     // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
     const lands = pat === 'charge' ? F.tele + 0.04 + Math.max(0, Math.hypot(tgt.x - F.pos.x, tgt.z - F.pos.z) - Tm.charge.hit) / Tm.charge.speed : F.tele;   // +0.04: the run starts a couple of ticks after the crouch (measured)
@@ -429,6 +468,7 @@ export function createRaiders(G) {
         break;
       }
       case 'circle': {
+        if (F.considerGuard(dt, dist)) break;
         F.orbitT -= dt; if (F.orbitT <= 0) { F.orbitT = 1.5 + G.rng.next() * 2.5; if (G.rng.next() < 0.35) F.orbit = -F.orbit; F.pause = G.rng.next() < 0.3 ? 0.8 : 0; }
         if (F.pause > 0) F.pause -= dt;
         // tangential drift + radial correction toward the ring + separation from the other foes
@@ -465,7 +505,10 @@ export function createRaiders(G) {
         if (F.pattern === 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
         if (F.pattern === 'hitch' && F.t >= F.raiseEnd + Tm.hitch && F.t - dt < F.raiseEnd + Tm.hitch) F.actor.retime(1);
         if (F.pattern !== 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(1);
-        faceRate = k < 0.7 ? 8 : 2;                                            // the blow commits to a line late in the wind-up
+        // A thrust reaches furthest. Once he sets its line, an ordinary sidestep can clear the point.
+        // A sweep carries more width and can still turn until the blade starts down.
+        const commitAt = F.pattern === 'thrust' ? F.tele * 0.25 : F.raiseEnd + (F.pattern === 'hitch' ? Tm.hitch : 0);
+        faceRate = F.t >= commitAt ? 0 : k < 0.7 ? 8 : 2;
         if (F.t >= F.tele) { F.state = 'strike'; F.t = 0; F.struck++; F.tAct = 0; hideTele(F); ev('combat:strike', { foe: F, kind: F.pattern }); }
         break;
       }
@@ -546,7 +589,7 @@ export function createRaiders(G) {
     // telegraph visuals
     if (F.slot && F.state === 'windup') {
       const k = clamp(F.t / F.tele, 0, 1), c = F.slot.cres;
-      c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = yawOf(dx, dz);
+      c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = F.yaw;
       c.material.uniforms.uFill.value = k; c.material.uniforms.uAlpha.value = Math.min(1, F.t * 8);
       const g = F.slot.glint, pulse = 0.75 + 0.25 * Math.sin(F.t * 26), red = F.pattern === 'charge', early = F.t < F.lead;
       const s = (red ? 0.4 + 0.8 * k : 0.26 + 0.34 * k * k) * pulse * (F.pattern === 'hitch' && F.t > F.raiseEnd && F.t < F.raiseEnd + T().hitch ? 0.55 : 1);
@@ -578,7 +621,7 @@ export function createRaiders(G) {
     if (off && inst) inst.position.x += off;
     if (F.flashT > 0) {
       F.flashT = Math.max(0, F.flashT - dt); const k = F.flashT / (F.flashDur || 1);
-      for (let i = 0; i < F.fmats.length; i++) F.fmats[i].emissive.setRGB(0.55 * k, 0.45 * k, 0.32 * k);
+      for (let i = 0; i < F.fmats.length; i++) F.fmats[i].emissive.setRGB(0.31 * k, 0.18 * k, 0.075 * k);
     }
   }
   /** a matchlock held in the aim pose: barrel from the right palm through the left hand */

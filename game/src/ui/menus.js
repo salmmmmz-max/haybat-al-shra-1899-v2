@@ -60,6 +60,7 @@ export function createMenus(G, root, ctx) {
   const chap = layer('chapters', 'dim'); const chP = panel(chap, t('ui.chapters'), true);
   backBtn(chP.p, () => { close('chapters'); open(chapFrom); });
   const chGrid = h('div', 'chs', chP.body); let chapFrom = 'title';
+  btn(chP.body, t('ui.duelPractice'), () => location.assign('?try=practice'));
   // ---------------------------------------------------------------- settings
   // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
   const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true); const grid = h('div', 'setgrid', sP.body);

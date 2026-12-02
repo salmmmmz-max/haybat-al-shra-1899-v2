@@ -57,7 +57,7 @@ const touch = (page, type, pts, timestamp) => page.cdp.send('Input.dispatchTouch
   try {
     // ---------------------------------------------------------------------------------------- the in-page checks
     if (!argv.includes('--skip-inpage')) {
-      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13', 'K-14', 'K-15', 'K-16', 'K-17'].filter(want);
+      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13', 'K-14', 'K-15', 'K-16', 'K-17', 'K-Target'].filter(want);
       if (ids.length) {
         const page = await open({ viewport: { width: 844, height: 390 } }, `/harness/harness.html?m=accept_combat&test=1&q=medium&only=${ids.join(',')}`);
         const r = await page.evaluate(() => window.__harness.api.run());

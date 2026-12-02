@@ -2,7 +2,7 @@
  *  p2_combat: in a fight (G.sys.combat.ui) the context button is «اضرب» (taps 'strike', never steers the camera), «صدّ» (hold
  *  'guard') replaces the eye, and a flick on the look side (≥ FLICK_PX within FLICK_MS) is a dodge in its direction (the look it
  *  began is taken back); a slower drag still looks. Their styles live in combat-hud.js.
- *  p4_combat C2-08: «تنحَّ» (combat only, above-left of «صدّ») dodges toward the stick (none = backwards); a fast swipe off «صدّ» too. */
+ *  p4_combat C2-08: «تنحَّ» (above the strike button) dodges toward the stick (none = backwards); a fast swipe off «صدّ» too. */
 import { clamp } from '../core/math.js';
 import { h, icon, flag, texter, numAttr, ring, pop, onPress } from './dom.js';
 import { ICONS } from './art.js';
@@ -134,6 +134,7 @@ export function createTouch(G, root, ctx) {
   const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
   // p2_combat: «صدّ» (guard, hold) where the eye sits
   const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
+  const guardTell = ring(grdB, 'tell', 30, 3), showGuardTell = flag(grdB, 'incoming');
   let guardStart = 0, guardSwiped = false;
   const grdShow = flag(grdB, 'hidden', true);
   const grdRel = holdBtn(grdB, e => {
@@ -148,8 +149,9 @@ export function createTouch(G, root, ctx) {
     }
     return false;
   });
-  // p4_combat C2-08: «تنحَّ» — combat only, above-left of «صدّ» (combat-hud.js styles it): toward the stick, none = backwards
+  // Toward the stick, or backwards when it rests.
   const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));
+  const dodgeTell = ring(dgB, 'tell', 24, 3), showDodgeTell = flag(dgB, 'incoming');
   const dgShow = flag(dgB, 'hidden', true), dgUp = () => dgB.classList.remove('down');
   dgB.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
@@ -193,11 +195,28 @@ export function createTouch(G, root, ctx) {
       let label = '', prog = 0;
       const cu = CUI();
       if (cruise && cu && cu.guard) uncruise();                  // a sword fight ends the run lock (it would charge and «تنحَّ» forward)
-      if (cu && cu.strike) label = t(cu.strike);                       // p2_combat: «اضرب» / the close-quarters verb
+      const counter = !!(cu && cu.strike && cu.counter && !cu.qte);
+      if (cu && cu.strike) { label = t(counter ? 'combat.btn.counter' : cu.strike); prog = counter ? cu.counterFraction : 0; }
       else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }
       else if (cu && cu.hold) label = t(cu.hold);                      // the matchlock: «أطلق» after the hold filled
-      ctxCounter(!!(cu && cu.counter)); ctxQte(!!(cu && cu.qte && cu.qte.phase === 'glint')); grdShow(!(cu && cu.guard)); dgShow(!(cu && cu.guard && cu.flick));
+      ctxCounter(counter); ctxQte(!!(cu && cu.qte && cu.qte.phase === 'glint')); grdShow(!(cu && cu.guard)); dgShow(!(cu && cu.guard && cu.flick));
+      // Repeat the last part of the visible blade/charge tell near the thumb. A raised blade
+      // without a crescent, or a blade still hanging in its hitch, gives no instruction.
+      let guard = 0, dodge = 0;
+      const fight = S.combat && S.combat.active;
+      if (cu && cu.guard && fight && !cu.offer) {
+        for (const foe of fight.attackers) {
+          if (foe.state !== 'windup' || !foe.slot?.cres.visible) continue;
+          if (foe.pattern === 'hitch' && foe.t < foe.raiseEnd + S.combat.TIMING.hitch) continue;
+          const fill = foe.t / foe.tele;
+          if (fill < 0.7) continue;
+          if (foe.pattern === 'charge' || fight.id === 'practice-evade') dodge = Math.max(dodge, fill);
+          else guard = Math.max(guard, fill);
+        }
+      }
+      showGuardTell(guard > 0); guardTell.set(guard);
+      showDodgeTell(dodge > 0); dodgeTell.set(dodge);
       ctxLock(!!(v && v.kind === 'swing' && G.actors.player.swingLocked));   // p2_combat: a whiff locks the swing (wolves)
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
       const k = cu && cu.strike ? 'J' : 'E'; if (ctxK.textContent !== k) ctxK.textContent = k;   // p2_combat: the strike key in a fight

@@ -260,7 +260,7 @@ function analyse(R) {
   row('A10b', 'wolf paws (duel) vs the paw bones (info: a paw settles over ≈ 30 ms)', 'wolfduel', bonePaws('wolfduel'), S('pad.wolf', /^sfx_wolf_paw/), { info: true, win: 0.15 });
   // ---- B: sword
   row('B1', "Dhari's swing whoosh (peak on the hand peak)", 'strikes', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip !== 'thrust'), S('swing.sword', /^sfx_swing_\d/, hero));
-  row('B1c', 'counter whoosh', 'defend', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'counter'), S('swing.sword', /^sfx_swing/, hero));
+  row('B1c', 'heavy counter whoosh', 'defend', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'counter'), S('swing.heavy', /^sfx_swing_heavy/, hero));
   row('B2', 'heavy swing (combo 3)', 'strikes', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'thrust'), S('swing.heavy', /^sfx_swing_heavy/, hero));
   row('B3', "Dhari's effort grunt (vs his blow's hand peak)", 'strikes', C(c => c.who === 'dhari' && c.k === 'swing'), S('effort.dhari', /^sfx_effort_dhari/), { info: true, win: 0.4 });
   row('B4', "raider's swing whoosh", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('swing.sword', /^sfx_swing/, s => !hero(s)));

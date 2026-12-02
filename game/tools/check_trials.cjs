@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Browser acceptance for the production practice links. Run after a release build.
- * node tools/check_trials.cjs [--browser webkit] */
+ * node tools/check_trials.cjs [--browser webkit] [--practice-only] */
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
@@ -78,6 +78,28 @@ async function check() {
       await page.locator('.menu.on[data-id=pause]').getByRole('button', { name: 'القائمة الرئيسية', exact: true }).tap();
       await page.waitForURL(origin + '/');
       await atTitle();
+    }
+    async function practiceFromTitle() {
+      const oldWolf = await raw(wolfKey), oldDuel = await raw(STORY_KEY);
+      await title.getByRole('button', { name: 'الفصول', exact: true }).tap();
+      await page.getByRole('button', { name: 'تدريب المبارزة', exact: true }).tap();
+      await page.waitForURL(origin + '/?try=practice');
+      await checkpoint(STORY_KEY + '.practice', 'r_duel', 7);
+      await page.locator('.choices .opt:not(.lock)').filter({ hasText: 'المراوغة' }).tap();
+      await objective('تنحَّ عند الضربة').waitFor();
+      await page.locator('button.tb.dodge:visible').tap();
+      await exit();
+      assert.equal(await raw(wolfKey), oldWolf);
+      assert.equal(await raw(STORY_KEY), oldDuel);
+    }
+
+    if (args.includes('--practice-only')) {
+      await page.goto(origin + '/');
+      await atTitle();
+      await practiceFromTitle();
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ check: 'production-duel-practice', pass: true, engine, persistentSaveCopies: Object.keys(seeds).length }));
+      return;
     }
 
     // A production bundle opens the ordinary menu even when given the excluded development flags.
@@ -157,6 +179,7 @@ async function check() {
     assert.ok(swings >= 2);
     assert.equal(await raw(STORY_KEY), oldDuel);
     assert.equal(JSON.parse(await raw(wolfKey)).beat, 'c1_ridge');
+    await practiceFromTitle();
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ check: 'production-trials', pass: true, engine, decodedSounds, swings, dialogueTaps, persistentSaveCopies: Object.keys(seeds).length }));
   } finally {

@@ -157,8 +157,8 @@ export function createDirector(G) {
         G.ui.hud.toast({ who: lines[0][0], name: (G.story.names && G.story.names[lines[0][0]]) || '', text: lines[0][1] }, seconds);
         G.events.emit('dialogue:bark', { id: blockId, who: lines[0][0] });
       },
-      /** @param {string|null} promptKey @param {{key:string, value:any, confirm?:boolean}[]} options */
-      async choice(promptKey, options) {
+      /** @param {string|null} promptKey @param {{key:string, value:any, confirm?:boolean}[]} options @param {object} [vars] */
+      async choice(promptKey, options, vars) {
         // A resumed story beat replays its staging. Use the answer already given during this checkpoint.
         const cp = cur && !cur.one && promptKey ? G.save.data.cp : null;
         const answered = options.find(o => o.key === cp?.choices?.[promptKey]);
@@ -169,7 +169,7 @@ export function createDirector(G) {
         const close = () => { if (!open) return; open = false; G.ui.dialogue.hideChoices(); G.input.unlock('dialogue'); if (G.state.mode === 'dialogue') G.setMode(prev === 'dialogue' || prev === 'loading' ? 'play' : prev); };
         sc.onEnd(close);
         choicePicked = -1;
-        G.ui.dialogue.choices(promptKey ? G.t(promptKey) : '', options.map(o => ({ label: G.t(o.key), confirm: !!o.confirm })));
+        G.ui.dialogue.choices(promptKey ? G.t(promptKey, vars) : '', options.map(o => ({ label: G.t(o.key), confirm: !!o.confirm })));
         let t = 0;
         const idx = await sc.task(dt => {
           t += dt;

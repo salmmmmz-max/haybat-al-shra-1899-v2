@@ -9,6 +9,9 @@
  *   juice.slowmo(scale = 0.3, seconds = 0.25) combat clock at `scale` for `seconds` of (unscaled) sim time — after any freeze
  *   juice.shake(trauma 0..1)                 camera shake: adds trauma to juice.shaker (systems/shake.js, trauma², smooth noise)
  *   juice.sparks(at {x,y,z}, dir {x,y,z} | null, n = 14)   blade-clash sparks (ONE pooled additive Points, 64 sparks)
+ *   juice.bladeContact(foe, player, kind)               short block, outward deflection or two-sided parry at the blade
+ *   juice.clothImpact(at, attacker, target, heavy)       local grains of dust leaving a robe at the point of impact
+ *   juice.scuff(actor, yaw)                               a missed swing brushes sand beneath the pivot foot
  *   juice.dust(at {x,z} | {x,y,z}, strength 0..1)        dust burst on dodges / falls / shots (ONE pooled Points, 96 grains)
  *   juice.smoke(at {x,y,z})                  a grey powder puff (the matchlock) — the dust pool, slower and greyer
  *   juice.flash(at {x,y,z}, seconds = 0.07)  one additive muzzle flash sprite
@@ -33,27 +36,46 @@ const VS = `
 attribute float aSize; attribute float aAlpha; attribute vec3 aColor;
 varying float vAlpha; varying vec3 vColor;
 uniform float uScale;
+#ifdef HAS_SPARK_AXIS
+attribute vec3 aAxis;
+varying vec2 vAxis;
+#endif
 #include <fog_pars_vertex>
 void main() {
   vAlpha = aAlpha; vColor = aColor;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = aAlpha > 0.003 ? aSize * uScale / max(0.3, -mvPosition.z) : 0.0;
+  #ifdef HAS_SPARK_AXIS
+    vec2 screenAxis = (modelViewMatrix * vec4(aAxis, 0.0)).xy;
+    float axisLength = length(screenAxis);
+    vAxis = axisLength > 0.001 ? vec2(screenAxis.x, -screenAxis.y) / axisLength : vec2(0.0);
+  #endif
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const FS = `
 varying float vAlpha; varying vec3 vColor;
 uniform bool uSpark;
+#ifdef HAS_SPARK_AXIS
+varying vec2 vAxis;
+#endif
 ${SHADE_PARS_FRAGMENT}
 #include <fog_pars_fragment>
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
   float a;
   if (uSpark) {
-    float core = smoothstep(1.0, 0.0, r);
+    float radius = r;
+    #ifdef HAS_SPARK_AXIS
+      if (dot(vAxis, vAxis) > 0.5) {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        radius = length(vec2(dot(p, vAxis), dot(p, vec2(-vAxis.y, vAxis.x)) * 3.0));
+      }
+    #endif
+    float core = 1.0 - smoothstep(0.0, 1.0, radius);
     a = core * core * vAlpha;
   } else {
-    a = smoothstep(1.0, 0.25, r) * vAlpha;
+    a = (1.0 - smoothstep(0.25, 1.0, r)) * vAlpha;
   }
   if (a < 0.004) discard;
   gl_FragColor = vec4(uSpark ? vColor * a : vColor, a);
@@ -68,15 +90,17 @@ function pool(G, n, spark) {
   geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+  const axis = spark ? new Float32Array(n * 3) : null;
+  if (axis) geo.setAttribute('aAxis', new THREE.BufferAttribute(axis, 3).setUsage(THREE.DynamicDrawUsage));
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 300 } }]);
   uniforms.uSpark = { value: spark };
   uniforms.uFirasa = spark ? { value: 0 } : G.shade.uFirasa;
   const blending = spark ? THREE.AdditiveBlending : THREE.NormalBlending;
-  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
+  const mat = new THREE.ShaderMaterial({ uniforms, defines: spark ? { HAS_SPARK_AXIS: 1 } : {}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = spark ? 60 : 50; pts.name = spark ? 'juiceSparks' : 'juiceDust';
   G.scene.add(pts);
   // per particle state (life, max, velocity, size growth)
-  return { pts, pos, size, alpha, col, n, life: new Float32Array(n), max: new Float32Array(n), vel: new Float32Array(n * 3), grow: new Float32Array(n), a0: new Float32Array(n), drag: new Float32Array(n), grav: new Float32Array(n), head: 0, live: 0 };
+  return { pts, pos, size, alpha, col, axis, n, life: new Float32Array(n), max: new Float32Array(n), vel: new Float32Array(n * 3), grow: new Float32Array(n), a0: new Float32Array(n), drag: new Float32Array(n), grav: new Float32Array(n), head: 0, live: 0 };
 }
 
 export function createJuice(G) {
@@ -97,12 +121,22 @@ export function createJuice(G) {
   const stats = { hitStops: 0, stopTicks: 0, stopMs: 0, slowmos: 0, sparks: 0, dust: 0, haptics: 0, vibrated: 0 };
   const android = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
+  const reducedMotion = () => !!G.save?.settings?.reduceMotion;
+  const footPairs = new WeakMap(), left = new THREE.Vector3(), right = new THREE.Vector3();
+  const heroBlade = new THREE.Ray(), foeBlade = new THREE.Line3();
+  const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3();
+
   function emit(P, x, y, z, vx, vy, vz, life, size, grow, alpha, r, g, b, drag, grav) {
     const i = P.head; P.head = (P.head + 1) % P.n;
     P.pos[i * 3] = x; P.pos[i * 3 + 1] = y; P.pos[i * 3 + 2] = z;
     P.vel[i * 3] = vx; P.vel[i * 3 + 1] = vy; P.vel[i * 3 + 2] = vz;
     P.life[i] = life; P.max[i] = life; P.size[i] = size; P.grow[i] = grow; P.a0[i] = alpha; P.alpha[i] = alpha;
     P.col[i * 3] = r; P.col[i * 3 + 1] = g; P.col[i * 3 + 2] = b; P.drag[i] = drag; P.grav[i] = grav;
+    if (P.axis) {
+      P.axis[i * 3] = P.axis[i * 3 + 1] = P.axis[i * 3 + 2] = 0;
+      P.pts.geometry.attributes.aAxis.needsUpdate = true;
+    }
+    return i;
   }
   function stepPool(P, dt, fadeIn) {
     let live = 0;
@@ -139,7 +173,7 @@ export function createJuice(G) {
       stats.hitStops++;
     },
     /** the victim's sideways shake now (metres): ±1.5 cm decaying over the freeze, the sign flips every rendered frame */
-    victimOffset(F) { return F && F === victim && stopLeft > 0 && stopTotal > 0 ? vSign * 0.015 * (stopLeft / stopTotal) : 0; },
+    victimOffset(F) { return F && F === victim && stopLeft > 0 && stopTotal > 0 && !reducedMotion() ? vSign * 0.015 * (stopLeft / stopTotal) : 0; },
     /** slow the fight to `s` for `seconds` (unscaled sim time) */
     slowmo(s = 0.3, seconds = 0.25) {
       if (!J.enabled) return;
@@ -156,6 +190,84 @@ export function createJuice(G) {
         emit(S, at.x, at.y, at.z, vx, vy, vz, 0.18 + r() * 0.28, 0.05 + r() * 0.05, -0.05, 1, 1, 0.75 + 0.25 * hot, 0.35 + 0.4 * hot, 3.5, 9);
       }
       stats.sparks++;
+    },
+    bladeContact(foe, player, kind) {
+      foe.tip(foeBlade.end);
+      let at = foeBlade.end;
+      const item = player.itemObject;
+      if (foe.wObj && item) {
+        // Closest material points on the two finite blades. Where retargeted poses leave a
+        // gap, the glint belongs on the guard that caught the blow, not halfway across air.
+        foe.wObj.localToWorld(foeBlade.start.set(0, 0.16, 0));
+        item.localToWorld(heroBlade.origin.set(0, 0.15, 0));
+        item.localToWorld(heroEnd.set(0, player.item === 'jambiya' ? 0.33 : 0.93, 0));
+        const length = heroEnd.distanceTo(heroBlade.origin);
+        heroBlade.direction.subVectors(heroEnd, heroBlade.origin).normalize();
+        heroBlade.distanceSqToSegment(foeBlade.start, foeBlade.end, heroPoint, foePoint);
+        if (heroPoint.distanceToSquared(heroBlade.origin) > length * length) {
+          heroPoint.copy(heroEnd);
+          foeBlade.closestPointToPoint(heroPoint, true, foePoint);
+        }
+        at = kind === 'deflect' ? foePoint : heroPoint;
+        if (heroPoint.distanceToSquared(foePoint) < 0.04) at.lerp(kind === 'deflect' ? heroPoint : foePoint, 0.5);
+      }
+      const from = kind === 'deflect' ? player.pos : foe.pos;
+      const to = kind === 'deflect' ? foe.pos : player.pos;
+      const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
+      const nx = dx / len, nz = dz / len, parry = kind === 'parry', blocked = kind === 'block';
+      const reduced = reducedMotion(), n = reduced ? 3 : parry ? 13 : blocked ? 5 : 7;
+      const rnd = G.vrng.next;
+      for (let i = 0; i < n; i++) {
+        // A held guard sheds a short downward scrape. A deflection carries across the guard.
+        // The parry splits at the catch, leaving a fan on either side of the blades.
+        const side = blocked ? 0.4 : parry && (i & 1) ? -1 : 1;
+        const cross = side * (1.0 + rnd() * (parry ? 2.7 : 1.4));
+        const along = (rnd() - 0.3) * 1.3, speed = reduced ? 0.45 : 1;
+        const vx = (nx * along + nz * cross) * speed, vz = (nz * along - nx * cross) * speed;
+        const vy = (blocked ? -0.25 - rnd() : 0.45 + rnd() * (parry ? 2.4 : 1.3)) * speed;
+        const life = (parry ? 0.15 : 0.09) + rnd() * (reduced ? 0.04 : 0.09);
+        const k = emit(S, at.x, at.y, at.z, vx, vy, vz, life, (reduced ? 0.10 : 0.17) + rnd() * 0.05, -0.16,
+          reduced ? 0.62 : 0.94, 1, parry ? 0.9 : 0.70, parry ? 0.64 : 0.38, 2.7, 5.0) * 3;
+        S.axis[k] = vx; S.axis[k + 1] = vy; S.axis[k + 2] = vz;
+      }
+      stats.sparks++;
+    },
+    clothImpact(at, from, to, heavy = false) {
+      const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
+      const nx = dx / len, nz = dz / len, reduced = reducedMotion(), n = reduced ? 3 : heavy ? 10 : 6;
+      const rnd = G.vrng.next;
+      for (let i = 0; i < n; i++) {
+        const forward = (0.45 + rnd()) * (heavy ? 1.7 : 1) * (reduced ? 0.4 : 1);
+        const cross = (rnd() - 0.5) * forward;
+        emit(D, at.x, at.y + (rnd() - 0.5) * 0.12, at.z,
+          nx * forward + nz * cross, 0.12 + rnd() * 0.46, nz * forward - nx * cross,
+          (heavy ? 0.22 : 0.13) + rnd() * 0.08, 0.09 + rnd() * 0.07, 0.35,
+          reduced ? 0.32 : 0.57, 0.75, 0.61, 0.45, 3, 0.5);
+      }
+      stats.dust++;
+    },
+    scuff(actor, yaw) {
+      const root = actor.root, terrain = G.world.terrain;
+      let feet = footPairs.get(root);
+      if (!feet) {
+        feet = [root.getObjectByName('LeftFoot'), root.getObjectByName('RightFoot')];
+        footPairs.set(root, feet);
+      }
+      let foot = root.position;
+      if (feet[0] && feet[1]) {
+        feet[0].getWorldPosition(left); feet[1].getWorldPosition(right);
+        const lh = left.y - terrain.heightAt(left.x, left.z), rh = right.y - terrain.heightAt(right.x, right.z);
+        if (Math.min(lh, rh) > 0.18) return;
+        foot = lh <= rh ? left : right;
+      }
+      const ground = terrain.heightAt(foot.x, foot.z), dx = Math.sin(yaw), dz = Math.cos(yaw);
+      const reduced = reducedMotion(), rnd = G.vrng.next;
+      for (let i = 0; i < (reduced ? 2 : 4); i++) {
+        const speed = 0.2 + rnd() * 0.45, cross = (rnd() - 0.5) * 0.4;
+        emit(D, foot.x, ground + 0.025, foot.z, -dx * speed + dz * cross, 0.1 + rnd() * 0.2, -dz * speed - dx * cross,
+          0.14 + rnd() * 0.07, 0.065 + rnd() * 0.04, 0.18, 0.48, 0.8, 0.68, 0.5, 3.1, 1);
+      }
+      stats.dust++;
     },
     dust(at, strength = 0.5) {
       const y0 = typeof at.y === 'number' ? at.y : G.world.terrain.heightAt(at.x, at.z);

@@ -24,6 +24,8 @@ export function installMotion(G, K) {
   const { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, stats } = K;
   // ---- events of layers (see the header)
   const SM = () => (G.assets.manifest && G.assets.manifest.sounds) || NOSM, lastL = new WeakMap();   // layer → its last variant
+  const impactDuck = new WeakMap();
+  const isWhoosh = cue => cue === 'swing.sword' || cue === 'swing.heavy';
   let traceCue = '', traceN = 0, traceWho = '', curActor = null, curClip = '', curCue = '', curK = '', curAt = 0;   // (curK / curAt: the contact's merge key and time)
   /** play event `name` so that each layer's peak lands `inS` s from now (+ the layer's off) */
   function cue(name, inS = 0, at = null, vol = 1, pan = 0, ref = 14) {
@@ -31,6 +33,9 @@ export function installMotion(G, K) {
     const e = SM()[name]; if (!e) return;
     if (K.A.trace) { traceCue = name; traceN++; }
     curCue = name;
+    // A same-tick hand marker may arrive after the fight resolved the contact.
+    const duck = curActor && isWhoosh(name) && impactDuck.get(curActor);
+    if (duck && now() + inS - duck.t < 0.05) vol *= duck.gain;
     for (let i = 0; i < e.L.length; i++) layer(e.L[i], inS, at, vol, pan, ref, i);
   }
   function layer(L, inS, at, vol, pan, ref, li) {
@@ -49,6 +54,9 @@ export function installMotion(G, K) {
     // a contact announced ahead keeps its peak on time by skipping into the buffer; an impact decided this tick (inS 0) keeps its attack
     // (P9: the skip keeps the 5 ms before the peak — a contact announced on its own frame lands its peak ≤ 5 ms late, transient whole)
     if (start < t0) { if (inS > 0) skip = Math.min((t0 - start) * rate, Math.max(0, (L.pk ? L.pk[k] : 0) / 1000 - 0.005)); start = t0; }
+    // A wolf can leave after its last update, in the same JS tick as its next pad
+    // was announced. Keep one render quantum cancellable even for an immediate attack.
+    if (curCue === 'pad.wolf' && inS > 0) start = Math.max(start, t0 + 128 / K.ctx.sampleRate);
     if (a + skip >= b - 0.01) return;
     const vs = slot(start); if (!vs) { stats.dropped++; return; }
     const ctx = K.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
@@ -65,7 +73,13 @@ export function installMotion(G, K) {
   // the sounds of announced contacts (a ring): anim:cancel stops those not yet started; a whoosh is softened under its impact
   const PEND = []; for (let i = 0; i < 32; i++) PEND.push({ a: null, clip: '', src: null, g: null, v: 0, t: 0, e: 0, w: false, k: '', at: 0 });
   let pendI = 0;
-  function pend(src, g, v, t, e) { if (!curActor || t <= now() + 1e-3) return; const p = PEND[pendI]; pendI = (pendI + 1) % PEND.length; p.a = curActor; p.clip = curClip; p.src = src; p.g = g; p.v = v; p.t = t; p.e = e; p.w = curCue === 'swing.sword' || curCue === 'swing.heavy'; p.k = curK; p.at = curAt; }
+  function pend(src, g, v, t, e) {
+    const whoosh = isWhoosh(curCue);
+    if (!curActor || (!whoosh && t <= now() + 1e-3)) return;
+    const p = PEND[pendI]; pendI = (pendI + 1) % PEND.length;
+    p.a = curActor; p.clip = curClip; p.src = src; p.g = g; p.v = v; p.t = t; p.e = e;
+    p.w = whoosh; p.k = curK; p.at = curAt;
+  }
   const setCur = (a, c) => { curActor = a; curClip = c; }, setWho = w => { traceWho = w; };
   /** anim:cancel {actor, clip}: the sounds of an announced contact that did not happen, not yet started, never play (the ridden camel's
    *  pads are the hero's) */
@@ -82,9 +96,13 @@ export function installMotion(G, K) {
   /** a blow lands: the striker's whoosh peaking now is masked by the impact (k × its gain) — the two never stack into the limiter; only the
    *  whoosh layers (not his effort grunt, not his steps), and a windowed layer keeps its 15 ms end fade */
   function soften(actor, k) {
+    if (!actor) return;
     const t = now();
+    let duck = impactDuck.get(actor);
+    if (!duck) { duck = {}; impactDuck.set(actor, duck); }
+    duck.t = t; duck.gain = k;
     for (let i = 0; i < PEND.length; i++) {
-      const p = PEND[i]; if (p.a !== actor || !p.w || Math.abs(p.t - t) >= 0.12 || !p.g) continue;
+      const p = PEND[i]; if (p.a !== actor || !p.w || Math.abs(p.t - t) >= 0.12 || !p.g || (p.e && p.e <= t)) continue;
       const gn = p.g.gain; gn.cancelScheduledValues(t); gn.setTargetAtTime(p.v * k, t, 0.008);
       if (p.e > t + 0.02) { gn.setValueAtTime(p.v * k, Math.max(t + 0.01, p.e - 0.015)); gn.linearRampToValueAtTime(0, p.e); }
     }
@@ -166,7 +184,7 @@ export function installMotion(G, K) {
           if (e.clip === 'torch') { const it = pl.item; if (it === 'torch') cue('swing.torch', inS, null, 0.9); else if (it === 'staff') cue('swing.staff', inS, null, 0.9); return; }
           if (e.layer === 'overlay') { if (e.clip === 'thrust') cue('stab', inS); return; }                    // the jambiya from his back
           if (!(G.sys.combat && G.sys.combat.active)) return;
-          cue(e.clip === 'thrust' && swingCombo >= 3 ? 'swing.heavy' : 'swing.sword', inS, null, 0.9);
+          cue(e.clip === 'counter' || (e.clip === 'thrust' && swingCombo >= 3) ? 'swing.heavy' : 'swing.sword', inS, null, 0.9);
           if (swingCombo >= 2 || (combo++ & 1)) cue('effort.dhari', inS, null, 0.6);
           return;
         }
@@ -280,13 +298,13 @@ export function installMotion(G, K) {
   on('combat:hit', e => {
     setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
     const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)
-    if (e.kind === 'block') { cue('block', 0, foe(e)); return; }
+    if (e.kind === 'block') { cue('block', 0, e.on === 'player' ? null : foe(e)); return; }
     if (e.on === 'player' && e.foe && e.foe.pattern === 'charge') { if (G.time.now - shoveAt > 0.25) cue('shove'); if (hurt()) fx('sfx_hurt_dhari', 0.9, null, 1, 0, 14, now() + 0.03); return; }   // the leader's shoulder (its contact): no blade
     // Leave headroom for the hurt voice that follows the impact.
     cue(e.kind === 'counter' ? 'hit.counter' : 'hit.body', 0, e.on === 'player' ? null : foe(e), 0.82);
     if (e.on === 'player') { if (hurt()) cue('hurt.dhari'); } else cue('hurt.raider', 0, foe(e));   // (just after the blow's transient)
   });
-  on('combat:parry', e => cue('clash', 0, foe(e)));                        // the catch shows on this frame (combat TIMING.anim.parry)
+  on('combat:parry', e => { soften(e.foe?.actor, 0.3); cue('clash', 0, foe(e)); });                        // the catch shows on this frame (combat TIMING.anim.parry)
   on('combat:riposte', () => fx('sfx_cue_counter', 0.9));
   on('combat:dodge', () => fx('sfx_dodge', 0.9));                          // the robe at the start; the foot at its plant (player:step)
   on('combat:evade', e => cue('evade', 0, null, e.perfect ? 1 : 0.7));

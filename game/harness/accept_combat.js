@@ -26,8 +26,8 @@ export async function run(G, params) {
   const want = id => !only || only.includes(id);
   const C = G.sys.combat, R = G.actors.raiders, J = G.sys.juice, W = G.actors.wolves, pl = G.actors.player;
   let tk = 0;
-  async function step(n = 1, render = false) {
-    for (let i = 0; i < n; i++) { G.loop.render = render && i === n - 1; G.loop.tick(DT); for (let k = 0; k < 10; k++) await null; if (++tk % 300 === 0) await wall(0); }
+  async function step(n = 1, render = false, dt = DT) {
+    for (let i = 0; i < n; i++) { G.loop.render = render && i === n - 1; G.loop.tick(dt); for (let k = 0; k < 10; k++) await null; if (++tk % 300 === 0) await wall(0); }
     G.loop.render = true;
   }
   const idle = () => G.input.feed({ move: { x: 0, y: 0 }, hold: [] });
@@ -139,6 +139,12 @@ export async function run(G, params) {
 
   // ------------------------------------------------------------------------------------------------ K-02
   async function K02() {
+    // Compare the same seeded arena at every rate, including when K-01 ran first.
+    const previous = G.rng;
+    G.rng = previous.fork('K-02');
+    try { return await watchTelegraphs(); } finally { G.rng = previous; }
+  }
+  async function watchTelegraphs() {
     await fresh({ juice: true });
     const foes = [spawn('a', { x: -4, z: -1 }), spawn('b', { x: 4, z: -1, tint: 0xb4c0ff }), spawn('c', { x: 0, z: -4, style: 'feinter', tint: 0xf0d0b0 }),
       R.spawn('L', { model: 'leader', x: 0, z: 10, style: 'leader' })];
@@ -401,21 +407,44 @@ export async function run(G, params) {
   }
 
   // ------------------------------------------------------------------------------------------------ K-09
-  async function K09() {
+  async function skillMatch(rng) {
     const out = {};
+    // An earlier group's defeat must not enable the retry assistance for the next seed.
+    for (const id of ['k09a', 'k09b', 'k09c']) C.setHelp(id, 0);
+    G.rng = rng.fork('fencer');
     await fresh({ juice: true });
     let foes = [spawn('f1', { x: -4, z: -1 }), spawn('f2', { x: 4, z: -1, tint: 0xb4c0ff }), spawn('f3', { x: 0, z: -4, style: 'feinter', tint: 0xf0d0b0 }), R.spawn('fl', { model: 'leader', x: 0, z: 11, style: 'leader' })];
     let res = await botFight(C.start({ id: 'k09a', foes, arena: ARENA }), fencer(), 240);
     out.fencerVs3PlusLeader = res;
+    G.rng = rng.fork('single');
     await fresh({ juice: true });
     res = await botFight(C.start({ id: 'k09b', foes: [spawn('m1', { x: 0, z: -1 })], arena: ARENA }), masher(), 180);
     out.masherVs1 = res;
+    G.rng = rng.fork('group');
     await fresh({ juice: true });
     foes = [spawn('n1', { x: -4, z: -1 }), spawn('n2', { x: 4, z: -1, tint: 0xb4c0ff }), spawn('n3', { x: 0, z: -4, tint: 0xf0d0b0 })];
     res = await botFight(C.start({ id: 'k09c', foes, arena: ARENA }), masher(), 180);
     out.masherVs3 = res;
-    const ok = out.fencerVs3PlusLeader.result === 'won' && out.masherVs1.result === 'won' && out.masherVs3.knockdowns >= 1;
-    return { pass: ok, detail: out };
+    return out;
+  }
+  async function K09() {
+    // Each AI style gets the same independent round regardless of which checks ran before it.
+    const original = G.rng, rounds = [];
+    try {
+      for (let i = 0; i < 12; i++) {
+        const rng = original.fork('skill-' + i);
+        rounds.push({ seed: rng.seed, ...await skillMatch(rng) });
+      }
+    } finally { G.rng = original; }
+    const wins = key => rounds.filter(r => r[key].result === 'won').length;
+    const skilled = wins('fencerVs3PlusLeader'), solo = wins('masherVs1');
+    const groupFalls = rounds.filter(r => r.masherVs3.knockdowns > 0).length;
+    const result = victories => ({ result: victories === rounds.length ? 'won' : 'mixed', wins: victories });
+    return {
+      pass: skilled === rounds.length && solo === rounds.length && groupFalls >= rounds.length / 2,
+      detail: { fencerVs3PlusLeader: result(skilled), masherVs1: result(solo),
+        masherVs3: { wins: wins('masherVs3'), roundsWithKnockdown: groupFalls }, rounds },
+    };
   }
 
   // ------------------------------------------------------------------------------------------------ K-10
@@ -565,6 +594,71 @@ export async function run(G, params) {
     idle(); return tele;
   }
   // ------------------------------------------------------------------------------------------------ K-14 (C2-02 / T16: every combat event is felt)
+  async function targetHandover() {
+    const contacts = {};
+    for (const outcome of ['reachable', 'retreated', 'yielded']) {
+      await fresh();
+      const attacker = spawn('attacker', { ...front(1.75), yaw: 0 });
+      const other = spawn('other', { x: 1, z: 2, yaw: 0 });
+      const f = C.start({ id: 'targets', foes: [attacker, other], arena: ARENA });
+      f.nextAttack = 1e9;
+      f.attackers.push(attacker);
+      let parried = false, tapped = false, contact = null;
+      const parry = on('combat:parry', e => {
+        if (e.foe !== attacker) return;
+        parried = true;
+        if (outcome === 'yielded') attacker.yield();
+      });
+      const hit = on('combat:hit', e => {
+        if (e.on !== 'player') contact = { foe: e.on, kind: e.kind, poiseLost: e.foe.maxPoise - e.foe.poise };
+      });
+      // Stage another body within the sword cone. The original foe alone earns the opening.
+      other.guard = () => false;
+      await attackOf(attacker, 'slash', lead => {
+        if (!parried) return { hold: lead < 0.10 ? ['guard'] : [] };
+        other.pos.set(pl.pos.x + 0.12, pl.pos.y, pl.pos.z - 0.85);
+        if (outcome === 'retreated') attacker.pos.z = pl.pos.z - 6;
+        const press = !tapped;
+        tapped = true;
+        return { press: press ? ['strike'] : [] };
+      }, 0.48);
+      parry(); hit(); f.end();
+      contacts[outcome] = { parried, contact };
+    }
+    await fresh();
+    const left = spawn('left', { x: -1.99, z: 4, yaw: 0 });
+    const right = spawn('right', { x: 2.01, z: 4, yaw: 0 });
+    const f = C.start({ id: 'neutral-lock', foes: [left, right], arena: ARENA }); f.nextAttack = 1e9;
+    const looksToward = async (leftDistance, rightDistance, sign) => {
+      for (let i = 0; i < 40; i++) {
+        left.pos.set(-leftDistance, pl.pos.y, pl.pos.z);
+        right.pos.set(rightDistance, pl.pos.y, pl.pos.z);
+        idle(); await step(1);
+      }
+      return sign * Math.sin(pl.yaw) > 0.9 && sign * Math.sin(G.actors.cam.yaw) > 0.9;
+    };
+    const acquired = await looksToward(1.99, 2.01, -1);
+    const held = await looksToward(2.03, 1.98, -1);
+    const switched = await looksToward(2.5, 1.6, 1);
+    right.yield();
+    const reacquired = await looksToward(2.5, 1.6, -1);
+    f.end();
+    await fresh();
+    const double = spawn('double', { ...front(1.8), yaw: 0 });
+    const reserve = spawn('reserve', { x: 0.4, z: 3, yaw: 0 });
+    const chain = C.start({ id: 'double-lock', foes: [double, reserve], arena: ARENA });
+    chain.nextAttack = 1e9; chain.attackers.push(double);
+    const heldOnStrike = [];
+    const strike = on('combat:strike', e => { if (e.foe === double) heldOnStrike.push(chain.attackers.includes(double)); });
+    await attackOf(double, 'double', () => ({}), 0.5);
+    strike(); chain.end();
+    const pass = Object.values(contacts).every(c => c.parried) && contacts.reachable.contact?.foe === 'attacker' &&
+      contacts.reachable.contact.kind === 'counter' && contacts.reachable.contact.poiseLost === C.TIMING.foe.counter &&
+      ['retreated', 'yielded'].every(k => contacts[k].contact?.foe === 'other' && contacts[k].contact.kind === 'hit' && contacts[k].contact.poiseLost === C.TIMING.foe.strike) &&
+      acquired && held && switched && reacquired && heldOnStrike.length === 2 && heldOnStrike.every(Boolean);
+    return { pass, detail: { contacts, neutral: { acquired, held, switched, reacquired }, heldOnStrike } };
+  }
+
   async function K14() {
     await fresh({ juice: true });
     const start = { mode: G.state.mode, hero: pl.mode };
@@ -617,19 +711,38 @@ export async function run(G, params) {
     out.perfect = { ...take(s0) };
     await rest(); F.place(0, -6, 0); await step(5); s0 = snap(); G.input.feed({ hold: [], press: ['strike'] }); for (let i = 0; i < 24; i++) { idle(); await step(1); }
     out.whiff = { ...take(s0) };
+    // Repeat a connected hit with reduced motion. The robe stays its normal colour,
+    // while the contact feedback and the fight's timing still reach the player.
+    const wasReduced = G.save.settings.reduceMotion;
+    try {
+      G.save.settings.reduceMotion = true;
+      pl.teleport(0, 4, Math.PI); F.place(0, 2.2, 0);
+      await rest(); s0 = snap();
+      G.input.feed({ hold: [], press: ['strike'] });
+      let tintTicks = 0;
+      for (let i = 0; i < 24; i++) {
+        idle(); await step(1);
+        if (F.fmats.some(m => m.emissive.r > 0.01)) tintTicks++;
+      }
+      out.reduced = { ...take(s0), tintTicks };
+    } finally { G.save.settings.reduceMotion = wasReduced; }
     J.hitStop = hs; offs.forEach(x => x()); f.end();
     const prog1 = G.renderer.info.programs ? G.renderer.info.programs.length : -1;
     const H = C.TIMING.hitStop, has = (o, ms) => o.stops.includes(ms);
     const ch = {   // the channels each event reached (≥ 2 each, T16)
       hit: [has(out.hit, H.hit), out.hit.flashTicks >= 2, out.hit.dust >= 1, out.hit.events.includes('hit:hit')].filter(Boolean).length,
       armor: [has(out.armor, H.hit), out.armor.flinchDeg >= 6 && out.armor.flinchDeg <= 8, out.armor.dust >= 1].filter(Boolean).length,
-      counter: [has(out.counter, H.counter), out.counter.heavy === 1, out.counter.sparks >= 1, out.counter.events.includes('hit:counter')].filter(Boolean).length,
+      counter: [has(out.counter, H.counter), out.counter.heavy === 1, out.counter.dust >= 1, out.counter.events.includes('hit:counter')].filter(Boolean).length,
       block: [has(out.block, H.block), out.block.sparks >= 1, out.block.events.includes('hit:block')].filter(Boolean).length,
       deflect: [has(out.deflect, H.deflect), out.deflect.sparks >= 1, out.deflect.events.includes('hit:block')].filter(Boolean).length,
       perfect: [out.perfect.events.includes('evade:perfect'), out.perfect.slowmo >= 1, out.perfect.dust >= 1].filter(Boolean).length,
       whiff: [out.whiff.events.includes('whiff:player'), out.whiff.dust >= 1].filter(Boolean).length,
     };
-    const ok = Object.values(ch).every(n => n >= 2) && prog1 === prog0 && callsFlash > 0 && callsFlash === callsNoFlash;
+    const tintOk = wasReduced ? out.hit.flashTicks === 0 : callsFlash > 0 && callsFlash === callsNoFlash;
+    const reducedOk = has(out.reduced, H.hit) && out.reduced.events.includes('hit:hit') && out.reduced.dust > 0 && out.reduced.tintTicks === 0;
+    const metalContacts = out.counter.events.filter(e => e === 'parry' || e === 'hit:block').length;
+    const metalOk = out.counter.sparks === metalContacts && out.hit.sparks === 0 && out.whiff.sparks === 0;
+    const ok = Object.values(ch).every(n => n >= 2) && prog1 === prog0 && tintOk && reducedOk && metalOk;
     return { pass: ok, detail: { start, channels: ch, programs: [prog0, prog1], drawCalls: { fightStart: calls0, flashOn: callsFlash, flashOff: callsNoFlash }, ...out } };
   }
   // ------------------------------------------------------------------------------------------------ K-15 (C2-05 / T20: «التنحّي» back and side, 0.02–0.18 s)
@@ -651,6 +764,80 @@ export async function run(G, params) {
     f.end();
     const ok = rows.every(r => r.perfect && !r.hit);
     return { pass: ok, detail: { rows, reward: C.TIMING.perfect } };
+  }
+  // Compare the actual ground mesh, the fighter's rendered heading and the resolved hit.
+  async function enemyLine(pattern, sidestep, hz = 60) {
+    await fresh();
+    const foe = spawn('line', { model: 'leader', style: 'leader', x: 0, z: 2.3, yaw: 0 });
+    const f = C.start({ id: 'k16-line', foes: [foe], arena: ARENA });
+    f.nextAttack = Infinity;
+    foe.attack(pattern);
+    await until(() => foe.state === 'windup', 60);
+    const coords = foe.slot.cres.geometry.attributes.position;
+    let reach = 0, halfAngle = 0;
+    for (let i = 0; i < coords.count; i++) {
+      const x = coords.getX(i), z = coords.getZ(i);
+      reach = Math.max(reach, Math.hypot(x, z));
+      halfAngle = Math.max(halfAngle, Math.abs(Math.atan2(x, z)) * 180 / Math.PI);
+    }
+    let cueError = 0, lateTurn = 0, releaseYaw, hit = 0, miss = 0, strikes = 0;
+    const degrees = radians => Math.abs(Math.atan2(Math.sin(radians), Math.cos(radians))) * 180 / Math.PI;
+    const events = [on('combat:hit', e => { if (e.on === 'player') hit++; }),
+      on('combat:whiff', e => { if (e.foe === foe) miss++; }), on('combat:strike', () => strikes++)];
+    for (let tick = 0; tick < 3 * hz && foe.state !== 'recover'; tick++) {
+      const side = sidestep && (foe.state === 'windup' || foe.state === 'strike');
+      G.input.feed({ move: { x: side ? 1 : 0, y: 0 }, hold: [] });
+      await step(1, false, 1 / hz);
+      if (foe.state === 'windup') {
+        cueError = Math.max(cueError, degrees(foe.slot.cres.rotation.y - foe.yaw));
+        if (foe.t >= foe.raiseEnd) {
+          if (releaseYaw === undefined) releaseYaw = foe.yaw;
+          lateTurn = Math.max(lateTurn, degrees(foe.yaw - releaseYaw));
+        }
+      }
+    }
+    const recovery = foe.state === 'recover';
+    events.forEach(off => off()); f.end();
+    return { pattern, sidestep, hz, reach: r2(reach), halfAngle: r2(halfAngle), cueError: r2(cueError), lateTurn: r2(lateTurn), hit, miss, strikes, recovery };
+  }
+  async function enemyGuard() {
+    await fresh();
+    const foe = spawn('k16-sentry', { model: 'leader', style: 'leader', x: 0, z: 2.3, yaw: 0, poise: 2000 });
+    // The leader stays in sword range and has no attack token. First observe his choices while the player is idle.
+    const f = C.start({ id: 'k16-guard', foes: [foe], arena: { cx: 0, cz: 4, r: 0.6 } });
+    f.nextAttack = Infinity;
+    let guardsWithoutInput = 0, previous = foe.state;
+    for (let i = 0; i < 720; i++) {
+      idle(); await step(1);
+      if (foe.state === 'guard' && previous !== 'guard') guardsWithoutInput++;
+      previous = foe.state;
+    }
+    f.end();
+    let unknownBlocks = 0, blocked = 0, hits = 0;
+    // Twelve neutral leaders, then one who has visibly raised his sword before the input.
+    for (let round = 0; round <= 12; round++) {
+      await fresh();
+      const target = spawn('k16-open-' + round, { model: 'leader', style: 'leader', x: 0, z: 2.3, yaw: 0 });
+      const fight = C.start({ id: 'k16-open', foes: [target], arena: ARENA });
+      fight.nextAttack = Infinity;
+      await step(2);
+      if (round === 12) { target.guard(1); await step(12); }
+      let previousGuardAge = 0;
+      const off = on('combat:hit', e => {
+        if (e.on !== target.id) return;
+        if (e.kind === 'block') {
+          blocked++;
+          if (previousGuardAge < 0.099) unknownBlocks++;
+        } else hits++;
+      });
+      for (let i = 0; i < 25; i++) {
+        previousGuardAge = target.state === 'guard' ? target.t : 0;
+        G.input.feed({ move: { x: 0, y: 0 }, hold: [], press: i === 0 ? ['strike'] : [] });
+        await step(1);
+      }
+      off(); fight.end();
+    }
+    return { guardsWithoutInput, unknownBlocks, blocked, hits };
   }
   // ------------------------------------------------------------------------------------------------ K-16 (C2-07 telegraph language · C2-12 shake · E4-02 the early glint)
   async function K16() {
@@ -692,8 +879,26 @@ export async function run(G, params) {
     const red0 = G.save.settings.reduceShake; G.save.settings.reduceShake = true; const sr = shakeRun(60); G.save.settings.reduceShake = red0;
     J.enabled = true; G.actors.cam.shake(0.3, 0.4); await step(2); const routed = J.shaker.trauma > 0; J.enabled = false; J.reset();
     out.shake = { samples: s60.pts.length, maxDiffRad30: +diff(s30, s60).toExponential(2), maxDiffRad120: +diff(s120, s60).toExponential(2), maxDeg: r2(s60.maxDeg), reducedMaxDeg: r2(sr.maxDeg), camShakeRouted: routed };
+    const previousRng = G.rng;
+    G.rng = previousRng.fork('K16-commitment');
+    try {
+      out.seed = G.rng.seed;
+      out.lines = [];
+      for (const [pattern, sidestep] of [['thrust', false], ['thrust', true], ['slash', true], ['double', false]]) {
+        out.lines.push(await enemyLine(pattern, sidestep));
+      }
+      for (const hz of [30, 120]) out.lines.push(await enemyLine('thrust', true, hz));
+      G.rng = previousRng.fork('K16-guard');
+      out.guard = await enemyGuard();
+    } finally { G.rng = previousRng; }
+    const footprint = out.lines.every(line => line.reach === (line.pattern === 'thrust' ? C.TIMING.thrustReach : C.TIMING.reach) &&
+      line.halfAngle === (line.pattern === 'thrust' ? C.TIMING.thrustArc : C.TIMING.arc) / 2 &&
+      line.cueError < 0.01 && line.lateTurn < 0.01 && line.recovery);
+    const thrustEscaped = out.lines.filter(line => line.pattern === 'thrust' && line.sidestep).every(line => line.miss === 1 && line.hit === 0);
+    const contact = out.lines[0].hit === 1 && thrustEscaped && out.lines[2].hit === 1 && out.lines[3].strikes === 2;
+    const readableGuard = out.guard.guardsWithoutInput > 0 && out.guard.unknownBlocks === 0 && out.guard.blocked > 0 && out.guard.hits > 0;
     const ch = out.charge, sl = out.slash, sh = out.shake;
-    const ok = ch.kind === 'charge' && ch.ring === 240 && ch.glint[0] > 0.9 && ch.glint[1] < 0.4 && ch.warCry >= 1 &&
+    const ok = footprint && contact && readableGuard && ch.kind === 'charge' && ch.ring === 240 && ch.glint[0] > 0.9 && ch.glint[1] < 0.4 && ch.warCry >= 1 &&
       sl.crescent === 84 && sl.lead > 0.15 && sl.early && sl.early[2] > 0.9 && sl.early[0] < 0.7 && sl.later && sl.later[0] > 0.9 && sl.later[2] < 0.5 &&
       sh.samples >= 15 && sh.maxDiffRad30 < 1e-6 && sh.maxDiffRad120 < 1e-6 && sh.maxDeg > 0.1 && sh.maxDeg <= 0.6 && sh.reducedMaxDeg === 0 && sh.camShakeRouted;
     return { pass: ok, detail: out };
@@ -748,7 +953,7 @@ export async function run(G, params) {
   }
 
   const ALL = { 'K-01': K01, 'K-02': K02, 'K-03': K03, 'K-04': K04, 'K-05': K05, 'K-06': K06, 'K-07': K07, 'K-08': K08, 'K-09': K09, 'K-10': K10, 'K-11': K11, 'K-12': K12, 'K-13': K13,
-    'K-14': K14, 'K-15': K15, 'K-16': K16, 'K-17': K17 };
+    'K-14': K14, 'K-15': K15, 'K-16': K16, 'K-17': K17, 'K-Target': targetHandover };
   return {
     fencer, masher, botFight, fresh, step,
     async run() {
