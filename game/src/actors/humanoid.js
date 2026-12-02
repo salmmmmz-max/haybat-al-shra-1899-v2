@@ -127,7 +127,7 @@ export function humanoidMeasure(G, id, motion) {
     for (const k in POSES) {
       const c = clips[k]; if (!c) continue;
       mixer.stopAllAction(); sample(c, c.duration * 0.98);        // each pose alone (it used to blend with the poses sampled before it)
-      M.ground[k] = (k === 'sit' || k === 'ride') && synth.includes(k) ? 0 : k === 'lie' || k === 'kneel' ? -meshLow() : base - lowest();   // أ٣: the made seats are authored on the sand (y = 0)
+      M.ground[k] = k === 'sit' && M.synthSit ? Math.max(0, -meshLow()) : k === 'ride' && synth.includes(k) ? 0 : k === 'lie' || k === 'kneel' ? -meshLow() : base - lowest();   // Ground the seated robe as well as the joints. Saddle fits use M.seat.
       if (hips) { hips.getWorldPosition(_v); M.seat[k] = { y: 0.1 - _v.y, z: -_v.z }; if (k === 'sit' && !M.synthSit) M.ground.sit = M.seat.sit.y + 0.2; }   // chair-style pose: sink into the sand
     }
     // V01: saddle seat from each pose clip ALONE; x centres the hips over the saddle (the clips carry a sideways hip offset)
@@ -299,9 +299,10 @@ export function createHumanoid(G, modelId, opts = {}) {
    * back so the back stays upright, then the body rises just enough that no knee / ankle / toe joint is in the sand under
    * it (rises at once, settles slowly).
    */
+  let supportX = NaN, supportZ, supportYaw, clothLift = 0;
   function seatFit(dt) {
     fitW = M && M.synthSit && root.parent === G.scene && !seated && raw.sit ? bw.sit : 0;   // follows the sit clip's own blend
-    if (fitW < 0.002) { fitW = 0; fitLift = 0; return; }
+    if (fitW < 0.002) { fitW = 0; fitLift = 0; supportX = NaN; clothLift = 0; return; }
     const T = G.world.terrain, p = root.position, hips = bones.Hips, sp = bones.Spine02;
     T.normalAt(p.x, p.z, _nrm); _u.set(_nrm.x, _nrm.y, _nrm.z);
     const ang = _u.angleTo(_up); if (ang > 0.38) _u.lerpVectors(_up, _u, 0.38 / ang).normalize();
@@ -311,6 +312,21 @@ export function createHumanoid(G, modelId, opts = {}) {
     if (sp) { _qi.copy(_qf).invert(); worldRotate(sp, _qi); sp.updateMatrixWorld(true); }
     let need = 0;
     for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z))); }
+    // Check the posed garment once when a ground sitter settles on a new incline.
+    const mesh = meshes[0];
+    if (ang > 0.08 && fitW > 0.98 && Math.abs(drop - dropT) < 0.005 && mesh?.isSkinnedMesh) {
+      if (p.x !== supportX || p.z !== supportZ || root.rotation.y !== supportYaw) {
+        supportX = p.x; supportZ = p.z; supportYaw = root.rotation.y;
+        const heights = [], count = mesh.geometry.attributes.position.count;
+        for (let i = 0; i < count; i += Math.max(1, Math.floor(count / 256))) {
+          mesh.getVertexPosition(i, _v); mesh.localToWorld(_v);
+          heights.push(T.heightAt(_v.x, _v.z) - _v.y + fitLift);
+        }
+        heights.sort((a,b) => b-a);
+        clothLift = Math.max(0, heights[Math.floor(heights.length * 0.01)]);
+      }
+      need = Math.max(need, clothLift);
+    } else { supportX = NaN; clothLift = 0; }
     fitLift = need > fitLift ? need : fitLift + (need - fitLift) * (1 - Math.exp(-2 * dt));
     inst.position.y = drop + fitLift; inst.updateMatrixWorld(true);
   }

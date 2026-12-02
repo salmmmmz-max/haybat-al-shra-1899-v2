@@ -100,6 +100,7 @@ export function createTouch(G, root, ctx) {
     if (run) { run = false; G.input.setHeld('run', false, 'ui'); }
   }
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  pad.addEventListener('lostpointercapture', end);
 
   /** hold button: keeps the action down while pressed; after 12 px of drag also steers the camera at 0.6x */
   function holdBtn(b, down, up, steer = () => true) {
