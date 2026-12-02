@@ -322,7 +322,7 @@ export function createAudio(G) {
     }
     const base = ALIAS[id] || id;
     if (K.pre && K.pre(base, o)) return;                                    // P7 (motion.js): a gun's report by distance, a bellow, a timed whiz
-    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = 14; O.t = o.delay ? now() + o.delay : 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
+    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = o.ref || 14; O.t = o.delay ? now() + o.delay : 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
     if (K.post) K.post(base, o, meta(pickedId));
   }
   function loop(id, o = {}) {

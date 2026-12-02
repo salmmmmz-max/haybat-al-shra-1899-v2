@@ -108,7 +108,7 @@ export function createPlayer(G) {
 
   const tw = (d, fn) => (G.state.fastText ? G.scope.tween(0.05, fn) : G.scope.tween(d, fn));
   let realModel = false;     // the hero was built from the real model (false: capsule stand-in because the model had failed to load)
-  const ensure = () => { if (!actor) { realModel = !!G.assets.model(P.modelId); actor = createHumanoid(G, P.modelId, { pinLod: true, motion: P.motion }); actor.root.rotation.order = 'YXZ'; } return actor; };
+  const ensure = () => { if (!actor) { realModel = !!G.assets.model(P.modelId); actor = createHumanoid(G, P.modelId, { pinLod: true, motion: P.motion, geometryFor: P.geometryFor }); actor.root.rotation.order = 'YXZ'; } return actor; };
 
   function aggregate() {
     lmSpeed = Infinity; lmMul = 1; lmRun = true; lmPace = Infinity; lmToward = null;

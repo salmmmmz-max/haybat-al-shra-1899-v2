@@ -6206,8 +6206,36 @@
    ]
   },
   "saddle.stride": {
-   "L": [],
-   "todo": "a leather / wood creak once a stride at the trunk's roll extreme (the saddle files are steady noise / 6 transients)"
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_saddle_2",
+      "sfx_saddle_2"
+     ],
+     "pk": [
+      13,
+      13
+     ],
+     "gk": [
+      1.972,
+      1.671
+     ],
+     "segs": [
+      [
+       0.2,
+       0.305
+      ],
+      [
+       0.528,
+       0.75
+      ]
+     ],
+     "gain": 0.34,
+     "j": 0.65,
+     "g": 1.4
+    }
+   ]
   },
   "gun.fire": {
    "L": [
@@ -6375,24 +6403,109 @@
    "todo": "one sound per reload step on the clip's markers (one faded file today: sfx_reload still plays at the clip start)"
   },
   "grapple.loop": {
-   "L": [],
-   "todo": "a growl / struggle loop from the pin to the release (the one-shot sfx_wolf_close plays)"
+   "L": [
+    {
+     "p": "sfx_wolf_close",
+     "ids": [
+      "sfx_wolf_close"
+     ],
+     "pk": [
+      127
+     ],
+     "seg": [
+      0.27184,
+      0.85379
+     ],
+     "gain": 0.82,
+     "j": 0.35
+    }
+   ]
   },
   "camel.breath": {
    "L": [],
    "todo": "an idle breathing / snort loop (no file)"
   },
   "bell.stride": {
-   "L": [],
-   "todo": "one bell strike a stride from the neck swing (amb_bell_run stays a free loop)"
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_bell_1",
+      "sfx_bell_2"
+     ],
+     "pk": [
+      11,
+      14
+     ],
+     "gk": [
+      1.017,
+      1.756
+     ],
+     "segs": [
+      [
+       0.013,
+       0.256
+      ],
+      [
+       0.265,
+       0.65
+      ]
+     ],
+     "gain": 0.86,
+     "j": 0.35,
+     "g": 0.8
+    }
+   ]
   },
   "effort.raider.blow": {
    "L": [],
    "todo": "the raider's grunt AT his blow with a separate breath-in at the telegraph: no breath-in file — the telegraph grunt (sfx_effort_raider) stays as the colour-blind cue (raiders.js: sound carries the telegraph)"
   },
   "drink.swallow": {
-   "L": [],
-   "todo": "swallows on a drinking clip (no drinking clip plays: sfx_drink stays on survival:drink)"
+   "L": [
+    {
+     "p": "sfx_drink",
+     "ids": [
+      "sfx_drink"
+     ],
+     "pk": [
+      18
+     ],
+     "gk": [
+      1.001
+     ],
+     "seg": [
+      0.008,
+      0.18
+     ],
+     "gain": 0.8,
+     "j": 0.25,
+     "g": 0.5
+    }
+   ]
+  },
+  "drink.sip": {
+   "L": [
+    {
+     "p": "sfx_drink",
+     "ids": [
+      "sfx_drink"
+     ],
+     "pk": [
+      14
+     ],
+     "gk": [
+      1.665
+     ],
+     "seg": [
+      0.052,
+      0.14
+     ],
+     "gain": 0.55,
+     "j": 0.25,
+     "g": 0.5
+    }
+   ]
   },
   "warcry.mouth": {
    "L": [],

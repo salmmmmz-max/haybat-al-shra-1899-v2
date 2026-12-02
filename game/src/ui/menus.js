@@ -56,7 +56,8 @@ export function createMenus(G, root, ctx) {
 
   // ---------------------------------------------------------------- title
   const title = layer('title', 'title');
-  const tt = h('div', 'tt', title), titleHead = h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt); h('p', '', tt, t('ui.subtitle'));
+  const tt = h('div', 'tt', title), titleHead = h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt);
+  const titleSub = h('p', '', tt, t('ui.subtitle'));
   const tBtns = h('div', 'btns', title);
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
@@ -228,6 +229,7 @@ export function createMenus(G, root, ctx) {
       menus.hideAll(); tBtns.textContent = '';
       const world = G.sys.world;
       titleHead.textContent = world ? G.t('w.menu.title') : t('ui.title');
+      titleSub.textContent = world?.resumeLine() || t('ui.subtitle');
       if (world) {
         btn(tBtns, G.t('w.menu.continue'), () => { menus.hideAll(); world.start(); }, 'primary');
         btn(tBtns, t('ui.settings'), () => openSettings('title'));

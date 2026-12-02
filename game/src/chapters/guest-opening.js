@@ -187,13 +187,18 @@ const fire = {
     const forwardX = Math.sin(pl.yaw), forwardZ = Math.cos(pl.yaw);
     G.actors.cam.cut([head.x + 1.24 * forwardX - 0.7 * forwardZ, head.y + 0.09, head.z + 1.24 * forwardZ + 0.7 * forwardX],
       [head.x + 0.19 * forwardX, head.y - 0.12, head.z + 0.19 * forwardZ], 36);
-    d.spawn(async child => {
-      await child.wait(G.state.fastText ? 0.03 : 0.63);
-      G.audio.sfx('sfx_drink', { volume: 0.8 });
-      food.water.scale.setScalar(sip === 'drink' ? 0.01 : 0.73);
-      food.water.position.y = sip === 'drink' ? 0.005 : 0.03;
-    });
-    await d.wrap(pl.actor.overlayOnce('bowlSip', { fade: 0.1 }));
+    d.own(G.events.on('anim:contact', e => {
+      if (e.actor !== pl.actor || e.kind !== 'swallow' || e.clip !== 'bowlSip') return;
+      const contactAt = e.at;
+      d.task(() => {
+        if (pl.actor.overlayClip !== 'bowlSip') return true;
+        if (G.time.now < contactAt) return;
+        food.water.scale.setScalar(sip === 'drink' ? 0.01 : 0.73);
+        food.water.position.y = sip === 'drink' ? 0.005 : 0.03;
+        return true;
+      });
+    }));
+    await d.wrap(pl.actor.overlayOnce('bowlSip', { fade: 0.1, speed: sip === 'half' ? 1.15 : 0.9 }));
   },
 };
 const name = {

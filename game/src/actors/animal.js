@@ -326,7 +326,10 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     }
     // 5 the solver's head (nod, look, kneel nose-down) down the neck + the spring chain
     const U = body.rigU, pitch = U.uQHead.value.x, yaw = U.uQHead.value.y, roll = body.trunkRoll, amt = U.uQGait.value.w;
+    const neckV = sNeck.v;
     const cy = spring(sNeck, -1.6 * roll, 9, 0.45, dt);                     // the neck counter-swings the trunk's roll
+    // The brass clapper strikes on one reversal of the neck's actual side-to-side swing.
+    if (body.id === 'wadha' && amt > 0.4 && body.speed > 0.3 && neckV > 0 && sNeck.v <= 0) emitContact(G, CT, 'bellSwing', null, 'bellSwing', 0);
     for (let i = 0; i < neck.length; i++) { const n = neck[i]; addRot(n.I, n.I.x, pitch * n.p); addRot(n.I, n.I.y, yaw * n.y + cy * (i ? 0.5 : 0)); }
     addRot(headI, headI.y, -cy * 0.6);                                        // (the head stays on its line)
     const dRoll = dt > 0 ? (roll - lastRoll) / dt : 0; lastRoll = roll;

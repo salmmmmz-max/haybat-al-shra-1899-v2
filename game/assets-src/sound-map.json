@@ -34,7 +34,7 @@
     "camel.push":    {"row": "E2", "layers": [{"pool": "sfx_camel_walk", "gain": 0.67, "rate": 0.86, "j": 0.45}, {"id": "sfx_saddle_2", "seg": [0.04, 0.29], "gain": 0.2, "off": 0.055, "j": 0.4}]},
     "saddle":        { "row": "E1", "layers": [{ "id": "sfx_saddle_2", "seg": [0, 0.45] }], "todo": "a saddle creak with cloth (sfx_saddle_1 dropped: steady noise)" },
     "land":          {"row": "E4", "layers": [{"pool": "sfx_foot_sand_run", "rate": 0.87, "gain": 0.96, "j": 0.4, "g": 0.5}, {"pool": "sfx_foot_soft", "off": 0.035, "gain": 0.34, "j": 0.5, "g": 0.6}]},
-    "saddle.stride": { "row": "E5", "layers": [], "todo": "a leather / wood creak once a stride at the trunk's roll extreme (the saddle files are steady noise / 6 transients)" },
+    "saddle.stride": { "row": "E5", "layers": [{ "vars": [{"id": "sfx_saddle_2", "seg": [0.2, 0.305]}, {"id": "sfx_saddle_2", "seg": [0.528, 0.75]}], "gain": 0.34, "j": 0.65, "g": 1.4 }] },
     "gun.fire":      { "row": "C3", "layers": [{ "vars": [{ "id": "sfx_musket_1", "seg": [0.045, 0.9] }, { "id": "sfx_musket_2", "seg": [0.04, 0.381] }] }], "todo": "the lock and pan flash before the report; a low boom and an outdoor tail" },
     "gun.report":    { "row": "C4", "layers": [{ "vars": [{ "id": "sfx_musket_1", "seg": [0.045, 0.9] }, { "id": "sfx_musket_2", "seg": [0.04, 0.381] }] }], "todo": "distance perspectives (20 / 30 / 60 m)" },
     "gun.whiz":      { "row": "C5", "layers": [{ "pool": "sfx_whiz" }], "todo": "a musket ball's whiz (today's are modern-bullet zips)" },
@@ -44,11 +44,12 @@
     "aim":           { "row": "C1", "layers": [{ "id": "sfx_aim" }] },
     "match.hiss":    { "row": "C2", "layers": [], "todo": "a slow-match fizz loop through the aim hold (no file)" },
     "reload.step":   { "row": "C7", "layers": [], "todo": "one sound per reload step on the clip's markers (one faded file today: sfx_reload still plays at the clip start)" },
-    "grapple.loop":  { "row": "D7", "layers": [], "todo": "a growl / struggle loop from the pin to the release (the one-shot sfx_wolf_close plays)" },
+    "grapple.loop":  {"row":"D7","layers":[{"id":"sfx_wolf_close","seg":[0.27184,0.85379],"gain":0.82,"j":0.35}],"note":"The wolf pin plays the recorded attack from the start, then sustains this quiet zero-crossing loop until the grapple releases."},
     "camel.breath":  { "row": "E10", "layers": [], "todo": "an idle breathing / snort loop (no file)" },
-    "bell.stride":   { "row": "E11", "layers": [], "todo": "one bell strike a stride from the neck swing (amb_bell_run stays a free loop)" },
+    "bell.stride":   { "row": "E11", "layers": [{ "vars": [{"id": "sfx_bell_1", "seg": [0.013, 0.256]}, {"id": "sfx_bell_2", "seg": [0.265, 0.65]}], "gain": 0.86, "j": 0.35, "g": 0.8 }] },
     "effort.raider.blow": { "row": "B5", "layers": [], "todo": "the raider's grunt AT his blow with a separate breath-in at the telegraph: no breath-in file — the telegraph grunt (sfx_effort_raider) stays as the colour-blind cue (raiders.js: sound carries the telegraph)" },
-    "drink.swallow": { "row": "F1", "layers": [], "todo": "swallows on a drinking clip (no drinking clip plays: sfx_drink stays on survival:drink)" },
+    "drink.swallow": { "row": "F1", "layers": [{ "id": "sfx_drink", "seg": [0.008, 0.18], "gain": 0.80, "j": 0.25, "g": 0.5 }] },
+    "drink.sip":     { "row": "F1", "layers": [{ "id": "sfx_drink", "seg": [0.052, 0.14], "gain": 0.55, "j": 0.25, "g": 0.5 }] },
     "warcry.mouth":  { "row": "B18", "layers": [], "todo": "a Bedouin war cry; the leader's mouth is not animated (the cry stays at the clip start, combat:shout)" }
   }
 }

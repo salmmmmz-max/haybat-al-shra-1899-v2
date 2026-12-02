@@ -64,6 +64,10 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
   for (const event of ['pace','wolf:telegraph','wolf:lunge','wolf:bite','wolf:feint','shot:impact','weather:gust','combat:hit','rifle:fire','combat:start','combat:down','wolf:repelled','wolf:driven','choice:made','steady:start','firasa:seen']) {
     on(event, e => { if (event !== 'firasa:seen' || !String(e?.id).includes('#')) note(event + ':' + (e?.id || '')); });
   }
+  on('anim:contact', e => {
+    if (e.kind === 'swallow' && e.actor === p.actor)
+      (m.bowlContacts ||= []).push({ clip: p.actor.overlayClip, sip: W.progress.sip });
+  });
   on('hint:show', e => { if (m.phase === 'opening' && m.gate == null) m.hints.push([e.key,n(G.time.now)]); });
   on('beat:start', e => { if (m.phase === 'opening') m.steps.push([e.beat,n(G.time.now)]); });
   const reward = { trail:'firasa', ridge:'combat', calm:'riding', ride:'standing' };
@@ -175,6 +179,8 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
     check('largest-gap',!!longest && longest.seconds<=90,longest);
     check('hints',m.hints.length<=2,m.hints);
     check('checkpoint-rewards',m.grants.join(',')==='firasa,combat,riding,standing',m.grants);
+    check('bowl-at-mouth', m.bowlContacts?.length === 1 && m.bowlContacts[0].clip === 'bowlSip'
+      && m.bowlContacts[0].sip === (options.sip || 'drink'), m.bowlContacts || []);
     check('guest-choice',W.progress.sip===(options.sip||'drink') && W.data.character.preset===(options.preset??0) && W.data.character.name===['راكان','ناصر','عوّاد','سند'][options.name??0],W.data.character);
     const mapOn = root => {
       let map;

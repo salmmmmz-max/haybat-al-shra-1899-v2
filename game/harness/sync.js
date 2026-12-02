@@ -118,6 +118,12 @@ export async function run(G, p) {
       }
       // the standing re-steps (feet back under her after a stop or a turn on the spot): a pad lands when its step ends
       if (b.pads) { s.st = s.st || [-1, -1, -1, -1]; for (let i = 0; i < 4; i++) { const k = b.pads[i].step; if (s.st[i] >= 0 && k < 0 && g === 'idle') log.contacts.push({ t, model: 'camel', who: b.id || b.root.name, clip: 'idle', k: 'pad', f: PADS[i], ridden: !!b.ridden, x: +b.pos.x.toFixed(2), z: +b.pos.z.toFixed(2) }); s.st[i] = k; } }
+      // Observe the rendered seat, independently of the solver's contact announcements.
+      const seat = b.saddle.rotation.z;
+      const moved = Math.hypot(b.pos.x - s.x, b.pos.z - s.z);
+      const dir = b.ridden && g !== 'idle' && moved > 0.25 * dt && moved < 3 ? Math.sign(seat - s.seat) : 0;
+      if (dir > 0 && s.seatDir < 0) log.contacts.push({ t, who: b.id, k: 'seatTurn' });
+      s.seat = seat; s.seatDir = dir; s.x = b.pos.x; s.z = b.pos.z;
       s.ph = ph; s.t = t; s.g = g;
       if (b.skin) {                                               // the hero: its knee / stifle / hock heights while she kneels or rises (traced)
         const kk = b.kneelK, T = G.world.terrain, moving = Math.abs(kk - s.kk) > 1e-5 || (kk > 0 && kk < 1);
@@ -287,8 +293,8 @@ export async function run(G, p) {
     },
     async ride() {
       await fresh({ item: null });
-      if (CM.heroes) await CM.heroes(['sync_camel']);
-      const c = CM.spawn('sync_camel', { x: 3, z: 0, yaw: Math.PI });
+      if (CM.heroes) await CM.heroes(['wadha']);
+      const c = CM.spawn('wadha', { x: 3, z: 0, yaw: Math.PI });
       await step(30);
       let done = false; pl.mount(c).then(() => { done = true; }, () => { done = true; });
       await until(() => done, 60 * 12, idle);
@@ -300,7 +306,7 @@ export async function run(G, p) {
       idle(); await step(30);
       done = false; pl.dismount().then(() => { done = true; }, () => { done = true; });
       await until(() => done, 60 * 10, idle); await step(30);
-      CM.remove('sync_camel');
+      CM.remove('wadha');
     },
     async camel() {
       await fresh({ item: null }); pl.teleport(0, 10, Math.PI); G.actors.cam.snap();

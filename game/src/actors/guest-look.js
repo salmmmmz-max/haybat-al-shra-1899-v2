@@ -1,12 +1,15 @@
 /** World guest. Jaber keeps his own idle, walk, ride and talk. The missing guest actions
  * use Dhari's clips on the same named skeleton, translated between the two bind poses
  * with the same rotations as tools/assets.mjs/mergeClip. Story actors keep their maps. */
+import { guestGeometryVariant } from './guest-tailoring.js';
+
 const FILES = ['sand', 'stone', 'samr'];
 const applied = new WeakMap();
+const BOWL_AT_MOUTH = 0.63;
 
-export function guestArtUrl(name) {
+export function guestArtUrl(name, extension = 'webp') {
   const version = typeof __BUILD__ === 'undefined' ? 'dev' : __BUILD__;
-  return 'assets/guest/' + name + '.webp?v=' + encodeURIComponent(version);
+  return 'assets/guest/' + name + '.' + extension + '?v=' + encodeURIComponent(version);
 }
 
 function lendMoves(G, source, target) {
@@ -57,7 +60,10 @@ function lendMoves(G, source, target) {
     if (markers?.dhari?.[clip.name]) motion.markers[clip.name] = markers.dhari[clip.name];
   }
   const kneel = motion.animations.find(clip => clip.name === 'kneel');
-  if (kneel) motion.animations.push(...bowlGestures(kneel));
+  if (kneel) {
+    motion.animations.push(...bowlGestures(kneel));
+    motion.markers.bowlSip = [{ t: BOWL_AT_MOUTH, k: 'swallow' }];
+  }
   return motion;
 }
 
@@ -69,7 +75,7 @@ function bowlGestures(kneel) {
     RightForeArm: [[.79824,.06926,-.02468,.59783], [.83394,.07640,.12791,.53136], [.78635,.07737,.38488,.47701]],
     RightHand: [[-.50463,.84048,.19457,-.03289], [-.45273,.88930,-.06445,.00449], [-.33782,.84047,-.24038,.34887]],
   };
-  const times = [0, .30, .63, .98, 1.30, 1.55];
+  const times = [0, .30, BOWL_AT_MOUTH, .98, 1.30, 1.55];
   const hold = [], sip = [];
   for (const track of kneel.tracks) {
     const key = arm[track.name.split('.')[0]];
@@ -105,12 +111,30 @@ function presetImage(preset) {
   return images.get(preset);
 }
 
+let tailoring;
+function loadTailoring() {
+  if (!tailoring) tailoring = fetch(guestArtUrl('fit', 'bin')).then(async response => {
+    if (!response.ok) throw new Error('Guest tailoring HTTP ' + response.status);
+    return guestGeometryVariant(await response.arrayBuffer());
+  }).catch(error => {
+    tailoring = null;
+    console.warn('[world] guest tailoring', error);
+    return null;
+  });
+  return tailoring;
+}
+
 export async function prepareGuest(G, character) {
   G.actors.player.modelId = 'jaber';
   const preset = normalizePreset(character);
-  const tasks = [G.assets.loadModel('dhari'), G.assets.loadModel('jaber'), presetImage(preset)];
-  await Promise.allSettled(tasks);
+  const tasks = [G.assets.loadModel('dhari'), G.assets.loadModel('jaber'), presetImage(preset), loadTailoring()];
+  const results = await Promise.allSettled(tasks);
   const source = G.assets.model('dhari'), target = G.assets.model('jaber');
+  const variant = results[3].value;
+  if (variant) {
+    G.actors.player.geometryFor = variant;
+    if (target?.mesh) variant(target.mesh.geometry);
+  }
   if (source && target) G.actors.player.motion = lendMoves(G, source, target);
   // beat:start precedes enter(), where the first spawn or stand-in recovery happens.
   const onStart = () => queueMicrotask(() => applyGuestLook(G, G.sys.world?.data.character || character));
@@ -133,6 +157,11 @@ export async function applyGuestLook(G, character) {
     if (!mesh) return;
     actor.setTint(0xffffff); // instance-local cloned material, disposed by the actor
     state = { material: mesh.material, base: mesh.material.map, current: null, desired: -1 };
+    state.material.addEventListener('dispose', () => {
+      state.desired = -1;
+      state.current?.dispose();
+      state.current = null;
+    });
     applied.set(actor, state);
   }
   if (state.desired === preset) return;

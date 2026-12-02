@@ -657,7 +657,6 @@ export default {
         await use(G, d, { id: 'wadha', at: wad.root, label: 'r_return.label.mount', radius: 3.2 });
         d.objectiveDone();
         await pl.mount(wad);
-        const bell = G.audio.loop('amb_bell_run', { volume: 0.55 }); d.own(bell);
         // the herd strings out behind her (a cut), مسفر rides at the back
         await d.fade(true, 0.5);
         const tints = [TINT.camelA, ...HERD.slice(1).map(h => h[1])]; if (d.flags.raid === 'ransom') tints.push(LCAMEL);
@@ -678,16 +677,15 @@ export default {
         const H0 = g.home, fy = yawTo(H0, g.F), ex = H0.x + 26, ez = H0.z - 9;
         pl.teleport(ex, ez, yawTo({ x: ex, z: ez }, g.F)); CV.form({ lead: wad, camels: tints.length, tints, walkers: [] }); CV.follow(true);
         if (cb) { cb.place(ex + 6, ez - 4, fy); cb.follow(wad, { dist: 7, speed: 3.2 }); }
-        bell.setVolume(0.2, 0.1);
         const mani = N.get('mani'), fuh = N.get('fuhaid');
         if (mani) { mani.lookAtPlayer(false); mani.place(g.mani.x, g.mani.z, yawTo(g.mani, g.F) + Math.PI); }
         await d.fade(false, 0.6);
         const sx = ex - g.mani.x, sz = ez - g.mani.z, sl = Math.hypot(sx, sz) || 1, ax = sx / sl, az = sz / sl;
         await d.cine([{ pos: p3(G, g.mani.x + ax * 2.4 - az * 1.5, 1.55, g.mani.z + az * 2.4 + ax * 1.5), look: p3(G, g.mani.x, 1.5, g.mani.z), dur: 1.2, cut: true }]);
         if (mani) { mani.actor.lookAt({ x: ex, y: gy(G, ex, ez) + 2, z: ez }); mani.actor.face(yawTo(g.mani, { x: ex, z: ez }), 1.4); }
+        G.audio.sfx('sfx_bell_1', { at: wad.pos, ref: 29, volume: 0.6 });   // Mani recognises her distant bell on the cut
         await d.talk('r_return.bells');
         if (fuh) { fuh.lookAtPlayer(true); bg(fuh.goTo(g.F.x + 12, g.F.z - 2, { speed: 3.6 })); }
-        bell.setVolume(0.6, 1.5);
         cam.release({ duration: 1.0 });
         // the last stretch: الوضحا first, her bell, the herd behind
         goal(G, d, 'r_return.home.obj', { at: g.F });
@@ -703,7 +701,6 @@ export default {
         if (mani) { mani.lookAtPlayer(true); mani.actor.lookAt(null); }
         await d.talk('r_return.home');
         await d.talk(d.flags.raid === 'ransom' ? 'r_return.ransom' : 'r_return.spare');
-        bell.stop(1.5);
         await pause(G, d, 1.0);
         await d.card('r_end', { seconds: 5 });
       },

@@ -142,6 +142,14 @@ export function installMotion(G, K) {
     if (hero && (e.kind === 'step' || e.kind === 'plant')) return;            // (player:step carries them: heroStep)
     if (ridden && e.kind === 'pad') return;
     if (!hero && a && a.root && !a.root.visible) return;                     // (a hidden actor makes no sound: the old walkers skipped them)
+    // Tack is independent of footfalls, including a fore/hind pair merged into one pad sound.
+    // A story bell carries across the crest where ordinary footsteps become inaudible.
+    if (e.kind === 'saddleRoll' || e.kind === 'bellSwing') {
+      setWho(a.id);
+      if (e.kind === 'saddleRoll') { if (ridden) cue('saddle.stride', 0, null, 1); }
+      else cue('bell.stride', 0, a.pos, ridden ? 0.38 : 0.78, 0, 29);
+      return;
+    }
     if (e.merged || !fresh(a, e.kind, e.at)) return;                         // (P9: a camel's couplet comes merged by her solver)
     const inS = e.in || 0;
     setWho(hero ? 'hero' : (a && (a.id || (a.root && a.root.name))) || '');
@@ -158,6 +166,7 @@ export function installMotion(G, K) {
         case 'fall': cue('fall.body', inS); return;
         case 'kick': cue('kick', inS); return;
         case 'handle': cue('aim', inS); return;
+        case 'swallow': cue(G.sys.world?.progress?.sip === 'half' ? 'drink.sip' : 'drink.swallow', inS); return;
         case 'mount': cue('saddle', inS); return;
         case 'land': cue('land', inS); return;
         default: return;
@@ -206,7 +215,44 @@ export function installMotion(G, K) {
   on('wolf:telegraph', e => { if (e.wolf && e.wolf.full) cue('snarl', 0, atE(e)); });
   on('wolf:repelled', e => { cue('yelp', 0, atE(e), 0.8); if (!e.kick && G.actors.player && G.actors.player.item === 'staff') cue('staff.hit', 0, atE(e)); });   // (no torch: one whoosh a swing)
   on('wolf:bite', e => { if (e.target !== 'player') fx('sfx_calf', 0.8, atE(e)); else if (hurt()) fx('sfx_hurt_dhari', 0.8); });   // (the snap: the jaw's closing)
-  on('wolf:grapple', e => fx('sfx_wolf_close', 1, atE(e)));                // (no jambiya draw: the dagger never leaves the belt)
+  let struggle = null;
+  function endStruggle() {
+    if (!struggle) return;
+    const { src, gain, voice } = struggle;
+    struggle = null;
+    if (voice.src !== src) return;  // the mix already stole this voice
+    const t = now();
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setTargetAtTime(0, t, 0.008);
+    src.stop(t + 0.04);
+  }
+  on('wolf:grapple', pin => {
+    endStruggle();
+    if (!K.live()) return;
+    const layer = SM()['grapple.loop']?.L[0];
+    if (!pin.wolf || !layer?.seg) { fx('sfx_wolf_close', 0.82, atE(pin)); return; }
+    const buf = buffer(layer.ids[0]);
+    if (!buf) { stats.missing++; return; }
+    const t = now(), voice = slot(t);
+    if (!voice) { stats.dropped++; return; }
+    const src = K.ctx.createBufferSource(), gain = K.ctx.createGain();
+    const mx = MIX.creature, place = spatial(atE(pin), 0, 14), level = layer.gain * mx[0] * place.gain;
+    src.buffer = buf; src.loop = true;
+    [src.loopStart, src.loopEnd] = layer.seg;
+    src.playbackRate.value = Math.pow(2, (rnd() * 2 - 1) * layer.j / 12);
+    src.connect(gain); gain.gain.value = level;
+    route(voice, src, gain, level, place.pan, 'creature', mx, null, t);
+    gain.gain.setTargetAtTime(level * 0.72, t + 0.18, 0.12);  // leave room for the QTE glint after first contact
+    struggle = { pin, src, gain, voice, level };
+    src.start(t);  // play the initial contact once, then sustain the growl until release
+  });
+  on('wolf:release', pin => { if (struggle?.pin === pin) endStruggle(); });
+  on('pause', e => {
+    if (!struggle || struggle.voice.src !== struggle.src) return;
+    const param = struggle.gain.gain, t = now();
+    param.cancelScheduledValues(t);
+    param.setTargetAtTime(e.paused ? 0 : struggle.level * 0.72, t, 0.008);
+  });
   on('wolf:driven', e => cue('yelp', 0, atE(e)));
   on('combat:telegraph', e => { if (e.kind !== 'charge') fx('sfx_effort_raider', 0.85, foe(e)); });   // the charge: its war cry comes with combat:shout
   on('combat:shout', e => { fx('sfx_warcry', 1, foe(e)); fx('sfx_drum', 0.5); });

@@ -302,7 +302,8 @@ export function createWolves(G) {
   /** close quarters: pinned, slow motion, the glint QTE. Returns true when Dhari wins it. */
   async function grappleWith(w, body, mode) {
     const pl = G.actors.player, p = pl.pos, J = G.sys.juice, C = G.sys.combat;
-    ev('wolf:grapple', { wolf: w, x: p.x, z: p.z });
+    const pin = { wolf: w, x: p.x, z: p.z };
+    ev('wolf:grapple', pin);
     const cur = curRes(); if (cur) cur.grapples++;
     const yaw = yawOf(w.x - p.x, w.z - p.z);
     w.x = p.x + Math.sin(yaw) * 0.55; w.z = p.z + Math.cos(yaw) * 0.55; w.yaw = yaw + Math.PI; w.lift = 0.25;
@@ -310,9 +311,13 @@ export function createWolves(G) {
     if (J) { J.slowmo(0.4, 0.7); J.shake(0.7); J.haptic([40, 40, 60]); }
     pose(body, 'snarl', { duration: 0.5 });
     let won = false;
-    if (C && C.qte) {
-      const head = body && body.head ? body.head : null;
-      won = await C.qte({ at: head || { x: w.x, y: p.y + 0.6, z: w.z }, window: 0.5, tries: 2, label: mode === 'jambiya' ? 'combat.qte.stab' : 'combat.qte.kick' });
+    try {
+      if (C && C.qte) {
+        const head = body && body.head ? body.head : null;
+        won = await C.qte({ at: head || { x: w.x, y: p.y + 0.6, z: w.z }, window: 0.5, tries: 2, label: mode === 'jambiya' ? 'combat.qte.stab' : 'combat.qte.kick' });
+      }
+    } finally {
+      ev('wolf:release', pin);    // the same pin ends on success, timeout or a cancelled beat
     }
     if (won && pl.groundStrike) pl.groundStrike(mode === 'jambiya' ? 'stab' : 'kick');   // p6_motion: he kicks / stabs it off from the ground
     if (pl.rise) pl.rise(won ? 0 : 0.9);

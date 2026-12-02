@@ -18,7 +18,7 @@
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
-import { advanceOpening, beginLegacyOpening, completeTask, refreshTasks, startStray } from './world-progress.js';
+import { advanceOpening, beginLegacyOpening, completeTask, refreshTasks, resumeGoal, startStray } from './world-progress.js';
 import { chooseStraySeed } from './stray-trail.js';
 import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
 
@@ -73,11 +73,17 @@ export function installWorld(G, { tester = false, flags, levels }) {
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
   let running = 0, prepared = null, showBoard = false;
+  let remindOnArrival = !trial && loaded.from !== 'fresh';
 
   const api = {
     region: REGION, centre: CENTRE, radius: RADIUS, loaded,
     get data() { return ws.data; },
     get progress() { return ws.data.progress; },
+    resumeLine() {
+      if (trial) return '';
+      const p = ws.data.progress, goal = G.t(resumeGoal(p));
+      return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
+    },
     want: null, notice: null,
     chooseGuest(d) { return chooseGuest(G, d); },
     openProgress() { return openProgress(G, api); },
@@ -189,7 +195,14 @@ export function installWorld(G, { tester = false, flags, levels }) {
   };
   G.sys.world = api;
   if (ws.data.character.name) G.story.names.guest = ws.data.character.name;
-  G.events.on('beat:start', () => applyGuestLook(G, ws.data.character));
+  G.events.on('beat:start', () => {
+    applyGuestLook(G, ws.data.character);
+    if (remindOnArrival) {
+      remindOnArrival = false;
+      // The stray already explains the specific wrong print and the way back on arrival.
+      if (!api.progress.stray.active?.wrong) G.ui.hud.toast(api.resumeLine(), 5, { sticky: true });
+    }
+  });
   installProgressButton(G, api);
   G.loop.add(api, ORDER_WORLD);
 

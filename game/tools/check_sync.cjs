@@ -344,6 +344,8 @@ function analyse(R) {
   row('E2', 'camel rise (hind / front push)', 'ride', C(c => c.model === 'camel' && (c.k === 'hockUp' || c.k === 'kneeUp')), S('camel.push', /^\b$/), { win: 0.3, note: 'joint lift-off (stifle / knee) vs the push sounds' });
   row('E3', 'camel kneel (knees, hind on the sand)', 'ride', C(c => c.model === 'camel' && c.clip === 'kneel' && c.k !== 'hock'), S('camel.knee', /^\b$/), { win: 0.3 });
   row('E4', 'dismount landing (end of the hop)', 'ride', C(c => c.k === 'land'), S('land', /^sfx_foot/, s => !s.cue || s.cue === 'land'), { win: 1.5 });
+  row('E5', 'ridden saddle creaks as the seat reverses', 'ride', C(c => c.k === 'seatTurn'), S('saddle.stride', /^$/), { mustHave: !!scene('ride'), count: true });
+  row('E11', 'Wadha bell strikes on her neck swing', 'ride', ev('anim:contact', e => e.k === 'bellSwing'), S('bell.stride', /^sfx_bell/), { mustHave: !!scene('ride'), count: true });
   row('E7', 'camel grumble at the start of the rise', 'ride', C(c => c.model === 'camel' && c.k === 'stifleUp'), S('camel.groan', /^sfx_camel_grunt/), { info: true, win: 2 });
   row('E6', 'camel bellow (jaw opens)', 'bellow', R.events.filter(e => e.n === 'anim:contact' && e.k === 'bellow'), S('bellow', /^sfx_camel_bellow/), { info: true, start: true, note: 'the sound STARTS as the jaw opens (its own peak comes later)' });
   // ---- F

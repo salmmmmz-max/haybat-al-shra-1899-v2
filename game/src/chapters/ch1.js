@@ -143,10 +143,6 @@ const pace = (G, kind, id) => G.events.emit('pace', { kind, id });
 /** one reused point for the live look targets of cinematics (the camera reads them every frame) */
 const _v3 = [0, 0, 0], v3 = (x, y, z) => { _v3[0] = x; _v3[1] = y; _v3[2] = z; return _v3; };
 const aheadPt = { x: 0, z: 0 };
-/** her bell while she runs: one ring every ~0.8 s from where she is (the sound has a visual twin: she is on screen) */
-function bell(G, d, w, every = 0.8) {
-  return d.spawn(async d2 => { for (;;) { if (w.root.visible) G.audio.sfx('sfx_bell', { at: w.pos, volume: 0.85, rate: 0.95 + G.vrng.next() * 0.1 }); await d2.wait(every + G.vrng.next() * 0.25); } });
-}
 /** the calf calls for its mother now and then */
 function calfCalls(G, d) {
   d.spawn(async d2 => { for (;;) { await d2.wait(7 + G.vrng.next() * 5); const c = G.actors.camels.get('hwar'); if (c && c.root.visible) G.audio.sfx('sfx_calf', { at: c.pos, volume: 0.7 }); } });
@@ -334,7 +330,7 @@ const BEATS = {
     w.place(p.sight.x, p.sight.z, yawTo(p.sight, p.drop)); if (w.lookAt) w.lookAt(pl.pos);
     fuhaid.actor.faceTo(p.sight.x, p.sight.z, 6); fuhaid.play('wave');
     d.bark('c1_scream.bark.3');
-    const bells = bell(G, d, w, 1.1);
+    G.audio.sfx('sfx_bell_1', { at: w.pos, ref: 29, volume: 0.78 });   // one call from the crest as she looks up
     pace(G, 'chase', 'c1_sight');
     prompt(G, 'c1_scream.prompt.look');
     const hp = { x: 0, y: 0, z: 0 }, head = () => { hp.x = w.pos.x; hp.y = w.pos.y + 2.0; hp.z = w.pos.z; return hp; };   // (aimError reads {x,y,z})
@@ -342,7 +338,6 @@ const BEATS = {
     prompt(G, null);
     if (how === 'late') frame(G, w.root, 0.8);
     await pause(G, d, 0.6);
-    bells.cancel();
   },
 
   // ---------------------------------------------------------------------------------------------- 2 the chase
@@ -357,7 +352,6 @@ const BEATS = {
     W.weather.setWind(250, 0.45); W.weather.setDust(0.35, { duration: 6 });
     prompt(G, 'c1_chase.prompt.run');
     d.spawn(async d2 => { await d2.until(() => pl.speed > 3.3, { timeout: 9 }); await d2.wait(1); prompt(G, null); });
-    const bells = bell(G, d, w, 0.7);
     if (w.pose) free(w.pose('raiseHead', { duration: 0.5 }));
     G.audio.sfx('sfx_camel', { at: w.pos, volume: 0.9, rate: 1.15 });
     // the pursuit: she keeps ahead of him along the crest — waits, looking back, while he is far; bolts on when he closes in
@@ -373,7 +367,7 @@ const BEATS = {
     pace(G, 'chase', 'c1_drop');
     const over = { x: p.trail.x + 1, z: p.trail.z + 12 };
     free(w.goTo(over.x, over.z, { speed: SPEEDS.RUN * 1.13, stop: 0.6 }));
-    d.spawn(async d2 => { await d2.until(() => Math.hypot(w.pos.x - p.drop.x, w.pos.z - p.drop.z) > 9, { timeout: 4 }); bells.cancel(); if (w.setVisible) w.setVisible(false); w.stop(); });
+    d.spawn(async d2 => { await d2.until(() => Math.hypot(w.pos.x - p.drop.x, w.pos.z - p.drop.z) > 9, { timeout: 4 }); if (w.setVisible) w.setVisible(false); w.stop(); });
     chasing = false; botAim.x = p.drop.x; botAim.z = p.drop.z;    // (the goal is the crest now)
     goal(d, 'c1_chase.obj', { at: botAim, hintAfter: [14, 30] });
     await d.near(p.drop, 7);

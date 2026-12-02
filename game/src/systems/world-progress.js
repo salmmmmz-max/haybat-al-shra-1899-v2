@@ -39,6 +39,24 @@ export function completeTask(progress, id) {
   return true;
 }
 
+const OPENING_GOALS = {
+  legacy: 'w.resume.legacy', night: 'w.resume.night', fire: 'w.resume.fire', name: 'w.resume.name', pen: 'w.resume.pen',
+  chase: 'c1_chase.obj', trail: 'c1_trail.obj', ridge: 'c1_ridge.obj', calm: 'c1_calm.obj', ride: 'c1_ride.obj', well: 'w_well.obj',
+};
+
+/** Read the next playable step from the normalized checkpoint, including an unfinished wrong turn. */
+export function resumeGoal(progress) {
+  if (progress.stage !== 'free') return OPENING_GOALS[progress.stage];
+  const run = progress.stray.active;
+  if (run) {
+    if (run.wrong) return 'w.resume.fork';
+    return ['w.resume.first', 'w.resume.second', 'w.stray.final'][run.leg];
+  }
+  const next = progress.tasks.find(task => !task.done);
+  if (!next) return 'w.resume.free';
+  return next.id === 'sleep' ? 'w.label.sleep' : 'w.resume.' + next.id;
+}
+
 /** Existing S1 worlds return directly to their saved camp until the player chooses the opening. */
 export function beginLegacyOpening(data) {
   if (data.progress.stage !== 'legacy') return false;

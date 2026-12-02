@@ -294,6 +294,7 @@ export function createQuadruped(G, modelId, opts = {}) {
 
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true;
   let squash = 0, headPitch = 0, headPitchT = 0, headYaw = 0, lookTarget = null, stretch = 0, hop = 0, shake = 0, tilt = 0, t = G.vrng.next() * 10;
+  let rollDir = 0;
   let lastDrop = 0;                                    // wolf: the body height held through a flight phase (no pop)
   let tailT = G.vrng.next() * 6.28, trunkRoll = 0;                    // P6 phase 0: the tail's own clock (two swings a stride moving, a slow swish standing)
   const L = S.hip || 1.3;
@@ -516,7 +517,13 @@ export function createQuadruped(G, modelId, opts = {}) {
     const sway = amt * ((gw[0] / sw) * -0.01 * Math.cos(TAU * (ph - 0.875)) + (gw[1] / sw) * -0.015 * Math.cos(TAU * (ph - 0.7)));
     let pitch = amt * ((gw[0] / sw) * 0.026 * Math.sin(2 * TAU * ph) + (gw[1] / sw) * 0.017 * Math.sin(2 * TAU * (ph - 0.1)) + (gw[2] / sw) * 0.087 * Math.cos(TAU * (ph - 0.5)));
     roll += -clamp(0.035 * v * wS, -0.105, 0.105) + shake;                 // lean into the turn (≤ 6°)
-    trunkRoll = roll;
+    // One loaded side per stride. Ignore turning in place, teleports and the settling spring after a stop.
+    const dir = !idle && !jump && vNow > 0.25 ? Math.sign(roll - trunkRoll) : 0;
+    if (dir && rollDir === -dir) {
+      if (dir < 0 && body.ridden) contact('saddleRoll', null, 0);
+      if (dir > 0 && !hero && body.id === 'wadha') contact('bellSwing', null, 0);
+    }
+    rollDir = dir; trunkRoll = roll;
     // ---- slope: ground under the front and the hind legs
     const sy = Math.sin(yaw), cy = Math.cos(yaw), lf = R.Lfh * scale * 0.5;
     const hF = T.heightAt(p.x + sy * (lf + 0.3), p.z + cy * (lf + 0.3)), hH = T.heightAt(p.x - sy * (lf + 0.2), p.z - cy * (lf + 0.2));

@@ -182,12 +182,18 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (bs) { m.boundingSphere = bs.clone(); return; }
       try { m.computeBoundingSphere(); m.boundingSphere.radius = Math.max(m.boundingSphere.radius * 1.5, height * 0.9); SPHERE.set(key, m.boundingSphere.clone()); } catch (e) { m.frustumCulled = false; }
     });
-    const lodGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId) : null;
+    const geometryFor = opts.geometryFor;
+    if (geometryFor) for (const mesh of meshes) mesh.geometry = geometryFor(mesh.geometry);
+    const reduced = level => {
+      const geo = G.assets.lodGeometry?.(modelId, level);
+      return geo && geometryFor ? geometryFor(geo) : geo;
+    };
+    const lodGeo = reduced(1);
     if (lodGeo && meshes.length === 1 && G.lod) {
       const full = meshes[0].geometry;
       // p2_pacing (T-09, c5_signal 256k): a third, far level — LOD2 beyond FAR_LOD m (× the quality's LOD scale; the hero, who is
       // pinned, only beyond 70 m: a cinematic cut far from him). A wide shot no longer carries every distant man at 12–23k triangles.
-      const lod2 = G.assets.lodGeometry(modelId, 2), pinned = !!opts.pinLod;
+      const lod2 = reduced(2), pinned = !!opts.pinLod;
       let svc = -1;
       const apply = () => { const g = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full; if (meshes[0].geometry !== g) meshes[0].geometry = g; };
       lodReg = G.lod.add({ at: lodAt, near: 18, pinned, set(level) { svc = level; apply(); } });   // F04: the hero passes pinLod

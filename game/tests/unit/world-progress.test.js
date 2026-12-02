@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { freshWorld, createWorldSave, seal, unseal, COPY_KEYS } from '../../src/systems/worldsave.js';
 import {
   OPENING_STAGES, GUEST_NAMES, nextOpening, advanceOpening, beginLegacyOpening,
-  refreshTasks, completeTask, startStray, finishStray,
+  refreshTasks, completeTask, startStray, finishStray, resumeGoal,
 } from '../../src/systems/world-progress.js';
 
 const guest = { name: 'راكان', preset: 0 };
@@ -117,6 +117,39 @@ test('board follows in-game day, displays actual rows, and preserves checked tas
   assert.ok(refreshTasks(p));
   assert.equal(p.tasks.length, 3);
   assert.ok(p.tasks.every(row => !row.done));
+});
+
+test('resume follows the saved checkpoint, active fork and unfinished work without altering the save', () => {
+  const data = freshWorld();
+  const at = () => {
+    const restored = unseal(seal(data)), saved = seal(restored);
+    const key = resumeGoal(restored.progress);
+    assert.equal(seal(restored), saved);
+    return key;
+  };
+  for (const stage of OPENING_STAGES.slice(0, -1)) {
+    assert.ok(at(), 'no resume goal at ' + stage);
+    advanceOpening(data, stage, choice(stage));
+  }
+  const p = data.progress;
+  assert.equal(at(), 'w.resume.lookout');
+  completeTask(p, 'lookout');
+  assert.equal(at(), 'w.label.sleep');
+  p.day++; refreshTasks(p);
+  assert.equal(at(), 'w.resume.stray');
+  const run = startStray(p, 17);
+  assert.equal(at(), 'w.resume.first');
+  Object.assign(run, { leg: 1, wrong: true });
+  assert.equal(at(), 'w.resume.fork');
+  run.wrong = false;
+  assert.equal(at(), 'w.resume.second');
+  run.leg++;
+  assert.equal(at(), 'w.stray.final');
+  finishStray(p);
+  assert.equal(at(), 'w.label.sleep');
+  completeTask(p, 'sleep');
+  assert.equal(at(), 'w.resume.free');
+  assert.equal(resumeGoal(unseal(seal({ v: 1, progress: { day: 2 } })).progress), 'w.resume.legacy');
 });
 
 test('stray: pending decoy and timing resume, duplicate completion/reload do not grant, new attempt records another score', () => {

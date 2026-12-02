@@ -2,6 +2,7 @@
  * Chapter 4 helpers — small scene effects the world modules do not provide:
  *   circler()    vultures soaring in a circle over a spot (ONE InstancedMesh, level lifetime)
  *   ribbon()     the sandgrouse flight line الفراسة draws in the sky (one additive strip, alpha follows firasa.amount)
+ *   supportRider()  film and pose the two mounted riders during the Sheikh's collapse
  *   hookLines()  run a callback when line N of a dialogue block is shown (staging inside a blocking talk)
  */
 import * as THREE from 'three';
@@ -75,4 +76,62 @@ export function hookLines(G, d, table) {
     if (f) { try { f(); } catch (err) { console.error('[ch4] line hook failed', err); } }
   });
   d.onEnd(() => { if (a) a(); if (b) b(); });
+}
+
+/** Misfer catches Mani from the adjacent saddle. Both seats keep their animation while the near hand finds the moving sleeve. */
+export function supportRider(G, d, mani, misfer) {
+  const rider = mani.actor.root, helper = misfer.actor.root, yaw = mani.riding.yaw;
+  const shoulder = helper.getObjectByName('LeftArm'), elbow = helper.getObjectByName('LeftForeArm'), hand = helper.getObjectByName('LeftHand');
+  const sleeve = rider.getObjectByName('RightArm'), sleeveEnd = rider.getObjectByName('RightForeArm');
+  const shoulderPos = new THREE.Vector3(), elbowPos = new THREE.Vector3(), wristPos = new THREE.Vector3(), target = new THREE.Vector3();
+  const axis = new THREE.Vector3(), bend = new THREE.Vector3(), elbowGoal = new THREE.Vector3();
+  const from = new THREE.Vector3(), to = new THREE.Vector3(), rotation = new THREE.Quaternion(), parent = new THREE.Quaternion();
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const startPitch = rider.rotation.x, startRoll = rider.rotation.z, helperRoll = helper.rotation.z;
+  misfer.actor.lookAt(mani.actor);
+  const centre = rider.getWorldPosition(new THREE.Vector3()).lerp(helper.getWorldPosition(elbowPos), 0.5);
+  centre.y += 0.47;
+  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(37 / 2)) * Math.max(1, 1.25 / G.camera.aspect)));
+  G.actors.cam.cut([centre.x + fx * 2.65 - fz * 0.48, centre.y + 0.63, centre.z + fz * 2.65 + fx * 0.48], centre.toArray(), fov);
+
+  function aim(bone, start, end, goal) {
+    from.subVectors(end, start).normalize(); to.subVectors(goal, start).normalize();
+    bone.parent.getWorldQuaternion(parent);
+    rotation.setFromUnitVectors(from, to).multiply(parent).premultiply(parent.invert());
+    bone.quaternion.premultiply(rotation); bone.updateWorldMatrix(false, true);
+  }
+
+  let time = 0;
+  const pose = G.loop.add({ lateUpdate(dt) {
+    time += dt;
+    const lean = THREE.MathUtils.smoothstep(time, 0.13, 0.95);
+    rider.rotation.x = startPitch + 0.12 * lean;
+    rider.rotation.z = startRoll + 0.48 * lean;
+    const reach = THREE.MathUtils.smoothstep(time, 0.25, 0.81);
+    helper.rotation.z = helperRoll - 0.20 * reach;
+    if (!(shoulder && elbow && hand && sleeve && sleeveEnd)) return;   // stand-in meshes still show the two bodies bracing
+    sleeve.getWorldPosition(target); sleeveEnd.getWorldPosition(elbowPos); target.lerp(elbowPos, 0.4);
+    // His wrist stays in front of the outer sleeve so the fingers remain visible against the cloak.
+    target.x += fx * 0.105 - fz * 0.11; target.z += fz * 0.105 + fx * 0.11;
+    shoulder.getWorldPosition(shoulderPos); elbow.getWorldPosition(elbowPos); hand.getWorldPosition(wristPos);
+    target.lerpVectors(wristPos, target, reach);
+    // Solve the two arm segments in the vertical plane, keeping the elbow below the wrist.
+    const upper = shoulderPos.distanceTo(elbowPos), lower = elbowPos.distanceTo(wristPos);
+    axis.subVectors(target, shoulderPos); const distance = THREE.MathUtils.clamp(axis.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001);
+    axis.normalize(); bend.set(-fx * 0.22, -1, -fz * 0.22); bend.addScaledVector(axis, -bend.dot(axis)).normalize();
+    const along = (upper * upper - lower * lower + distance * distance) / (2 * distance);
+    elbowGoal.copy(shoulderPos).addScaledVector(axis, along).addScaledVector(bend, Math.sqrt(Math.max(0, upper * upper - along * along)));
+    elbowGoal.lerpVectors(elbowPos, elbowGoal, reach);
+    aim(shoulder, shoulderPos, elbowPos, elbowGoal);
+    elbow.getWorldPosition(elbowPos); hand.getWorldPosition(wristPos); aim(elbow, elbowPos, wristPos, target);
+  } }, 31);
+  function release() {
+    const index = G.loop.systems.findIndex(entry => entry.sys === pose);
+    if (index < 0) return;
+    G.loop.systems.splice(index, 1);
+    rider.rotation.x = startPitch; rider.rotation.z = startRoll; helper.rotation.z = helperRoll;
+    misfer.actor.lookAt(null);
+  }
+  d.onEnd(release);
+  return release;
 }

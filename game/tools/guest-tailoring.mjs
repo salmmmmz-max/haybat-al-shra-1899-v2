@@ -1,0 +1,89 @@
+// Tailoring in the approved Jaber mesh's normalized bind coordinates (+Z forward).
+// The same position drives both sides of a UV seam. Skin weights, joints, sockets,
+// topology and all three LOD index buffers remain those of the original rig.
+// Run node game/tools/guest-tailoring.mjs from any directory after building Jaber.
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { BufferAttribute, Matrix3, Vector3 } from 'three';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+
+function smooth(a, b, x) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+function fit(x, y, z, out) {
+  // Draw the existing fold diagonally over the left shoulder. Its root stays at
+  // the temple; the broad, free end sweeps outward and rests on the chest.
+  const tail = smooth(.072, .152, x) * smooth(.010, .113, z)
+    * smooth(.23, .35, y) * smooth(.79, .61, y) * smooth(.286, .195, x);
+  const turnover = smooth(.79, .94, y) * smooth(.985, .91, y);
+  const crown = smooth(.86, .97, y);
+  const side = smooth(-.1, .105, x);
+  const jaw = smooth(.66, .709, y) * smooth(.786, .731, y);
+  const face = smooth(.064, .113, z) * smooth(.091, .058, Math.abs(x));
+  const chin = smooth(.665, .704, y) * smooth(.756, .711, y);
+  const nose = smooth(.777, .808, y) * smooth(.864, .830, y) * smooth(.032, .008, Math.abs(x));
+  const cheek = smooth(.744, .783, y) * smooth(.848, .799, y) * smooth(.012, .047, Math.abs(x));
+  const brow = smooth(.834, .853, y) * smooth(.885, .862, y);
+  out.set(x + .037 * tail - .018 * crown + x * (.33 * jaw + .10 * cheek) * face,
+    y + .031 * tail + (.025 * side - .011) * turnover - .018 * crown
+      + (.021 * chin + .005 * brow * smooth(.063, .015, Math.abs(x))) * face,
+    z + .013 * tail + .010 * crown + (-.012 * chin + .015 * nose + .006 * cheek) * face);
+  return out;
+}
+
+function fitSurface(src, normal) {
+  const position = new BufferAttribute(new Int16Array(src.count * 3), 3, true);
+  const facing = new BufferAttribute(new Int16Array(src.count * 3), 3, true);
+  const p = new Vector3(), dx = new Vector3(), dy = new Vector3(), dz = new Vector3();
+  const n = new Vector3(), matrix = new Matrix3(), step = .0001;
+  for (let i = 0; i < src.count; i++) {
+    p.fromBufferAttribute(src, i);
+    n.fromBufferAttribute(normal, i);
+    const { x, y, z } = p;
+    if (y > .23 && Math.abs(x) < .29) {
+      fit(x, y, z, p);
+      // Transport the artist's smooth normal through the local deformation,
+      // including UV splits, rather than smoothing across hard garment edges.
+      fit(x + step, y, z, dx).sub(p).divideScalar(step);
+      fit(x, y + step, z, dy).sub(p).divideScalar(step);
+      fit(x, y, z + step, dz).sub(p).divideScalar(step);
+      matrix.set(dx.x, dy.x, dz.x, dx.y, dy.y, dz.y, dx.z, dy.z, dz.z).invert().transpose();
+      n.applyMatrix3(matrix).normalize();
+    }
+    position.setXYZ(i, p.x, p.y, p.z);
+    facing.setXYZ(i, n.x, n.y, n.z);
+  }
+  return { position, normal: facing };
+}
+
+const assets = new URL('../../app/public/assets/', import.meta.url);
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+const doc = await io.read(fileURLToPath(new URL('models/jaber.glb', assets)));
+const primitive = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+function read(name) {
+  const attr = primitive.getAttribute(name);
+  if (!(attr.getArray() instanceof Int16Array) || !attr.getNormalized()) throw new Error('Unexpected Jaber ' + name + ' packing');
+  return new BufferAttribute(attr.getArray(), 3, true);
+}
+const src = read('POSITION'), normal = read('NORMAL');
+if (src.count > 65535) throw new Error('Guest mesh exceeds the 16-bit vertex index');
+const fitted = fitSurface(src, normal);
+const rows = [];
+for (let i = 0; i < src.count; i++) {
+  const p = i * 3;
+  // Do not include vertices with unchanged positions. The original artist's
+  // normal is already correct there; quantization after normalization adds noise.
+  const from = src.array.subarray(p, p + 3), to = fitted.position.array.subarray(p, p + 3);
+  if (from.some((v, j) => v !== to[j])) rows.push(i, ...to, ...fitted.normal.array.subarray(p, p + 3));
+}
+const bytes = Buffer.alloc(4 + rows.length * 2);
+bytes.writeUInt16LE(src.count, 0);
+bytes.writeUInt16LE(rows.length / 7, 2);
+for (let i = 0; i < rows.length; i++) bytes.writeUInt16LE(rows[i] & 0xffff, 4 + i * 2);
+await fs.writeFile(new URL('guest/fit.bin', assets), bytes);
+console.log('Guest fit:', rows.length / 7, 'vertices,', bytes.byteLength, 'bytes.');
