@@ -8,8 +8,8 @@
  *   line = { v: 1, e: entry, b: build, d: day, s: seconds, bt: [[beat, s]], h: [[hintKey, level, s]], hp: [[fight, help, s]],
  *            f: { p50, p95, n } }   (frame times in ms over the last ≤ 1024 drawn frames)
  * Frame time = the real interval between drawn frames, read from `clock` (ms; performance.now) — not the loop's dt, which stops at
- * 50 ms (core/loop.js), so a slow phone's p95 would hide behind it. A gap over 250 ms (paused, hidden, the frame after a load) is not
- * a frame. In ?test=1 (no RAF: ticks are driven by the test) the frame time is the tick's dt.
+ * 50 ms (core/loop.js). Count intervals while the player has control, including long frames. Break the interval on pause,
+ * backgrounding and mode changes. In ?test=1 (no RAF: ticks are driven by the test) the frame time is the tick's dt.
  */
 const KEEP = 64;                         // the last 64 entries of each list (a line stays short enough to paste)
 const r1 = x => Math.round(x * 10) / 10;
@@ -18,7 +18,16 @@ const realClock = () => performance.now();
 
 export function createTesterLog(G, clock = G.opts && G.opts.test || typeof performance === 'undefined' ? null : realClock) {
   const t0 = G.time.now, beats = [], hints = [], help = [];
-  const ft = new Float32Array(1024); let fn = 0, fk = 0, prev = -1e9;
+  const ft = new Float32Array(1024); let fn = 0, fk = 0, prev = null;
+  const fpsSetting = () => G.save?.settings?.fps === 30 ? 30 : 60;
+  let fps = fpsSetting();
+  const interrupt = () => { prev = null; };
+  G.events.on('pause', interrupt);
+  G.events.on('state:mode', interrupt);
+  G.events.on('settings:changed', () => {
+    if (fpsSetting() === fps) return;
+    fps = fpsSetting(); fn = 0; fk = 0; interrupt();
+  });
   let awaitingInput = false, firstInput = false;
   const actions = ['interact', 'firasa', 'drink', 'run', 'strike', 'guard', 'dodge', 'pause'];
   const at = () => r1(G.time.now - t0);
@@ -32,6 +41,7 @@ export function createTesterLog(G, clock = G.opts && G.opts.test || typeof perfo
   G.events.on('hint:show', e => { if (e && e.key) push(hints, [String(e.key), e.level | 0, at()]); });
   G.events.on('combat:start', e => { if (e && e.help > 0) push(help, [String(e.id), e.help | 0, at()]); });
   return {
+    interrupt,
     /** once per drawn frame (world.js) — no allocation */
     update(dt) {
       if (awaitingInput && G.state.mode === 'play' && G.time.scale !== 0) {
@@ -41,8 +51,13 @@ export function createTesterLog(G, clock = G.opts && G.opts.test || typeof perfo
           awaitingInput = false; firstInput = true;
         }
       }
+      if (G.state.mode !== 'play' || G.time.scale === 0 || G.input.locked) { interrupt(); return; }
       let ms = dt * 1000;
-      if (clock) { const t = clock(); ms = t - prev; prev = t; if (!(ms > 0 && ms <= 250)) return; }
+      if (clock) {
+        const t = clock(), start = prev; prev = t;
+        if (start === null || t <= start) return;
+        ms = t - start;
+      }
       ft[fk] = ms; fk = (fk + 1) & 1023; if (fn < 1024) fn++;
     },
     line(meta) { return testerLine({ beats, hints, help, frames: ft.slice(0, fn), seconds: G.time.now - t0 }, meta); },

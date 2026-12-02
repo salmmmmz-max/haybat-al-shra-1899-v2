@@ -322,6 +322,7 @@ async function checkEvents(browser) {
     if (!ok) bad.push(`mix ${k}: ${lo.toFixed(1)}…${hi.toFixed(1)} (target ${tg} ±${tol})`);
   }
   items.events = { pass: bad.length === 0, n: rows.length, silent: rows.filter(r => !r.sound && r.key[0] !== '_').map(r => r.key), mix: table, bad };
+  fs.mkdirSync(path.join(GAME, '.cache/sound-review'), { recursive: true });
   fs.writeFileSync(path.join(GAME, '.cache/sound-review/events.json'), JSON.stringify(rows, null, 1));
   log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(table)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
   return res;
@@ -331,20 +332,30 @@ async function checkEvents(browser) {
 // a mistakenly selected sand cue observable as silence, independent of the recording's level.
 /** Also runnable on its own with --routing. */
 async function checkRouting(browser) {
+  const fireScene = fires => `A.setVolumes({sfx:1});G.camera.matrixWorld={elements:[1,0,0]};G.world.props.fires=${JSON.stringify(fires)};A.ambience({fire:null})`;
+  const flame = (x, lit = true) => ({ position: { x, z: 0 }, lit });
   const cases = [
     ['cut-right', '', null, "G.camera.matrixWorld={elements:[1,0,0]}; A.sfx('sfx_impact_sand',{at:{x:4,z:0}})"],
     ['companion-gravel', '', null, "G.world.terrain={surfaceAt:()=>'gravel'}; G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']}; W('npc',4,1.4)"],
     ['dodge-gravel', '', null, "G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']};E('player:step',{surface:'gravel',plant:true,clip:'dodge',foot:'L'})"],
     ['effects-muted', '', null, "A.setVolumes({sfx:0}); A.sfx('sfx_impact_sand',{delay:.8})"],
+    ['fire-right', '', null, fireScene([flame(4)])],
+    ['fire-left', '', null, fireScene([flame(-4)])],
+    ['fire-centre', '', null, fireScene([flame(4), flame(-4)])],
+    ['fire-out', '', null, fireScene([flame(4, false), flame(21)]), 4],
   ];
-  const [cut, companion, dodge, muted] = await renderEvents(browser, 'new', cases);
+  const [cut, companion, dodge, muted, fireRight, fireLeft, fireCentre, fireOut] = await renderEvents(browser, 'new', cases);
   const energy = channel => channel.reduce((sum, sample) => sum + sample * sample, 0);
   const [left, right] = cut.pcm.data.map(energy);
   const usableRight = right > 0 && right > 4 * left;
   const gravel = measureEvent(companion).sound;
   const dodgeGravel = measureEvent(dodge).sound;
   const silent = muted.pcm.data.every(channel => channel.subarray(Math.floor(.7 * muted.pcm.sr)).every(sample => Math.abs(sample) <= 1 / 32767));
-  items.routing = { pass: usableRight && gravel && dodgeGravel && silent, cutPansRight: usableRight, companionGravel: gravel, dodgeGravel, mutedTail: silent };
+  const settledPower = take => take.pcm.data.map(channel => energy(channel.subarray(take.pcm.sr)));
+  const [rl, rr] = settledPower(fireRight), [ll, lr] = settledPower(fireLeft), [cl, cr] = settledPower(fireCentre);
+  const firePosition = rr > 4 * rl && ll > 4 * lr && cl > 0 && Math.abs(10 * Math.log10(cl / cr)) < 0.1;
+  const fireQuiet = fireOut.pcm.data.every(channel => channel.subarray(3 * fireOut.pcm.sr).every(sample => Math.abs(sample) <= 1 / 32767));
+  items.routing = { pass: usableRight && gravel && dodgeGravel && silent && firePosition && fireQuiet, cutPansRight: usableRight, companionGravel: gravel, dodgeGravel, mutedTail: silent, firePosition, fireQuiet };
   log('routing:', JSON.stringify(items.routing));
 }
 

@@ -90,6 +90,7 @@ export function createAudio(G) {
   const beds = {};
   const manual = { wind: null, storm: null, fire: null, night: null, rain: null };
   let bedClock = 0, lfo = 0, rush = 0;
+  let firePanner = null, firePanTarget = 0;
   let bpm = 0, beatVol = 1, nextBeat = 0, duckUntil = Infinity, duckDb = 0, steadyOn = false, thirstBeat = false, lowBeat = false, hbReq = 0, hbReqVol = 1;
   let noteIx = 0, paused = false;
   let seed = 12345;
@@ -117,6 +118,10 @@ export function createAudio(G) {
     musicBus = ctx.createGain(); musicBus.connect(duckNode);
     ambBus = ctx.createGain(); ambBus.connect(duckNode);
     ambDry = ctx.createGain(); ambDry.connect(master);           // the fire: not ducked (ch3 "the fire crackles alone")
+    if (ctx.createStereoPanner) {
+      firePanner = ctx.createStereoPanner();
+      firePanner.connect(ambDry);
+    }
     sfxBus = ctx.createGain(); sfxBus.connect(master);
     // ONE shared outdoor reverb: a short, sparse desert tail (impulse response built here; it shapes sound, it is not heard alone)
     const conv = ctx.createConvolver(), sr = ctx.sampleRate, n = Math.floor(sr * 1.1), ir = ctx.createBuffer(2, n, sr);
@@ -268,15 +273,18 @@ export function createAudio(G) {
 
   // ---------------------------------------------------------------------------------------------------- one-shots
   const sp = { gain: 1, pan: 0 };
-  function spatial(at, pan, ref) {
-    sp.gain = 1; sp.pan = pan || 0;
-    if (!at) return sp;
-    const c = G.camera.position, dx = at.x - c.x, dz = at.z - c.z, d = Math.hypot(dx, dz);
+  function cameraPan(dx, dz, distance) {
     // A cinematic cut can face away from the orbit camera's stored yaw.
     const right = G.camera.matrixWorld?.elements;
     const yaw = G.actors?.cam?.yaw || 0;
     const lateral = right ? dx * right[0] + dz * right[2] : -dx * Math.cos(yaw) + dz * Math.sin(yaw);
-    sp.pan = clamp(lateral / Math.max(d, 1) * 0.85, -1, 1);
+    return clamp(lateral / Math.max(distance, 1) * 0.85, -1, 1);
+  }
+  function spatial(at, pan, ref) {
+    sp.gain = 1; sp.pan = pan || 0;
+    if (!at) return sp;
+    const c = G.camera.position, dx = at.x - c.x, dz = at.z - c.z, d = Math.hypot(dx, dz);
+    sp.pan = cameraPan(dx, dz, d);
     sp.gain = 1 / (1 + Math.pow(d / ref, 1.5));
     return sp;
   }
@@ -363,7 +371,7 @@ export function createAudio(G) {
   }
   function bedStart(b) {
     const buf = buffer(b.id), m = meta(b.id); if (!buf || !m) return;
-    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? ambDry : ambBus);
+    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? (firePanner || ambDry) : ambBus);
     const n = b.wide ? 2 : 1, L = (m.loopEnd || buf.duration) - (m.loopStart || 0);
     for (let i = 0; i < n; i++) {
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = m.loopStart || 0; s.loopEnd = m.loopEnd || buf.duration;
@@ -377,7 +385,11 @@ export function createAudio(G) {
     if (!b) return;
     if (v > 0.002 && !b.on) bedStart(b);
     if (!b.on) return;
-    if (Math.abs(v - b.level) > 0.004) { b.level = v; b.g.gain.setTargetAtTime(v * Math.SQRT1_2, now(), tc); }   // two channels (or two copies): −3 dB keeps the file's power
+    if (Math.abs(v - b.level) > 0.004) {
+      b.level = v;
+      // The mono fire panner already splits power between the two output channels.
+      b.g.gain.setTargetAtTime(v * (b.dest === 'dry' && firePanner ? 1 : Math.SQRT1_2), now(), tc);
+    }
     if (v <= 0.002) { b.off += 0.15; if (b.off > 2.5) bedStop(b); } else b.off = 0;
   }
   function updateBeds() {
@@ -391,10 +403,24 @@ export function createAudio(G) {
     if (weather && weather.rainLevel) rain = clamp01(weather.rainLevel / RAIN_FULL);
     if (sky && sky.uniforms && sky.uniforms.uNight) night = clamp01(sky.uniforms.uNight.value);
     const fires = W.props && W.props.fires;
+    let firePower = 0, fireBalance = 0;
     if (fires && fires.length) {
-      const c = G.camera.position; let best = 1e9;
-      for (let i = 0; i < fires.length; i++) { const f = fires[i]; if (!f || !f.lit || !f.position) continue; const d = Math.hypot(f.position.x - c.x, f.position.z - c.z); if (d < best) best = d; }
-      fire = Math.pow(clamp01(1 - best / 20), 1.6);
+      const c = G.camera.position;
+      for (const f of fires) {
+        if (!f?.lit || !f.position) continue;
+        const dx = f.position.x - c.x, dz = f.position.z - c.z, distance = Math.hypot(dx, dz);
+        if (distance >= 20) continue;
+        const level = Math.pow(1 - distance / 20, 1.6);
+        fire = Math.max(fire, level);
+        firePower += level * level;
+        fireBalance += level * level * cameraPan(dx, dz, distance);
+      }
+    }
+    // Nearby fires share one crackle loop. Blend their bearings as the listener passes between them.
+    const pan = firePower ? fireBalance / firePower : 0;
+    if (firePanner && Math.abs(pan - firePanTarget) > 0.005) {
+      firePanTarget = pan;
+      firePanner.pan.setTargetAtTime(pan, now(), 0.10);
     }
     if (manual.wind !== null) wind = manual.wind;
     if (manual.storm !== null) storm = manual.storm;

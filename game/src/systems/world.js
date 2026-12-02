@@ -208,7 +208,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
   G.loop.add(api, ORDER_WORLD);
 
   // autosave when the page is hidden (the phone locks, the tab changes)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) api.save('hidden'); });
+  document.addEventListener('visibilitychange', () => { log.interrupt(); if (document.hidden) api.save('hidden'); });
   G.events.on('world:saveFailed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('w.saveFailed'), 5, { sticky: true }); });
   versionLabel(G, api, tester);
   return api;

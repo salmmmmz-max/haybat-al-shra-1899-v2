@@ -41,30 +41,27 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
-const FS_SPARK = `
+const FS = `
 varying float vAlpha; varying vec3 vColor;
-#include <fog_pars_fragment>
-void main() {
-  vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0;
-  float a = smoothstep(1.0, 0.0, r); a = a * a * vAlpha;
-  if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor * a, a);
-  #include <fog_fragment>
-}`;
-const FS_DUST = `
-varying float vAlpha; varying vec3 vColor;
+uniform bool uSpark;
 ${SHADE_PARS_FRAGMENT}
 #include <fog_pars_fragment>
 void main() {
-  vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0;
-  float a = smoothstep(1.0, 0.25, r) * vAlpha;
+  float r = length(gl_PointCoord - 0.5) * 2.0;
+  float a;
+  if (uSpark) {
+    float core = smoothstep(1.0, 0.0, r);
+    a = core * core * vAlpha;
+  } else {
+    a = smoothstep(1.0, 0.25, r) * vAlpha;
+  }
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor, a);
+  gl_FragColor = vec4(uSpark ? vColor * a : vColor, a);
   #include <fog_fragment>
   ${SHADE_FRAGMENT}
 }`;
 
-function pool(G, n, fs, blending, order) {
+function pool(G, n, spark) {
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n), col = new Float32Array(n * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -72,9 +69,11 @@ function pool(G, n, fs, blending, order) {
   geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 300 } }]);
-  if (order === 50) uniforms.uFirasa = G.shade.uFirasa;
-  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: fs, transparent: true, depthWrite: false, blending, fog: true });
-  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = order; pts.name = order === 60 ? 'juiceSparks' : 'juiceDust';
+  uniforms.uSpark = { value: spark };
+  uniforms.uFirasa = spark ? { value: 0 } : G.shade.uFirasa;
+  const blending = spark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = spark ? 60 : 50; pts.name = spark ? 'juiceSparks' : 'juiceDust';
   G.scene.add(pts);
   // per particle state (life, max, velocity, size growth)
   return { pts, pos, size, alpha, col, n, life: new Float32Array(n), max: new Float32Array(n), vel: new Float32Array(n * 3), grow: new Float32Array(n), a0: new Float32Array(n), drag: new Float32Array(n), grav: new Float32Array(n), head: 0, live: 0 };
@@ -82,8 +81,8 @@ function pool(G, n, fs, blending, order) {
 
 export function createJuice(G) {
   const test = !!(G.opts && G.opts.test);
-  const S = pool(G, NS, FS_SPARK, THREE.AdditiveBlending, 60);
-  const D = pool(G, ND, FS_DUST, THREE.NormalBlending, 50);
+  const S = pool(G, NS, true);
+  const D = pool(G, ND, false);
   // the muzzle flash: one additive sprite (a radial texture made once)
   const fc = document.createElement('canvas'); fc.width = fc.height = 64;
   const fx = fc.getContext('2d'), gr = fx.createRadialGradient(32, 32, 0, 32, 32, 32);

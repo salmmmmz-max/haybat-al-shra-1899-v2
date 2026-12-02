@@ -1,7 +1,7 @@
 // Tailoring in the approved Jaber mesh's normalized bind coordinates (+Z forward).
 // The same position drives both sides of a UV seam. Skin weights, joints, sockets,
 // topology and all three LOD index buffers remain those of the original rig.
-// Run node game/tools/guest-tailoring.mjs from any directory after building Jaber.
+// Run node game/tools/guest-tailoring.mjs [--blend file.blend] [--output file.bin].
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { BufferAttribute, Matrix3, Vector3 } from 'three';
@@ -78,6 +78,14 @@ function fitSurface(src, normal) {
   return { position, normal: facing };
 }
 
+const args = process.argv.slice(2);
+let blend = null, output = new URL('../../app/public/assets/guest/fit.bin', import.meta.url);
+for (let i = 0; i < args.length; i++) {
+  const flag = args[i], value = args[++i];
+  if (!value || !['--blend', '--output'].includes(flag)) throw new Error('Expected [--blend file.blend] [--output file.bin].');
+  if (flag === '--blend') blend = value;
+  else output = value;
+}
 const assets = new URL('../../app/public/assets/', import.meta.url);
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -91,17 +99,24 @@ function read(name) {
 const src = read('POSITION'), normal = read('NORMAL');
 if (src.count > 65535) throw new Error('Guest mesh exceeds the 16-bit vertex index');
 const fitted = fitSurface(src, normal);
+const baselineNormals = blend ? fitted.normal.array.slice() : null;
+if (blend) {
+  const { applyBlenderSculpt } = await import('./guest-sculpt.mjs');
+  await applyBlenderSculpt(blend, src, fitted, primitive.getIndices().getArray());
+}
 const rows = [];
 for (let i = 0; i < src.count; i++) {
   const p = i * 3;
-  // Do not include vertices with unchanged positions. The original artist's
-  // normal is already correct there; quantization after normalization adds noise.
+  // A sculpt can rotate adjacent surface normals even on a stationary vertex.
+  // Otherwise leave stationary donor normals alone to avoid quantization noise.
   const from = src.array.subarray(p, p + 3), to = fitted.position.array.subarray(p, p + 3);
-  if (from.some((v, j) => v !== to[j])) rows.push(i, ...to, ...fitted.normal.array.subarray(p, p + 3));
+  const facing = fitted.normal.array.subarray(p, p + 3);
+  const sculptNormal = baselineNormals && facing.some((v, j) => v !== baselineNormals[p + j]);
+  if (from.some((v, j) => v !== to[j]) || sculptNormal) rows.push(i, ...to, ...facing);
 }
 const bytes = Buffer.alloc(4 + rows.length * 2);
 bytes.writeUInt16LE(src.count, 0);
 bytes.writeUInt16LE(rows.length / 7, 2);
 for (let i = 0; i < rows.length; i++) bytes.writeUInt16LE(rows[i] & 0xffff, 4 + i * 2);
-await fs.writeFile(new URL('guest/fit.bin', assets), bytes);
+await fs.writeFile(output, bytes);
 console.log('Guest fit:', rows.length / 7, 'vertices,', bytes.byteLength, 'bytes.');

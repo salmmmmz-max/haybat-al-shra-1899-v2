@@ -231,7 +231,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
       if (want('W9') && desk) {
         await ev(`G.setPaused(true); G.ui.menus.showPause(true); await __hs.step(2);`);
         const box = await page.evaluate(() => { const e = document.querySelector('.w-ver'); if (!e) return null; const r = e.getBoundingClientRect(); const b = e.querySelector('bdi');
-          return { x: r.x + r.width / 2, y: r.y + r.height / 2, shown: getComputedStyle(e).display !== 'none' && e.offsetParent !== null, text: e.textContent, stamp: b && b.dir === 'ltr' ? b.textContent : null }; });
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2, shown: getComputedStyle(e).display !== 'none' && e.offsetParent !== null, text: e.textContent, fullStamp: e.title, stamp: b && b.dir === 'ltr' ? b.textContent : null }; });
         // pause → «الإعدادات»: the label is not drawn over the settings panel (it lives on the pause screen); back → on the pause screen again
         const overSettings = box ? await ev(`const vis = () => { const e = document.querySelector('.w-ver'); return !!e && getComputedStyle(e).display !== 'none' && e.offsetParent !== null; };
           const b = [...document.querySelectorAll('.menu[data-id="pause"] .opt')].find(e => e.textContent === G.t('ui.settings')); if (!b) return { button: false };
@@ -254,9 +254,19 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
         // ?tester=1: the label stays in play
         await open('&tester=1');
         const shownInPlay = await page.evaluate(() => { const e = document.querySelector('.w-ver'); return !!e && getComputedStyle(e).display !== 'none'; });
-        rec(tag('W9'), !!box && box.shown && box.stamp === (dec.value.b || 'dev') && overSettings && overSettings.settings && !overSettings.onSettings && !overSettings.hitIsLabel && overSettings.backOnPause && dec.ok && dec.type === 3 && dec.value.e === 'world' && Array.isArray(dec.value.bt) && dec.value.bt.some(b => b[0] === 'w_free') &&
+        await page.locator('.w-ver').click();
+        await page.locator('.w-tester.on .opt.primary:enabled').waitFor();
+        const windowHeld = await ev(`const n = W.testerLine().f.n; await __hs.step(1050);
+          return G.input.locked && n < 1024 && W.testerLine().f.n === n && document.querySelector('.w-t-frames').textContent.includes('كمّل');`);
+        await page.locator('.w-tester').getByRole('button', {name:'إغلاق'}).click();
+        await ev(`await __hs.step(1050);`);
+        await page.locator('.w-ver').click();
+        await page.locator('.w-tester.on .opt.primary:enabled').waitFor();
+        const windowFull = await ev(`return W.testerLine().f.n === 1024 && document.querySelector('.w-t-frames').textContent.includes('٩٥٪');`);
+        await page.locator('.w-tester').getByRole('button', {name:'إغلاق'}).click();
+        rec(tag('W9'), !!box && dec.ok && box.shown && box.fullStamp === (dec.value.b || 'dev') && box.stamp === box.fullStamp.replace(/-([a-f0-9]{10})[a-f0-9]{30}$/, '-$1') && windowHeld && windowFull && overSettings && overSettings.settings && !overSettings.onSettings && !overSettings.hitIsLabel && overSettings.backOnPause && dec.ok && dec.type === 3 && dec.value.e === 'world' && Array.isArray(dec.value.bt) && dec.value.bt.some(b => b[0] === 'w_free') &&
           found.length === 0 && /بلا اسم ولا رقم جهاز/.test(explain) && clip === code && hiddenInPlay && shownInPlay,
-          { label: box && box.text, stampLTR: box && box.stamp, overSettings, codeLen: code.length, type: dec.type, line: dec.ok ? { ...dec.value, f: dec.value.f } : dec, identifiers: found, copiedNote: copied, clipboardMatches: clip === code, hiddenInPlay, shownInPlay });
+          { label: box && box.text, stampLTR: box && box.stamp, windowHeld, windowFull, overSettings, codeLen: code.length, type: dec.type, line: dec.ok ? { ...dec.value, f: dec.value.f } : dec, identifiers: found, copiedNote: copied, clipboardMatches: clip === code, hiddenInPlay, shownInPlay });
       }
       // ---------------------------------------------------------------------------------------------- W10 no per-frame allocation
       if (want('W10') && desk) {

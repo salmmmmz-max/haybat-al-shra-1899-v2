@@ -1,7 +1,8 @@
 /**
  * Authored trails for الفراسة.
  *   tracks.add({ id, points:[{x,z}], kind, fresh = 1, spacing, gaps: [[i0,i1]], hidden = false, reveal: metres })
- *     → { reveal(), hide(), progressOf(pos) → 0..1, distanceTo(pos) → m, end, remove() }
+ *     → { reveal(), hide(), setPing(on), progressOf(pos) → 0..1, distanceTo(pos) → m, end, remove() }
+ * setPing controls off-screen reading-sense cues. The shape and visibility of the prints are independent.
  * Renders through decals.trail (one decal trail per continuous run between gaps), registers a `track` clue every ~12 m along
  * fresh trails, and — when `reveal` metres is given — shows prints by distance to the hero every tick (never by a timer):
  * radius = reveal · (firasa.amount > 0.5 ? 1 : 0.35).
@@ -160,6 +161,7 @@ export function createTracks(G) {
       };
       const h = {
         id: o.id, points: pts, kind, end: pts[pts.length - 1], length: P.length,
+        setPing(on) { for (const c of clues) c.clue.ping = on; },
         get hidden() { return hidden; },
         reveal() { hidden = false; setVisible(true); if (pieces.length) { for (const q of pieces) q.shown = true; refresh(); } },
         hide() { hidden = true; setVisible(false); for (const q of pieces) q.shown = false; },

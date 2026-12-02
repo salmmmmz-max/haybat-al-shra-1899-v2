@@ -68,11 +68,15 @@ async function readFork(G, d, W, a, leg) {
   const lead = lineToFork(G, i, leg);
   const fresh = prints(G, 'stray-true-' + i, [leg.fork,leg.good]);
   const decoy = prints(G, 'stray-decoy-' + i, [leg.fork,leg.bad], leg.old ? 'camel' : 'wolf', leg.old ? 0.24 : 0.85);
+  // Off-screen beacons for the two branches would give competing directions before the player reads them.
+  fresh.setPing(false);
+  decoy.setPing(false);
   if (!a.wrong) {
     const remember = followTrail(G, d, lead, leg.fork, i ? 'w.stray.next' : 'w.stray.follow');
     await d.near(leg.fork, 5.5);
     remember.cancel();
   }
+  lead.setPing(false); // the incoming prints now lie behind the player
   for (;;) {
     if (a.wrong) {
       d.objective('w.stray.back', { at: leg.fork, mark: 'always', hints: [] });
