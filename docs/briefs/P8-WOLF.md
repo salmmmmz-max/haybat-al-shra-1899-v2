@@ -96,3 +96,42 @@ From `game/`, run `node tools/measure_wolf_gait.mjs`. The probe measures 2,137 t
 The 3 cm ridge paw and 2 cm thigh targets remain open. The hip-to-stifle joint distance varied by at most 0.0001 mm. The observed stretch comes from the weighted surface. On a disposable copy of the Blender rig, spreading the transition from inner thigh to pelvis reduced the maximum added edge length from 6.43 to 3.93 cm in the unit-scale run. The release still uses the original asset. The owner’s iPhone review remains open. The lateral gallop sequence in Muybridge’s plate 710 provided a reference for the thigh folding under the flank and extending behind the torso. [Wellcome Collection, *A dog running*, plate 710](https://wellcomecollection.org/works/dwhs639n)
 
 At revision `297cca6` the worst returning right-hind stance stays on the same stalk clip for all 43 frames. Sixteen sole vertices travel 1.65 cm while the lowest remains within 1 cm of the sand. At the leg’s reach limit the sole lifts early, up to 5.09 cm above the sand. A trial adjustment shortened the total travel but increased the near-ground scrape to 8.35 cm. The next rig test is an earlier recovery lift, measuring both the grounded travel and the height with the same vertices and clock. [Stance measurements and trial](../reviews/story/wolf-ridge-stance.json)
+
+### Ridge encounter from the story menu
+
+The comparison starts from a chapter-one checkpoint and a tap on «أكمل الرحلة». In the previous release, the camera gave control back at 4.283 s. During the opening backstep, the gait clock ran backwards and the wolf generated no paw sounds. The first forward paw sounded at about 2.99 s. The isolated level-ground probe and the story cut also differed in the gait they played. The encounter had requested a crouch while the wolf was hidden. Showing the pooled actor cleared that request, and the on-screen wolf walked upright.
+
+The reference for ground support was a trailing hind paw in Yellowstone National Park’s *Wolf b-roll footage*. In the 30 fps recording the paw stays in the same snow depression from frames 1090 through 1096 (36.340–36.540 s) as the pelvis advances. By frame 1100 (36.674 s) it is clear of the depression. Snow obscures the exact toe-off. This one stride provided a visual reference for support and release. The park marks the footage public domain. Only the game’s own images and sound are included in its comparison. [National Park Service recording](https://www.flickr.com/photos/yellowstonenps/49531659432/) · [Viewed copy](https://commons.wikimedia.org/wiki/File:Wolf_b-roll_footage.webm)
+
+### Reproducing the hindquarter skin
+
+The new paint distributes the existing mesh between the pelvis and the hind legs. The source GLB changes only the joint indices and weights. The project’s Blender authoring script reads the same paint on export. To apply it to the previous uncompressed rig while preserving its original animation bytes, run `python3 game/tools/blender/wolf_hind_weights.py input.glb output.glb` from the repository root. The helper checks all 960 neutral positions, including vertices duplicated at UV seams. The optimized hero asset grows from 298,596 to 299,244 bytes. Its distant mesh stays byte-identical. [Painted weights](../../game/assets-src/animals/wolf_hind_weights.csv) · [Blender entry](../../game/tools/blender/rig_wolf.py)
+
+### Ground contact in the chapter-one camera
+
+The wolf now takes its crouch after becoming visible and enters the arc at its actual speed. A forepaw keeps its ground contact as the stalking gait fades through the turn. A hind paw takes a 0.25 s recovery step when it trails far enough to lose support during the reversal. Which paw steps depends on the opening stride. The fixed review stride below completed the turn on its usual stalking footfalls.
+
+Both pairs below start from «أكمل الرحلة» and follow the same 4.283 s camera path. The film uses the initial stride drawn during an ordinary title visit (0.06029834132641554). A second pair uses the repeatable review stride (0.346266642678529). Within each pair the starting stride is identical. The browser sampled 16 vertices on each sole and the sand beneath each at 60 Hz. Travel is horizontal displacement of the sole centre from the start of a continuous window.
+
+| Story-camera measurement | Film before | Film after | Review stride before | Review stride after |
+|---|---:|---:|---:|---:|
+| Authored contact windows exceeding 3 cm | 6 of 20 | 3 of 28 | 8 of 19 | 5 of 27 |
+| Worst travel during those windows | 13.28 cm | 7.03 cm | 9.47 cm | 4.98 cm |
+| All 16 vertices at most 1 cm above sand, worst travel in the first 0.67 s | 37.22 cm | 3.90 cm | 24.86 cm | 4.98 cm |
+| Same surface measurement over the entire cinematic | 37.22 cm | 17.25 cm | 24.86 cm | 11.71 cm |
+
+An authored window requires three or more consecutive samples with the dominant gait weighted at 0.60 or more, the foot in its authored stance and the lowest sampled vertex at most 1 cm above sand. The all-vertex measure also includes swings and transitions between gaits. The residual in the updated film is at the right hind paw around the reversal. Its median surface sample was 0.06 cm below the sand. **The 3 cm paw target remains open.**
+
+On the flat 16 s ridge stress path, the final rig’s worst authored toe travel was 6.50 cm and the largest thigh edge length increase was 3.64 cm. Both were sampled at 60 Hz on the chapter-scale rig. Across 2,137 thigh edges in all 256 frames of the owner film’s cinematic, the maximum extension was 7.41 cm before and 3.74 cm after. On the exact updated poses, replacing the old weights with the updated paint reduced it from 7.56 to 3.74 cm. **The 2 cm thigh target remains open.** [Ground-support reference from Yellowstone National Park](https://www.flickr.com/photos/yellowstonenps/49531659432/)
+
+The owner film uses the 844 × 390 story view. The previous encounter has eight audible paw strikes before control returns, the first peaking at 2.775 s. The update has 18, the first at 0.274 s. Its nine backward contacts produce eight strikes under the existing 80 ms rule for close pairs. In the updated take, the left hind recovery lands at 2.567 s and the decoded paw sample peaks at 2.572 s. It plays the previous encounter for 4.60 s, then the updated encounter for 4.60 s, each with its own stereo game mix. The last 9.20 s show both side views together at half speed, with the audio muted. [Watch the comparison](../../app/public/reviews/wolf-ridge.mp4)
+
+From `game/`, the following commands reproduce the film’s starting stride and compare the skinned geometry to the browser trace. For the second table pair, replace the capture’s `--phase` argument and value with `--reference-stride` and omit the phase from the measurement command.
+
+```sh
+node tools/build.mjs --dev
+node tools/capture_wolf_ridge.cjs --phase 0.06029834132641554 --movie --soles --out .cache/ridge-review
+node tools/capture_wolf_ridge.cjs --phase 0.06029834132641554 --movie --mix --out .cache/ridge-review
+node tools/measure_wolf_gait.mjs --ridge-scene --phase 0.06029834132641554 --reference .cache/ridge-review/trace.json
+node tools/measure_wolf_gait.mjs --check-ridge-contact --hz 60
+```

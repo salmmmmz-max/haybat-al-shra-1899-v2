@@ -1,0 +1,906 @@
+{
+  "date": "2026-12-02",
+  "git": "1e07fb20093d771feee2483756bf6d39dffc1cdd",
+  "previousGit": "e296a9266090459cb9998653e9977a20853bb8a0",
+  "gameplayCommit": "88b5015317fdcb860e49a9cb6cc52faec683001e",
+  "privatePreview": "https://haybat-al-shra-1899-v2-16auo4v9o-no-team-21f8.vercel.app/",
+  "vercel": {
+    "deployment": "dpl_99eqphX88K6dzUS2s8JeW3dyfomS",
+    "state": "READY",
+    "environment": "preview",
+    "authenticatedPagesReturning200WithMatchingBuildStamp": [
+      "/",
+      "/?try=wolf",
+      "/world.html?tester=1"
+    ],
+    "authenticatedManifestWolfRigSha1": "31b4ed7263b8919bf3a965f7b0b39b51197749fa",
+    "anonymousTrialResponse": "302 to vercel.com/sso-api",
+    "bootGzipBytes": {
+      "story": 317854,
+      "world": 317853
+    }
+  },
+  "sceneComparison": {
+    "route": "story title → Continue at c1_ridge, seed 71",
+    "actorInitialPhase": 0.06029834132641554,
+    "framesAt60Hz": 256,
+    "controlAtSeconds": 4.283333333333333,
+    "runtimeCameraAndRootPositionsMatched": true,
+    "meshVerticesPerSole": 16,
+    "nearGroundDefinition": "All 16 sole material vertices at most 1 cm above their local terrain, irrespective of clip phase.",
+    "maxNearGroundTravelCmBeforeAfter": {
+      "first0.67Seconds": [
+        37.22,
+        3.9
+      ],
+      "entireCinematic": [
+        37.22,
+        17.25
+      ]
+    },
+    "maxAuthoredGroundedWindowTravelCmBeforeAfter": [
+      13.28,
+      7.03
+    ],
+    "maxAddedThighEdgeCmBeforeAfter": [
+      7.41,
+      3.74
+    ],
+    "maxAddedThighEdgeCmOnSameFinalPose": [
+      7.56,
+      3.74
+    ],
+    "firstAudiblePawPeakSecondsBeforeAfter": [
+      2.774715,
+      0.274469
+    ],
+    "backwardContactsBeforeAfter": [
+      0,
+      9
+    ],
+    "audibleBackwardStrikesBeforeAfter": [
+      0,
+      8
+    ],
+    "hindRecovery": {
+      "contactSeconds": 2.566667,
+      "soundPeakSeconds": 2.571624
+    },
+    "review": {
+      "path": "/reviews/wolf-ridge.mp4",
+      "httpStatus": 200,
+      "lengthBytes": 2721829,
+      "sha256": "f58180f918492fbd9fcf1ce8623a8e145b92052983b467258db8c933cd7088b7",
+      "video": "H.264 844×450 with 844×390 game image, 30 fps",
+      "audio": "AAC stereo, 44100 Hz",
+      "seconds": 18.4,
+      "correctedStartsAt": 4.6,
+      "silentHalfSpeedSideViewStartsAt": 9.2,
+      "remoteContentType": "video/mp4",
+      "remoteAcceptRanges": "bytes",
+      "remoteETagMatchesLocalMD5": true
+    }
+  },
+  "unitTests": {
+    "passed": 100,
+    "failed": 0,
+    "node": "22.23.5"
+  },
+  "releaseGate": {
+    "command": "node tools/gate_budget.cjs --release --browser webkit",
+    "engine": "Playwright WebKit on Linux, software rendering, medium quality",
+    "pass": true,
+    "items": {
+      "boot-gzip": {
+        "pass": true,
+        "bytes": 317854,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "base": 334770,
+        "overBase": -16916,
+        "raw": 997059,
+        "files": [
+          "game.js 139269",
+          "chunks/chunk-2OUCDSJ3.js 3245",
+          "chunks/chunk-HX5FMS7Z.js 142081",
+          "chunks/chunk-OKJOCZ23.js 1450",
+          "chunks/chunk-ACEE3YCR.js 27499",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-XWBMSGIY.js 2100"
+        ]
+      },
+      "release": {
+        "pass": true,
+        "stamp": "0.0.0-1e07fb20093d771feee2483756bf6d39dffc1cdd",
+        "problems": []
+      },
+      "world-boot-gzip": {
+        "pass": true,
+        "bytes": 317853,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "raw": 995842,
+        "files": [
+          "world.js 137572",
+          "chunks/chunk-HWXRY5QE.js 338",
+          "chunks/chunk-F73WRYRC.js 3246",
+          "chunks/chunk-NXRXCAIP.js 142085",
+          "chunks/chunk-DJGEPLRL.js 1361",
+          "chunks/chunk-JH56GCLQ.js 1448",
+          "chunks/chunk-WKORNEGA.js 27501",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-TVEQULPW.js 2092"
+        ]
+      },
+      "world-release": {
+        "pass": true,
+        "stamp": "0.0.0-1e07fb20093d771feee2483756bf6d39dffc1cdd",
+        "problems": []
+      },
+      "c0_rifles": {
+        "label": "cold open: walk → six rifle aims → both shots",
+        "pass": true,
+        "calls": 60,
+        "tris": 101244,
+        "skinned": 9,
+        "texMB": 16.1,
+        "programs": 29,
+        "at": {
+          "calls": "c0_walk/play@1146",
+          "tris": "c0_walk/cine@721",
+          "skinned": "c0_walk/cine@0",
+          "texMB": "c0_walk/cine@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c0_walk"
+        ],
+        "sim": 30.8,
+        "loadTexMB": 16.1
+      },
+      "c1_ridge": {
+        "label": "ch1 ridge wolf",
+        "pass": true,
+        "calls": 47,
+        "tris": 119870,
+        "skinned": 6,
+        "texMB": 25.4,
+        "programs": 32,
+        "at": {
+          "calls": "c1_ridge/play@687",
+          "tris": "c1_calm/play@1179",
+          "skinned": "c1_ridge/play@641",
+          "texMB": "c1_calm/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c1_ridge",
+          "c1_calm"
+        ],
+        "sim": 30.8,
+        "loadTexMB": 25.4
+      },
+      "c2_storm": {
+        "label": "ch2 storm",
+        "pass": true,
+        "calls": 45,
+        "tris": 110451,
+        "skinned": 5,
+        "texMB": 21.4,
+        "programs": 29,
+        "at": {
+          "calls": "c2_return/play@1704",
+          "tris": "c2_storm/play@0",
+          "skinned": "c2_return/play@1700",
+          "texMB": "c2_return/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c2_storm",
+          "c2_return"
+        ],
+        "sim": 31,
+        "loadTexMB": 21.4
+      },
+      "c3_wolves": {
+        "label": "ch3 wolf night",
+        "pass": true,
+        "calls": 42,
+        "tris": 177088,
+        "skinned": 6,
+        "texMB": 24.1,
+        "programs": 30,
+        "at": {
+          "calls": "c3_wolves/dialogue@262",
+          "tris": "c3_wolves/play@906",
+          "skinned": "c3_wolves/dialogue@262",
+          "texMB": "c3_wolves/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c3_wolves"
+        ],
+        "sim": 31,
+        "loadTexMB": 24.1
+      },
+      "r_wave3": {
+        "label": "raid wave 3",
+        "pass": true,
+        "calls": 46,
+        "tris": 177347,
+        "skinned": 8,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_wadi/play@1090",
+          "tris": "r_wadi/play@1090",
+          "skinned": "r_wadi/play@314",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_wadi",
+          "r_duel"
+        ],
+        "sim": 31.8,
+        "loadTexMB": 29.4
+      },
+      "r_duel": {
+        "label": "raid duel",
+        "pass": true,
+        "calls": 51,
+        "tris": 160544,
+        "skinned": 5,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_duel/play@1706",
+          "tris": "r_duel/play@1706",
+          "skinned": "r_duel/cine@56",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_duel"
+        ],
+        "sim": 31.5,
+        "loadTexMB": 29.4
+      },
+      "c4_collapse": {
+        "label": "ch4 collapse",
+        "pass": true,
+        "calls": 52,
+        "tris": 214760,
+        "skinned": 7,
+        "texMB": 25.4,
+        "programs": 31,
+        "at": {
+          "calls": "c4_collapse/play@0",
+          "tris": "c4_collapse/play@490",
+          "skinned": "c4_collapse/play@0",
+          "texMB": "c4_collapse/play@1499"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c4_collapse"
+        ],
+        "sim": 26.3,
+        "loadTexMB": 25.4
+      },
+      "c5_signal": {
+        "label": "ch5 c5_signal (caravan cast + beacon)",
+        "pass": true,
+        "calls": 65,
+        "tris": 155320,
+        "skinned": 9,
+        "texMB": 26.7,
+        "programs": 30,
+        "at": {
+          "calls": "c5_signal/cine@1329",
+          "tris": "c5_signal/play@536",
+          "skinned": "c5_signal/cine@1329",
+          "texMB": "c5_signal/cine@1499"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c5_signal"
+        ],
+        "sim": 26.3,
+        "loadTexMB": 26.7
+      },
+      "w1_free": {
+        "label": "world L1 free play (camp, ridge wolves, camel)",
+        "pass": true,
+        "calls": 57,
+        "tris": 176283,
+        "skinned": 7,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_free/play@176",
+          "tris": "w_free/play@176",
+          "skinned": "w_free/play@170",
+          "texMB": "w_free/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_free"
+        ],
+        "sim": 30.8,
+        "loadTexMB": 32.1
+      },
+      "w1_night": {
+        "label": "guest arrival, guards and camp",
+        "pass": true,
+        "calls": 48,
+        "tris": 140052,
+        "skinned": 4,
+        "texMB": 32.1,
+        "programs": 32,
+        "at": {
+          "calls": "w_night/play@56",
+          "tris": "w_night/play@820",
+          "skinned": "w_night/play@0",
+          "texMB": "w_night/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_night",
+          "w_fire"
+        ],
+        "sim": 46.9,
+        "loadTexMB": 32.1
+      },
+      "w1_ridge": {
+        "label": "guest, Wadha and ridge wolf",
+        "pass": true,
+        "calls": 52,
+        "tris": 123285,
+        "skinned": 7,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_ridge/play@828",
+          "tris": "w_ridge/play@829",
+          "skinned": "w_ridge/play@643",
+          "texMB": "w_ridge/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_ridge"
+        ],
+        "sim": 18.9,
+        "loadTexMB": 32.1
+      },
+      "w1_well": {
+        "label": "guest and Wadha at Mani’s well",
+        "pass": true,
+        "calls": 43,
+        "tris": 158885,
+        "skinned": 5,
+        "texMB": 32.1,
+        "programs": 32,
+        "at": {
+          "calls": "w_well/play@170",
+          "tris": "w_well/dialogue@392",
+          "skinned": "w_well/play@56",
+          "texMB": "w_well/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_well",
+          "w_free"
+        ],
+        "sim": 21,
+        "loadTexMB": 32.1
+      },
+      "w1_stray": {
+        "label": "seeded trail and decoy fork",
+        "pass": true,
+        "calls": 29,
+        "tris": 62404,
+        "skinned": 1,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_stray/play@0",
+          "tris": "w_stray/play@0",
+          "skinned": "w_stray/play@0",
+          "texMB": "w_stray/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_stray"
+        ],
+        "sim": 36.8,
+        "loadTexMB": 32.1
+      },
+      "w1_catch": {
+        "label": "last trail and stray camel",
+        "pass": true,
+        "calls": 35,
+        "tris": 113068,
+        "skinned": 5,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_free/play@476",
+          "tris": "w_free/play@478",
+          "skinned": "w_free/play@476",
+          "texMB": "w_stray/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_stray",
+          "w_free"
+        ],
+        "sim": 31,
+        "loadTexMB": 32.1
+      }
+    },
+    "checkCount": 18,
+    "sampledDraws": 24600,
+    "scenePeaks": {
+      "calls": 65,
+      "tris": 214760,
+      "skinned": 9,
+      "texMB": 32.1,
+      "programs": 32
+    },
+    "previousPeakComparison": {
+      "source": "297cca6328ff413c9e8b2d0fe20048a9dcc08e90",
+      "metrics": [
+        "calls",
+        "tris",
+        "skinned",
+        "texMB",
+        "programs"
+      ],
+      "changedScenes": []
+    }
+  },
+  "productionTouchTrials": {
+    "chromium": {
+      "check": "production-trials",
+      "pass": true,
+      "engine": "chromium",
+      "decodedSounds": 23,
+      "swings": 2,
+      "dialogueTaps": 12,
+      "persistentSaveCopies": 4
+    },
+    "webkit": {
+      "check": "production-trials",
+      "pass": true,
+      "engine": "webkit",
+      "decodedSounds": 24,
+      "swings": 2,
+      "dialogueTaps": 9,
+      "persistentSaveCopies": 4
+    },
+    "firstChromiumAttempt": "Timed out waiting 120 wall seconds for the duel introduction under concurrent software rendering. An instrumented retry on the same production bundle reached all four dialogue lines and completed both practice encounters.",
+    "chromiumDiagnosticRetry": {
+      "check": "production-trials",
+      "pass": true,
+      "engine": "chromium",
+      "decodedSounds": 23,
+      "swings": 2,
+      "dialogueTaps": 11,
+      "persistentSaveCopies": 4
+    },
+    "layout": {
+      "engine": "Chromium, emulated iPhone, 1.3x text",
+      "viewports": [
+        [
+          430,
+          932
+        ],
+        [
+          932,
+          430
+        ],
+        [
+          568,
+          320
+        ],
+        [
+          320,
+          568
+        ]
+      ],
+      "buttonHittableAndLabelInsideAtAllSizes": true
+    },
+    "environment": "Production bundle in Chromium and Linux WebKit. WebKit used a local stereo PulseAudio output. The Chromium retry recorded the same production bundle with a DOM-only diagnostic observer. The last Chromium run used the standard fixture with a longer wait at the initial duel introduction."
+  },
+  "story": {
+    "engine": "Chromium, stepped harness",
+    "checksPassed": 15,
+    "chapterEnds": 7,
+    "beats": 38,
+    "ticks": 24727,
+    "worldSaveIsolation": {
+      "ticks": 43,
+      "mode": "end",
+      "done": true,
+      "worldCopiesUnchanged": true,
+      "automatedTitleAndEndingTaps": 2,
+      "humanInputs": 0
+    }
+  },
+  "guest": {
+    "engine": "Chromium",
+    "openingMedianSeconds": 207.43,
+    "runs": [
+      {
+        "seconds": 207.43,
+        "checksPassed": 33,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": []
+      },
+      {
+        "seconds": 207.1,
+        "checksPassed": 14,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": []
+      },
+      {
+        "seconds": 207.43,
+        "checksPassed": 13,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": []
+      }
+    ]
+  },
+  "audio": {
+    "pass": true,
+    "files": 136,
+    "events": 111,
+    "gesture": {
+      "pass": true,
+      "entries": {
+        "index": "running",
+        "world": "running"
+      }
+    },
+    "routing": {
+      "pass": true,
+      "cutPansRight": true,
+      "companionGravel": true,
+      "dodgeGravel": true,
+      "mutedTail": true,
+      "firePosition": true,
+      "fireQuiet": true
+    },
+    "fight": {
+      "pass": true,
+      "grMaxDb": 0.16,
+      "grOverTicks": 0,
+      "grOverAt": [],
+      "dropped": 0,
+      "stolen": 0,
+      "played": 286,
+      "peakVoices": 13,
+      "combatTicks": 924,
+      "counts": {
+        "combat:start": 1,
+        "combat:swing": 18,
+        "combat:telegraph": 5,
+        "combat:hit": 17,
+        "combat:strike": 6,
+        "combat:parry": 3,
+        "combat:bodyfall": 3
+      },
+      "stress": {
+        "played": 121,
+        "stolen": 97,
+        "dropped": 0,
+        "peak": 24,
+        "missing": 0
+      },
+      "mmax": -15.19,
+      "I": -21.76,
+      "samplePeakDb": -1.65,
+      "beat": "r_duel",
+      "errors": []
+    },
+    "syncGatedRows": 48,
+    "syncFailedRows": [],
+    "syncRowsTotal": 66,
+    "isolatedWolfDuel": {
+      "matched": 150,
+      "worstAbsMs": 8,
+      "duplicates": 0
+    }
+  },
+  "movementAndCombat": {
+    "fpsGatePassed": true,
+    "fullCombatItems": 22,
+    "fullCombatFailed": [
+      "K-18_touch"
+    ],
+    "elapsedTouchResults": {
+      "limitMs": 150,
+      "engine": "Chromium SwiftShader, trusted two-finger guard to dodge",
+      "fullAcceptCombat": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "guardThenDodge": {
+            "ms": 17,
+            "dispatchMs": 4,
+            "gameMs": 13,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "guardThenDodge": {
+            "ms": 226,
+            "dispatchMs": 175,
+            "gameMs": 51,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 10
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": false
+        }
+      ],
+      "firstTargetedRetry": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "guardThenDodge": {
+            "ms": 136,
+            "dispatchMs": 58,
+            "gameMs": 78,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 10
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "guardThenDodge": {
+            "ms": 190,
+            "dispatchMs": 181,
+            "gameMs": 9,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 10
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": false
+        }
+      ],
+      "reducedContentionRetry": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "guardThenDodge": {
+            "ms": 35,
+            "dispatchMs": 27,
+            "gameMs": 8,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "guardThenDodge": {
+            "ms": 46,
+            "dispatchMs": 27,
+            "gameMs": 19,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    "inputSuite": {
+      "groupsPassed": 6,
+      "scenarios": "ordinary release, deliberate cruise and stop, pause/restore, four layouts, RTL slider, hold/release, named controls"
+    },
+    "wolfTouch": {
+      "actions": [
+        "650 ms hold and release",
+        "quick tap between simulation ticks"
+      ],
+      "counts": {
+        "wolf:telegraph": 2,
+        "wolf:lunge": 2,
+        "player:swing": 2,
+        "wolf:repelled": 2,
+        "wolf:driven": 1
+      },
+      "pageErrors": []
+    },
+    "quadGroupsPassed": 8,
+    "animGroupsPassed": 3
+  },
+  "rig": {
+    "assetBytesBeforeAfter": [
+      298596,
+      299244
+    ],
+    "rigSha1": "31b4ed7263b8919bf3a965f7b0b39b51197749fa",
+    "releaseWolfGlbSha256": "f033a2574e355b15afacaba051333af652e1402df360d7c93faaf289370ed566",
+    "productionSourceEdits": "JOINTS_0 and WEIGHTS_0 only",
+    "distantMeshBytesIdentical": true,
+    "vertices": 5859,
+    "triangles": 8536,
+    "bones": 34
+  },
+  "physicalIPhone15ProMax": {
+    "status": "awaiting owner play. Linux WebKit and Chromium results measure the cloud environment",
+    "targetP95ms": 18,
+    "playableFrames": 1024,
+    "targetFps": 60
+  }
+}

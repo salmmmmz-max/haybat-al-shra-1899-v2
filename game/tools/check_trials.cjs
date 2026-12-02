@@ -111,7 +111,9 @@ async function check() {
     assert.equal(await start.isVisible(), false);
     const duelObjective = objective('نازل عقيد الغزو');
     const dialogue = page.locator('.dlg.on');
-    await dialogue.waitFor();
+    // The walk and two camera shots advance on simulation time. A busy software renderer
+    // can take more than two wall-clock minutes to reach the first dialogue.
+    await dialogue.waitFor({ timeout: 240000 });
     const duelDeadline = Date.now() + 120000;
     let dialogueTaps = 0;
     while (!await duelObjective.isVisible() && Date.now() < duelDeadline) {
