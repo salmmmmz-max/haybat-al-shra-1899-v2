@@ -6,6 +6,9 @@
  *   node tools/gate_budget.cjs --static        static checks only (boot JS gzip, release build)          --pub <dir>  other public dir
  *   node tools/gate_budget.cjs --scenes        worst moments only      --only c5_signal,r_wave3      --fresh  ignore the cache
  *   node tools/gate_budget.cjs --release       also require that the newest build is a --release build (tools/pack.sh)
+ *   node tools/gate_budget.cjs --release --browser webkit    same scene samples and limits in Playwright WebKit;
+ *                                              uses .cache/gate-webkit. Install with `npx playwright install webkit`.
+ *                                              HS_WEBKIT_EXECUTABLE optionally selects a matching Playwright WebKit launcher.
  *   node tools/gate_budget.cjs --selftest      T30: deliberately broken cases — a dev bundle, an oversize boot, and one scene with
  *                                              each overload — must each fail exactly their limit (exit 0 when they all do); S1-WORLD:
  *                                              a world entry over its cap, a missing world entry, a world bundle of another build, a
@@ -35,7 +38,9 @@ const A = process.argv.slice(2);
 const arg = (k, d) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : d; };
 const flag = k => A.includes('--' + k);
 const PUB = path.resolve(arg('pub', path.join(GAME, '../app/public')));
-const CACHE = path.join(GAME, '.cache/gate');
+const BROWSER = arg('browser', 'chromium');
+const TAG = BROWSER === 'webkit' ? 'gate-webkit' : 'gate';
+const CACHE = path.join(GAME, '.cache', TAG);
 
 const LIMIT = { bootGz: 350000, calls: 120, tris: 250000, skinned: 12, texMB: 64 };
 /** S1-WORLD item 7: every entry's boot closure has its own cap (the hard cap above stays for all). `base` + `perRound`: GDD-P1 method 7
@@ -150,23 +155,31 @@ function hashInputs() {
   return h.digest('hex').slice(0, 16);
 }
 async function runScenes(list, { breaks = null, sec = null } = {}) {
-  execFileSync(process.execPath, [path.join(GAME, 'tools/build.mjs'), '--dev', '--tag', 'gate'], { cwd: GAME, stdio: 'ignore' });
-  const { chromium } = playwright();
+  execFileSync(process.execPath, [path.join(GAME, 'tools/build.mjs'), '--dev', '--tag', TAG], { cwd: GAME, stdio: 'ignore' });
+  const pw = playwright();
+  const webkit = BROWSER === 'webkit';
+  const launch = webkit ? { executablePath: process.env.HS_WEBKIT_EXECUTABLE } :
+    { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] };
   const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
   const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  let browser;
   const out = {};
   try {
+    browser = await pw[BROWSER].launch(launch);
     for (const m of list) {
       const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'ar-SA',
-        userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
+        userAgent: webkit ? pw.devices['iPhone 13'].userAgent : 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' });
+      if (webkit) await ctx.addInitScript(() => {
+        // WPE on Linux accepts emulated touch but can report zero points to the game's stage and input code.
+        if (!navigator.maxTouchPoints) Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+      });
       await ctx.addInitScript(TEX_HOOK);
       const page = await ctx.newPage(); const errors = [];
       page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
       page.on('console', x => { if (x.type() === 'error') errors.push(x.text().slice(0, 300)); });
       const t0 = Date.now();
       try {
-        await page.goto(`${base}/harness-gate/harness.html?m=gate_budget&q=medium`, { waitUntil: 'load' });
+        await page.goto(`${base}/harness-${TAG}/harness.html?m=gate_budget&q=medium`, { waitUntil: 'load' });
         await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 180000 });
         const herr = await page.evaluate(() => window.__harness.error); if (herr) throw new Error(herr);
         const r = await page.evaluate(o => (o.world ? window.__harness.api.world(o) : window.__harness.api.moment(o)), { ch: m.ch, beat: m.beat, leg: m.leg, wave: m.wave || 0, sec: sec || m.sec, every: 1, breaks, world: !!m.world });
@@ -175,7 +188,7 @@ async function runScenes(list, { breaks = null, sec = null } = {}) {
       await ctx.close();
       process.stderr.write(`  scene ${m.id}: ${out[m.id].error ? 'ERROR ' + out[m.id].error.slice(0, 120) : 'done'} (${out[m.id].wallS} s)\n`);
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser?.close(); server.close(); }
   return out;
 }
 function judge(res) {
@@ -244,6 +257,7 @@ async function selftest() {
 
 // ------------------------------------------------------------------------------------------------ main
 (async () => {
+  if (BROWSER !== 'chromium' && BROWSER !== 'webkit') throw new Error('--browser must be chromium or webkit');
   const items = {};
   if (flag('selftest')) {
     Object.assign(items, await selftest());
@@ -267,6 +281,6 @@ async function selftest() {
     const d = v.bytes !== undefined ? `${v.bytes} B gzip-9 (limit ${v.limit})` : v.calls !== undefined ? `calls ${v.calls} · tris ${v.tris} · skinned ${v.skinned} · tex ${v.texMB} MiB · programs ${v.programs}${v.warns && v.warns.length ? ' · WARN ' + v.warns.join(', ') : ''}` : JSON.stringify(v.problems || v.got || v.error || '');
     process.stderr.write(`  ${v.pass ? 'PASS' : 'FAIL'}  ${k.padEnd(18)} ${d}${v.fails && v.fails.length ? '  ← ' + v.fails.join('; ') : ''}\n`);
   }
-  console.log(JSON.stringify({ gate: 'budget', pass, items }));
+  console.log(JSON.stringify({ gate: 'budget', ...(flag('static') ? {} : { browser: BROWSER }), pass, items }));
   process.exit(pass ? 0 : 1);
 })().catch(e => { console.error('gate_budget error', e); process.exit(2); });

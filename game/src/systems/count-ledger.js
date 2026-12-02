@@ -1,4 +1,5 @@
 import { allowedKey, isoWeek, WEEK_MS } from './count-keys.js';
+import { stopped } from './count-preference.js';
 
 export const optionKey = 'hs1899.tm.v1';
 export const ledgerKey = mode => optionKey + '.' + mode;
@@ -27,7 +28,7 @@ export function createLedger({ mode, store, session, locks, enabled, send, os, r
   const key = ledgerKey(mode), sidKey = key + '.session';
   let dropped = 0;
   function permitted() {
-    if (!enabled()) return false;
+    if (!enabled() || stopped(store, false)) return false;
     const opt = JSON.parse(store.getItem(optionKey) || 'null');
     return opt?.v === 1 && opt.seen === true && opt.on !== false;
   }

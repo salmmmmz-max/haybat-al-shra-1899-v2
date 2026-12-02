@@ -33,3 +33,31 @@ test('GPC overrides a saved preference and removes queued counts; errors fail cl
   assert.equal(stopped(fresh,false), false);
   assert.equal(fresh.getItem(key), null);
 });
+
+test('opting out on a full store clears both queued ledgers even if their rewrites fail', () => {
+  const store = storage({
+    [key]: '{"v":1,"seen":true,"on":true}',
+    [key + '.s']: '{"queue":[{"k":{"st1":1}}]}',
+    [key + '.w']: '{"queue":[{"k":{"fiw1":1}}]}',
+    'hs1899.save.v1': 'story',
+    'hs1899.world.v1': 'world',
+  });
+  const write = store.setItem;
+  store.setItem = (k,v) => {
+    if (k !== key) throw new DOMException('Storage full', 'QuotaExceededError');
+    write(k,v);
+  };
+  store.removeItem = k => write(k,null);
+  assert.equal(setSharing(store,false,false),true);
+  assert.equal(stopped(store,false),true);
+  assert.equal(store.getItem(key + '.s'), null);
+  assert.equal(store.getItem(key + '.w'), null);
+  assert.equal(store.getItem('hs1899.save.v1'), 'story');
+  assert.equal(store.getItem('hs1899.world.v1'), 'world');
+});
+
+
+test('malformed consent flags cannot re-enable an otherwise readable record', () => {
+  const bad = storage({ [key]: JSON.stringify({v:1,on:'false',seen:true}) });
+  assert.equal(stopped(bad,false), true);
+});

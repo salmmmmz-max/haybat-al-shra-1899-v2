@@ -93,3 +93,72 @@ test('pending events keep their original release after a build update', async ()
   await updated.mark('fi1'); await updated.flush(); t.advance(30000); await updated.flush();
   assert.deepEqual(t.packets.map(b => [b.r,b.k]),[[3,{st1:1}],[4,{fi1:1}]]);
 });
+
+test('unavailable storage and rejected locks cannot claim or send an event', async () => {
+  const t = rig();
+  acknowledgeNotice(t.store, true, false);
+  const denied = () => { throw new DOMException('Storage access denied', 'SecurityError'); };
+  for (const changes of [
+    { store: { getItem: denied } },
+    { session: { getItem: denied } },
+    { session: { getItem: () => null, setItem: denied } },
+    { locks: { request: () => Promise.reject(new DOMException('Locks unavailable', 'SecurityError')) } },
+  ]) {
+    const ledger = createLedger({ ...t.opts, ...changes });
+    await ledger.storyStart(false); await ledger.mark('fi1'); await ledger.flush();
+    assert.equal(t.read(), null);
+    assert.deepEqual(t.packets, []);
+  }
+});
+
+test('quota failure leaves old counts queued; retry counts only the successful event', async () => {
+  const t = rig();
+  acknowledgeNotice(t.store, true, false);
+  await t.client.mark('st1');
+  const before = t.store.getItem(ledgerKey('s')), write = t.store.setItem;
+  t.store.setItem = () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+  await t.client.mark('fi1');
+  await t.client.flush();
+  assert.deepEqual(t.packets, []);
+  assert.equal(t.store.getItem(ledgerKey('s')), before);
+  t.store.setItem = write;
+  await t.client.mark('fi1');
+  await t.client.flush();
+  assert.deepEqual(t.packets.map(p => p.k), [{ st1: 1, fi1: 1 }]);
+  assert.deepEqual(t.read().queue, []);
+});
+
+test('a damaged local ledger cannot send counts or alter the journey save', async () => {
+  const t = rig();
+  acknowledgeNotice(t.store, true, false);
+  t.store.setItem('hs1899.save.v1', 'saved journey');
+  for (const damaged of ['{', '{}', '{"queue":"broken"}']) {
+    t.store.setItem(ledgerKey('s'), damaged);
+    await t.client.mark('fi1'); await t.client.flush();
+    assert.deepEqual(t.packets, []);
+    assert.equal(t.store.getItem('hs1899.save.v1'), 'saved journey');
+  }
+});
+
+test('an opt-out stops this page when both updates and removals fail, including after storage recovers', async () => {
+  const t = rig();
+  acknowledgeNotice(t.store,true,false);
+  await t.client.mark('st1');
+  const world = createLedger({ ...t.opts, mode: 'w' });
+  await world.mark('ws1');
+  const set = t.store.setItem, remove = t.store.removeItem;
+  const blocked = () => { throw new DOMException('Storage denied', 'SecurityError'); };
+  t.store.setItem = blocked; t.store.removeItem = blocked;
+  assert.equal(setSharing(t.store,false,false),false);
+  t.store.setItem = set; t.store.removeItem = remove;
+  await t.client.mark('fi1'); await t.client.flush();
+  assert.equal(t.packets.length,0);
+  assert.equal(t.read().firsts.fi1,undefined);
+  // Reopening Settings after the failed write shows this page's stopped preference.
+  // A direct opt-in must not resurrect the queue from before the opt-out.
+  assert.equal(setSharing(t.store,true,false),true);
+  assert.deepEqual(t.read()?.queue ?? [],[]);
+  assert.deepEqual(JSON.parse(t.store.getItem(ledgerKey('w')))?.queue ?? [],[]);
+  await t.client.mark('fi1'); await t.client.flush();
+  assert.deepEqual(t.packets.map(p => p.k), [{ fi1: 1 }]);
+});

@@ -35,6 +35,35 @@ function probe(a) {
 }
 const skinned = a => { let m = null; a.root.traverse(o => { if (o.isSkinnedMesh && !m) m = o; }); return m; };
 
+// A hip bone sits inside the body, at a different height in each tailored robe.
+// Count the full posed surface independently of the runtime's sparse support sample.
+function seatContact(a, T) {
+  const mesh = skinned(a), count = mesh.geometry.attributes.position.count;
+  a.root.updateMatrixWorld(true);
+  let near = 0, buried = 0;
+  for (let i = 0; i < count; i++) {
+    mesh.getVertexPosition(i, _v).applyMatrix4(mesh.matrixWorld);
+    const gap = _v.y - T.heightAt(_v.x, _v.z);
+    if (Math.abs(gap) <= 0.03) near++;
+    if (gap < -0.03) buried++;
+  }
+  return { pass: near >= count * 0.001 && buried <= count * 0.01, near, buried, count };
+}
+
+function shiftedSeatControl(a, T) {
+  const y = a.root.position.y;
+  try {
+    a.root.position.y = y + 0.1;
+    const lifted = seatContact(a, T);
+    a.root.position.y = y - 0.1;
+    const sunk = seatContact(a, T);
+    return !lifted.pass && lifted.near === 0 && !sunk.pass && sunk.buried > sunk.count * 0.01;
+  } finally {
+    a.root.position.y = y;
+    a.root.updateMatrixWorld(true);
+  }
+}
+
 export async function run(G, p) {
   G.world.sky.setPreset(p.preset || 'morning');
   G.state.mode = 'play';
@@ -116,10 +145,21 @@ async function checkGallery(G, actors, step) {
     for (const clip of (G.assets.meta(id).clips || [])) {
       if (clip === 'ride') continue;                                    // astride only on a saddle (P1-10)
       a.play('idle', { fade: 0 }); step(20); a.play(clip, { fade: 0 }); let tmax = 0, low = 9, hips = 0;
-      for (const n of [24, 54, 78]) { step(n); tmax = Math.max(tmax, P.tilt()); low = Math.min(low, P.lowLeg(T).lo); hips = P.above(T, 'Hips'); }
+      for (const n of [24, 54, 78]) {
+        step(n); tmax = Math.max(tmax, P.tilt()); low = Math.min(low, P.lowLeg(T).lo); hips = P.above(T, 'Hips');
+        if (clip === 'sit') {
+          const contact = seatContact(a, T);
+          if (!contact.pass) fails.push(`${id}/sit surface ${contact.near} near, ${contact.buried} buried of ${contact.count}`);
+        }
+      }
       row.push(`${clip} ${tmax.toFixed(0)}°${clip === 'sit' ? ` legs≥${r2(low)} hips ${r2(hips)}` : ''}`);
+      if (clip === 'sit') {
+        const rejectsShift = shiftedSeatControl(a, T);
+        row.push(`±10 cm seat control ${rejectsShift ? 'passed' : 'failed'}`);
+        if (!rejectsShift) fails.push(id + ' failed ±10 cm seat control');
+      }
       if (STANDING.includes(clip) && tmax > 35) fails.push(`${id}/${clip} head ${tmax.toFixed(0)}°`);
-      if (clip === 'sit' && (tmax > 30 || low < -0.03 || hips < 0.1 || hips > 0.24)) fails.push(`${id}/sit head ${tmax.toFixed(0)}° legs ${r2(low)} hips ${r2(hips)}`);
+      if (clip === 'sit' && (tmax > 30 || low < -0.03 || hips < 0.1)) fails.push(`${id}/sit head ${tmax.toFixed(0)}° legs ${r2(low)} hips ${r2(hips)}`);
     }
     out.push(`${id}: ${row.join(', ')}`);
     a.dispose(); actors.splice(actors.indexOf(a), 1);
@@ -127,26 +167,33 @@ async function checkGallery(G, actors, step) {
   return { pass: fails.length === 0, detail: out.join(' | ') + (fails.length ? ' · FAIL: ' + fails.join(', ') : '') };
 }
 
-/** أ٣: sitters on 0 / ≈12° / ≈24° sand, four headings: no leg joint in the sand, head ≤ 30°, hips not floating */
+/** أ٣: sitters on 0 / ≈12° / ≈24° sand, four headings: leg joints clear, head ≤ 30°, rendered surface meets sand. */
 async function checkSlope(G, actors, step) {
   ridge(G, 8.5); G.actors.player.spawn(60, 60, 0);
   const T = G.world.terrain, out = [], fails = [], n = { x: 0, y: 1, z: 0 };
   const zAt = deg => { let z = -0.5, best = 9; for (let s = -0.5; s > -11; s -= 0.05) { T.normalAt(0, s, n); const e = Math.abs(Math.acos(n.y) * 57.3 - deg); if (e < best) { best = e; z = s; } } return z; };
   for (const id of WHO) {
-    const worst = { lo: 9, tilt: 0, hipHi: 0, hipLo: 9 };
+    const worst = { lo: 9, tilt: 0, hipHi: 0, hipLo: 9, near: 1, buried: 0 };
     for (const deg of [0, 12, 24]) {
       const z = deg ? zAt(deg) : 30;                                   // z = 30: flat sand south of the ridge
       for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
         const a = createHumanoid(G, id, { name: 'sl' }); a.place(0, z, yaw); a.play('sit', { fade: 0 }); actors.push(a); const P = probe(a);
         step(50);
-        for (let k = 0; k < 3; k++) { step(40); const l = P.lowLeg(T).lo, h = P.above(T, 'Hips'); worst.lo = Math.min(worst.lo, l); worst.tilt = Math.max(worst.tilt, P.tilt()); worst.hipHi = Math.max(worst.hipHi, h); worst.hipLo = Math.min(worst.hipLo, h); }
+        for (let k = 0; k < 3; k++) {
+          step(40); const l = P.lowLeg(T).lo, h = P.above(T, 'Hips');
+          worst.lo = Math.min(worst.lo, l); worst.tilt = Math.max(worst.tilt, P.tilt());
+          worst.hipHi = Math.max(worst.hipHi, h); worst.hipLo = Math.min(worst.hipLo, h);
+          const contact = seatContact(a, T);
+          worst.near = Math.min(worst.near, contact.near / contact.count);
+          worst.buried = Math.max(worst.buried, contact.buried / contact.count);
+          if (!contact.pass) fails.push(`${id} slope ${deg}° yaw ${Math.round(yaw * 57.3)}° sample ${k + 1}: ${contact.near} near, ${contact.buried} buried of ${contact.count}`);
+        }
         a.dispose(); actors.splice(actors.indexOf(a), 1);
       }
     }
-    out.push(`${id}: legs≥${r2(worst.lo)} head≤${worst.tilt.toFixed(0)}° hips ${r2(worst.hipLo)}..${r2(worst.hipHi)}`);
+    out.push(`${id}: legs≥${r2(worst.lo)} head≤${worst.tilt.toFixed(0)}° hips ${r2(worst.hipLo)}..${r2(worst.hipHi)}, surface ≥${r2(worst.near * 100)}% near / ≤${r2(worst.buried * 100)}% buried`);
     if (worst.lo < -0.03) fails.push(id + ' legs in the sand');
     if (worst.tilt > 30) fails.push(id + ' head');
-    if (worst.hipHi > 0.4) fails.push(id + ' floating');
   }
   return { pass: fails.length === 0, detail: out.join(' · ') + (fails.length ? ' · FAIL: ' + fails.join(', ') : '') };
 }

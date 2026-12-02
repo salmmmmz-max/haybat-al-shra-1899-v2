@@ -64,7 +64,8 @@
       "sfx_foot_sand_walk",
       "sfx_foot_soft"
     ],
-    "auditDecision": "Rebuild the 14 movement-specific contacts from existing source takes and replace stale segment windows. Test speed, surface and planted movement through gameplay."
+    "auditDecision": "Rebuild the 14 movement-specific contacts from existing source takes and replace stale segment windows. Test speed, surface and planted movement through gameplay. A fleeing raider uses his animated foot contacts and ground surface. The decision to run plays no extra sandal strike.",
+    "comparison": "flee-steps-ab.mp3"
   },
   "Hooves, paws, kneel & saddle": {
     "count": 9,

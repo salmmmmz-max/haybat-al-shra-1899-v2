@@ -1,0 +1,52 @@
+{
+  "check": "T33",
+  "method": "Private production fixture, accelerated engine bot, Playwright, local Worker and SQLite",
+  "completionEvents": [
+    "ce1:6",
+    "ce1:1",
+    "ce1:2",
+    "ce1:3",
+    "ce1:7",
+    "ce1:4",
+    "ce1:5",
+    "ge1"
+  ],
+  "expected": 8,
+  "counted": 8,
+  "percent": 100,
+  "replayCount": 1,
+  "firstInput": 1,
+  "frameBands": [
+    "p99:1:l:25",
+    "p99:2:l:17",
+    "p99:3:l:50",
+    "p99:4:l:33",
+    "p99:5:l:33",
+    "p99:6:l:17",
+    "p99:7:l:33",
+    "pf:1:l:17",
+    "pf:2:l:17",
+    "pf:3:l:17",
+    "pf:4:l:17",
+    "pf:5:l:17",
+    "pf:6:l:17",
+    "pf:7:l:17"
+  ],
+  "requests": 3,
+  "rows": 64,
+  "payloadBytes": [
+    121,
+    475,
+    301
+  ],
+  "runCommand": "node tools/check_telemetry.cjs --story",
+  "date": "2026-12-02",
+  "statusCodes": [
+    204,
+    204,
+    204
+  ],
+  "foreignRequests": 0,
+  "pageErrors": [],
+  "scope": "Synthetic, local only. The per-chapter performance keys confirm delivery in the fixture. Device frame times require a separate run on physical hardware."
+}

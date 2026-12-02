@@ -31,12 +31,12 @@ export function showCountPreference(G, body, button, h) {
     action.dataset.stopped = String(off);
   }
   const action = button(row, '', () => {
-    if (!setSharing(store, action.dataset.stopped === 'true', navigator.globalPrivacyControl === true)) {
-      status.textContent = 'تعذّر حفظ التفضيل. تحقّق من مساحة التخزين وحاول مرة ثانية.';
-      return;
-    }
+    const allow = action.dataset.stopped === 'true';
+    const saved = setSharing(store, allow, navigator.globalPrivacyControl === true);
     G.events.emit('counts:enabled');
     refresh();
+    if (!saved) status.textContent = allow ? 'تعذّر حفظ التفضيل. تحقّق من مساحة التخزين وحاول مرة ثانية.'
+      : 'أُوقفت المشاركة في هذه الصفحة. تعذّر حفظ الخيار للزيارة التالية.';
   });
   refresh();
 }

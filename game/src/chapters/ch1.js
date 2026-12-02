@@ -27,6 +27,12 @@ import { SPEEDS } from '../actors/player.js';
 import { createQte } from '../systems/qte.js';   // p6_motion: installed in setup (the close-quarters QTE left the boot)
 
 const ORDER = ['c1_scream', 'c1_chase', 'c1_trail', 'c1_ridge', 'c1_calm', 'c1_ride', 'c1_mud'];
+
+// The skinned wolf can backstep with a shoulder toward Wadha. Flipping its heading at the end
+// of the arc rotates its body about a planted paw while its ground speed is zero.
+export function ridgeWolfHeading(arc, phase, skinned) {
+  return -arc + (skinned ? -1.4 : Math.sign(Math.cos(phase)) * 0.9);
+}
 const WADHA_TINT = 0xf2ead8;
 // the wind on her trail (tracks.erode): the front starts SHELTER m short of the ledge (her last stretch lies in the lee of the dune
 // shoulder) after ERODE_DELAY s and eats back toward him at ERODE_RATE m/s. A race he can win: when the front meets him within LOST_GAP
@@ -531,15 +537,15 @@ const BEATS = {
       if (!circlingOn) return true;
       circ += dt * 0.7;
       // it paces a half-circle in front of her at 3 m, head low toward her; she backs against the rock — stepping at the speed it
-      // really moves (the measured displacement: slows to a stop at each turn, ≈ 1.95 m/s at the middle; the feet do not skate)
+      // really moves (the measured displacement: slows to a stop at each turn, ≈ 1.95 m/s at the middle)
       const r = 3.1, a = 0.75 + Math.sin(circ) * 0.9, x = p.ledge.x + Math.sin(a) * r, z = p.ledge.z - Math.cos(a) * r;
       const v = cx === null || dt <= 0 ? 0 : Math.hypot(x - cx, z - cz) / dt; cx = x; cz = z;
-      body.setVisible(true); body.place(x, z); body.face(yawOf(p.ledge.x - x, p.ledge.z - z) + Math.sign(Math.cos(circ)) * 0.9, 5);
+      body.setVisible(true); body.place(x, z); body.face(ridgeWolfHeading(a, circ, body.hero), 5);
       body.setSpeed(v); body.update(dt);
       if (body.lookAt) body.lookAt(w.pos);
       return undefined;
     });
-    if (body) { body.place(wc.x, wc.z, 0); if (body.pose) free(body.pose('crouch', { duration: 0.4 })); }
+    if (body) { body.place(wc.x, wc.z, body.hero ? ridgeWolfHeading(0.75, 0, true) : 0); if (body.pose) free(body.pose('crouch', { duration: 0.4 })); }
     d.spawn(async d2 => { for (let k = 0; k < 4; k++) { await d2.wait(1.1 + G.vrng.next() * 0.6); if (!circlingOn) return; if (body && body.pose) free(body.pose('snarl', { duration: 0.4 })); G.audio.sfx('sfx_snarl', { at: body ? body.pos : wc, volume: 0.8 }); if (w.pose) free(w.pose('raiseHead', { duration: 0.3 })); } });
     pace(G, 'danger', 'c1_wolf');
     G.audio.sfx('sfx_wolf_close', { at: wc, volume: 1 });

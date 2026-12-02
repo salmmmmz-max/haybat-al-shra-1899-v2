@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Local only. Builds into a temporary directory; every HTTP request is answered by Playwright.
+// --story also drives a complete journey and compares its events with SQLite (GDD-P0 T33).
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -12,6 +13,7 @@ const game = path.resolve(__dirname, '..');
 const project = path.dirname(game);
 const host = 'play.example.test';
 const origin = 'https://' + host;
+const fullStory = process.argv.includes('--story');
 const contentTypes = {
   '.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.json':'application/json',
   '.woff2':'font/woff2', '.jpg':'image/jpeg', '.png':'image/png', '.mp3':'audio/mpeg', '.wasm':'application/wasm',
@@ -20,7 +22,9 @@ const contentTypes = {
 async function buildFixture(temp) {
   const dir = path.join(temp, 'game'), pub = path.join(temp, 'app/public'), source = path.join(project,'app/public');
   await fs.mkdir(dir, {recursive:true}); await fs.mkdir(pub, {recursive:true});
-  for (const name of ['src','node_modules']) await fs.symlink(path.join(game,name), path.join(dir,name), 'dir');
+  await fs.symlink(path.join(game,'node_modules'),path.join(dir,'node_modules'),'dir');
+  if (fullStory || process.argv.includes('--frames')) await require('./telemetry-story.cjs').prepare(game,dir);
+  else await fs.symlink(path.join(game,'src'),path.join(dir,'src'),'dir');
   await fs.cp(path.join(game,'tools'), path.join(dir,'tools'), {recursive:true});
   await fs.copyFile(path.join(game,'package.json'),path.join(dir,'package.json'));
   await fs.symlink(path.join(source,'assets'),path.join(pub,'assets'),'dir');
@@ -47,8 +51,14 @@ async function check(pub) {
   };
   const browser = await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const packets = [], errors = [], foreign = [];
-  async function enter() {
+  async function enter({ sendClock = false } = {}) {
     const ctx = await browser.newContext({viewport:{width:844,height:390},deviceScaleFactor:1,hasTouch:true,isMobile:true});
+    if (sendClock) await ctx.addInitScript(() => {
+      const now = Date.now;
+      let offset = 0;
+      Date.now = () => now() + offset;
+      window.tickSendClock = () => { offset += 31000; };
+    });
     await ctx.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.protocol === 'blob:' || url.protocol === 'data:') return route.continue();
@@ -64,11 +74,23 @@ async function check(pub) {
     });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(origin);
+    await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.locator('.menu.on[data-id=privacyNotice]').waitFor({timeout:90000});
     return { ctx, page };
   }
   try {
+    if (fullStory || process.argv.includes('--frames')) {
+      if (fullStory) {
+        const story = await enter({ sendClock: true });
+        try {
+          const report = await require('./telemetry-story.cjs').run(story.page,packets,sql);
+          assert.deepEqual(errors,[]); assert.deepEqual(foreign,[]);
+          console.log(JSON.stringify(report));
+        } finally { await story.ctx.close(); }
+      }
+      if (process.argv.includes('--frames')) await require('./telemetry-frames.cjs')({ enter, sql, packets });
+      return;
+    }
     const stop = await enter();
     assert.equal(packets.length,0);
     await stop.page.getByRole('button',{name:'أوقف القياس',exact:true}).click();

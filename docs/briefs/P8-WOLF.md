@@ -69,3 +69,28 @@ The P7-TIMING set: the P6-MOTION set + check_quad + check_anim + check_audio + c
 ## Report
 Per motion: before → after numbers against the reference. Defects fixed. Files changed. Every regression with pass or fail. What is
 still open. The A/B files for the owner.
+
+## Ridge reversal and W0 rig measurements, 2 December 2026
+
+The wolf now keeps one shoulder toward Wadha as it paces, then backsteps along its existing arc. Previously the script requested a 103° turn at each change of direction, when ground speed was zero. The crowd fallback uses its existing turn. In the player’s shot the farthest heading change in any 100 ms around the first reversal fell from 35.56° to 1.83°. The wolf occupied the same world positions at all 46 paired samples through the cut to the duel. [Matched chapter capture](../reviews/story/wolf-ridge-turn.mp4)
+
+The first 4.6 seconds of the video use the story camera. The next 4.6 seconds replay the same encounter from the side. The upper panel shows the previous turn and the lower panel shows the backstep. Both runs used seed 71, the standard pace and the same 640 × 360 touch viewport. The reversal occurs about 2.2 seconds into each view.
+
+From `game/`, run `node tools/measure_wolf_gait.mjs`. The probe measures 2,137 triangle edges around the two thighs against their neutral, skinned lengths. It samples the mesh at 20 Hz and the toes at 60 Hz for 16 seconds after a two-second warm-up on level sand. Each planted distance is the farthest a toe travels horizontally from the start of its completed stance, using the dominant clip’s authored contact phases. The two ridge rows use chapter one’s 1.22 scale. The remaining rows use the unit-scale rig.
+
+| Motion | Maximum added thigh edge length | Completed stances | Median / p95 / worst planted travel |
+|---|---:|---:|---:|
+| Ridge, previous turn | 8.39 cm | 94 | 0.68 / 33.43 / 43.04 cm |
+| Ridge, backstep | 7.78 cm | 96 | 0.52 / 6.20 / 27.09 cm |
+| Steady run at 8 m/s | 6.43 cm | 185 | 1.25 / 3.98 / 5.01 cm |
+| Duel orbit at 4.4 m, clockwise | 4.37 cm | 145 | 0.61 / 1.53 / 1.63 cm |
+| Same orbit, counterclockwise | 4.79 cm | 145 | 0.60 / 1.44 / 1.57 cm |
+
+| Direction at the start of a ridge stance | Previous p95 / worst | Backstep p95 / worst |
+|---|---:|---:|
+| Outward along the arc | 27.03 / 34.89 cm | 6.20 / 6.92 cm |
+| Returning along the arc | 34.58 / 43.04 cm | 5.74 / 27.09 cm |
+
+`check_quad` passed all eight groups and `check_anim` passed clip naming, distinctness and timing. In the browser duel, 137 of 137 paw sounds matched their clip markers within 9 ms. The four lunge barks and one bite matched at 0 ms, and four hit yelps matched within 16 ms (`check_sync --only wolfduel`).
+
+The 3 cm ridge paw and 2 cm thigh targets remain open. The hip-to-stifle joint distance varied by at most 0.0001 mm. The observed stretch comes from the weighted surface. On a disposable copy of the Blender rig, spreading the transition from inner thigh to pelvis reduced the maximum added edge length from 6.43 to 3.93 cm in the unit-scale run. The release still uses the original asset. The owner’s iPhone review remains open. The lateral gallop sequence in Muybridge’s plate 710 provided a reference for the thigh folding under the flank and extending behind the torso. [Wellcome Collection, *A dog running*, plate 710](https://wellcomecollection.org/works/dwhs639n)

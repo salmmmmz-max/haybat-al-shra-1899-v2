@@ -294,10 +294,8 @@ export function createHumanoid(G, modelId, opts = {}) {
   const tScale = s => (G.state.fastText ? Math.min(s, 0.08) : s);
 
   /**
-   * أ٣: ground sitters on sloped sand. The made sit is authored on flat sand (hip joints ≈ 0.1 m up, knees and feet just
-   * clear); here the pelvis and legs turn with the ground (Hips toward the terrain normal, ≤ 22°), the lower spine turns
-   * back so the back stays upright, then the body rises just enough that no knee / ankle / toe joint is in the sand under
-   * it (rises at once, settles slowly).
+   * أ٣: the seated pelvis and legs follow the ground normal (≤ 22°) while the lower spine keeps the back upright.
+   * On inclines the hem can settle downhill or rise uphill. Knee, ankle and toe clearances bound the descent.
    */
   let supportX = NaN, supportZ, supportYaw, clothLift = 0;
   function seatFit(dt) {
@@ -310,8 +308,9 @@ export function createHumanoid(G, modelId, opts = {}) {
     root.updateMatrixWorld(true);
     if (hips) { worldRotate(hips, _qf); hips.updateMatrixWorld(true); }
     if (sp) { _qi.copy(_qf).invert(); worldRotate(sp, _qi); sp.updateMatrixWorld(true); }
-    let need = 0;
-    for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z))); }
+    const offset = inst.position.y - drop;    // measure from the authored pose, including any fading standing IK
+    let need = -Infinity;
+    for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z)) + offset); }
     // Check the posed garment once when a ground sitter settles on a new incline.
     const mesh = meshes[0];
     if (ang > 0.08 && fitW > 0.98 && Math.abs(drop - dropT) < 0.005 && mesh?.isSkinnedMesh) {
@@ -320,13 +319,13 @@ export function createHumanoid(G, modelId, opts = {}) {
         const heights = [], count = mesh.geometry.attributes.position.count;
         for (let i = 0; i < count; i += Math.max(1, Math.floor(count / 256))) {
           mesh.getVertexPosition(i, _v); mesh.localToWorld(_v);
-          heights.push(T.heightAt(_v.x, _v.z) - _v.y + fitLift);
+          heights.push(T.heightAt(_v.x, _v.z) - _v.y + offset);
         }
         heights.sort((a,b) => b-a);
-        clothLift = Math.max(0, heights[Math.floor(heights.length * 0.01)]);
+        clothLift = heights[Math.floor(heights.length * 0.01)];
       }
       need = Math.max(need, clothLift);
-    } else { supportX = NaN; clothLift = 0; }
+    } else { supportX = NaN; clothLift = 0; need = Math.max(0, need); }
     fitLift = need > fitLift ? need : fitLift + (need - fitLift) * (1 - Math.exp(-2 * dt));
     inst.position.y = drop + fitLift; inst.updateMatrixWorld(true);
   }
@@ -341,7 +340,7 @@ export function createHumanoid(G, modelId, opts = {}) {
    */
   function footIK(dt, cam) {
     const T = G.world.terrain, p = root.position, ry = p.y;
-    const on = actor.footIK && root.parent === G.scene && !seated && dropT === 0 && Math.abs(root.rotation.x) < 0.01 && Math.abs(ry - T.heightAt(p.x, p.z)) < 0.05 && dist2(cam.x, cam.z, p.x, p.z) < 900;
+    const on = actor.footIK && curName !== 'sit' && root.parent === G.scene && !seated && dropT === 0 && Math.abs(root.rotation.x) < 0.01 && Math.abs(ry - T.heightAt(p.x, p.z)) < 0.05 && dist2(cam.x, cam.z, p.x, p.z) < 900;
     ikW += ((on ? 1 : 0) - ikW) * (1 - Math.exp(-8 * dt));
     if (ikW < 0.002) { ikW = 0; pelvis = footOff[0] = footOff[1] = 0; return; }
     root.updateMatrixWorld(true);

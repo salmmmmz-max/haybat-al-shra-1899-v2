@@ -1,7 +1,7 @@
 // Loaded only for an owner-enabled release. All inputs are selected here; no save, free-form text,
 // render/device identifier or tester line is accepted by the sender.
 import { createLedger, eligible, osFamily, optionKey } from './count-ledger.js';
-import { acknowledgeNotice } from './count-preference.js';
+import { acknowledgeNotice, readPreference, stopped } from './count-preference.js';
 
 const actions = ['interact','firasa','run','drink','pause','strike','guard','dodge'];
 const bands = [17,20,25,33,50];
@@ -16,10 +16,14 @@ export async function startCounts(G) {
   if (!check(config) || !nav.locks || !window.localStorage || !window.sessionStorage) return;
   const mode = G.sys.world ? 'w' : 's';
   let available = true;
+  function choice() {
+    try { return readPreference(localStorage); } catch { return null; }
+  }
+  if (!choice()) return;
   G.net.available = true;
-  function choice() { return JSON.parse(localStorage.getItem(optionKey) || '{}'); }
   function notice() {
-    if (choice().seen || choice().on === false || nav.globalPrivacyControl === true) return;
+    const opts = choice();
+    if (!opts || opts.seen || stopped(localStorage, nav.globalPrivacyControl)) return;
     if (G.state.mode === 'title') G.events.emit('counts:notice', allowed => {
       if (acknowledgeNotice(localStorage, allowed, nav.globalPrivacyControl === true)) {
         refresh();
@@ -32,7 +36,7 @@ export async function startCounts(G) {
   // A fixed local sampling choice per browser installation (shared across releases) avoids biased resampling on reload.
   const sampled = () => {
     const opts = choice();
-    if (!opts.seen || opts.on === false) return false;
+    if (!opts?.seen || stopped(localStorage, nav.globalPrivacyControl)) return false;
     if (typeof opts.sampleDraw !== 'number') {
       opts.sampleDraw = Math.random();
       localStorage.setItem(optionKey, JSON.stringify(opts));
@@ -52,7 +56,7 @@ export async function startCounts(G) {
       const latest = await readConfig();
       if (!check(latest) || latest.r !== config.r) { collecting = available = G.net.available = false; return 503; }
       const opts = choice();
-      if (!opts.seen || opts.on === false || !(opts.sampleDraw < latest.sample) || nav.globalPrivacyControl === true) return 503;
+      if (!opts?.seen || stopped(localStorage, nav.globalPrivacyControl) || !(opts.sampleDraw < latest.sample)) return 503;
       return (await fetch('/api/t', {method:'POST',keepalive:true,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
         headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)})).status;
     } });
