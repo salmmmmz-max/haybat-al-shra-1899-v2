@@ -1,0 +1,445 @@
+{
+  "baseCommit": "9da9ec42f9af25d950925c3e8e6901e81d68a409",
+  "candidateSourceSha256": {
+    "game/src/chapters/ch5.js": "3242ecc72d0b388f22068c224c67cdd3159dc848157ec788c7581cd711469afc",
+    "game/src/content/story/c5.ar.js": "5648538f2dff5eb286a05cc0fd8a404871cdf07ae605a9ef120a7da9d5df3081",
+    "game/tools/check_story.cjs": "5f11aacdaae48e9c3b0fcfe2a439774ee2fed02f47a274bc848c517768af35b6"
+  },
+  "environment": "Local Chromium on Linux with SwiftShader, 844×390 and Arabic touch emulation. Normal title and chapter selection in the split development build. Game time was stepped, with accelerated staging and the project bot’s steering, holds and warps. Each of the five narrative choices in each complete journey was held with browser touch input.",
+  "comparison": {
+    "beat": "c5_scout",
+    "capture": "Idle facing the well, 48 simulation frames after the rifle objective appeared. Same hero, camera, FOV, viewport, seed and quality.",
+    "camera": [
+      0,
+      2.1061839030374245,
+      177.35354218646546
+    ],
+    "fov": 55,
+    "beforeObjective": "علّق البندق على الشداد وانزل أعزل",
+    "afterObjective": "علّق البندق أو انزل به إلى النار",
+    "normalArmedResponse": "c5_words.open.armed",
+    "normalUnarmedResponse": "c5_words.open.unarmed",
+    "restoredDescent": {
+      "before": {
+        "pass": false,
+        "live": {
+          "marked": [
+            "rf1",
+            "rf2",
+            "rf3",
+            "rf4",
+            "rf5",
+            "rf6"
+          ],
+          "shots": [
+            {
+              "shooter": "rf1",
+              "warningMs": 1000
+            },
+            {
+              "shooter": "rf2",
+              "warningMs": 1000
+            }
+          ],
+          "checkpoint": "c5_walk"
+        },
+        "continued": {
+          "marked": [],
+          "shots": [
+            {
+              "shooter": "rf1",
+              "warningMs": 600
+            },
+            {
+              "shooter": "rf2",
+              "warningMs": 600
+            }
+          ],
+          "checkpoint": "c5_walk"
+        }
+      },
+      "after": {
+        "pass": true,
+        "live": {
+          "marked": [
+            "rf1",
+            "rf2",
+            "rf3",
+            "rf4",
+            "rf5",
+            "rf6"
+          ],
+          "shots": [
+            {
+              "shooter": "rf1",
+              "warningMs": 1000
+            },
+            {
+              "shooter": "rf2",
+              "warningMs": 1000
+            }
+          ],
+          "checkpoint": "c5_walk"
+        },
+        "continued": {
+          "marked": [
+            "rf1",
+            "rf2",
+            "rf3",
+            "rf4",
+            "rf5",
+            "rf6"
+          ],
+          "shots": [
+            {
+              "shooter": "rf1",
+              "warningMs": 1000
+            },
+            {
+              "shooter": "rf2",
+              "warningMs": 1000
+            }
+          ],
+          "checkpoint": "c5_walk"
+        }
+      }
+    },
+    "screenshots": {
+      "beforeSha256": "2be5611fc6291946b9871c1b5c227ab00056b9dba2e7d32a61a18a36cf933475",
+      "afterSha256": "db2689aa6dbc88f861a9d432fc77e1f3ab5d9a12b5cd687f1b1471f50751203d",
+      "viewport": [
+        844,
+        390
+      ],
+      "quality": "low"
+    }
+  },
+  "campaign": {
+    "chapterOrder": [
+      6,
+      1,
+      2,
+      3,
+      7,
+      4,
+      5
+    ],
+    "beatOrder": [
+      "c0_walk",
+      "c1_scream",
+      "c1_chase",
+      "c1_trail",
+      "c1_ridge",
+      "c1_calm",
+      "c1_ride",
+      "c1_mud",
+      "c2_march",
+      "c2_ration",
+      "c2_wall",
+      "c2_storm",
+      "c2_return",
+      "c2_dusk",
+      "c3_fire",
+      "c3_polaris",
+      "c3_wolves",
+      "c3_alpha",
+      "c3_suhail",
+      "r_alarm",
+      "r_pursuit",
+      "r_rifle",
+      "r_wadi",
+      "r_duel",
+      "r_return",
+      "c4_stranger",
+      "c4_collapse",
+      "c4_search",
+      "c4_search2",
+      "c4_ridge",
+      "c5_scout",
+      "c5_walk",
+      "c5_words",
+      "c5_stare",
+      "c5_verdict",
+      "c5_signal",
+      "c5_staff",
+      "c5_end"
+    ],
+    "completeJourneys": {
+      "high": {
+        "distinctBeats": 38,
+        "touchHeldChoices": [
+          "c2_ration.choice.child",
+          "r_duel.choice.spare",
+          "c4_stranger.choice.give",
+          "c5_words.r1.choice.a",
+          "c5_words.r2.choice.b"
+        ],
+        "optionalWolfTracks": false,
+        "receivedWater": true,
+        "ration": "child",
+        "raid": "spare",
+        "rifleLeft": true,
+        "verdictScore": 4,
+        "resultCard": [
+          "في ظلّ الجال سقيتَ فهيدًا نصيبك.",
+          "سقيتَ الغريب آخر مائك… فصار الماء عهدًا.",
+          "واجهتَ كبير الذئاب ولم تعرف اسمه.",
+          "رددتَ الحلال وعفوتَ عن العقيد بعدما دخل في وجهك.",
+          "نزلتَ إلى البئر أعزل… دخيلًا لا غازيًا.",
+          "هيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة."
+        ],
+        "exit": "title-complete-save",
+        "resumedBeats": [
+          "c0_walk",
+          "c1_trail",
+          "c2_wall",
+          "c3_wolves",
+          "r_return",
+          "c4_collapse",
+          "c5_verdict"
+        ],
+        "legacySaveResumed": [
+          "c2_wall"
+        ],
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      },
+      "low": {
+        "distinctBeats": 38,
+        "touchHeldChoices": [
+          "c2_ration.choice.self",
+          "r_duel.choice.ransom",
+          "c4_stranger.choice.refuse",
+          "c5_words.r1.choice.c",
+          "c5_words.r2.choice.a"
+        ],
+        "optionalWolfTracks": false,
+        "receivedWater": false,
+        "ration": "self",
+        "raid": "ransom",
+        "rifleLeft": false,
+        "verdictScore": 0,
+        "resultCard": [
+          "في ظلّ الجال شربتَ نصيبك لتُبصر الطريق.",
+          "مضيتَ عن الغريب… فسقاه الشيخ، وتعلّمتَ.",
+          "واجهتَ كبير الذئاب ولم تعرف اسمه.",
+          "رددتَ الحلال وأخذتَ ذلول العقيد بسلوم العرب… وحفظتَ وجهه.",
+          "نزلتَ إلى البئر وبندقك على كتفك.",
+          "هيبتك في مجلس البئر: خذلها الكلام… وأنقذها الثبات."
+        ],
+        "exit": "chapter-replay-c2_march",
+        "resumedBeats": [],
+        "legacySaveResumed": [],
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      },
+      "middle": {
+        "distinctBeats": 38,
+        "touchHeldChoices": [
+          "c2_ration.choice.elder",
+          "r_duel.choice.ransom",
+          "c4_stranger.choice.give",
+          "c5_words.r1.choice.a",
+          "c5_words.r2.choice.c"
+        ],
+        "optionalWolfTracks": true,
+        "receivedWater": true,
+        "ration": "elder",
+        "raid": "ransom",
+        "rifleLeft": false,
+        "verdictScore": 2,
+        "resultCard": [
+          "في ظلّ الجال سقيتَ جدّك نصيبك.",
+          "سقيتَ الغريب آخر مائك… فصار الماء عهدًا.",
+          "قرأتَ أثر الأمعط قبل أن تراه.",
+          "رددتَ الحلال وأخذتَ ذلول العقيد بسلوم العرب… وحفظتَ وجهه.",
+          "نزلتَ إلى البئر وبندقك على كتفك.",
+          "هيبتك في مجلس البئر: ثابتة… وإن تعثّر اللسان."
+        ],
+        "exit": "chapter-replay-c2_march",
+        "resumedBeats": [],
+        "legacySaveResumed": [],
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      }
+    },
+    "additionalCouncilRunsFromWords": [
+      {
+        "r1": "b",
+        "r2": "c",
+        "score": 1,
+        "verdict": "c5_verdict.words.low",
+        "elder": true
+      },
+      {
+        "r1": "a",
+        "r2": "c",
+        "score": 2,
+        "verdict": "c5_verdict.words.mid",
+        "elder": true
+      },
+      {
+        "r1": "b",
+        "r2": "b",
+        "score": 3,
+        "verdict": "c5_verdict.words.high",
+        "elder": true
+      }
+    ],
+    "freshChapterGate": {
+      "passed": 16,
+      "total": 16
+    }
+  },
+  "otherPlayChecks": {
+    "coldOpenAndLostTrail": {
+      "O-01": {
+        "aimedRifleOnScreen": 7,
+        "by": "rf1",
+        "firstAimEvent": 7,
+        "firstShot": 19.1,
+        "stopShout": 34.5,
+        "coldOpenEnds": 64,
+        "fails": 0,
+        "loadingWallMs": 2691,
+        "skip": {
+          "tapAt": 3.6,
+          "skipped": true,
+          "chapter1At": 12.8,
+          "afterTap": 9.2
+        }
+      },
+      "O-02": {
+        "control": true,
+        "after20sStill": {
+          "phase": "walk",
+          "beat": "c0_walk",
+          "moved": 0,
+          "fails": 0,
+          "mode": "play"
+        },
+        "walkingFinishes": true,
+        "shots": 2
+      },
+      "O-04": {
+        "length": 200.8,
+        "shelterFrom": 160.8,
+        "fronts4_8_12s": [
+          160.3,
+          158.4,
+          156.5
+        ],
+        "piecesShown": [
+          46,
+          44
+        ],
+        "hiddenBeforeFront": [],
+        "eyeMarks": 11,
+        "eyeMarksMaxDist": 5.81,
+        "marksBeyond6m": 0,
+        "printsAt7to9mUnmarked": 3,
+        "marksAfterAfterglow": 0,
+        "raceAtARun": {
+          "won": true,
+          "lost": false,
+          "at": 27.5
+        },
+        "windWins": {
+          "lost": true,
+          "lostAfter": 47.3,
+          "objective": "c1_trail.signs.obj",
+          "signsThenLedge": true,
+          "after": 16.1,
+          "fails": 0
+        }
+      }
+    },
+    "rationAndStorm": {
+      "F23": true,
+      "F10": true,
+      "F08": true
+    },
+    "normalPacedMarch": {
+      "elapsedSeconds": 130.02,
+      "longestCueGapSeconds": 27.18,
+      "cues": [
+        {
+          "at": 0,
+          "kind": "start",
+          "id": "c2_march.obj"
+        },
+        {
+          "at": 17.2,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.1"
+        },
+        {
+          "at": 35.8,
+          "kind": "pace",
+          "id": "c2_mirage"
+        },
+        {
+          "at": 35.8,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.mirage"
+        },
+        {
+          "at": 53.87,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.mirage.faded"
+        },
+        {
+          "at": 81.05,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.viper"
+        },
+        {
+          "at": 81.05,
+          "kind": "steady:start"
+        },
+        {
+          "at": 86.08,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.viper.ok"
+        },
+        {
+          "at": 98.05,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.3"
+        },
+        {
+          "at": 109.75,
+          "kind": "pace",
+          "id": "c2_bones"
+        },
+        {
+          "at": 109.75,
+          "kind": "dialogue:bark",
+          "id": "c2_march.bark.bones"
+        }
+      ],
+      "method": "Ordinary steering at the speed cap with fast text disabled. The clock starts with the march objective and ends on entering the ration scene. Markers cover discoveries, firasa sightings, the brace and spoken barks. This is one path."
+    },
+    "wrongThenRightStar": {
+      "signal": "c3_suhail.bark.1",
+      "found": "canopus",
+      "wrongTicks": 39,
+      "correctTicks": 49,
+      "hints": [],
+      "badFound": false,
+      "errors": []
+    },
+    "raidLossThenRetry": {
+      "R-06": true,
+      "pageErrors": true
+    }
+  },
+  "limits": "Automated local play. First-time player comprehension, subjective pacing and physical iPhone touch, audio and frame pacing need an owner or device session.",
+  "commands": [
+    "node tools/build.mjs --dev --harness",
+    "node tools/check_story.cjs --nobuild",
+    "node tools/accept_opening.cjs --nobuild --only O-01,O-02,O-04",
+    "node tools/accept_water.cjs --only F08,F10,F23",
+    "node tools/accept_raid.cjs --only R-06"
+  ]
+}

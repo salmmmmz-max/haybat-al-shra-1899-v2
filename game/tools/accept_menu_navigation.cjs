@@ -91,6 +91,16 @@ const { chromium, webkit } = require('playwright');
         await back();
         await menu('pause').waitFor({ state: 'hidden' });
         await pause.waitFor();
+        const turned = world ? { width: 568, height: 320 } : { width: 390, height: 844 };
+        await page.setViewportSize(turned);
+        await page.waitForFunction(([w, h]) => {
+          const stage = document.getElementById('stage');
+          return stage.offsetWidth === Math.max(w, h) && stage.offsetHeight === Math.min(w, h)
+            && stage.classList.contains('rot') === (h > w);
+        }, [turned.width, turned.height]);
+        await pause.tap();
+        await button('pause', 'أكمل').tap();
+        await pause.waitFor();
         assert.deepEqual(errors, []);
         console.log(JSON.stringify({ route: world ? 'world' : 'story', viewport, pass: true }));
       } finally { await context.close(); }

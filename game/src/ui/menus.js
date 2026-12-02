@@ -179,16 +179,17 @@ export function createMenus(G, root, ctx) {
     return row;
   }
   const codeRow = settingsDetail('code', 'رمز الحفظ');
-  settingsDetail('controls', t('ui.controlsGuide'));
+  const guide = detailButton(sP.p, 'settings', 'controls', t('ui.controlsGuide'));
+  guide.classList.add('guide-link');
   settingsDetail('counts', 'مشاركة أرقام اللعب');
   // p4_move + p4_combat: the new rows make the list longer than the smallest phones hold at the large text (UX-04, 568×320 @1.3).
   // Only where it does not fit, the list splits into tabs — picture & sound · controls · story & fight; where it fits there are no
   // tabs and every row shows
-  const TABS = [null, ['set-controls', 'set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
+  const TABS = [null, ['set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
     ['set-code', 'set-counts', 'set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
   const tabOf = row => { for (let g = 1; g < TABS.length; g++) if (TABS[g].some(id => row.querySelector('#' + id))) return g; return 0; };
   const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.cssText = 'display:none;justify-content:center;margin:0 auto 6px;width:max-content';
-  sP.body.insertBefore(setTabs, grid);
+  sP.body.before(setTabs);
   let setTab = 0;
   const tabBtns = [t('ui.set.tabAV'), t('ui.set.tabCtl'), t('ui.set.tabStory')].map((txt, i) => {
     const b = h('button', '', setTabs, txt); b.setAttribute('role', 'tab');

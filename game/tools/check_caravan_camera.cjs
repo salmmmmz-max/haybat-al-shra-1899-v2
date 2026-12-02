@@ -78,7 +78,7 @@ async function main() {
       await H.step(1);
       const orbitRadians = Math.abs(G.actors.cam.yaw - originalYaw);
       // Follow the remaining road through the game's own bot, including authored events,
-      // until its normal transition starts the next chapter-2 beat and scripted dismount.
+      // until its normal transition starts the rationing beat.
       let ticks = 0;
       for (; ticks < 16000 && G.state.beat === 'c2_march'; ticks++) {
         H.bot.tick(1 / 60);

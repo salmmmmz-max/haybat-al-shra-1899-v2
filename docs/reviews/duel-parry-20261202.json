@@ -1,0 +1,354 @@
+{
+  "baseline": "9da9ec4",
+  "sample": {
+    "route": "/?try=duel&dev=1&seed=71&q=medium",
+    "viewport": [
+      844,
+      390
+    ],
+    "unit": "centimetres",
+    "surface": "Minimum distance between the two transformed, rendered sword triangle meshes. Guard and blade include mesh above local Y = 0.181 m. Blade only starts at Y = 0.225 m. Zero denotes touching or overlapping geometry."
+  },
+  "calibration": {
+    "clip": "Leader forward sweep",
+    "frontGuardClipSeconds": 0.634,
+    "secondsPerRadianAlongArc": 0.036,
+    "visualAdjustmentBeforeImpactSeconds": 0.11,
+    "playbackRateRange": [
+      0.65,
+      1.35
+    ]
+  },
+  "reproduce": [
+    "Build each source revision in its own checkout with node tools/build.mjs --dev from game/. Use the capture and measurement tools accompanying this receipt on both.",
+    "node /path/to/current/game/tools/capture_duel.cjs /path/to/target/game /tmp/duel --contacts",
+    "node /path/to/current/game/tools/measure_sword_grip.mjs --game /path/to/target/game --contacts /tmp/duel/contacts.json",
+    "Repeat the capture with --offset, --left, --late, --30hz or --120hz after --contacts. Use --browser webkit at the end for the WebKit check.",
+    "For the audio checks, build the test harness with node tools/build.mjs --dev --harness and run node tools/check_sync.cjs --only strikes,defend,leader,knockfight. Run node tools/check_anim.cjs for clip names, motion and timing.",
+    "Run node tools/accept_combat.cjs --only K-14 with the same harness to check the full impact matrix."
+  ],
+  "matched": [
+    {
+      "approach": "review",
+      "simulationHz": 60,
+      "ticks": [
+        162,
+        320,
+        500
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 1021,
+      "beforeGuardAndBladeAtDecisionCm": [
+        2.392,
+        21.507,
+        0.0
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        5.202,
+        27.012,
+        0.0
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heldGuardAndBladeMaxCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heldBladeOnlyMaxCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heldSamplesPerParry": 5
+    },
+    {
+      "approach": "offset",
+      "simulationHz": 60,
+      "ticks": [
+        166,
+        328,
+        514
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 1021,
+      "beforeGuardAndBladeAtDecisionCm": [
+        0.0,
+        16.85,
+        6.506
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        0.0,
+        19.467,
+        6.506
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "heldGuardAndBladeMaxCm": [
+        0.0,
+        0.0,
+        0.122
+      ],
+      "heldBladeOnlyMaxCm": [
+        0.0,
+        0.0,
+        0.122
+      ],
+      "heldSamplesPerParry": 5
+    }
+  ],
+  "independent": [
+    {
+      "approach": "left",
+      "simulationHz": 60,
+      "ticks": [
+        167,
+        329,
+        515
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 1021,
+      "beforeGuardAndBladeAtDecisionCm": [
+        17.785,
+        40.267,
+        6.532
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.276,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        23.984,
+        47.646,
+        9.505
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.276,
+        0.0
+      ]
+    },
+    {
+      "approach": "late",
+      "simulationHz": 60,
+      "ticks": [
+        165,
+        328,
+        515
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 1021,
+      "beforeGuardAndBladeAtDecisionCm": [
+        0.0,
+        20.569,
+        3.491
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        0.0,
+        20.569,
+        3.491
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "approach": "30hz",
+      "simulationHz": 30,
+      "ticks": [
+        83,
+        164,
+        260
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 511,
+      "beforeGuardAndBladeAtDecisionCm": [
+        24.111,
+        56.275,
+        22.458
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        30.353,
+        63.903,
+        27.549
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "approach": "120hz",
+      "simulationHz": 120,
+      "ticks": [
+        329,
+        651,
+        1018
+      ],
+      "events": 27,
+      "inputTransitions": 14,
+      "identicalCameraTicks": 2041,
+      "beforeGuardAndBladeAtDecisionCm": [
+        16.069,
+        14.62,
+        24.912
+      ],
+      "afterGuardAndBladeAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "beforeBladeOnlyAtDecisionCm": [
+        16.069,
+        14.62,
+        24.912
+      ],
+      "afterBladeOnlyAtDecisionCm": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "webkit": {
+    "guardAndBladeAtDecisionCm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bladeOnlyAtDecisionCm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "browser": "Playwright WebKit software rendering",
+    "route": "review"
+  },
+  "checks": {
+    "audio": {
+      "B1": {
+        "contacts": 3,
+        "sounds": 3,
+        "worstPeakErrorMs": 0
+      },
+      "B1c": {
+        "contacts": 2,
+        "sounds": 2,
+        "worstPeakErrorMs": 0
+      },
+      "B4": {
+        "contacts": 5,
+        "sounds": 5,
+        "worstPeakErrorMs": 0
+      },
+      "B6": {
+        "contacts": 4,
+        "sounds": 4,
+        "worstPeakErrorMs": 11
+      },
+      "B7": {
+        "contacts": 1,
+        "sounds": 1,
+        "worstPeakErrorMs": 17
+      },
+      "B8": {
+        "contacts": 2,
+        "sounds": 2,
+        "worstPeakErrorMs": 16
+      },
+      "B17": {
+        "contacts": 2,
+        "sounds": 2,
+        "worstPeakErrorMs": 0
+      }
+    },
+    "clipChecks": {
+      "names": true,
+      "distinct": true,
+      "timing": true
+    },
+    "wristBefore": [
+      {
+        "tick": 162,
+        "maxWristStepDuringApproachCm": 22.314,
+        "wristStepOnFreezeFrameCm": 1.5
+      },
+      {
+        "tick": 320,
+        "maxWristStepDuringApproachCm": 21.756,
+        "wristStepOnFreezeFrameCm": 1.5
+      },
+      {
+        "tick": 500,
+        "maxWristStepDuringApproachCm": 21.515,
+        "wristStepOnFreezeFrameCm": 1.5
+      }
+    ],
+    "wristAfter": [
+      {
+        "tick": 162,
+        "maxWristStepDuringApproachCm": 21.459,
+        "wristStepOnFreezeFrameCm": 1.5
+      },
+      {
+        "tick": 320,
+        "maxWristStepDuringApproachCm": 21.756,
+        "wristStepOnFreezeFrameCm": 1.5
+      },
+      {
+        "tick": 500,
+        "maxWristStepDuringApproachCm": 21.181,
+        "wristStepOnFreezeFrameCm": 1.5
+      }
+    ],
+    "combatImpactMatrix": {
+      "id": "K-14",
+      "passed": true,
+      "events": {
+        "hit": 4,
+        "armor": 2,
+        "counter": 4,
+        "block": 3,
+        "deflect": 3,
+        "perfect": 3,
+        "whiff": 2
+      }
+    }
+  },
+  "scope": "The six matched decisions, four independent input or frame-rate scenarios and one WebKit route are measured samples. Other player positions and guard timings can leave a visible gap. The calibration applies to a guarded sword sweep from the leader."
+}
