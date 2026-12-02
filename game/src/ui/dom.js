@@ -77,6 +77,33 @@ export function ring(parent, cls, r, stroke) {
   };
 }
 
+/** Rotated stage (phone held upright): the browser does not pan a rotated scroller, so touch drag-scroll is done here (CSS turns native panning off there).
+ *  Capture phase: a drag may start on a button. A drag longer than 8 px swallows the click that would follow it. A slider (.sl) keeps a
+ *  sideways drag; a vertical one scrolls (the slider itself never moves on it — p1_ui UX-04). */
+export function enablePanelScroll(stage, body) {
+  const point = { x: 0, y: 0 };
+  let id = null, py = 0, sy = 0, sx = 0, dragged = false, rng = null;
+  body.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !stage.rotated || id !== null) return;
+    rng = e.target.closest ? e.target.closest('.sl') : null;
+    if (!rng && e.target.closest && e.target.closest('input')) return;
+    id = e.pointerId; dragged = false; stage.toLocal(e.clientX, e.clientY, point); py = sy = point.y; sx = point.x;
+  }, true);
+  body.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    stage.toLocal(e.clientX, e.clientY, point);
+    if (!dragged) {
+      const ay = Math.abs(point.y - sy), ax = Math.abs(point.x - sx);
+      if (rng) { if (ax > 6 && ax > ay) { id = null; return; } if (ay < 8 || ay < ax) return; }   // on a slider: sideways = adjust it, vertical = scroll
+      else if (ay < 8) return;
+    }
+    dragged = true; if (rng) { e.preventDefault(); e.stopPropagation(); } body.scrollTop -= point.y - py; py = point.y;
+  }, true);
+  const end = e => { if (e.pointerId === id) id = null; };
+  body.addEventListener('pointerup', end, true); body.addEventListener('pointercancel', end, true);
+  body.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
 /**
  * Activation for menu-style buttons: click (touch / mouse / pen) plus Enter / Space on a focused button
  * (the kernel's key handler calls preventDefault on those keys, which suppresses the native click).

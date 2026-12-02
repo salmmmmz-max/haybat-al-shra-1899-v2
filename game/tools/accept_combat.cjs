@@ -232,9 +232,16 @@ const touch = (page, type, pts, timestamp) => page.cdp.send('Input.dispatchTouch
         for (let k = 1; k <= 12; k++) { await sleep(40); await touch(page, 'touchMove', [C(S.u - k * 8, S.v)]); }
         await touch(page, 'touchEnd', []); await sleep(300);
         const slow = await page.evaluate(() => ({ dodges: window.__dg.length, looks: window.__look }));
-        const ok = !!tap && tap.ms < 150 && tap.dir.y < -0.9 && tap.guardHeld && swipe.dodges === 2 && swipe.last && swipe.last.x < -0.9 && slow.dodges === 2 && slow.looks >= 3;
+        // A second finger on the same button cannot take over the original guard gesture.
+        const holder = C(S.u, S.v - 8);
+        await touch(page, 'touchStart', [holder]); await sleep(220);
+        await touch(page, 'touchStart', [holder, C(S.u, S.v + 8)]);
+        await touch(page, 'touchMove', [holder, C(S.u - 58, S.v + 8)]); await sleep(70);
+        const secondFinger = await page.evaluate(() => ({ dodges: window.__dg.length, guardHeld: __hs.G.input.held('guard') }));
+        await touch(page, 'touchEnd', []);
+        const ok = !!tap && tap.ms < 150 && tap.dir.y < -0.9 && tap.guardHeld && swipe.dodges === 2 && swipe.last && swipe.last.x < -0.9 && slow.dodges === 2 && slow.looks >= 3 && secondFinger.dodges === slow.dodges && secondFinger.guardHeld;
         if (!ok) allOk = false;
-        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, guardThenDodge: tap, swipeOffGuard: swipe, slowDragOffGuard: slow, ok });
+        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, guardThenDodge: tap, swipeOffGuard: swipe, slowDragOffGuard: slow, secondFinger, ok });
         await page.ctx.close();
       }
       items['K-18_touch'] = { pass: allOk, detail: rows };

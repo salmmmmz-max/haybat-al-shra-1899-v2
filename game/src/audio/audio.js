@@ -59,6 +59,18 @@ function silentWavUrl() {
 const isMusic = id => /^music_/.test(id);
 const MUSIC_MODE = (() => { try { return new URLSearchParams(location.search).get('music') === 'buffer' ? 'buffer' : 'stream'; } catch { return 'stream'; } })();
 
+// Touch and pen activate playback on release. Mouse and keyboard activate on press.
+export function listenForAudioGesture(audio) {
+  const events = ['pointerdown', 'pointerup', 'keydown'];
+  function unlock(event) {
+    if (!event.isTrusted || navigator.userActivation?.isActive === false) return;
+    if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
+    audio.unlock();
+    if (audio.unlocked) for (const type of events) window.removeEventListener(type, unlock, true);
+  }
+  for (const type of events) window.addEventListener(type, unlock, true);
+}
+
 export function createAudio(G) {
   /** @type {AudioContext|null} */
   let ctx = null;

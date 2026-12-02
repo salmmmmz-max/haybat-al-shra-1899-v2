@@ -3,6 +3,7 @@
  *   ?perf=1 (p4_base OSS-03: on-device frame-time panel, a lazy chunk — production too; nothing of it is in the boot bundle)
  */
 import { createGame } from './core/game.js';
+import { listenForAudioGesture } from './audio/audio.js';
 import { LEVELS } from './chapters/levels.js';
 import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/index.js';
 
@@ -21,6 +22,12 @@ async function boot() {
   let G;
   try { G = createGame(canvas, { test: TEST, dev: DEV, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
+  listenForAudioGesture(G.audio);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
+    else if (!G.glLost) G.audio.resume();                 // p4_stable PF-17: a lost context resumes the sound itself, after its first frame
+  });
+
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
   G.events.on('fatal', e => fatal(e.error));
   if (q.get('perf') > 0) import('./dev/perfpanel.js').then(m => m.default(G));   // p4_base OSS-03 (?perf=1; kept to ≈ 45 B of the boot)
@@ -30,15 +37,6 @@ async function boot() {
   G.ui.loading.show(true); G.ui.loading.set(0.05);
   await G.assets.loadManifest();
   await G.assets.loadGroup('boot', p => G.ui.loading.set(0.05 + p * 0.25));
-
-  // pause when the tab is hidden; resume audio/time when it returns
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else if (!G.glLost) G.audio.resume();                 // p4_stable PF-17: a lost context resumes the sound itself, after its first frame
-  });
-  // first gesture unlocks audio
-  const unlock = () => { G.audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
-  window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
 
   // a write that did not reach the store: say so once per failure streak (non-blocking); the next checkpoint tries again
   G.events.on('save:failed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.saveFailed'), 5, { sticky: true }); });

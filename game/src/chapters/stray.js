@@ -30,9 +30,13 @@ function lineToFork(G, i, leg) {
 function followTrail(G, d, track, goal, key) {
   const pos = G.actors.player.pos, cue = { x: 0, z: 0 };
   let best = 0, idle = 0, guiding = false, cueArc = 0;
-  const normal = () => d.objective(key, { at: goal, mark: 'never', hints: [] });
+  const first = key === 'w.stray.follow';
+  const normal = () => {
+    const vars = first ? { eye: G.t(G.save.settings.firasaToggle ? 'w.stray.tapEye' : 'w.stray.holdEye') } : undefined;
+    d.objective(key, { vars, at: goal, mark: 'never', hints: [] });
+  };
   normal();
-  return d.spawn(child => child.task(dt => {
+  function update(dt) {
     if (G.state.mode !== 'play') return;
     const arc = track.arcOf(pos), away = track.distanceTo(pos);
     if (guiding) {
@@ -52,7 +56,11 @@ function followTrail(G, d, track, goal, key) {
     track.pointAt(cueArc, cue);
     guiding = true;
     d.objective('w.stray.recover', { at: cue, mark: 'always', hints: [] });
-  }));
+  }
+  return d.spawn(child => {
+    if (first) child.onEnd(G.events.on('settings:changed', () => { if (!guiding) normal(); }));
+    return child.task(update);
+  });
 }
 
 async function readFork(G, d, W, a, leg) {
@@ -78,15 +86,20 @@ async function readFork(G, d, W, a, leg) {
     read();
     let offFork = false;
     const correct = await d.task(() => {
+      if (offFork) {
+        // A returning player can cross either branch on the way to the marked junction.
+        if (near(pl.pos, leg.fork, 5.5)) {
+          offFork = false;
+          read();
+        }
+        return;
+      }
       if (near(pl.pos, leg.good, 5)) return 'correct';
       if (near(pl.pos, leg.bad, 5)) return 'wrong';
       const away = Math.min(fresh.distanceTo(pl.pos), decoy.distanceTo(pl.pos));
-      if (!offFork && away > 12) {
+      if (away > 12) {
         offFork = true;
         d.objective('w.stray.findFork', { at: leg.fork, mark: 'always', hints: [] });
-      } else if (offFork && away < 6) {
-        offFork = false;
-        read();
       }
       return undefined;
     });

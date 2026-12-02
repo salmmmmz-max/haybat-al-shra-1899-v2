@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * P6-SOUND audio checks. Exit 0 = pass. One JSON line { gate:'audio', pass, items } on stdout (verify_checks style), details on stderr.
- *   node tools/check_audio.cjs            files + static + events + fight (needs the dev harness: node tools/build.mjs --dev --harness)
+ *   node tools/check_audio.cjs            files + static + events + first touch + fight (needs the dev harness: node tools/build.mjs --dev --harness)
  *   node tools/check_audio.cjs --files    per file (manifest audio): one-shots — onset ≤ 10 ms, ONE event (every one-shot; a sound that is
  *                                         several events by nature says so with `multi: "<why>"` in its source entry), the main event
  *                                         early (10 ms RMS within 6 dB of its max by 30 ms for impacts, gun, cues, UI, steps and camel
@@ -21,6 +21,7 @@
  *   node tools/check_audio.cjs --fight    the real game at the raid's wave 3 (harness play scene, ch 7 / r_wadi / wave 3, bot «fencer»),
  *                                         30 game-seconds ticked in lockstep with an OfflineAudioContext: limiter gain reduction ≤ 1 dB,
  *                                         no dropped voice (the quietest / oldest one is stolen instead), peak voices
+ *   node tools/check_audio.cjs --gesture   trusted touch during loading in both game entries, with browser autoplay restrictions
  *   node tools/check_audio.cjs --review   the listening set: game/.cache/sound-review/ — per event OLD (base 6d3f729: its audio.js and
  *                                         files) and NEW mp3s rendered through each version's own graph + index.json (≤ 12 MB)
  */
@@ -29,7 +30,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const L = require('./audiolib.cjs');
 const GAME = path.resolve(__dirname, '..'), PUB = path.resolve(GAME, '../app/public'), MAN = JSON.parse(fs.readFileSync(path.join(PUB, 'assets/manifest.json'), 'utf8'));
 const SRC = JSON.parse(fs.readFileSync(path.join(GAME, 'assets.sources.json'), 'utf8'));
-const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'routing', 'fight', 'review'].some(flag);
+const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'routing', 'gesture', 'fight', 'review'].some(flag);
 const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
 const BASE = '6d3f729';
 /** ms by which a one-shot's main event must have arrived (sync-critical categories; others build up by nature) */
@@ -235,6 +236,14 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
   const bytes = {}; for (const [id, b64] of Object.entries(files)) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); bytes[id] = u; }
   const total = evs.reduce((a, e) => a + (e[4] || gap), 0) + 1.5;
   const ctx = new OfflineAudioContext(2, Math.ceil(SR * total), SR);
+  // A gain measurement starts with its asset ready. The offline clock can otherwise run
+  // seconds ahead of an MP3 decode and measure missing samples as a quieter track.
+  const decoding = [], decode = ctx.decodeAudioData.bind(ctx);
+  ctx.decodeAudioData = (...args) => {
+    const promise = decode(...args);
+    decoding.push(promise);
+    return promise;
+  };
   Object.defineProperty(ctx, 'state', { get: () => 'running' });
   const resume = OfflineAudioContext.prototype.resume.bind(ctx); ctx.resume = () => Promise.resolve();
   let comp = null; const cc = ctx.createDynamicsCompressor.bind(ctx); ctx.createDynamicsCompressor = () => (comp = cc());
@@ -248,8 +257,8 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     world: { weather: { wind: { strength: 0.3 }, visibility: Infinity, rainLevel: 0, stormLevel: 0, gusting: false }, sky: { uniforms: { uNight: { value: 0 } } }, props: { fires: [] } },
     sys: { firasa: { amount: 0 }, survival: { thirst: 100 }, combat: null } };
   const Au = createAudio(G); G.audio = Au; Au.unlock(); Au.setVolumes(G.save.settings);
-  // decoding (async, before rendering): wait until it settles
-  let last = -1; for (let k = 0; k < 200; k++) { await new Promise(r => setTimeout(r, 50)); const b = Au.pcmBytes; if (b === last && b > 0) break; last = b; }
+  await Promise.allSettled(decoding.splice(0));
+  await Au.installMotion?.();
   if (!old) Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); else Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0 });
   const E = (n, p) => events.emit(n, p), F = d => ({ pos: { x: d * 0.6, z: d } });
   // P7-TIMING: anim:contact as the actors announce it (hero = the player's actor; others an actor at x, z) — a walker steps on its stride
@@ -261,11 +270,12 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     Au.ambience(old ? { wind: 0, storm: 0, fire: 0, night: 0 } : { wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); Au.music(null, { fade: 0.05 }); Au.heartbeat(0); events.emit('state:mode', { mode: 'title' }); G.state.mode = 'play'; };
   const windows = []; let t = 0.5; for (const e of evs) { windows.push([t, e[4] || gap]); t += e[4] || gap; }   // 0.5 s lead-in
   let wi = -1, k = 0, grMin = 0; const grW = evs.map(() => 0);
-  const step = () => {
+  const step = async () => {
     const now = k * dt;
     const nwi = windows.findIndex(([s, d]) => now >= s && now < s + d);
     if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', evs[wi][3])(Au, G, E, F, W, R, K); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
     if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; walk.acc += walk.v * dt; const sd = walk.kind === 'wolf' ? 0.25 : walk.v > 3.2 ? 1.16 : 0.42; if (walk.acc >= sd) { walk.acc -= sd; K(walk.kind === 'wolf' ? 'pad' : 'step', { actor: walk.a, x: walk.a.pos.x, z: walk.a.pos.z, model: walk.kind === 'wolf' ? 'wolf' : 'raider', clip: walk.v > 3.2 ? 'run' : 'walk' }); } }
+    if (decoding.length) await Promise.allSettled(decoding.splice(0));
     G.time.now = now; G.time.frame++; Au.update(dt);
     if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
     k++;
@@ -336,6 +346,37 @@ async function checkRouting(browser) {
   const silent = muted.pcm.data.every(channel => channel.subarray(Math.floor(.7 * muted.pcm.sr)).every(sample => Math.abs(sample) <= 1 / 32767));
   items.routing = { pass: usableRight && gravel && dodgeGravel && silent, cutPansRight: usableRight, companionGravel: gravel, dodgeGravel, mutedTail: silent };
   log('routing:', JSON.stringify(items.routing));
+}
+
+// Exercising the first touch requires the browser's real autoplay policy, separate from the offline mix tests.
+async function checkGesture() {
+  const { chromium } = require('./perf/_ws.cjs').playwright();
+  const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
+  const server = createServer();
+  const entries = {};
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    for (const entry of ['index', 'world']) {
+      const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 844, height: 390 } });
+      const session = await page.context().newCDPSession(page);
+      await page.route('**/assets/manifest.json*', async route => {
+        // An app-generated key event cannot grant playback or consume the one physical gesture.
+        await session.send('Runtime.evaluate', { expression: "window.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyX'}))", userGesture: false });
+        await page.touchscreen.tap(400, 180);
+        await route.continue();
+      }, { times: 1 });
+      await page.goto(`http://127.0.0.1:${server.address().port}/${entry}.html?test=1&q=low`);
+      await page.waitForFunction(() => window.__hs?.G.audio, null, { timeout: 60000 });
+      entries[entry] = await page.evaluate(() => window.__hs.G.audio.state);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  items.gesture = { pass: Object.values(entries).every(state => state === 'running'), entries };
+  log('first touch:', JSON.stringify(entries));
 }
 
 // ------------------------------------------------------------------------------------------------ the fight: raid wave 3 in lockstep
@@ -427,6 +468,7 @@ async function review(browser, newRes) {
   }
   if (all || flag('files')) checkFiles();
   if (all || flag('static')) checkStatic();
+  if (all || flag('gesture')) await checkGesture();
   let browser = null, ev = null;
   const needB = all || flag('events') || flag('routing') || flag('fight') || flag('review');
   if (needB) { const { chromium } = require('./perf/_ws.cjs').playwright(); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); }

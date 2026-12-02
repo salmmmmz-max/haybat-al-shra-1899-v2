@@ -117,12 +117,14 @@ export function createInput(G) {
     lookAcc.x = lookAcc.y = 0;
     for (let i = 0; i < ACTIONS.length; i++) {
       const a = ACTIONS[i];
-      const raw = rawHeld(a) || sticky[a];
+      const held = rawHeld(a);
+      const pulse = sticky[a] && !held; // a discrete tap may follow another tap on the very next frame
+      const raw = held || pulse;
       sticky[a] = false;
       if (!raw) suppressed[a] = false;
       const on = raw && !suppressed[a] && (!locked || ALWAYS[a]);
       prev[a] = cur[a]; cur[a] = on;
-      pressed[a] = on && !prev[a];
+      pressed[a] = on && (!prev[a] || pulse);
       released[a] = !on && prev[a];
     }
   }

@@ -110,11 +110,12 @@ export function createTouch(G, root, ctx) {
       e.preventDefault(); e.stopPropagation(); id = e.pointerId; moved = false;
       try { b.setPointerCapture(id); } catch { /* synthetic */ }
       const p = G.stage.toLocal(e.clientX, e.clientY, _pt); sx = px = p.x; sy = py = p.y;
-      b.classList.add('down'); down(); ctx.vib(8);
+      b.classList.add('down'); down(e); ctx.vib(8);
     });
     b.addEventListener('pointermove', e => {
-      if (e.pointerId !== id || e.pointerType === 'mouse' || !steer()) return;
+      if (e.pointerId !== id) return;
       const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
+      if (!steer(e, p, sx, sy) || e.pointerType === 'mouse') return;
       if (!moved) { if (Math.hypot(p.x - sx, p.y - sy) < 12) return; moved = true; px = p.x; py = p.y; }
       G.input.addLook((p.x - px) * lookX() * 0.6, -(p.y - py) * lookY() * 0.6); px = p.x; py = p.y;
     });
@@ -133,13 +134,19 @@ export function createTouch(G, root, ctx) {
   const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
   // p2_combat: «صدّ» (guard, hold) where the eye sits
   const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
-  let gT0 = -1e9, gX = 0, gY = 0, gSwiped = false;                 // p4_combat C2-08: a fast swipe off «صدّ» dodges (the camera waits FLICK_MS)
-  const grdShow = flag(grdB, 'hidden', true), grdRel = holdBtn(grdB, () => G.input.setHeld('guard', true, 'ui'), () => G.input.setHeld('guard', false, 'ui'), () => performance.now() - gT0 > FLICK_MS);
-  grdB.addEventListener('pointerdown', e => { const p = G.stage.toLocal(e.clientX, e.clientY, _pt); gT0 = e.timeStamp; gX = p.x; gY = p.y; gSwiped = false; });
-  grdB.addEventListener('pointermove', e => {
-    if (gSwiped || e.timeStamp - gT0 > FLICK_MS) return;
-    const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
-    if (Math.hypot(p.x - gX, p.y - gY) >= FLICK_PX) { gSwiped = true; G.input.dodge(p.x - gX, -(p.y - gY)); }
+  let guardStart = 0, guardSwiped = false;
+  const grdShow = flag(grdB, 'hidden', true);
+  const grdRel = holdBtn(grdB, e => {
+    guardStart = e.timeStamp; guardSwiped = false;
+    G.input.setHeld('guard', true, 'ui');
+  }, () => G.input.setHeld('guard', false, 'ui'), (e, p, startX, startY) => {
+    if (e.timeStamp - guardStart > FLICK_MS) return true;
+    const dx = p.x - startX, dy = p.y - startY;
+    if (!guardSwiped && Math.hypot(dx, dy) >= FLICK_PX) {
+      guardSwiped = true;
+      G.input.dodge(dx, -dy);
+    }
+    return false;
   });
   // p4_combat C2-08: «تنحَّ» — combat only, above-left of «صدّ» (combat-hud.js styles it): toward the stick, none = backwards
   const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));

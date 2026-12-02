@@ -1,5 +1,6 @@
 /** World-only creator and activity board. The solo story never imports this view. */
 import './world-panels.css';
+import { enablePanelScroll } from './dom.js';
 import { GUEST_NAMES } from '../systems/world-progress.js';
 import { applyGuestLook, guestArtUrl } from '../actors/guest-look.js';
 export { applyGuestLook, prepareGuest } from '../actors/guest-look.js';
@@ -52,6 +53,7 @@ function panel(G, id, title) {
   element('div', 'sadu t', card);
   element('h2', '', card, title);
   const body = element('div', 'body', card);
+  enablePanelScroll(G.stage, body);
   const footer = element('div', 'w-actions', card);
   element('div', 'sadu b', card);
   G.input.lock(id);

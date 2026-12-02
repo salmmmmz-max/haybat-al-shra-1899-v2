@@ -7,6 +7,7 @@
  *   label stays on screen: a tap opens its panel)
  */
 import { createGame } from './core/game.js';
+import { listenForAudioGesture } from './audio/audio.js';
 import { FLAG_DEFAULTS } from './systems/director.js';
 import { LEVELS } from './chapters/levels.js';
 
@@ -24,6 +25,12 @@ async function boot() {
   let G;
   try { G = createGame(canvas, { test: TEST, dev: TEST, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
+  listenForAudioGesture(G.audio);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
+    else if (!G.glLost) G.audio.resume();
+  });
+
   G.save.commit = () => true; G.save.reset = () => {};      // until world mode puts its own save in: nothing reaches the story key
   const worldCode = import('./systems/world.js');            // lazy: arrives while the manifest and the boot files load
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
@@ -34,12 +41,6 @@ async function boot() {
   G.ui.loading.show(true); G.ui.loading.set(0.05);
   await G.assets.loadManifest();
   await G.assets.loadGroup('boot', p => G.ui.loading.set(0.05 + p * 0.25));
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else if (!G.glLost) G.audio.resume();
-  });
-  const unlock = () => { G.audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
-  window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
   G.events.on('assets:standins', () => { if (G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.loadStandIn'), 5, { sticky: true }); });
 
   let W;

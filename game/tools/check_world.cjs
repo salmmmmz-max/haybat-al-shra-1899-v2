@@ -212,10 +212,19 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
       }
       // ---------------------------------------------------------------------------------------------- W8 the story save is untouched
       if (want('W8')) {
-        const r = await ev(`G.save.settings.master = 0.37; G.save.commit(); W.activityDone('shard'); await __hs.step(2);
+        const r = await ev(`G.save.settings.master = 0.37;
+          const write = Storage.prototype.setItem;
+          let rejected;
+          try {
+            Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+            rejected = !G.save.commit();
+          } finally { Storage.prototype.setItem = write; }
+          const retried = G.save.commit() && !G.save.failing;
+          const recoveredMaster = JSON.parse(localStorage.getItem('${COPIES[0]}').slice(8)).profile.settings?.master;
+          W.activityDone('shard'); await __hs.step(2);
           const keys = Object.keys(localStorage).sort(), w = JSON.parse(localStorage.getItem('${COPIES[0]}').slice(8));
-          return { keys, story: localStorage.getItem('${STORY_KEY}'), worldMaster: w.profile.settings && w.profile.settings.master, session: Object.keys(sessionStorage), saves: __log.saves.slice(-2) };`);
-        rec(tag('W8'), r.story === PLANTED && r.keys.join() === [STORY_KEY, ...COPIES].sort().join() && r.worldMaster === 0.37 && r.saves.join() === 'settings,activity:shard',
+          return { rejected, retried, recoveredMaster, keys, story: localStorage.getItem('${STORY_KEY}'), worldMaster: w.profile.settings && w.profile.settings.master, session: Object.keys(sessionStorage), saves: __log.saves.slice(-2) };`);
+        rec(tag('W8'), r.rejected && r.retried && r.recoveredMaster === 0.37 && r.story === PLANTED && r.keys.join() === [STORY_KEY, ...COPIES].sort().join() && r.worldMaster === 0.37 && r.saves.join() === 'settings,activity:shard',
           { storyUnchanged: r.story === PLANTED, keys: r.keys, worldMaster: r.worldMaster, session: r.session, lastSaves: r.saves });
       }
       // ---------------------------------------------------------------------------------------------- W9 the tester line

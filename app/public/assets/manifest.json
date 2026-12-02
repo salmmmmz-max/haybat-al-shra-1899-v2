@@ -899,7 +899,7 @@
   "mani": {
    "url": "models/mani.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"fitSeatedHem\":true,\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\"}}",
    "travel": {
     "kneel": [
      0.193,
@@ -952,9 +952,13 @@
     "RightUpLeg",
     "RightLeg",
     "RightFoot",
-    "RightToeBase"
+    "RightToeBase",
+    "RightUpHemLeg",
+    "LeftHemLeg",
+    "RightHemLeg",
+    "LeftUpHemLeg"
    ],
-   "bytes": 921456,
+   "bytes": 923636,
    "tris": 20274,
    "lod1": {
     "url": "models/mani.lod1.bin",

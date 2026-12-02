@@ -216,7 +216,9 @@ async function selftest() {
   // over its line (but under the hard cap) fails boot-gzip only
   const copyPub = n => { const d = path.join(tmp, n); fs.cpSync(PUB, d, { recursive: true, filter: x => !x.includes(`${path.sep}assets`) }); return d; };
   const only = (r, keys) => Object.keys(r).filter(k => !r[k].pass).sort().join(',') === keys.slice().sort().join(',');
-  { const d = copyPub('worldbig'); fs.appendFileSync(path.join(d, 'world.js'), '\n/*' + crypto.randomBytes(9000).toString('base64') + '*/');
+  { const d = copyPub('worldbig');
+    const remaining = ENTRIES[1].cap - checkStatic(d)['world-boot-gzip'].bytes;
+    fs.appendFileSync(path.join(d, 'world.js'), '\n/*' + crypto.randomBytes(Math.max(0, remaining) + 1024).toString('base64') + '*/');
     const r = checkStatic(d); items['T30.world-oversize'] = { pass: only(r, ['world-boot-gzip']), expect: 'only world-boot-gzip fails', got: { world: r['world-boot-gzip'].bytes, story: r['boot-gzip'].bytes, failing: Object.keys(r).filter(k => !r[k].pass) } }; }
   { const d = copyPub('worldgone'); fs.rmSync(path.join(d, 'world.js'));
     const r = checkStatic(d); items['T30.world-missing'] = { pass: only(r, ['world-boot-gzip', 'world-release']), expect: 'only the world items fail', got: Object.keys(r).filter(k => !r[k].pass) }; }

@@ -1,6 +1,6 @@
 /** Menus: title, chapter select, settings, pause, ending. Every screen is one `.menu` layer; panels share the Sadu frame. */
 import { arDigits } from '../core/strings.js';
-import { h, icon, onPress } from './dom.js';
+import { h, icon, onPress, enablePanelScroll } from './dom.js';
 import { ICONS } from './art.js';
 import { UI_STRINGS } from './strings.ui.ar.js';
 import { PLAY, isUnlocked, displayNum } from '../chapters/index.js';
@@ -25,32 +25,7 @@ export function createMenus(G, root, ctx) {
   function panel(m, title, wide) {
     const p = h('div', 'panel' + (wide ? ' wide' : ''), m); h('div', 'sadu t', p);
     if (title) h('h2', '', p, title);
-    const body = h('div', 'body', p); h('div', 'sadu b', p); dragScroll(body); body.addEventListener('scroll', () => cue(body)); return { p, body };
-  }
-  /** Rotated stage (phone held upright): the browser does not pan a rotated scroller, so touch drag-scroll is done here (CSS turns native panning off there).
-   *  Capture phase: a drag may start on a button. A drag longer than 8 px swallows the click that would follow it. A slider (.sl) keeps a
-   *  sideways drag; a vertical one scrolls (the slider itself never moves on it — p1_ui UX-04). */
-  function dragScroll(body) {
-    let id = null, py = 0, sy = 0, sx = 0, dragged = false, rng = null;
-    body.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse' || !G.stage.rotated || id !== null) return;
-      rng = e.target.closest ? e.target.closest('.sl') : null;
-      if (!rng && e.target.closest && e.target.closest('input')) return;
-      id = e.pointerId; dragged = false; G.stage.toLocal(e.clientX, e.clientY, _sp); py = sy = _sp.y; sx = _sp.x;
-    }, true);
-    body.addEventListener('pointermove', e => {
-      if (e.pointerId !== id) return;
-      G.stage.toLocal(e.clientX, e.clientY, _sp);
-      if (!dragged) {
-        const ay = Math.abs(_sp.y - sy), ax = Math.abs(_sp.x - sx);
-        if (rng) { if (ax > 6 && ax > ay) { id = null; return; } if (ay < 8 || ay < ax) return; }   // on a slider: sideways = adjust it, vertical = scroll
-        else if (ay < 8) return;
-      }
-      dragged = true; if (rng) { e.preventDefault(); e.stopPropagation(); } body.scrollTop -= _sp.y - py; py = _sp.y;
-    }, true);
-    const end = e => { if (e.pointerId === id) id = null; };
-    body.addEventListener('pointerup', end, true); body.addEventListener('pointercancel', end, true);
-    body.addEventListener('click', e => { if (dragged) { dragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+    const body = h('div', 'body', p); h('div', 'sadu b', p); enablePanelScroll(G.stage, body); body.addEventListener('scroll', () => cue(body)); return { p, body };
   }
   function backBtn(p, fn) { const b = h('button', 'hdr-back', p); icon(ICONS.back, '', b); onPress(b, () => { ctx.vib(8); fn(); }); return b; }
 

@@ -26,3 +26,12 @@
 .w-board-open { position:absolute; z-index:60; pointer-events:auto; left:calc(var(--sa-l) + 79px); top:calc(var(--sa-t) + 12px); border:1px solid #dfc89b; padding:3px 9px; border-radius:8px;
 min-height:44px; font:700 1em/1.25 'Tajawal',system-ui,sans-serif; background:#332314ed; color:#fff4db; }
 #ui.h-short .w-portrait { max-height:64px; width:32px; }
+
+/* Keep large fork clues above the eye button on a short phone. The compass
+   takes its own column beside the clue while an objective is visible. */
+#ui.h-tiny.w-narrow.ts-l .obj { max-width:40%; }
+#ui.h-tiny.w-narrow.ts-l .obj:has(.o:not(.none)) + .strip {
+  left:39%;
+  width:26%;
+  margin-left:-13%;
+}

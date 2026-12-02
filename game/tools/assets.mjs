@@ -264,6 +264,71 @@ function synthSeated(doc, idleName = 'idle') {
   }
   return true;
 }
+/** Fold the hem against the sand in the generated ground sit. Each helper follows its
+ * parent exactly outside that clip, so a walking, lying or mounted robe keeps its weights. */
+function fitSeatedHem(doc) {
+  const K = skelOf(doc), pose = restLocals(K);
+  const sit = doc.getRoot().listAnimations().find(a => a.getName() === 'sit');
+  for (const ch of channelsOf(sit, K)) sampleInto(ch, 0, pose);
+  const world = fkWorld(K, pose), skin = doc.getRoot().listSkins()[0];
+  const inverse = skin.getInverseBindMatrices(), joints = skin.listJoints().slice();
+  const transforms = joints.map((j, i) => world[K.by[j.getName()]].clone().multiply(new THREE.Matrix4().fromArray(inverse.getElement(i, []))));
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  const pos = prim.getAttribute('POSITION'), weight = prim.getAttribute('WEIGHTS_0'), index = prim.getAttribute('JOINTS_0');
+  const heights = [], weights = [], bones = [], v = new THREE.Vector3(), xyz = [];
+  function heightAt(i) {
+    pos.getElement(i, xyz); index.getElement(i, bones); weight.getElement(i, weights);
+    let y = 0;
+    for (let j = 0; j < 4; j++) y += v.fromArray(xyz).applyMatrix4(transforms[bones[j]]).y * weights[j];
+    return y;
+  }
+  for (let i = 0; i < pos.getCount(); i++) heights.push(heightAt(i));
+  const sorted = heights.slice().sort((a, b) => a - b);
+  // The lowest folds meet the broad support area of the seated garment. The helper
+  // travel is shared by vertex weight, so each fold moves only by its own deficit.
+  const floor = sorted[Math.floor(sorted.length * 0.015)], stroke = 0.18;
+  const helpers = new Map(), binds = Array.from(inverse.getArray());
+  const time = sit.listSamplers()[0].getInput();
+  for (let i = 0; i < heights.length; i++) {
+    const lift = floor - heights[i];
+    if (lift <= 0) continue;
+    weight.getElement(i, weights); index.getElement(i, bones);
+    const free = weights.indexOf(0);
+    let parent = -1, bestError = lift;
+    for (let slot = 0; slot < 4; slot++) {
+      if (!weights[slot] || !/^(Left|Right)(UpLeg|Leg|Foot)$/.test(joints[bones[slot]].getName())) continue;
+      if (free >= 0) {
+        if (parent < 0 || weights[slot] > weights[parent]) parent = slot;
+      } else {
+        // Four influences are already used. Moving an entire existing influence to
+        // its child keeps that vertex identical in all the other clips.
+        const error = Math.abs(weights[slot] * stroke - lift);
+        if (error < bestError) { bestError = error; parent = slot; }
+      }
+    }
+    if (parent < 0) continue;
+    const joint = bones[parent];
+    if (!helpers.has(joint)) {
+      const name = joints[joint].getName(), child = doc.createNode(name.replace(/Leg$/, '') + 'HemLeg');
+      joints[joint].addChild(child); skin.addJoint(child); helpers.set(joint, skin.listJoints().length - 1);
+      binds.push(...inverse.getElement(joint, []));
+      const inv = world[K.by[name]].clone().invert();
+      const step = new THREE.Vector3(0, stroke, 0).applyMatrix4(inv).sub(new THREE.Vector3().applyMatrix4(inv)).toArray();
+      const values = new Float32Array(time.getCount() * 3);
+      for (let k = 0; k < time.getCount(); k++) values.set(step, k * 3);
+      const out = doc.createAccessor().setBuffer(inverse.getBuffer()).setType('VEC3').setArray(values);
+      const sampler = doc.createAnimationSampler().setInput(time).setOutput(out);
+      sit.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(child).setTargetPath('translation').setSampler(sampler));
+    }
+    if (free < 0) bones[parent] = helpers.get(joint);
+    else {
+      const transfer = Math.min(weights[parent], lift / stroke);
+      weights[parent] -= transfer; weights[free] = transfer; bones[free] = helpers.get(joint);
+    }
+    weight.setElement(i, weights); index.setElement(i, bones);
+  }
+  inverse.setArray(new Float32Array(binds));
+}
 /** palm normal of each hand in the rest pose: the hand's vertices (skin weight > 0.5) are flattest across the palm; the
  *  sign is chosen to face down / toward the body (the A-pose palms face the thighs) */
 function palmNormals(doc, K, W0) {
@@ -724,6 +789,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     // ride for all six (أ٣/ج٤, P1-10), Dhari's kneel held kneeling (ج٣), the talk nod limited to 30° (أ١/أ٢)
     entry.synth = [];
     if (synthSeated(doc)) entry.synth.push('sit', 'ride');
+    if (m.fitSeatedHem) fitSeatedHem(doc);
     if (kneelDownAndHold(doc)) entry.synth.push('kneel');
     if (limitHeadTilt(doc, 'talk')) entry.synth.push('talk');
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setDoubleSided(true).setMetallicFactor(0).setRoughnessFactor(1);

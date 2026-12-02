@@ -168,6 +168,7 @@
    "kind": "humanoid",
    "pipe": "p6",
    "texFilter": { "median": 3, "kernel": "mitchell" },
+   "fitSeatedHem": true,
    "height": 1.78,
    "baseClip": "walk",
    "texSize": 1024,

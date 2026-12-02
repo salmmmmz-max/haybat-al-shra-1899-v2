@@ -303,7 +303,7 @@ export function createWeather(G) {
         gPhase += dt * (12 + 38 * storm + 60 * surge) * (0.6 + wind.strength);
         const u = grains.m.uniforms;
         u.uPhase.value = gPhase; u.uAmt.value = gn / GRAINS[tier] * (gAmt >= 1 ? 1 : 1);
-        u.uDir.value.set(wind.x, -0.04, wind.z); u.uLen.value = 0.6 + 1.6 * storm + 1.4 * surge;
+        u.uDir.value.set(wind.x, -0.04, wind.z); u.uLen.value = 0.14 + 0.48 * storm + 0.36 * surge;
         u.uAlpha.value = 0.3 + 0.35 * Math.min(1, gAmt);
       }
       // rain

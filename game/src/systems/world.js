@@ -32,14 +32,15 @@ const r2 = v => Math.round(v * 100) / 100;
 
 /** the story-shaped save the engine reads (settings, flags, help…): in memory; commit() stores only the settings, in the world save */
 function settingsSave(G, ws) {
-  const own = ws.data.profile.settings; let last = JSON.stringify(own);
+  const own = ws.data.profile.settings;
   const data = { v: 2, chapter: 0, beat: null, flags: {}, cp: null, stats: { playSeconds: 0, retries: 0 }, done: false, finished: false,
     unlocked: 1, help: {}, storyOffered: false, settings: { ...G.save.settings, ...(own || {}) } };   // (the story's settings are read once)
   return {
     load: () => data, reset() {},
     commit() {                                         // (the director commits at every beat start: written only when a setting changed)
-      const s = JSON.stringify(data.settings); if (s === last) return true;
-      last = s; ws.data.profile.settings = { ...data.settings }; return ws.save('settings');
+      if (!ws.failing && JSON.stringify(data.settings) === JSON.stringify(ws.data.profile.settings)) return true;
+      ws.data.profile.settings = { ...data.settings };
+      return ws.save('settings');
     },
     get data() { return data; }, get settings() { return data.settings; },
     get hasProgress() { return false; }, get finished() { return false; }, get failing() { return ws.failing; },
@@ -224,7 +225,10 @@ function versionLabel(G, api, always) {
   const el = document.createElement('div');
   el.className = 'w-ver'; el.dir = 'rtl'; el.setAttribute('role', 'button');
   const [pre, post = ''] = G.t('w.version').split('{b}'), b = document.createElement('bdi');
-  b.dir = 'ltr'; b.textContent = BUILD || 'dev'; el.append(pre, b, post);
+  const stamp = BUILD || 'dev';
+  b.dir = 'ltr'; b.textContent = stamp.replace(/-([a-f0-9]{10})[a-f0-9]{30}$/, '-$1');
+  el.title = stamp; el.setAttribute('aria-label', pre + stamp + post);
+  el.append(pre, b, post);
   el.style.cssText = 'position:absolute;left:calc(var(--sa-l) + 18px);top:calc(var(--sa-t) + 68px);z-index:79;padding:7px 12px;border-radius:14px;' +
     'background:#1c120bb8;color:#f3e6cc;font:500 12px/1.2 Tajawal,sans-serif;opacity:.85;pointer-events:auto;user-select:none;-webkit-user-select:none;' +
     '-webkit-touch-callout:none;touch-action:none';

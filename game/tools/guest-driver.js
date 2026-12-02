@@ -151,10 +151,13 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
       const goal=G.sys.objectives.marks.get('goal');
       check('wander-recovery', goal?.at===leg.fork && a.errors===0, {leg:a.leg, errors:a.errors});
       m.recoveredFork=true;
+      // Cross the end of the false branch on the way back. The marker still points to the junction.
+      if (!m.crossedDecoy && Math.hypot(p.pos.x-leg.bad.x,p.pos.z-leg.bad.z)>2) { go(leg.bad); return; }
+      m.crossedDecoy=true;
       go(leg.fork);
     } else if (key==='w.stray.read' && !m.recoveredFork && !m.results.length && a.leg===0) {
-      // Leave both sets of prints before choosing either. Walk opposite their bisector.
-      go({x:3*leg.fork.x-leg.good.x-leg.bad.x, z:3*leg.fork.z-leg.good.z-leg.bad.z});
+      // Leave across the false branch, away from the true one. Rejoining from this side bypasses the junction.
+      go({x:3*leg.fork.x-2*leg.good.x, z:3*leg.fork.z-2*leg.good.z});
     } else if (key==='w.stray.back') go(leg.fork);
     else if (key==='w.stray.read') go(m.results.length===0 && a.leg===0 && a.errors===0 ? leg.bad : leg.good);
     else if (key==='w.stray.final') {
@@ -193,6 +196,16 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
     check('guest-appearance', hero && image?.currentSrc && new URL(image.currentSrc).pathname.endsWith('/' + expected)
       && image.width >= hero.width && image.height >= hero.height && npcMap && guestMap.source !== npcMap.source,
       { preset:expected, guestWidth:image?.width, heroWidth:hero?.width, npcWidth:npcMap?.image?.width });
+    if (G.stage.rotated) {
+      const body = q(board).querySelector('.body'), bounds = body.getBoundingClientRect();
+      const start = body.scrollTop, overflow = body.scrollHeight - body.clientHeight;
+      // On a stage turned clockwise, dragging right scrolls down the board.
+      const y = bounds.top + bounds.height / 2, x = bounds.left + bounds.width / 4;
+      for (const [type, dx] of [['pointerdown',0],['pointermove',38],['pointerup',38]])
+        body.dispatchEvent(new PointerEvent(type, { pointerId:83, pointerType:'touch', clientX:x+dx, clientY:y, bubbles:true }));
+      check('portrait-board-scroll', overflow <= 1 || body.scrollTop > start, { overflow, moved:body.scrollTop-start });
+      body.scrollTop = start;
+    }
     m.openingSeconds=elapsed;
   }
   function finishAttempt() {
@@ -246,6 +259,7 @@ window.runGuestCheck = async function runGuestCheck(options = {}) {
           if (finishAttempt()) {
             if (m.results.length===1) { m.phase='resume-result'; status='reload'; break; }
             check('walked-back-to-fork',m.recoveredFork===true,m.recoveredFork);
+            check('crossed-decoy-while-lost',m.crossedDecoy===true,!!m.crossedDecoy);
             check('distinct-geometry', m.routes.length===2 && m.routes[0]!==m.routes[1] && m.results[0].seed!==m.results[1].seed,m.results.map(r=>r.seed));
             check('no-replay-XP',Object.values(W.progress.skills).join(',')==='1,1,1' && W.progress.standing===1,W.progress.skills);
             m.phase='sleep'; m.day=W.progress.day;

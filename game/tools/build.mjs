@@ -27,7 +27,11 @@ const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : '';
 const HDIR = path.join(GAME, '.cache', tag ? `harness-${tag}` : 'harness');
 const dev = args.has('--dev') || args.has('--watch');
 const version = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')).version || '0.0.0';
-const stamp = dev ? 'dev' : `${version}-${Date.now().toString(36)}`;
+// Git-backed previews identify their exact source in the existing world badge and tester line.
+// A local build without deployment metadata still needs its own cache key.
+const sourceCommit = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GIT_COMMIT_SHA]
+  .find(value => value && /^[a-f0-9]{40}$/i.test(value));
+const stamp = dev ? 'dev' : `${version}-${sourceCommit?.toLowerCase() || Date.now().toString(36)}`;
 
 if (!tag) fs.mkdirSync(path.join(PUB, 'fonts'), { recursive: true });
 const FONTS = [

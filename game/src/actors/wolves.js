@@ -559,9 +559,15 @@ export function createWolves(G) {
           }
         }
         // driven off: a yelp, it runs from the ledge
-        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: 1.4 });   // P8: tail tucked, ears flat
+        const fleeTime = HB ? 2.55 : 1.4;
+        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: fleeTime });
         const away = yawOf(w.x - pl.pos.x, w.z - pl.pos.z), fx = w.x, fz = w.z;
-        await stween(D(1.4), (k, raw, fd) => { const q = HB ? boltP(raw) : k; w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q; turn(w, away, 12, fd); });   // wheels on its haunches, then bolts
+        // Plant the hind feet for the turn, then accelerate up to the gallop clip's 8 m/s.
+        await stween(D(fleeTime), (k, raw, fd) => {
+          turn(w, away, HB ? 8 : 12, fd);
+          const q = HB ? boltP(Math.max(0, (raw * fleeTime - 0.2) / (fleeTime - 0.2))) : k;
+          w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q;
+        });
       } finally {
         running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
         lunging.length = 0; feinting.length = 0; crouching.length = 0;
