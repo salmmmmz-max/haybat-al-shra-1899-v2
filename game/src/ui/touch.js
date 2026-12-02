@@ -153,7 +153,7 @@ export function createTouch(G, root, ctx) {
   const dgShow = flag(dgB, 'hidden', true), dgUp = () => dgB.classList.remove('down');
   dgB.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
-    const m = G.input.move, on = Math.hypot(m.x, m.y) > 0.3; G.input.dodge(on ? m.x : 0, on ? m.y : 0); dgB.classList.add('down'); ctx.vib(8);
+    G.input.dodgeFromMove(); dgB.classList.add('down'); ctx.vib(8);
   });
   dgB.addEventListener('pointerup', dgUp); dgB.addEventListener('pointercancel', dgUp); dgB.addEventListener('contextmenu', e => e.preventDefault());
   // eye

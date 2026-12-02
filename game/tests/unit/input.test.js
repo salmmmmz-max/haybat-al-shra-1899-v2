@@ -25,3 +25,18 @@ test('dialogue taps on adjacent frames give separate presses; held controls stil
   assert.equal(input.held('guard'), true);
   assert.equal(input.pressed('guard'), false);
 });
+
+test('the dodge button uses a stick move or release received since the last frame', () => {
+  const input = createInput({});
+  input.sample();
+  input.setMove(0.8, 0);
+  input.dodgeFromMove();
+  assert.deepEqual(input.dodgeDir, { x: 1, y: 0 });
+  input.sample();
+  assert.equal(input.pressed('dodge'), true);
+  input.setMove(0.1, 0); // back inside the stick dead zone before another input sample
+  input.dodgeFromMove();
+  assert.deepEqual(input.dodgeDir, { x: 0, y: -1 });
+  input.sample();
+  assert.equal(input.pressed('dodge'), true);
+});

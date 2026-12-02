@@ -8,6 +8,7 @@ import { LEVELS } from './chapters/levels.js';
 import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/index.js';
 
 const q = new URLSearchParams(location.search);
+const duelTrial = q.get('try') === 'duel';
 // dev tools exist only in development builds (the production bundle contains no test API)
 const TEST = __DEV__ && q.get('test') === '1', DEV = __DEV__ && (q.get('dev') === '1' || TEST);
 
@@ -20,13 +21,9 @@ function fatal(msg) {
 async function boot() {
   const canvas = document.getElementById('game');
   let G;
-  try { G = createGame(canvas, { test: TEST, dev: DEV, seed: +(q.get('seed') || 1899) }); }
+  try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: duelTrial, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
   listenForAudioGesture(G.audio);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else if (!G.glLost) G.audio.resume();                 // p4_stable PF-17: a lost context resumes the sound itself, after its first frame
-  });
 
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
   G.events.on('fatal', e => fatal(e.error));
@@ -60,7 +57,14 @@ async function boot() {
   G.loop.start();
   G.ui.loading.set(1);
   const ch = +(q.get('ch') || 0);
-  if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
+  if (duelTrial) {
+    const backToStory = () => location.replace(location.pathname);
+    G.events.on('state:mode', ({ mode }) => { if (mode === 'title') backToStory(); });
+    G.sys.director.runBeat('r_duel', { chapter: 7 }).then(result => {
+      if (result === 'done') backToStory();
+      else if (result === 'error') fatal('duel trial');
+    });
+  } else if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
   else { titleScene(G); G.ui.loading.show(false); G.setMode('title'); G.ui.menus.showTitle(); }
 }
 

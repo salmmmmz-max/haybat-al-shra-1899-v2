@@ -43,15 +43,20 @@ function fresh() {
   };
 }
 
-export function createSave(G) {
+export function createSave(G, sessionOnly = false) {
   let data = fresh();
   // reading and writing are independent: a store that refuses writes (quota, private mode) can still be read
-  const store = () => { try { return window.localStorage; } catch { return null; } };
+  const store = () => { try { return sessionOnly ? window.sessionStorage : window.localStorage; } catch { return null; } };
   let failing = false;
 
   function load() {
     try {
       const st = store(); const raw = st && st.getItem(KEY);
+      if (sessionOnly && !raw) {
+        // A first trial uses the player's reading, sound and control settings.
+        const story = JSON.parse(window.localStorage.getItem(KEY));
+        if (story && story.settings) Object.assign(data.settings, story.settings);
+      }
       if (raw) {
         const d = JSON.parse(raw);
         if (d && (d.v === 1 || d.v === 2)) {

@@ -67,6 +67,15 @@ export function createInput(G) {
   /** p2_combat: a dodge in a direction (stick space, any length; zero = backwards) */
   function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } tap('dodge'); }
 
+  const moveX = () => moves.ui.x + moves.key.x + moves.pad.x + moves.feed.x;
+  const moveY = () => moves.ui.y + moves.key.y + moves.pad.y + moves.feed.y;
+  // Two thumbs can steer and tap (or release and tap) between simulation frames.
+  function dodgeFromMove() {
+    const x = moveX(), y = moveY();
+    if (Math.hypot(x, y) > 0.3) dodge(x, y);
+    else dodge(0, -1);
+  }
+
   function feed(f) {
     if (f.move) setMove(f.move.x || 0, f.move.y || 0, 'feed');
     if (f.look) addLook(f.look.x || 0, f.look.y || 0);
@@ -104,8 +113,7 @@ export function createInput(G) {
     // digital sources are normalised: 0.6 = walk, 1.0 while 'run' is held
     const kl = Math.hypot(k.x, k.y);
     if (kl > 0) { const km = (srcHeld.key.run ? 1 : 0.6) / kl; k.x *= km; k.y *= km; }
-    let mx = moves.ui.x + k.x + moves.pad.x + moves.feed.x;
-    let my = moves.ui.y + k.y + moves.pad.y + moves.feed.y;
+    let mx = moveX(), my = moveY();
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     const locked = locks.size > 0;
@@ -181,7 +189,7 @@ export function createInput(G) {
   }
 
   return {
-    move, look, dodgeDir, dodge,
+    move, look, dodgeDir, dodge, dodgeFromMove,
     held: a => cur[a] === true,
     pressed: a => pressed[a] === true,
     released: a => released[a] === true,

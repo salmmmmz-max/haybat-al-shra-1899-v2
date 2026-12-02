@@ -26,10 +26,6 @@ async function boot() {
   try { G = createGame(canvas, { test: TEST, dev: TEST, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
   listenForAudioGesture(G.audio);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else if (!G.glLost) G.audio.resume();
-  });
 
   G.save.commit = () => true; G.save.reset = () => {};      // until world mode puts its own save in: nothing reaches the story key
   const worldCode = import('./systems/world.js');            // lazy: arrives while the manifest and the boot files load
