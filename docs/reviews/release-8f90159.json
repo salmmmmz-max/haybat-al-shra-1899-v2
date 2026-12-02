@@ -1,0 +1,811 @@
+{
+  "source": "8f9015938350d2f6573828c03d790956d8fcdcd6",
+  "privateDeployment": "https://haybat-al-shra-1899-v2-nbh7721li-no-team-21f8.vercel.app",
+  "priorSource": "0c01941a40604d53cbc724bf3180d6b3f0b2c059",
+  "routes": {
+    "practice": "/?try=practice",
+    "authoredDuel": "/?try=duel",
+    "film": "/reviews/duel-combat.mp4"
+  },
+  "phoneHardware": "Playwright on Linux. Actual iPhone 15 Pro Max frame pacing, audio output and touch latency await a physical-device run.",
+  "runtimeSource": "c4c1b11a708cd41cc1aec70b5436cea3f29eee3a",
+  "localRelease": {
+    "gate": "budget",
+    "pass": true,
+    "items": {
+      "boot-gzip": {
+        "pass": true,
+        "bytes": 321559,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "base": 334770,
+        "overBase": -13211,
+        "raw": 1007046,
+        "files": [
+          "game.js 142491",
+          "chunks/chunk-P57TMDTU.js 3466",
+          "chunks/chunk-DKDWYQBJ.js 142343",
+          "chunks/chunk-BKYXDF4X.js 1449",
+          "chunks/chunk-FOXUPKPS.js 27501",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-UJEO2BSF.js 2099"
+        ]
+      },
+      "release": {
+        "pass": true,
+        "stamp": "0.0.0-8f9015938350d2f6573828c03d790956d8fcdcd6",
+        "problems": []
+      },
+      "world-boot-gzip": {
+        "pass": true,
+        "bytes": 321458,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "raw": 1005674,
+        "files": [
+          "world.js 140693",
+          "chunks/chunk-HWXRY5QE.js 338",
+          "chunks/chunk-LQEBMU6N.js 3466",
+          "chunks/chunk-V7OHTRD2.js 142347",
+          "chunks/chunk-DJGEPLRL.js 1361",
+          "chunks/chunk-SOW7UOK3.js 1449",
+          "chunks/chunk-LHYV4F7Y.js 27499",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-UAVCPGLS.js 2095"
+        ]
+      },
+      "world-release": {
+        "pass": true,
+        "stamp": "0.0.0-8f9015938350d2f6573828c03d790956d8fcdcd6",
+        "problems": []
+      }
+    }
+  },
+  "webkitCombatScenes": {
+    "gate": "budget",
+    "browser": "webkit",
+    "pass": true,
+    "items": {
+      "boot-gzip": {
+        "pass": true,
+        "bytes": 321556,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "base": 334770,
+        "overBase": -13214,
+        "raw": 1007046,
+        "files": [
+          "game.js 142488",
+          "chunks/chunk-P57TMDTU.js 3466",
+          "chunks/chunk-DKDWYQBJ.js 142343",
+          "chunks/chunk-BKYXDF4X.js 1449",
+          "chunks/chunk-FOXUPKPS.js 27501",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-UJEO2BSF.js 2099"
+        ]
+      },
+      "release": {
+        "pass": true,
+        "stamp": "0.0.0-c4c1b11a708cd41cc1aec70b5436cea3f29eee3a",
+        "problems": []
+      },
+      "world-boot-gzip": {
+        "pass": true,
+        "bytes": 321456,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "raw": 1005674,
+        "files": [
+          "world.js 140691",
+          "chunks/chunk-HWXRY5QE.js 338",
+          "chunks/chunk-LQEBMU6N.js 3466",
+          "chunks/chunk-V7OHTRD2.js 142347",
+          "chunks/chunk-DJGEPLRL.js 1361",
+          "chunks/chunk-SOW7UOK3.js 1449",
+          "chunks/chunk-LHYV4F7Y.js 27499",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-UAVCPGLS.js 2095"
+        ]
+      },
+      "world-release": {
+        "pass": true,
+        "stamp": "0.0.0-c4c1b11a708cd41cc1aec70b5436cea3f29eee3a",
+        "problems": []
+      },
+      "r_wave3": {
+        "label": "raid wave 3",
+        "pass": true,
+        "calls": 45,
+        "tris": 175954,
+        "skinned": 8,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_wadi/play@315",
+          "tris": "r_wadi/play@903",
+          "skinned": "r_wadi/play@314",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_wadi",
+          "r_duel"
+        ],
+        "sim": 31.8,
+        "loadTexMB": 29.4
+      },
+      "r_duel": {
+        "label": "raid duel",
+        "pass": true,
+        "calls": 51,
+        "tris": 160544,
+        "skinned": 5,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_duel/play@1706",
+          "tris": "r_duel/play@1706",
+          "skinned": "r_duel/cine@56",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_duel"
+        ],
+        "sim": 31.6,
+        "loadTexMB": 29.4
+      }
+    }
+  },
+  "units": {
+    "passed": 126,
+    "newCombatChecks": 26
+  },
+  "frameRateGate": {
+    "source": "449857c7ec1bc13a40f57755ffc2359d89f13831",
+    "passed": [
+      "move@60",
+      "move@20",
+      "move@30",
+      "move@120",
+      "move@rt",
+      "combat@60",
+      "combat@20",
+      "combat@30",
+      "combat@120"
+    ],
+    "finalCombatRerun": {
+      "source": "c4c1b11a708cd41cc1aec70b5436cea3f29eee3a",
+      "passed": [
+        "combat@60",
+        "combat@20",
+        "combat@30",
+        "combat@120"
+      ],
+      "gameplayMeasurementsEqualAtEachRate": true
+    },
+    "movingDodgeMetersByHz": {
+      "20": 1.5,
+      "30": 1.5,
+      "60": 1.5,
+      "120": 1.5
+    },
+    "previousMetersByHz": {
+      "20": 1.714,
+      "30": 1.646,
+      "60": 1.571,
+      "120": 1.536
+    }
+  },
+  "fourRounds": {
+    "pass": true,
+    "viewport": "568×320",
+    "rounds": [
+      "practice-counter",
+      "practice-counter",
+      "practice-evade",
+      "practice-spar"
+    ],
+    "landedCounters": 2,
+    "evades": 2,
+    "persistentCopies": 4,
+    "pageErrors": []
+  },
+  "productionTrial": {
+    "check": "production-duel-practice",
+    "pass": true,
+    "engine": "webkit",
+    "persistentSaveCopies": 4
+  },
+  "smallScreen": {
+    "sizeCSS": [
+      568,
+      320
+    ],
+    "textScale": 1.3,
+    "reducedMotion": true,
+    "combat": {
+      "tell": {
+        "guageValue": "٤٢٠",
+        "current": 420,
+        "max": 420,
+        "guardTell": true,
+        "dodgeTell": false,
+        "label": "اضرب",
+        "result": "",
+        "window": 0,
+        "calm": true,
+        "settings": 1.3,
+        "frame": 156
+      },
+      "parry": {
+        "guageValue": "٤٢٠",
+        "current": 420,
+        "max": 420,
+        "guardTell": false,
+        "dodgeTell": false,
+        "label": "رُدّ",
+        "result": "صدّ محكم",
+        "window": 1.0000000000000002,
+        "calm": true,
+        "settings": 1.3,
+        "frame": 164
+      },
+      "landed": {
+        "guageValue": "٣٤٥",
+        "current": 345,
+        "max": 420,
+        "guardTell": false,
+        "dodgeTell": false,
+        "label": "اضرب",
+        "result": "أصبت بالردّ",
+        "window": 0,
+        "calm": true,
+        "settings": 1.3,
+        "frame": 208
+      }
+    },
+    "counterGoalToDodgeCSSPx": 75.3,
+    "evadeGoalToDodgeCSSPx": 45.1
+  },
+  "storyAssist": {
+    "source": "449857c7ec1bc13a40f57755ffc2359d89f13831",
+    "chapters": [
+      6,
+      1,
+      2,
+      3,
+      7,
+      4,
+      5
+    ],
+    "beats": 38,
+    "savedEnding": "c5_end",
+    "steps": 23937,
+    "fights": [
+      {
+        "id": "r_wadi.1",
+        "result": "won"
+      },
+      {
+        "id": "r_wadi.2",
+        "result": "won"
+      },
+      {
+        "id": "r_wadi.3",
+        "result": "won"
+      },
+      {
+        "id": "r_duel",
+        "result": "won"
+      }
+    ]
+  },
+  "sixSeedDifficulty": {
+    "fencerAllWonAtHelp0": true,
+    "masherLostWave3Seeds": "2/6",
+    "masherLostDuelSeeds": "1/6",
+    "masherThenWonWithHelp": true,
+    "masherWinsAtHelp3": true
+  },
+  "matchedDuel": {
+    "hz": 60,
+    "captureFps": 30,
+    "seed": 71,
+    "before": [
+      {
+        "frame": 162,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 192,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 320,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 350,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 475,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 505,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 878,
+        "event": "dodge",
+        "kind": null
+      },
+      {
+        "frame": 923,
+        "event": "hit",
+        "kind": "counter"
+      }
+    ],
+    "after": [
+      {
+        "frame": 162,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 192,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 320,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 350,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 500,
+        "event": "parry",
+        "kind": null
+      },
+      {
+        "frame": 530,
+        "event": "hit",
+        "kind": "counter"
+      },
+      {
+        "frame": 903,
+        "event": "dodge",
+        "kind": null
+      },
+      {
+        "frame": 947,
+        "event": "hit",
+        "kind": "counter"
+      }
+    ],
+    "nativeCamera": "The opening exchange uses the same native camera position and orientation in both runs. The charge excerpts line up at their respective telegraph and retain their original camera movement.",
+    "format": "844x448, H.264 video and stereo AAC, full 844x390 gameplay plus Arabic caption stripe",
+    "sha256": "59bf41a8d1e824708eba3f9954ee973d311144ae6c425572500853aa6fb81b4d",
+    "encodedMedia": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 844,
+          "height": 448,
+          "r_frame_rate": "30/1",
+          "nb_frames": "308"
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "44100",
+          "channels": 2,
+          "r_frame_rate": "0/0",
+          "nb_frames": "444"
+        }
+      ],
+      "format": {
+        "duration": "10.266667",
+        "size": "2352673"
+      }
+    },
+    "matchedTakes": [
+      {
+        "version": "before",
+        "scene": "parry",
+        "first": 86,
+        "last": 233,
+        "drawn": 74,
+        "events": [
+          [
+            113,
+            "telegraph",
+            "hitch"
+          ],
+          [
+            161,
+            "strike",
+            "hitch"
+          ],
+          [
+            162,
+            "parry",
+            null
+          ],
+          [
+            179,
+            "swing",
+            null
+          ],
+          [
+            192,
+            "hit",
+            "counter"
+          ]
+        ],
+        "audioRms": 0.06613960694989457,
+        "audioPeak": 0.8396916389465332
+      },
+      {
+        "version": "before",
+        "scene": "evade",
+        "first": 792,
+        "last": 951,
+        "drawn": 80,
+        "events": [
+          [
+            825,
+            "telegraph",
+            "charge"
+          ],
+          [
+            825,
+            "shout",
+            null
+          ],
+          [
+            873,
+            "strike",
+            "charge"
+          ],
+          [
+            878,
+            "dodge",
+            null
+          ],
+          [
+            911,
+            "swing",
+            null
+          ],
+          [
+            923,
+            "hit",
+            "counter"
+          ]
+        ],
+        "audioRms": 0.06613960694989457,
+        "audioPeak": 0.8396916389465332
+      },
+      {
+        "version": "after",
+        "scene": "parry",
+        "first": 86,
+        "last": 233,
+        "drawn": 74,
+        "events": [
+          [
+            113,
+            "telegraph",
+            "hitch"
+          ],
+          [
+            161,
+            "strike",
+            "hitch"
+          ],
+          [
+            162,
+            "parry",
+            null
+          ],
+          [
+            179,
+            "swing",
+            null
+          ],
+          [
+            192,
+            "hit",
+            "counter"
+          ]
+        ],
+        "audioRms": 0.06246730144659062,
+        "audioPeak": 0.8916357755661011
+      },
+      {
+        "version": "after",
+        "scene": "evade",
+        "first": 817,
+        "last": 976,
+        "drawn": 80,
+        "events": [
+          [
+            850,
+            "telegraph",
+            "charge"
+          ],
+          [
+            850,
+            "shout",
+            null
+          ],
+          [
+            898,
+            "strike",
+            "charge"
+          ],
+          [
+            903,
+            "dodge",
+            null
+          ],
+          [
+            935,
+            "swing",
+            null
+          ],
+          [
+            947,
+            "hit",
+            "counter"
+          ]
+        ],
+        "audioRms": 0.06246730144659062,
+        "audioPeak": 0.8916357755661011
+      }
+    ]
+  },
+  "feedback": {
+    "evidence": "combat-contact-20261202.json",
+    "comparedSource": {
+      "before": "449857c7ec1bc13a40f57755ffc2359d89f13831",
+      "after": "c4c1b11a708cd41cc1aec70b5436cea3f29eee3a"
+    },
+    "audio": {
+      "worstUnit": "milliseconds from the corresponding motion or impact event to the decoded peak",
+      "rows": {
+        "B1": {
+          "n": 3,
+          "sounds": 3,
+          "worst": 0,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B1c": {
+          "n": 2,
+          "sounds": 2,
+          "worst": 0,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B4": {
+          "n": 5,
+          "sounds": 5,
+          "worst": 0,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B6": {
+          "n": 4,
+          "sounds": 4,
+          "worst": 11,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B7": {
+          "n": 1,
+          "sounds": 1,
+          "worst": 17,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B8": {
+          "n": 2,
+          "sounds": 2,
+          "worst": 16,
+          "doubles": 0,
+          "extra": 0
+        },
+        "B17": {
+          "n": 2,
+          "sounds": 2,
+          "worst": 0,
+          "doubles": 0,
+          "extra": 0
+        },
+        "pass": true
+      }
+    }
+  },
+  "guardAndRaidEvidence": "combat-raid-20261202.json",
+  "measurementNotes": {
+    "trustedTouchQuiet": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "rotated": false,
+        "guardThenDodge": {
+          "ms": 26,
+          "dispatchMs": 9,
+          "gameMs": 17,
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "guardHeld": true
+        },
+        "swipeOffGuard": {
+          "sampleMs": 32,
+          "dodges": 2,
+          "last": {
+            "x": -1,
+            "y": 0
+          }
+        },
+        "slowDragOffGuard": {
+          "dodges": 2,
+          "looks": 9
+        },
+        "secondFinger": {
+          "dodges": 2,
+          "guardHeld": true
+        },
+        "ok": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "rotated": true,
+        "guardThenDodge": {
+          "ms": 23,
+          "dispatchMs": 5,
+          "gameMs": 19,
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "guardHeld": true
+        },
+        "swipeOffGuard": {
+          "sampleMs": 32,
+          "dodges": 2,
+          "last": {
+            "x": -1,
+            "y": 0
+          }
+        },
+        "slowDragOffGuard": {
+          "dodges": 2,
+          "looks": 9
+        },
+        "secondFinger": {
+          "dodges": 2,
+          "guardHeld": true
+        },
+        "ok": true
+      }
+    ],
+    "trustedTouchBusy": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "rotated": false,
+        "guardThenDodge": {
+          "ms": 354,
+          "dispatchMs": 302,
+          "gameMs": 52,
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "guardHeld": true
+        },
+        "swipeOffGuard": {
+          "sampleMs": 32,
+          "dodges": 2,
+          "last": {
+            "x": -1,
+            "y": 0
+          }
+        },
+        "slowDragOffGuard": {
+          "dodges": 2,
+          "looks": 10
+        },
+        "secondFinger": {
+          "dodges": 2,
+          "guardHeld": true
+        },
+        "ok": false
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "rotated": true,
+        "guardThenDodge": {
+          "ms": 264,
+          "dispatchMs": 208,
+          "gameMs": 57,
+          "dir": {
+            "x": 0,
+            "y": -1
+          },
+          "guardHeld": true
+        },
+        "swipeOffGuard": {
+          "sampleMs": 32,
+          "dodges": 2,
+          "last": {
+            "x": -1,
+            "y": 0
+          }
+        },
+        "slowDragOffGuard": {
+          "dodges": 2,
+          "looks": 10
+        },
+        "secondFinger": {
+          "dodges": 2,
+          "guardHeld": true
+        },
+        "ok": false
+      }
+    ],
+    "productionCompleteChromium449857c": {
+      "check": "production-trials",
+      "pass": true,
+      "engine": "chromium",
+      "decodedSounds": 25,
+      "swings": 2,
+      "dialogueTaps": 8,
+      "persistentSaveCopies": 4
+    },
+    "productionPracticeWebkit449857c": {
+      "check": "production-duel-practice",
+      "pass": true,
+      "engine": "webkit",
+      "persistentSaveCopies": 4
+    },
+    "scoreMeaning": "Dodge distance is in-game spatial distance on clear level ground. The millisecond browser values measure a simulated phone input event to the game dodge on this Linux host, not physical-device input-to-photon latency.",
+    "initialRetry": "An early heavily loaded Chromium run timed out after 120 real seconds waiting for the wolf objective. The same original timeout later passed the complete production suite on the gameplay SHA shown."
+  }
+}
