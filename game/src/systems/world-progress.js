@@ -28,6 +28,7 @@ export function refreshTasks(progress) {
   if (progress.stage !== 'free' || progress.taskDay === progress.day) return false;
   progress.tasks = dailyTasks(progress.day).map(id => ({ id, done: false }));
   progress.taskDay = progress.day;
+  delete progress.guide;
   return true;
 }
 
@@ -36,6 +37,7 @@ export function completeTask(progress, id) {
   const row = progress.tasks.find(task => task.id === id);
   if (!row || row.done) return false;
   row.done = true;
+  if (progress.guide === id) delete progress.guide;
   return true;
 }
 
@@ -48,11 +50,13 @@ const OPENING_GOALS = {
 export function resumeGoal(progress) {
   if (progress.stage !== 'free') return OPENING_GOALS[progress.stage];
   const run = progress.stray.active;
-  if (run) {
-    if (run.deferred) return 'w.stray.deferred';
+  if (run && !run.deferred) {
     if (run.wrong) return 'w.resume.fork';
     return ['w.resume.first', 'w.resume.second', 'w.stray.final'][run.leg];
   }
+  if (progress.guide === 'lookout') return 'w.resume.lookout';
+  if (progress.guide === 'sleep') return 'w.label.sleep';
+  if (run?.deferred) return 'w.stray.deferred';
   const next = progress.tasks.find(task => !task.done);
   if (!next) return 'w.resume.free';
   return next.id === 'sleep' ? 'w.label.sleep' : 'w.resume.' + next.id;
@@ -154,6 +158,8 @@ export function readSliceProgress(progress, src) {
       if (row?.done === true) completeTask(progress, row.id);
     }
   }
+  if (src.taskDay === progress.day && (src.guide === 'lookout' || src.guide === 'sleep') &&
+      progress.tasks.some(row => row.id === src.guide && !row.done)) progress.guide = src.guide;
   progress.stray.last = readAttempt(src.stray?.last, false);
   progress.stray.active = readAttempt(src.stray?.active, true);
   if (progress.stray.active && progress.stray.active.seed === progress.stray.last?.seed) progress.stray.active = null;

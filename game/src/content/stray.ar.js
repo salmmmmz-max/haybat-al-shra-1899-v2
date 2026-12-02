@@ -19,6 +19,8 @@ export default {
     'w.stray.sheltered': 'هذا خفّها… الجرّة مكملة من هنا.',
     'w.stray.final': 'اتبع آخر الجرّة لين تلقى الشارد',
     'w.stray.catch': 'تهدئة الشارد',
+    'w.stray.saveGoal': 'هدأ الشارد. أعد حفظ النتيجة عنده.',
+    'w.stray.retrySave': 'احفظ النتيجة',
     'w.stray.result': 'لقيت الشارد · الوقت {time} · الأخطاء {errors}',
   },
 };

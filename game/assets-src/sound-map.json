@@ -8,6 +8,7 @@
     "step.plant":    {"row": "B16", "layers": [{"pool": "sfx_foot_soft", "rate": 0.89, "gain": 0.76, "j": 0.45, "g": 0.7}]},
     "pad.camel":     {"row": "A9", "layers": [{"pool": "sfx_camel_walk", "j": 0.5, "g": 1.6}]},
     "pad.camel_run": {"row": "A9", "layers": [{"pool": "sfx_camel_run", "j": 0.65, "g": 1.3}]},
+    "pad.gravel":    {"row": "A9", "layers": [{"pool": "sfx_foot_gravel", "seg": [0.038, 0.15], "off": 0.018, "gain": 0.78, "j": 0.6, "g": 1}]},
     "pad.wolf":      {"row": "A10", "layers": [{"vars": [{"id": "sfx_wolf_paw_1", "seg": [0.025, 0.118]}, {"id": "sfx_wolf_paw_2", "seg": [0.029, 0.121]}], "gain": 0.6, "j": 0.8}]},
     "swing.sword":   { "row": "B1 B4", "layers": [{ "pool": "sfx_swing" }], "todo": "a sleeve / cloth whoosh layer" },
     "swing.heavy":   {"row": "B2", "layers": [{"id": "sfx_swing_heavy_1", "seg": [0, 0.32], "gain": 0.88}, {"id": "sfx_dodge_1", "seg": [0.04, 0.15], "gain": 0.22, "off": -0.035, "rate": 0.93}]},

@@ -149,6 +149,14 @@ export function openProgress(G, W) {
       const [label, detail] = TASKS[task.id];
       element('strong', '', li, label + (task.done ? ' · تمّت' : ''));
       element('span', '', li, detail);
+      if (!task.done && (task.id === 'lookout' || task.id === 'sleep')) {
+        const label = p.guide === task.id ? 'أوقف الدلالة' : task.id === 'lookout' ? 'دلّني على المرقب' : 'دلّني على نار المضرب';
+        const error = element('span', '', li); error.hidden = true;
+        button(li, label, () => {
+          if (W.guideTask(task.id)) close();
+          else { error.hidden = false; error.textContent = G.t('w.saveFailed'); }
+        });
+      }
     }
     const stray = element('div', 'w-activity', view.body);
     if (p.stray.active?.deferred) {

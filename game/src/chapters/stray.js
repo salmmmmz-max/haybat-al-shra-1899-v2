@@ -2,7 +2,6 @@
  * fork, mistakes and whether it owes a return from a dead end. No wall clock or XP.
  */
 import { makeStrayTrail } from '../systems/stray-trail.js';
-import { finishStray } from '../systems/world-progress.js';
 
 const camelId = 'w_stray_camel';
 const yaw = (a,b) => Math.atan2(b.x-a.x,b.z-a.z);
@@ -180,12 +179,15 @@ export const strayBeat = {
     await d.until(() => caught);
     guide.cancel();
     timer.cancel();
-    const result = finishStray(W.progress);
-    if (result) {
-      W.save('activity:stray');
-      G.events.emit('world:milestone', { id: 'strayDone' });
-      W.notice = { key: 'w.stray.result', vars: { time: strayTime(result.elapsed), errors: result.errors } };
+    let result = W.finishStray();
+    if (!result) {
+      d.objective('w.stray.saveGoal', { at: pos, mark: 'always', hints: [] });
+      G.sys.interact.add({ id: 'w_stray_save', at: camel.root, label: 'w.stray.retrySave', radius: 3,
+        onUse() { result = W.finishStray(); if (!result) G.ui.hud.toast(G.t('w.saveFailed'), 3); } });
+      await d.until(() => !!result);
     }
+    G.events.emit('world:milestone', { id: 'strayDone' });
+    W.notice = { key: 'w.stray.result', vars: { time: strayTime(result.elapsed), errors: result.errors } };
     d.objectiveDone();
   },
 };

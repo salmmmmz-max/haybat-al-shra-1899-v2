@@ -74,7 +74,7 @@
       "sfx_saddle",
       "sfx_wolf_paw"
     ],
-    "auditDecision": "Check gait and body weight, separate camel and wolf contacts and rising/settling. The noisy reserved saddle take only has a purpose if a convincing interaction uses it."
+    "auditDecision": "Check gait and body weight, separate camel and wolf contacts and rising/settling. In the gravel bed the camel's pad also scatters pebbles, using the 38–150 ms tails of the three existing gravel sources. Free and ridden contacts keep the same surface, position and merged-pad rules. The noisy reserved saddle take only has a purpose if a convincing interaction uses it."
   },
   "Strokes, dodge, stride & torch": {
     "count": 12,

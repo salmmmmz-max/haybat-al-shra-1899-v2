@@ -9,7 +9,7 @@
 .w-sheet :is(button,fieldset) { font-family:inherit; }
 .w-sheet :focus-visible,.w-board-open:focus-visible { outline:3px solid #275b85; outline-offset:1px; }
 .w-actions { flex:none; padding:4px 12px 6px; display:flex; justify-content:center; }
-.w-actions .opt,.w-activity .opt,.w-sheet .body>.opt { min-height:44px; min-width:0; width:min(20em,100%); padding:3px 12px; align-self:center; }
+.w-tasks .opt,.w-actions .opt,.w-activity .opt,.w-sheet .body>.opt { min-height:44px; min-width:0; width:min(20em,100%); padding:3px 12px; align-self:center; }
 .w-options { margin:0; border:0; padding:0; min-width:0; }
 .w-options legend,.w-heading { margin:0; color:var(--brown); font-weight:700; font-size:1em; padding:0; }
 .w-picker { display:flex; gap:5px; padding:3px; }

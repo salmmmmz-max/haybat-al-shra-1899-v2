@@ -128,11 +128,16 @@ export function installMotion(G, K) {
     if (surface === 'soft') return 'step.soft';
     return run ? 'step.run' : 'step.sand';
   }
+  function camelPad(run, surface, inS, at, volume, pan, ref) {
+    cue(run ? 'pad.camel_run' : 'pad.camel', inS, at, volume, pan, ref);
+    // Only the loose stones after the contact. The pad itself still carries the camel's weight.
+    if (surface === 'gravel') cue('pad.gravel', inS, at, volume, pan, ref);
+  }
   function heroStep0(e) {
     if (e.merged) return;                                                     // (P9: the second pad of her couplet: the first pad's sound)
     if (!fresh(G.actors.player.actor, e.camel ? 'pad' : 'step', G.time.now + (e.in || 0))) return;
     const pan = e.foot === 'L' || e.foot === 'LF' || e.foot === 'LH' ? -0.08 : 0.08, inS = e.in || 0;
-    if (e.camel) { cue(e.run ? 'pad.camel_run' : 'pad.camel', inS, null, e.run ? 1 : 0.85, pan); return; }
+    if (e.camel) { camelPad(e.run, e.surface, inS, null, e.run ? 1 : 0.85, pan); return; }
     const s = e.surface, w = e.run ? 1 : 0.8;
     const onSand = s !== 'soft' && s !== 'gravel';
     const sound = e.plant && onSand ? (/^dodge/.test(e.clip) ? 'step.run' : 'step.plant') : groundStep(s, e.run);
@@ -195,7 +200,7 @@ export function installMotion(G, K) {
       case 'pad':
         if (K.budget.n-- <= 0) return;
         if (e.model === 'wolf') cue('pad.wolf', inS, _cp, 0.8, 0, 6);
-        else { const g = a && a.gait; cue(g === 'pace' || g === 'gallop' ? 'pad.camel_run' : 'pad.camel', inS, _cp, 0.85, 0, 7); }
+        else { const g = a && a.gait; camelPad(g === 'pace' || g === 'gallop', G.world.terrain.surfaceAt(e.x, e.z), inS, _cp, 0.85, 0, 7); }
         return;
       case 'swing':
         if (G.sys.combat?.active && e.layer === 'base') {

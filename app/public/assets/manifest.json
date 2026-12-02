@@ -5561,6 +5561,36 @@
     }
    ]
   },
+  "pad.gravel": {
+   "L": [
+    {
+     "p": "sfx_foot_gravel",
+     "ids": [
+      "sfx_foot_gravel_1",
+      "sfx_foot_gravel_2",
+      "sfx_foot_gravel_3"
+     ],
+     "pk": [
+      21,
+      28,
+      24
+     ],
+     "gk": [
+      1.706,
+      1.791,
+      1.73
+     ],
+     "seg": [
+      0.038,
+      0.15
+     ],
+     "gain": 0.78,
+     "off": 0.018,
+     "j": 0.6,
+     "g": 1
+    }
+   ]
+  },
   "pad.wolf": {
    "L": [
     {

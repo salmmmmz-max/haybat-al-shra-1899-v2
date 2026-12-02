@@ -18,7 +18,7 @@
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
-import { advanceOpening, beginLegacyOpening, completeTask, refreshTasks, resumeGoal, startStray } from './world-progress.js';
+import { advanceOpening, beginLegacyOpening, completeTask, finishStray, refreshTasks, resumeGoal, startStray } from './world-progress.js';
 import { chooseStraySeed } from './stray-trail.js';
 import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
 
@@ -53,9 +53,10 @@ export function installWorld(G, { tester = false, flags, levels }) {
   const REGION = makeRegion(levels.camp);
   for (const section of ['text', 'talk', 'cards', 'names']) Object.assign(G.story[section], REGION.strings[section]);
   G.actors.player.speaker = 'guest';
-  const trial = new URLSearchParams(location.search).get('try') === 'stray';
+  const requestedTrial = new URLSearchParams(location.search).get('try');
+  const trial = requestedTrial === 'camp' || requestedTrial === 'stray' ? requestedTrial : null;
   const ws = createWorldSave({ events: G.events, defaults: G.save.settings,
-    copyKeys: trial ? ['hs1899.trial.stray', 'hs1899.trial.stray.b'] : undefined });
+    copyKeys: trial ? [`hs1899.trial.${trial}`, `hs1899.trial.${trial}.b`] : undefined });
 
   const loaded = ws.load();
   if (trial && loaded.from === 'fresh' && !loaded.newer) {
@@ -63,7 +64,8 @@ export function installWorld(G, { tester = false, flags, levels }) {
     character.name = 'راكان';
     progress.stage = 'free'; progress.day = 1; progress.phase = 'morning';
     refreshTasks(progress);
-    startStray(progress, (G.rng.next() * 4294967296) >>> 0);
+    if (trial === 'stray') startStray(progress, (G.rng.next() * 4294967296) >>> 0);
+    else { progress.standing = 1; progress.skills = { firasa: 1, combat: 1, riding: 1 }; }
     ws.save('trial:start');
   }
   G.save = settingsSave(G, ws);
@@ -74,7 +76,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
   let running = 0, prepared = null, showBoard = false;
-  let remindOnArrival = !trial && loaded.from !== 'fresh';
+  let remindOnArrival = trial !== 'stray' && loaded.from !== 'fresh';
 
   const api = {
     region: REGION, centre: CENTRE, radius: RADIUS, loaded,
@@ -82,7 +84,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     get progress() { return ws.data.progress; },
     resumeLine() {
       const p = ws.data.progress;
-      if (trial && !p.stray.active?.deferred) return '';
+      if (trial === 'stray' && !p.stray.active?.deferred) return '';
       const goal = G.t(resumeGoal(p));
       return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
     },
@@ -114,9 +116,26 @@ export function installWorld(G, { tester = false, flags, levels }) {
       api.lastStageSaved = ws.save('guest:' + stage);
       return true;
     },
+    guideTask(id) {
+      const p = api.progress, previous = p.guide;
+      if (G.state.beat !== 'w_free' || api.want || (id !== 'lookout' && id !== 'sleep') ||
+          !p.tasks.some(task => task.id === id && !task.done)) return false;
+      if (previous === id) delete p.guide;
+      else p.guide = id;
+      if (api.save('task:guide')) return true;
+      if (previous) p.guide = previous;
+      else delete p.guide;
+      return false;
+    },
     visitLookout() {
-      if (!completeTask(api.progress, 'lookout')) return;
-      api.save('task:lookout');
+      const p = api.progress, row = p.tasks.find(task => task.id === 'lookout'), previous = p.guide;
+      if (!completeTask(p, 'lookout')) return;
+      if (!api.save('task:lookout')) {
+        row.done = false;
+        if (previous) p.guide = previous;
+        G.ui.hud.toast(G.t('w.lookout.retry'), 5, { sticky: true });
+        return;
+      }
       G.ui.hud.toast(G.t('w.task.lookout.done'), 3);
     },
     startStray() {
@@ -134,6 +153,16 @@ export function installWorld(G, { tester = false, flags, levels }) {
         return false;
       }
       api.want = 'stray'; return true;
+    },
+    finishStray() {
+      const previous = api.progress;
+      const next = { ...previous, stray: { ...previous.stray }, tasks: previous.tasks.map(task => ({ ...task })) };
+      const result = finishStray(next);
+      if (!result) return null;
+      ws.data.progress = next;
+      if (ws.save('activity:stray')) return result;
+      ws.data.progress = previous;
+      return null;
     },
     deferStray() {
       const run = api.progress.stray.active;
@@ -171,14 +200,20 @@ export function installWorld(G, { tester = false, flags, levels }) {
     save(reason = 'manual') { api.capture(); return ws.save(reason); },
     advanceDay() {
       api.capture();                                   // the camel is saved where she was left (else she wakes at her last saved place)
-      const p = ws.data.progress, f = REGION.level.pois.fire, s = REGION.level.pois.sleep;
+      const previous = ws.data.progress, player = ws.data.world.player;
+      const p = { ...previous, tasks: previous.tasks.map(task => ({ ...task })) };
       completeTask(p, 'sleep');
-      const lastDay = p.day;
-      p.day = Math.min(MAX_DAY, p.day + 1); p.phase = 'morning';
-      if (p.stage === 'free' && p.day !== lastDay) refreshTasks(p);
-      ws.data.world.player = { x: s.x, z: s.z, yaw: r2(Math.atan2(f.x - s.x, f.z - s.z) + Math.PI) };   // up from the fire, his back to it
+      p.day = Math.min(MAX_DAY, previous.day + 1); p.phase = 'morning';
+      if (p.stage === 'free' && p.day !== previous.day) refreshTasks(p);
+      const { fire, sleep } = REGION.level.pois;
+      ws.data.progress = p;
+      ws.data.world.player = { x: sleep.x, z: sleep.z, yaw: r2(Math.atan2(fire.x - sleep.x, fire.z - sleep.z)) };
+      if (!ws.save('sleep')) {
+        ws.data.progress = previous; ws.data.world.player = player;
+        api.notice = { key: 'w.sleep.retry' };
+        return;
+      }
       api.notice = p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
-      ws.save('sleep');
     },
     activityDone(id) { return api.save('activity:' + id); },
     start() {

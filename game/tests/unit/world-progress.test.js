@@ -222,3 +222,22 @@ test('a four-fork checkpoint keeps its pending wrong turn and score on the short
   const active = unseal(seal(data)).progress.stray.active;
   assert.deepEqual(active,{seed:42,leg:1,wrong:true,elapsed:144,errors:2,routeVersion:2});
 });
+
+test('camp guidance follows an unfinished task of this day across reloads and yields to an active stray', () => {
+  const data = openedWorld(), p = data.progress;
+  p.guide = 'sleep';
+  assert.equal(unseal(seal(data)).progress.guide, 'sleep');
+  const run = startStray(p, 71);
+  assert.equal(resumeGoal(p), 'w.resume.first');
+  run.deferred = true;
+  assert.equal(resumeGoal(p), 'w.label.sleep');
+  assert.ok(completeTask(p, 'sleep'));
+  assert.equal(p.guide, undefined);
+  p.guide = 'sleep'; // stale target from a completed task
+  assert.equal(unseal(seal(data)).progress.guide, undefined);
+  p.guide = 'lookout';
+  p.day++;
+  assert.equal(unseal(seal(data)).progress.guide, undefined);
+  refreshTasks(p);
+  assert.equal(p.guide, undefined);
+});
