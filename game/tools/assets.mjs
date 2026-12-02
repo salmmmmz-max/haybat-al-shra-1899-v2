@@ -580,6 +580,39 @@ function alignTipUp(doc) {
   return { axes: [ext(e1), ext(e2), ext(e3)], q: [q.x, q.y, q.z, q.w].map(r3) };
 }
 
+/** Resize the sword grip in the normalized prop frame. Keep the existing UVs, guard and blade. */
+function fitSwordHilt(doc, entry, gripScale) {
+  const p = new THREE.Vector3(), normal = new THREE.Vector3(), xyz = [];
+  const base = new THREE.Matrix4().makeScale(entry.scale, entry.scale, entry.scale);
+  base.setPosition(...entry.offset);
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const toProp = base.clone().multiply(new THREE.Matrix4().fromArray(node.getWorldMatrix()));
+    const fromProp = toProp.clone().invert();
+    const toNormal = new THREE.Matrix3().getNormalMatrix(toProp), fromNormal = toNormal.clone().invert();
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'), normals = prim.getAttribute('NORMAL');
+      for (let i = 0; i < pos.getCount(); i++) {
+        p.fromArray(pos.getElement(i, xyz)).applyMatrix4(toProp);
+        // The handle flares into the existing guard between the two measured cross-sections.
+        const t = THREE.MathUtils.clamp((p.y - 0.165) / 0.013, 0, 1);
+        if (t === 1) continue;
+        const scale = gripScale + (1 - gripScale) * t * t * (3 - 2 * t);
+        if (normals) {
+          normal.fromArray(normals.getElement(i, xyz)).applyMatrix3(toNormal).normalize();
+          const slope = (1 - gripScale) * 6 * t * (1 - t) / 0.013;
+          normal.y -= slope * (p.x * normal.x + p.z * normal.z) / scale;
+          normal.x /= scale; normal.z /= scale;
+          normals.setElement(i, normal.applyMatrix3(fromNormal).normalize().toArray(xyz));
+        }
+        p.x *= scale; p.z *= scale;
+        pos.setElement(i, p.applyMatrix4(fromProp).toArray(xyz));
+      }
+    }
+  }
+}
+
 /**
  * Remove scale tracks and horizontal root motion so every clip plays in place at the rig's own scale. Returns the horizontal
  * travel the generated clip had (first → last key, metres, actor space: +Z forward) for clips that moved ≥ 0.1 m — the game
@@ -829,6 +862,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     entry.offset = [r3(-(min[0] + max[0]) / 2 * scale), r3(-min[1] * scale + (m.sink || 0)), r3(-(min[2] + max[2]) / 2 * scale)];
     entry.size = size.map(v => r3(v * scale));    // before yaw
     if (m.spec) entry.spec = m.spec;
+    if (m.gripScale) fitSwordHilt(doc, entry, m.gripScale);
     await optimize(doc, { texSize: m.texSize || 1024, animated: false });
   }
   const glb = await io.writeBinary(m.__out || doc), pin = pinProblems(inspectGlb(glb)); delete m.__out;          // p4_base OSS-02: never write what r170 cannot decode

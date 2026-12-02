@@ -25,13 +25,14 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
+import { attachSword, makeStandInSword } from './sword.js';
 import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
 import { TIMING } from '../systems/combat.js';
 
 const MAXF = 4;
 /** p6_motion: the sit-up of a yield (Stand_Up1 1.8 → 4.2 s: from the back to seated upright, held) plays at this speed: seated ≈ 1.1 s after the yield */
 const YIELD_SITUP = 2.1;
-const GRIP = { sword: 0.11, rifle: 0.40 };
+const RIFLE_GRIP = 0.40;
 const TIP = { sword: 0.93, rifle: 1.52 };
 // measured strike frames (clip seconds): raise from → raised → impact (tools/check_anim.cjs holds each hit to the hand-speed peak ± 2
 // frames). p6_motion: slash2 is now a whole backhand (dhari's 97 Left_Slash retargeted by the pipeline), not the last 0.15 s of
@@ -172,8 +173,9 @@ export function createRaiders(G) {
     if (!kind) return null;
     const o = G.assets.instance(kind);
     if (o) return o;
-    const len = kind === 'rifle' ? 1.55 : 0.95, m = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: kind === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
-    m.position.y = len / 2; const g = new THREE.Group(); g.add(m); return g;
+    if (kind === 'sword') return makeStandInSword(G);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.55, 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: 0x4a2f1b })));
+    m.position.y = 1.55 / 2; const g = new THREE.Group(); g.add(m); return g;
   }
 
   /** @returns the foe handle */
@@ -323,8 +325,12 @@ export function createRaiders(G) {
     if (F.wObj && F.wObj.parent) F.wObj.parent.remove(F.wObj);
     if (F.slot && F.slot.glint.parent) F.slot.glint.parent.remove(F.slot.glint);
     F.weapon = kind || null; F.wObj = weaponObj(kind);
+    F.actor.setSwordHand(kind === 'sword');
     if (!F.wObj) return;
-    F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP[kind], 0);
+    if (kind === 'sword') attachSword(F.actor, F.model, F.wObj);
+    else {
+      F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0);
+    }
     if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
   }
   function hideTele(F) { if (!F.slot) return; F.slot.cres.visible = false; F.slot.glint.visible = false; F.slot.cres.material.uniforms.uFill.value = 0; }
@@ -372,6 +378,7 @@ export function createRaiders(G) {
     const o = F.wObj; if (!o || !o.parent || o.parent === G.scene) return;
     o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_v, _q, _x);
     G.scene.add(o); o.position.copy(_v); o.quaternion.copy(_q); o.scale.copy(_x); o.visible = true;
+    if (F.weapon === 'sword') F.actor.setSwordHand(false);
     const x0 = _v.x, y0 = _v.y, z0 = _v.z, q0 = _q.clone(), yaw = F.actor.yaw + 1.2, at = F.bladeAt ? F.bladeAt(F) : null;
     const tx = at ? at.x : x0 + Math.sin(F.actor.yaw) * 0.25 + Math.cos(F.actor.yaw) * 0.2, tz = at ? at.z : z0 + Math.cos(F.actor.yaw) * 0.25 - Math.sin(F.actor.yaw) * 0.2;
     const ty = G.world.terrain.heightAt(tx, tz) + 0.02, qT = at && at.q ? at.q : new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, yaw, 0.08, 'YXZ'));
@@ -615,14 +622,14 @@ export function createRaiders(G) {
   function fitRifle(F) {
     if (!F.wObj || F.weapon !== 'rifle') return;
     const grip = F.actor.socket('gripR'), lh = F.actor.socket('handL');
-    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP.rifle, 0); return; }
+    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0); return; }
     grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
     _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
     _z.set(0, 1, 0).addScaledVector(_w, -_w.y).normalize(); if (_z.lengthSq() < 0.5) _z.set(0, 0, 1);
     _x.crossVectors(_w, _z);
     _m.makeBasis(_x, _w, _z); _q.setFromRotationMatrix(_m);
     grip.getWorldQuaternion(_qi).invert(); _q.premultiply(_qi);
-    F.wObj.quaternion.copy(_q); _v.set(0, -GRIP.rifle, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
+    F.wObj.quaternion.copy(_q); _v.set(0, -RIFLE_GRIP, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
   }
 
   const R = {

@@ -267,6 +267,7 @@
    "src": "hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb",
    "kind": "prop",
    "align": "tip-up",
+   "gripScale": 0.67,
    "fit": {
     "axis": "y",
     "meters": 0.95

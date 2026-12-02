@@ -33,6 +33,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
+import { attachSword, makeStandInSword } from './sword.js';
 import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf, lerp } from '../core/math.js';
 import { ab } from './ab.js';
 
@@ -58,7 +59,7 @@ const EDGE_RELAX = 4, EDGE_SOFT = 0.6;              // F29 fence: overshoot rela
 const TOWARD_BACK = 120 * DEG;                       // limit {toward}: a stick within this of the line walks the line
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 /** p2_combat: real weapon models (tip up, grip end on y = 0) — grip centre height from the bottom, metres */
-const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
+const REAL = { jambiya: 0.05, rifle: 0.40 };
 /**
  * p6_motion: a knockdown outside the fight is a real fall and a real get-up (no more a held kneel frame tilted 77°): 'fall' (366
  * falling_down: on the back by ≈ 0.95 s), held, then 'getup' (344 Stand_Up1 from the back, 4.4 s at ×GETUP_SPEED, its hips' travel
@@ -233,7 +234,8 @@ export function createPlayer(G) {
   const stand = {};
   function standIn(item) {
     if (stand[item]) return stand[item];
-    const len = item === 'jambiya' ? 0.33 : item === 'sword' ? 0.95 : 1.55;
+    if (item === 'sword') return (stand[item] = makeStandInSword(G));
+    const len = item === 'jambiya' ? 0.33 : 1.55;
     const m = new THREE.Mesh(new THREE.BoxGeometry(item === 'rifle' ? 0.05 : 0.03, len, item === 'rifle' ? 0.07 : 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: item === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
     m.position.y = len / 2; const g = new THREE.Group(); g.add(m); g.name = 'item:' + item; return (stand[item] = g);
   }
@@ -361,17 +363,20 @@ export function createPlayer(G) {
       if (!dn || mounted || !actor || dn.strike || dn.up >= 0) return;
       dn.strike = { kind, t: Math.max(dn.t, FALL.land), on: 0 };     // (fix: once the fall has landed — the update starts it)
     },
-    /** 'torch' | 'staff' (right hand) | 'rifle' (slung on the back) | null */
+    /** Equip a hand prop or blade, sling the rifle unless requested in hand, or put the item away. */
     equip(item, { lit = true, hand = false } = {}) {
       ensure();
       if (flameH) { flameH.remove(); flameH = null; } gutter = false;
       if (itemObj && itemObj.parent) itemObj.parent.remove(itemObj);
       itemObj = null; itemName = null; actor.overlay(null);
+      const sword = item === 'sword';
+      actor.setSwordHand(sword);
       if (!item) return;
-      const real = REAL[item] !== undefined ? (G.assets.instance(item) || standIn(item)) : null;
+      const real = sword || REAL[item] !== undefined ? (G.assets.instance(item) || standIn(item)) : null;
       const obj = real || G.world.props.make(item); if (!obj) return;
       itemObj = obj; itemName = item;
-      if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
+      if (sword) { attachSword(actor, P.modelId, obj); }
+      else if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
         actor.socket('gripR').add(obj); obj.rotation.set(0, Math.PI, 0); obj.position.set(0, -REAL[item], 0);
       } else if (real) { actor.socket('back').add(obj); obj.position.set(-0.18, -0.43, -0.17); obj.rotation.set(0.06, 0, -0.4); }   // slung: butt at the right hip, muzzle up behind the left shoulder
       else if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }

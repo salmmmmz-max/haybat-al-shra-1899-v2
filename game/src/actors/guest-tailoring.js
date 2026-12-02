@@ -1,5 +1,5 @@
-/** Private vertex buffers for the world guest. The authored fit is baked by
- * tools/guest-tailoring.mjs. Only sparse changes to Jaber's bind pose ship. */
+/** Sparse quantized bind-pose edits for the guest's tailored clothes and sword hands.
+ * Each fitted surface is shared across its LODs while the original stays available. */
 import { BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute } from 'three';
 
 function ownAttribute(attribute) {
@@ -16,10 +16,10 @@ function writeVector(attr, vertex, rows, from) {
   attr.array[at + 2] = rows[from + 2];
 }
 
-export function guestGeometryVariant(data) {
+export function fittedGeometryVariant(data, margin = .08) {
   const rows = new Int16Array(data);
   const vertexCount = rows[0] & 0xffff, rowCount = rows[1] & 0xffff;
-  if (!vertexCount || rows.length !== 2 + rowCount * 7) throw new Error('Invalid guest tailoring data');
+  if (!vertexCount || rows.length !== 2 + rowCount * 7) throw new Error('Invalid fitted vertex data');
   const variants = new WeakMap(), surfaces = new WeakMap();
   return original => {
     if (variants.has(original)) return variants.get(original);
@@ -40,14 +40,15 @@ export function guestGeometryVariant(data) {
     geometry.setAttribute('position', fitted.position);
     geometry.setAttribute('normal', fitted.normal);
     geometry.setIndex(original.index);
-    // Maximum displacement is below .08 in bind coordinates. The actor also has an
-    // inflated animated bounding sphere. Never expand the shared donor bounds.
-    if (original.boundingBox) geometry.boundingBox = original.boundingBox.clone().expandByScalar(.08);
+    // Never expand the shared donor bounds.
+    if (original.boundingBox) geometry.boundingBox = original.boundingBox.clone().expandByScalar(margin);
     if (original.boundingSphere) {
       geometry.boundingSphere = original.boundingSphere.clone();
-      geometry.boundingSphere.radius += .08;
+      geometry.boundingSphere.radius += margin;
     }
     variants.set(original, geometry);
     return geometry;
   };
 }
+
+export { fittedGeometryVariant as guestGeometryVariant };

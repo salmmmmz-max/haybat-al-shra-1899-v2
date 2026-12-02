@@ -1142,7 +1142,7 @@
   "sword": {
    "url": "models/sword.glb",
    "kind": "prop",
-   "stamp": "{\"src\":\"hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb\",\"kind\":\"prop\",\"align\":\"tip-up\",\"fit\":{\"axis\":\"y\",\"meters\":0.95},\"yaw\":0,\"texSize\":512}",
+   "stamp": "{\"src\":\"hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb\",\"kind\":\"prop\",\"align\":\"tip-up\",\"gripScale\":0.67,\"fit\":{\"axis\":\"y\",\"meters\":0.95},\"yaw\":0,\"texSize\":512}",
    "align": {
     "axes": [
      1,
@@ -1168,13 +1168,13 @@
     0.95,
     0.214
    ],
-   "bytes": 89628,
+   "bytes": 89584,
    "tris": 3268,
    "lod1": {
     "url": "models/sword.lod1.bin",
-    "tris": 736,
+    "tris": 704,
     "u16": true,
-    "bytes": 4416
+    "bytes": 4224
    }
   },
   "jambiya": {

@@ -26,6 +26,7 @@
  * A clip that lets go of a contact it announced but did not reach (a stop, a blow cut short) emits `anim:cancel` {actor, clip}.
  */
 import * as THREE from 'three';
+import { closedSwordHand } from './sword-hand.js';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
 
 // (p6_motion: every clip the fight asks for exists on each fighter — tools/check_anim.cjs — so it needs no fallback row; an unknown
@@ -153,6 +154,7 @@ export function createHumanoid(G, modelId, opts = {}) {
   const M = inst ? humanoidMeasure(G, modelId, opts.motion) : null;
   let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
+  let bareHand = null, swordHand = null, holdingSword = false;
   const raw = {};            // clip name -> { clip, L, U, O, dur, mk (contact markers), eu / oe (emitted up to: base / overlay), ls / os (sync) }
   const mkNames = [];        // P7-TIMING: the clips that carry contact markers
   const lodAt = { x: 0, z: 0 };
@@ -184,6 +186,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     });
     const geometryFor = opts.geometryFor;
     if (geometryFor) for (const mesh of meshes) mesh.geometry = geometryFor(mesh.geometry);
+    if (meshes.length === 1) bareHand = meshes[0].geometry;
     const reduced = level => {
       const geo = G.assets.lodGeometry?.(modelId, level);
       return geo && geometryFor ? geometryFor(geo) : geo;
@@ -195,7 +198,10 @@ export function createHumanoid(G, modelId, opts = {}) {
       // pinned, only beyond 70 m: a cinematic cut far from him). A wide shot no longer carries every distant man at 12–23k triangles.
       const lod2 = reduced(2), pinned = !!opts.pinLod;
       let svc = -1;
-      const apply = () => { const g = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full; if (meshes[0].geometry !== g) meshes[0].geometry = g; };
+      const apply = () => {
+        const base = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full;
+        meshes[0].geometry = holdingSword ? swordHand(base) : base;
+      };
       lodReg = G.lod.add({ at: lodAt, near: 18, pinned, set(level) { svc = level; apply(); } });   // F04: the hero passes pinLod
       farLod = { apply, pinned };
     }
@@ -617,6 +623,14 @@ export function createHumanoid(G, modelId, opts = {}) {
     gesture(on) { if (raw.talk && (on ? !ovName : ovName === 'talk')) actor.overlay(on ? 'talk' : null, { fade: 0.3 }); },
     face(yaw, rate = 8) { yawTarget = yaw; yawRate = rate; },
     faceTo(x, z, rate = 8) { yawTarget = yawOf(x - root.position.x, z - root.position.z); yawRate = rate; },
+    setSwordHand(on) {
+      if (on === holdingSword || !bareHand) return;
+      if (on && !swordHand) swordHand = closedSwordHand(modelId, bareHand, meshes[0], sockets.gripR);
+      if (!swordHand) return;
+      holdingSword = on;
+      if (farLod) farLod.apply();
+      else meshes[0].geometry = on ? swordHand(bareHand) : bareHand;
+    },
     /** Socket object parented to a bone; children use world units. */
     socket(name) { return sockets[name] || mkSocket(name); },
     /** Sit on a parent (camel saddle) or back on the terrain (null). */
