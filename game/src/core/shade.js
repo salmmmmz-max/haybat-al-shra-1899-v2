@@ -13,6 +13,7 @@ export const SHADE_FRAGMENT = `
 
 export function createShade() {
   const uFirasa = { value: 0 };
+  const noImpact = { value: [0, 0, 0, 0] };
   /** Patch a built-in material (Lambert/Basic/Standard/Points/Sprite) in place. Idempotent. */
   function patch(mat) {
     if (!mat || mat.userData.hsShade || mat.isShaderMaterial) return mat;
@@ -20,6 +21,17 @@ export function createShade() {
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader, renderer) => {
       if (prev) prev.call(mat, shader, renderer);
+      // All skinned GLB characters share the Lambert program and its post-skin view position.
+      if (shader.skinning && mat.isMeshLambertMaterial) {
+        shader.uniforms.uImpactPatch = mat.userData.hsImpact || noImpact;
+        shader.fragmentShader = 'uniform vec4 uImpactPatch;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          if (uImpactPatch.w > 0.0 && emissive.r > 0.0) {
+            vec3 center = (viewMatrix * vec4(uImpactPatch.xyz, 1.0)).xyz;
+            float radius = length(-vViewPosition - center) / uImpactPatch.w;
+            totalEmissiveRadiance *= 1.0 - smoothstep(0.16, 1.0, radius);
+          }`);
+      }
       shader.uniforms.uFirasa = uFirasa;
       shader.fragmentShader = SHADE_PARS_FRAGMENT + shader.fragmentShader.replace('#include <dithering_fragment>', SHADE_FRAGMENT + '#include <dithering_fragment>');
     };

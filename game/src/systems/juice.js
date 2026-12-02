@@ -36,29 +36,23 @@ const VS = `
 attribute float aSize; attribute float aAlpha; attribute vec3 aColor;
 varying float vAlpha; varying vec3 vColor;
 uniform float uScale;
-#ifdef HAS_SPARK_AXIS
 attribute vec3 aAxis;
 varying vec2 vAxis;
-#endif
 #include <fog_pars_vertex>
 void main() {
   vAlpha = aAlpha; vColor = aColor;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = aAlpha > 0.003 ? aSize * uScale / max(0.3, -mvPosition.z) : 0.0;
-  #ifdef HAS_SPARK_AXIS
-    vec2 screenAxis = (modelViewMatrix * vec4(aAxis, 0.0)).xy;
-    float axisLength = length(screenAxis);
-    vAxis = axisLength > 0.001 ? vec2(screenAxis.x, -screenAxis.y) / axisLength : vec2(0.0);
-  #endif
+  vec2 screenAxis = (modelViewMatrix * vec4(aAxis, 0.0)).xy;
+  float axisLength = length(screenAxis);
+  vAxis = axisLength > 0.001 ? vec2(screenAxis.x, -screenAxis.y) / axisLength : vec2(0.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const FS = `
 varying float vAlpha; varying vec3 vColor;
 uniform bool uSpark;
-#ifdef HAS_SPARK_AXIS
 varying vec2 vAxis;
-#endif
 ${SHADE_PARS_FRAGMENT}
 #include <fog_pars_fragment>
 void main() {
@@ -66,12 +60,10 @@ void main() {
   float a;
   if (uSpark) {
     float radius = r;
-    #ifdef HAS_SPARK_AXIS
-      if (dot(vAxis, vAxis) > 0.5) {
-        vec2 p = (gl_PointCoord - 0.5) * 2.0;
-        radius = length(vec2(dot(p, vAxis), dot(p, vec2(-vAxis.y, vAxis.x)) * 3.0));
-      }
-    #endif
+    if (dot(vAxis, vAxis) > 0.5) {
+      vec2 p = (gl_PointCoord - 0.5) * 2.0;
+      radius = length(vec2(dot(p, vAxis), dot(p, vec2(-vAxis.y, vAxis.x)) * 3.0));
+    }
     float core = 1.0 - smoothstep(0.0, 1.0, radius);
     a = core * core * vAlpha;
   } else {
@@ -96,7 +88,8 @@ function pool(G, n, spark) {
   uniforms.uSpark = { value: spark };
   uniforms.uFirasa = spark ? { value: 0 } : G.shade.uFirasa;
   const blending = spark ? THREE.AdditiveBlending : THREE.NormalBlending;
-  const mat = new THREE.ShaderMaterial({ uniforms, defines: spark ? { HAS_SPARK_AXIS: 1 } : {}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
+  const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending, fog: true });
+  if (!spark) mat.defaultAttributeValues.aAxis = [0, 0, 0];
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = spark ? 60 : 50; pts.name = spark ? 'juiceSparks' : 'juiceDust';
   G.scene.add(pts);
   // per particle state (life, max, velocity, size growth)

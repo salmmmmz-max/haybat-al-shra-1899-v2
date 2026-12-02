@@ -141,27 +141,6 @@ function fitShout(material, opening) {
   material.needsUpdate = true;
 }
 
-// Keep the existing emissive pulse on the small area that took the contact. The
-// interpolated position is after skinning, so the shader sees the visible robe.
-function fitImpact(material, point) {
-  const base = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => key() + '|local-impact';
-  material.onBeforeCompile = function(shader, renderer) {
-    base.call(this, shader, renderer);
-    shader.uniforms.uImpactPatch = point;
-    shader.vertexShader = 'varying vec3 vImpactWorld;\n' + shader.vertexShader.replace('#include <project_vertex>', `
-      #include <project_vertex>
-      vImpactWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-    shader.fragmentShader = 'uniform vec4 uImpactPatch; varying vec3 vImpactWorld;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-      #include <emissivemap_fragment>
-      if (emissive.r > 0.0 && uImpactPatch.w > 0.0) {
-        float radius = length(vImpactWorld - uImpactPatch.xyz) / uImpactPatch.w;
-        totalEmissiveRadiance *= 1.0 - smoothstep(0.16, 1.0, radius);
-      }`);
-  };
-  material.needsUpdate = true;
-}
-
 export function createRaiders(G) {
   const foes = new Map(), all = [];
   // ---- pools (construction time: no lazily created materials)
@@ -315,7 +294,7 @@ export function createRaiders(G) {
       if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
       if (!m.userData.ownMat) { m.material = m.material.clone(); m.material.userData.hsShade = false; G.shade.patch(m.material); m.userData.ownMat = true; F.mats.push(m.material); }
       if (F.jaw) fitShout(m.material, F.jaw);
-      if (m.material.emissive) { fitImpact(m.material, impactPatch); F.fmats.push(m.material); }
+      if (m.material.emissive) { m.material.userData.hsImpact = impactPatch; F.fmats.push(m.material); }
     });
     F.flash = (sec, at) => {
       if (!F.fmats.length) return;
@@ -423,8 +402,15 @@ export function createRaiders(G) {
     // p6_motion: the charge's crouch is the war cry (101 Sword_Shout: the blade goes up over his head as the crouch ends)
     if (pat === 'charge') { const W = CLIP.warcry; F.actor.play('warcry', { fade: 0.2, loop: false, from: W.from, speed: (W.raised - W.from) / Math.max(0.3, F.tele) }); }
     else {
-      const c = pat === 'thrust' ? CLIP.thrust : CLIP.slash, raiseT = Math.max(0.12, F.tele - (c.hit - c.raised) - (pat === 'hitch' ? Tm.hitch : 0));
-      F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / raiseT });
+      const c = pat === 'thrust' ? CLIP.thrust : CLIP.slash;
+      // The leader's sweeping blade reaches the guard after the hand-speed peak.
+      // The hitch already advances the clip during its hold. Keep the aim and
+      // gameplay tell on raiseEnd while the animation releases earlier.
+      const holdTravel = pat === 'hitch' ? Tm.hitch * 0.08 : 0;
+      const contactLead = F.style === 'leader' && pat !== 'thrust' ? 0.095 - holdTravel : 0;
+      const raiseT = Math.max(0.12, F.tele - (c.hit - c.raised) - (pat === 'hitch' ? Tm.hitch : 0));
+      F.poseRelease = Math.max(0.12, raiseT - contactLead);
+      F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / F.poseRelease });
       F.raiseEnd = raiseT;
     }
     if (!F.slot) takeSlot(F);
@@ -503,9 +489,9 @@ export function createRaiders(G) {
           }
           break;
         }
-        if (F.pattern === 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
-        if (F.pattern === 'hitch' && F.t >= F.raiseEnd + Tm.hitch && F.t - dt < F.raiseEnd + Tm.hitch) F.actor.retime(1);
-        if (F.pattern !== 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(1);
+        if (F.pattern === 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
+        if (F.pattern === 'hitch' && F.t >= F.poseRelease + Tm.hitch && F.t - dt < F.poseRelease + Tm.hitch) F.actor.retime(1);
+        if (F.pattern !== 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(1);
         // A thrust reaches furthest. Once he sets its line, an ordinary sidestep can clear the point.
         // A sweep carries more width and can still turn until the blade starts down.
         const commitAt = F.pattern === 'thrust' ? F.tele * 0.25 : F.raiseEnd + (F.pattern === 'hitch' ? Tm.hitch : 0);
@@ -667,6 +653,7 @@ export function createRaiders(G) {
         const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
         if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
+        const wasStriking = F.state === 'strike';
         if (d > 0) tickFoe(F, d);
         if (F.jaw && F.shoutAge != null) {
           const t = F.shoutAge += d;
@@ -674,7 +661,10 @@ export function createRaiders(G) {
           F.jaw.value = Math.max(0, Math.min(1, t / .11, (.83 - t) / .48));
           if (!F.jaw.value && t >= .83) F.shoutAge = null;
         }
-        F.actor.update(d);
+        // A parry can start hit-stop inside tickFoe. Hold the visible catch
+        // before the remaining time from this tick blends toward recoil.
+        const caught = wasStriking && F.state === 'stagger' && G.sys.juice?.enabled;
+        F.actor.update(caught ? 0 : d);
         feel(F, dt);
         if (F.state === 'down' || (F.state === 'yielded' && G.time.now - F.yieldT < 1.5)) groundFall(F);   // p2_raid
         else if (F.lifted) { F.lifted = false; F.actor.root.position.y = G.world.terrain.heightAt(F.pos.x, F.pos.z); }
