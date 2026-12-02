@@ -1,0 +1,376 @@
+{
+  "comparison": {
+    "before": "449857c7ec1bc13a40f57755ffc2359d89f13831",
+    "after": "c4c1b11a708cd41cc1aec70b5436cea3f29eee3a"
+  },
+  "scene": {
+    "route": "/?try=duel&dev=1&seed=71&q=medium",
+    "viewport": [
+      844,
+      390
+    ],
+    "simulationHz": 60,
+    "browser": "Playwright Chromium with software WebGL"
+  },
+  "method": "Measure the closest points of the finite mounted blade centerlines in world space and separately after camera projection. Each group includes the decision before the pose update and five end-of-tick poses across the contact freeze. Distances describe the centerlines of the game models. Edge thickness and curvature are outside this measurement.",
+  "reproduce": [
+    "Keep the current capture_duel.cjs and its game/node_modules available. Use a separate worktree for each comparison revision and install the game dependencies in each.",
+    "In each target game directory run node tools/build.mjs --dev.",
+    "node /path/to/current/game/tools/capture_duel.cjs /path/to/target/game /tmp/duel-review --contacts",
+    "node /path/to/current/game/tools/capture_duel.cjs /path/to/target/game /tmp/duel-offset --contacts --offset",
+    "Both commands write contacts.json with full endpoint, wrist, and projected screen coordinates. trace.json records the input transitions, fight decisions, poise, and player camera.",
+    "For the sound rows, run node tools/build.mjs --dev --harness and node tools/check_sync.cjs --only strikes,defend,leader,knockfight.",
+    "For the WebKit budgets, run node tools/gate_budget.cjs --browser webkit --scenes --only r_wave3,r_duel."
+  ],
+  "approaches": {
+    "review": {
+      "before": [
+        {
+          "tick": 162,
+          "decisionGapCm": 81.5,
+          "heldGapCm": [
+            93.4,
+            93.2,
+            93.4,
+            93.3,
+            93.3
+          ],
+          "heldGapPx": [
+            15.6,
+            13.9,
+            15.8,
+            15.2,
+            15.9
+          ],
+          "handStepAtImpactCm": 32.0
+        },
+        {
+          "tick": 320,
+          "decisionGapCm": 118.1,
+          "heldGapCm": [
+            110.0,
+            109.2,
+            109.8,
+            109.4,
+            109.6
+          ],
+          "heldGapPx": [
+            35.9,
+            33.6,
+            35.3,
+            34.2,
+            34.6
+          ],
+          "handStepAtImpactCm": 35.1
+        },
+        {
+          "tick": 500,
+          "decisionGapCm": 143.3,
+          "heldGapCm": [
+            122.6,
+            121.7,
+            122.3,
+            121.9,
+            122.1
+          ],
+          "heldGapPx": [
+            43.1,
+            40.7,
+            42.5,
+            41.5,
+            41.9
+          ],
+          "handStepAtImpactCm": 37.9
+        }
+      ],
+      "after": [
+        {
+          "tick": 162,
+          "decisionGapCm": 2.5,
+          "heldGapCm": [
+            2.5,
+            2.7,
+            2.5,
+            2.5,
+            2.5
+          ],
+          "heldGapPx": [
+            0.4,
+            0.0,
+            0.0,
+            0.0,
+            0
+          ],
+          "handStepAtImpactCm": 1.5
+        },
+        {
+          "tick": 320,
+          "decisionGapCm": 24.7,
+          "heldGapCm": [
+            25.2,
+            24.3,
+            25.0,
+            24.6,
+            24.7
+          ],
+          "heldGapPx": [
+            1.4,
+            0.2,
+            1.1,
+            0.5,
+            0.8
+          ],
+          "handStepAtImpactCm": 1.5
+        },
+        {
+          "tick": 500,
+          "decisionGapCm": 15.1,
+          "heldGapCm": [
+            14.3,
+            15.7,
+            14.7,
+            15.3,
+            15.0
+          ],
+          "heldGapPx": [
+            5.9,
+            7.2,
+            6.3,
+            6.8,
+            6.6
+          ],
+          "handStepAtImpactCm": 1.5
+        }
+      ],
+      "identicalCombatEvents": 27,
+      "identicalInputTransitions": 14
+    },
+    "offset": {
+      "before": [
+        {
+          "tick": 166,
+          "decisionGapCm": 91.8,
+          "heldGapCm": [
+            101.4,
+            100.9,
+            101.3,
+            101.0,
+            101.1
+          ],
+          "heldGapPx": [
+            26.4,
+            24.2,
+            25.8,
+            24.8,
+            25.2
+          ],
+          "handStepAtImpactCm": 32.0
+        },
+        {
+          "tick": 328,
+          "decisionGapCm": 127.3,
+          "heldGapCm": [
+            116.9,
+            115.8,
+            116.6,
+            116.1,
+            116.3
+          ],
+          "heldGapPx": [
+            33.8,
+            34.6,
+            34.0,
+            34.4,
+            34.2
+          ],
+          "handStepAtImpactCm": 35.1
+        },
+        {
+          "tick": 514,
+          "decisionGapCm": 150.7,
+          "heldGapCm": [
+            128.0,
+            126.8,
+            127.7,
+            127.2,
+            127.4
+          ],
+          "heldGapPx": [
+            44.4,
+            42.4,
+            44.2,
+            43.4,
+            43.9
+          ],
+          "handStepAtImpactCm": 37.9
+        }
+      ],
+      "after": [
+        {
+          "tick": 166,
+          "decisionGapCm": 11.2,
+          "heldGapCm": [
+            10.4,
+            11.8,
+            10.8,
+            11.4,
+            11.1
+          ],
+          "heldGapPx": [
+            4.4,
+            5.6,
+            4.7,
+            5.3,
+            5.1
+          ],
+          "handStepAtImpactCm": 1.5
+        },
+        {
+          "tick": 328,
+          "decisionGapCm": 18.9,
+          "heldGapCm": [
+            19.1,
+            18.7,
+            19.0,
+            18.8,
+            18.9
+          ],
+          "heldGapPx": [
+            20.8,
+            19.8,
+            20.5,
+            20.1,
+            20.3
+          ],
+          "handStepAtImpactCm": 1.5
+        },
+        {
+          "tick": 514,
+          "decisionGapCm": 21.7,
+          "heldGapCm": [
+            20.8,
+            22.4,
+            21.2,
+            22.0,
+            21.7
+          ],
+          "heldGapPx": [
+            8.1,
+            9.5,
+            8.7,
+            9.3,
+            9.1
+          ],
+          "handStepAtImpactCm": 1.5
+        }
+      ],
+      "identicalCombatEvents": 27,
+      "identicalInputTransitions": 14
+    }
+  },
+  "scope": "Earlier visual release affects the leader forward slash, hitch and first double stroke. The parry freeze holds the authored strike before recoil. Both approaches use the same event logic, defender inputs and seeded fight. The offset approach adds a lateral input for at most 65 ticks and stops initial forward movement 0.15 m earlier.",
+  "audio": {
+    "worstUnit": "milliseconds from the corresponding motion or impact event to the decoded peak",
+    "rows": {
+      "B1": {
+        "n": 3,
+        "sounds": 3,
+        "worst": 0,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B1c": {
+        "n": 2,
+        "sounds": 2,
+        "worst": 0,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B4": {
+        "n": 5,
+        "sounds": 5,
+        "worst": 0,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B6": {
+        "n": 4,
+        "sounds": 4,
+        "worst": 11,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B7": {
+        "n": 1,
+        "sounds": 1,
+        "worst": 17,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B8": {
+        "n": 2,
+        "sounds": 2,
+        "worst": 16,
+        "doubles": 0,
+        "extra": 0
+      },
+      "B17": {
+        "n": 2,
+        "sounds": 2,
+        "worst": 0,
+        "doubles": 0,
+        "extra": 0
+      },
+      "pass": true
+    }
+  },
+  "render": {
+    "webkitBeforeAndAfter": {
+      "wave3": {
+        "programs": [
+          34,
+          32
+        ],
+        "drawCalls": [
+          45,
+          45
+        ],
+        "triangles": [
+          175954,
+          175954
+        ]
+      },
+      "duel": {
+        "programs": [
+          34,
+          32
+        ],
+        "drawCalls": [
+          51,
+          51
+        ],
+        "triangles": [
+          160544,
+          160544
+        ]
+      }
+    },
+    "impact": {
+      "threshold": "at least 5/255 difference in one color channel on the same rendered frame with the contact emissive toggled",
+      "size": [
+        844,
+        390
+      ],
+      "pixelCount": 1919,
+      "bounds": [
+        372,
+        157,
+        427,
+        220
+      ],
+      "reducedMotionCount": 0,
+      "pixelIdEncoding": "row-major zero-based RGBA pixel index as a little-endian unsigned 32-bit integer",
+      "beforeAndAfterPixelIdSHA256": "9dc5152fe2cf731dc68d9ac4e42b75a6e5ecd9f00845f61e30c117cff09a3969"
+    }
+  }
+}

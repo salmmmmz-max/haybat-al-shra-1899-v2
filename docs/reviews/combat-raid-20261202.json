@@ -1,0 +1,581 @@
+{
+  "comparison": {
+    "before": "0c01941a40604d53cbc724bf3180d6b3f0b2c059",
+    "after": "449857c7ec1bc13a40f57755ffc2359d89f13831",
+    "intermediate": "a4eb2363acfef59bef0083e7a6efff16d5576587"
+  },
+  "environment": {
+    "browser": "Chromium software WebGL",
+    "viewport": [
+      844,
+      390
+    ],
+    "seed": 1899,
+    "scenario": "Combat acceptance arena using game actors, directional movement and strikes from fixed starting positions."
+  },
+  "reproduce": [
+    "cd game",
+    "node tools/build.mjs --dev --harness",
+    "node tools/accept_combat.cjs --only K-09,K-16",
+    "node tools/gate_fps.cjs --suite combat",
+    "node tools/accept_raid.cjs --only R-06"
+  ],
+  "comparisonMethod": "Use the same acceptance fixtures on each runtime. K-09 gives each matchup its own RNG stream and clears retry assistance between rounds.",
+  "K09": {
+    "criteria": {
+      "skilledWinsVsThreeAndLeader": 12,
+      "strikeOnlyWinsVsOne": 12,
+      "minimumStrikeOnlyRoundsWithKnockdownVsThree": 6
+    },
+    "roundSeeds": [
+      441811912,
+      425034875,
+      475365538,
+      458588509,
+      508923268,
+      492146231,
+      542476670,
+      525700073,
+      576034384,
+      559253699,
+      27094027,
+      43871128
+    ],
+    "rngStreams": [
+      "fencer",
+      "single",
+      "group"
+    ],
+    "hz": 60,
+    "before": {
+      "skilledWins": 12,
+      "soloStrikeOnlyWins": 12,
+      "groupStrikeOnlyWins": 11,
+      "groupRoundsWithKnockdown": 11,
+      "groupKnockdownsBySeed": [
+        3,
+        1,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        0,
+        1,
+        1
+      ],
+      "skilledHitsTaken": 0,
+      "medianGroupDurationSec": 18.73
+    },
+    "after": {
+      "skilledWins": 12,
+      "soloStrikeOnlyWins": 12,
+      "groupStrikeOnlyWins": 12,
+      "groupRoundsWithKnockdown": 7,
+      "groupKnockdownsBySeed": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "skilledHitsTaken": 0,
+      "medianGroupDurationSec": 15.14
+    },
+    "intermediateAtHz": {
+      "20": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 8
+      },
+      "30": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 8
+      },
+      "60": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 8
+      },
+      "120": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 9
+      }
+    },
+    "afterAtHz": {
+      "20": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 8
+      },
+      "30": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 7
+      },
+      "60": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 7
+      },
+      "120": {
+        "pass": true,
+        "skilledWins": 12,
+        "soloStrikeOnlyWins": 12,
+        "groupRoundsWithKnockdown": 8
+      }
+    }
+  },
+  "K16": {
+    "lineSeed": 4104622310,
+    "setup": "The leader opens 1.7 m from Dhari. Dhari keeps still or holds lateral movement from the windup, with no guard or dodge. Samples compare the ground wedge mesh and actor yaw with the resolved hit and recovery.",
+    "guardSetup": "The leader is kept within sword range for 12 s with the player idle and no attack token. Twelve fresh neutral leaders then each receive one strike. A thirteenth leader raises his guard for 200 ms before the input. A block after less than 100 ms of guard on the preceding sample counts as unannounced (1 ms tolerance). In the two-strike overlap case, the leader starts raising his sword eight 60 Hz frames after the player starts the opener. The raisingContacts age field is the actor state timer when combat emits hit. When an early blow restarts his stagger, that timer reads zero.",
+    "before": {
+      "guard": {
+        "guardsWithoutInput": 0,
+        "unknownBlocks": 8,
+        "blocked": 9,
+        "hits": 4,
+        "raisingContacts": [
+          {
+            "kind": "block",
+            "age": 0.05,
+            "poiseLost": 0
+          },
+          {
+            "kind": "hit",
+            "age": 0.317,
+            "poiseLost": 13
+          }
+        ]
+      },
+      "lines": [
+        {
+          "attack": "thrust",
+          "sidestep": false,
+          "hz": 60,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 60,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 8.73,
+          "turnDuringBladeReleaseDeg": 1.71,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "slash",
+          "sidestep": true,
+          "hz": 60,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 9.71,
+          "turnDuringBladeReleaseDeg": 1.49,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "double",
+          "sidestep": false,
+          "hz": 60,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 0.77,
+          "turnDuringBladeReleaseDeg": 0.06,
+          "hits": 2,
+          "whiffs": 0,
+          "strikes": 2,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 30,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 8.28,
+          "turnDuringBladeReleaseDeg": 1.51,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 120,
+          "meshRadiusM": 1.75,
+          "meshHalfArcDeg": 38,
+          "maximumCueYawErrorDeg": 10.56,
+          "turnDuringBladeReleaseDeg": 2.26,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        }
+      ]
+    },
+    "after": {
+      "guard": {
+        "guardsWithoutInput": 3,
+        "unknownBlocks": 0,
+        "blocked": 1,
+        "hits": 12,
+        "raisingContacts": [
+          {
+            "kind": "hit",
+            "age": 0.05,
+            "poiseLost": 25
+          },
+          {
+            "kind": "block",
+            "age": 0.4,
+            "poiseLost": 25
+          }
+        ]
+      },
+      "lines": [
+        {
+          "attack": "thrust",
+          "sidestep": false,
+          "hz": 60,
+          "meshRadiusM": 3,
+          "meshHalfArcDeg": 18,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 60,
+          "meshRadiusM": 3,
+          "meshHalfArcDeg": 18,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 0,
+          "whiffs": 1,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "slash",
+          "sidestep": true,
+          "hz": 60,
+          "meshRadiusM": 2.4,
+          "meshHalfArcDeg": 40,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 1,
+          "whiffs": 0,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "double",
+          "sidestep": false,
+          "hz": 60,
+          "meshRadiusM": 2.4,
+          "meshHalfArcDeg": 40,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 2,
+          "whiffs": 0,
+          "strikes": 2,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 30,
+          "meshRadiusM": 3,
+          "meshHalfArcDeg": 18,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 0,
+          "whiffs": 1,
+          "strikes": 1,
+          "enteredRecovery": true
+        },
+        {
+          "attack": "thrust",
+          "sidestep": true,
+          "hz": 120,
+          "meshRadiusM": 3,
+          "meshHalfArcDeg": 18,
+          "maximumCueYawErrorDeg": 0,
+          "turnDuringBladeReleaseDeg": 0,
+          "hits": 0,
+          "whiffs": 1,
+          "strikes": 1,
+          "enteredRecovery": true
+        }
+      ]
+    },
+    "intermediate": {
+      "guard": {
+        "guardsWithoutInput": 3,
+        "unknownBlocks": 0,
+        "blocked": 1,
+        "hits": 12,
+        "raisingContacts": [
+          {
+            "kind": "hit",
+            "age": 0,
+            "poiseLost": 25
+          },
+          {
+            "kind": "hit",
+            "age": 0,
+            "poiseLost": 50
+          }
+        ]
+      }
+    }
+  },
+  "limits": "K-16 samples the telegraph mesh and the resolved hit cone at close range. K-09 records scripted fights. Handset frame pacing, exact skinned sword contact and a human player’s judgement require separate evidence.",
+  "R06": {
+    "scene": "Chapter 7 Wadi waves and the raid leader, using real story tuning and the natural retry loop. The player who mashes attacks never guards or dodges. The harness runs two skilled seeds, six fixed strike-only seeds at zero help, and two seeds at maximum help for each of four fights.",
+    "beforeRuntime": "a4eb2363acfef59bef0083e7a6efff16d5576587",
+    "afterRuntimeBlob": "19271203355d8acf04236b35d13f4dcf41413bff",
+    "change": "A normal hit as a guard starts to rise still removes full poise. A surviving opponent can finish raising his blade and deflect the next swing.",
+    "beforeGuardCompletion": {
+      "pass": false,
+      "skilledWinsWithoutHelp": 8,
+      "strikeOnlyLossesAtHelp0": {
+        "wadiWave3": 0,
+        "leader": 0
+      },
+      "strikeOnlyWinsAtHelp3": 8,
+      "errors": 0,
+      "wadiWave3": [
+        {
+          "seed": 1,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/24s"
+        },
+        {
+          "seed": 2,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/20s"
+        },
+        {
+          "seed": 3,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/22s"
+        },
+        {
+          "seed": 4,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/18s"
+        },
+        {
+          "seed": 5,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/19s"
+        },
+        {
+          "seed": 6,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd0/16s"
+        }
+      ],
+      "leader": [
+        {
+          "seed": 1,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/22s"
+        },
+        {
+          "seed": 2,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/22s"
+        },
+        {
+          "seed": 3,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/28s"
+        },
+        {
+          "seed": 4,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/26s"
+        },
+        {
+          "seed": 5,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/25s"
+        },
+        {
+          "seed": 6,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/25s"
+        }
+      ]
+    },
+    "afterGuardCompletion": {
+      "pass": true,
+      "skilledWinsWithoutHelp": 8,
+      "strikeOnlyLossesAtHelp0": {
+        "wadiWave3": 2,
+        "leader": 1
+      },
+      "strikeOnlyWinsAtHelp3": 8,
+      "errors": 0,
+      "wadiWave3": [
+        {
+          "seed": 1,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/22s"
+        },
+        {
+          "seed": 2,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/20s"
+        },
+        {
+          "seed": 3,
+          "firstAttemptLost": true,
+          "highestAssistance": 1,
+          "attempts": "d0/kd3/23s w1/kd0/13s"
+        },
+        {
+          "seed": 4,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/21s"
+        },
+        {
+          "seed": 5,
+          "firstAttemptLost": true,
+          "highestAssistance": 1,
+          "attempts": "d0/kd3/22s w1/kd0/13s"
+        },
+        {
+          "seed": 6,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/22s"
+        }
+      ],
+      "leader": [
+        {
+          "seed": 1,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/24s"
+        },
+        {
+          "seed": 2,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/27s"
+        },
+        {
+          "seed": 3,
+          "firstAttemptLost": true,
+          "highestAssistance": 1,
+          "attempts": "d0/kd3/26s w1/kd1/19s"
+        },
+        {
+          "seed": 4,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd1/24s"
+        },
+        {
+          "seed": 5,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/27s"
+        },
+        {
+          "seed": 6,
+          "firstAttemptLost": false,
+          "highestAssistance": 0,
+          "attempts": "w0/kd2/28s"
+        }
+      ]
+    },
+    "afterRuntime": "449857c7ec1bc13a40f57755ffc2359d89f13831"
+  },
+  "storyRegression": {
+    "difficulty": "story",
+    "chapters": [
+      6,
+      1,
+      2,
+      3,
+      7,
+      4,
+      5
+    ],
+    "beatEntries": 38,
+    "steps60Hz": 23937,
+    "finalBeat": "c5_end",
+    "saveFinished": true,
+    "chosenOutcome": "ransom",
+    "fightsWon": 4,
+    "assistancePerFight": 2,
+    "maximumConcurrentAttackers": 1,
+    "timedOut": false,
+    "errors": [],
+    "pageErrors": [],
+    "normalRaidChecks": {
+      "R-01": true,
+      "R-03": true,
+      "R-04": true,
+      "R-05": true
+    }
+  }
+}
