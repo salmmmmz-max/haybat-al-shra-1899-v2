@@ -1,0 +1,134 @@
+{
+  "runtimeCommit": "8765d8636ed44eb0a46e66d41b43c4be3943c176",
+  "environment": "Playwright 1.62.1 with Chromium 156.0.8078.79 on Linux, emulated mobile touch and hardware keyboard input",
+  "negativeControls": [
+    {
+      "commit": "9da9ec42f9af25d950925c3e8e6901e81d68a409",
+      "route": "/",
+      "viewport": [
+        568,
+        320
+      ],
+      "finding": "Opening Settings, count preference or Chapters left document.body focused. Escape stayed on each screen. Six locked chapters remained enabled, and the Settings and Chapters back arrows lacked accessible names."
+    },
+    {
+      "commit": "6ae24c75287d4b9eb2f17b8ceba0aa89bcb99926",
+      "route": "/",
+      "viewport": [
+        568,
+        320
+      ],
+      "textScale": 1.3,
+      "finding": "Returning from the controls guide left the tabs inside a 4 px clipped strip. A touch at the Story tab center landed on the Invert Y settings row."
+    }
+  ],
+  "normalEntryNavigation": {
+    "command": "node tools/accept_menu_navigation.cjs",
+    "checks": [
+      "Settings and guide opened with trusted keyboard and touch, source-appropriate mappings, reverse and forward Tab containment, Escape inside the save textbox, focus returned to openers, browser Back returned to Pause, actual viewport turn followed by another pause/resume.",
+      "The Story tab strip measures 36 px tall at 568×320 and text scale 1.3. The center at (132.4, 78.8) hit the Story tab."
+    ],
+    "results": [
+      {
+        "route": "story",
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "pass": true
+      },
+      {
+        "route": "world",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pass": true
+      }
+    ]
+  },
+  "saveExportRestore": {
+    "command": "node tools/accept_savecode.cjs",
+    "checks": "Real clipboard export, truncation rejected without a write, valid import confirmed before saving, opposite route save preserved, resumed checkpoint verified after player confirmation.",
+    "results": [
+      {
+        "mode": "story",
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "characters": 195,
+        "checkpoint": "c3_fire",
+        "pass": true
+      },
+      {
+        "mode": "world",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "characters": 335,
+        "checkpoint": "day 2",
+        "pass": true
+      }
+    ]
+  },
+  "phoneLayout": {
+    "command": "node tools/accept_p1_ui.cjs --only UX-03,UX-04,UX-13",
+    "build": "Development build from the same source, for the fixture that sets text size and advances simulated time.",
+    "panelSizesAndTextScales": {
+      "568x320@1": "ok",
+      "568x320@1.3": "ok",
+      "800x340@1": "ok",
+      "800x340@1.3": "ok",
+      "667x375@1": "ok",
+      "667x375@1.3": "ok",
+      "844x390@1": "ok",
+      "844x390@1.3": "ok",
+      "320x568@1": "ok",
+      "320x568@1.3": "ok",
+      "375x667@1": "ok",
+      "375x667@1.3": "ok",
+      "390x844@1": "ok",
+      "390x844@1.3": "ok"
+    },
+    "settingsSizesAndSliderGestures": {
+      "fit": {
+        "568x320@1": "ok",
+        "568x320@1.3": "ok",
+        "667x375@1": "ok",
+        "667x375@1.3": "ok",
+        "800x340@1": "ok",
+        "800x340@1.3": "ok",
+        "844x390@1": "ok",
+        "844x390@1.3": "ok",
+        "320x568@1": "ok",
+        "320x568@1.3": "ok",
+        "390x844@1": "ok",
+        "390x844@1.3": "ok"
+      },
+      "swipe": {
+        "844x390": {
+          "start": 0.5,
+          "afterVerticalSwipe": 0.5,
+          "afterHorizontalDrag": 0.3
+        },
+        "390x844": {
+          "start": 0.5,
+          "afterVerticalSwipe": 0.5,
+          "afterHorizontalDrag": 0.3
+        },
+        "568x320": {
+          "start": 0.5,
+          "afterVerticalSwipe": 0.5,
+          "afterHorizontalDrag": 0
+        }
+      }
+    },
+    "browserBack": {
+      "commitsOnPagehide": 0,
+      "titleBackLeaves": true
+    }
+  },
+  "deviceCoverage": "These tests exercise emulated phone dimensions and real browser input. Physical iOS/Android assistive technology, native gestures and device safe areas need device testing."
+}

@@ -441,5 +441,37 @@
     "node tools/accept_opening.cjs --nobuild --only O-01,O-02,O-04",
     "node tools/accept_water.cjs --only F08,F10,F23",
     "node tools/accept_raid.cjs --only R-06"
-  ]
+  ],
+  "combinedBuild": {
+    "commit": "6ae24c75287d4b9eb2f17b8ceba0aa89bcb99926",
+    "completeJourneys": {
+      "high": {
+        "distinctBeats": 38,
+        "score": 4,
+        "resumedCheckpoints": 7,
+        "touchChoices": 5,
+        "endAction": "title-complete-save",
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      },
+      "middle": {
+        "distinctBeats": 38,
+        "score": 2,
+        "resumedCheckpoints": 0,
+        "touchChoices": 5,
+        "endAction": "chapter-replay-c2_march",
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      },
+      "low": {
+        "distinctBeats": 38,
+        "score": 0,
+        "resumedCheckpoints": 0,
+        "touchChoices": 5,
+        "endAction": "chapter-replay-c2_march",
+        "worldCopiesUnchanged": true,
+        "pageErrors": []
+      }
+    }
+  }
 }
