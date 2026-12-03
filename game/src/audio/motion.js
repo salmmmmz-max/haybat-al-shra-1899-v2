@@ -46,7 +46,8 @@ export function installMotion(G, K) {
     if (!buf) { stats.missing++; return; }
     lastL.set(L, k);
     const m = meta(L.ids[k]), cat = (m && m.cat) || 'foley', mx = MIX[cat] || MIX.foley, s = spatial(at, pan, ref);
-    const v = vol * (L.gain === undefined ? 1 : L.gain) * (L.gk ? L.gk[k] : 1) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * K.gainJitter(cat, L.g) / 20);
+    const walking = /^step\.(sand|soft|gravel)$/.test(curCue);
+    const v = (walking ? 0.7 : 1) * vol * (L.gain === undefined ? 1 : L.gain) * (L.gk ? L.gk[k] : 1) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * K.gainJitter(cat, L.g) / 20);
     if (v < 0.003) return;
     const rate = Math.pow(2, ((L.rate ? 12 * Math.log2(L.rate) : 0) + (rnd() * 2 - 1) * K.pitchJitter(cat, L.j)) / 12);
     const seg = L.segs ? L.segs[k] : L.seg, a = seg ? seg[0] : 0, b = seg ? Math.min(seg[1], buf.duration) : buf.duration;
@@ -60,7 +61,12 @@ export function installMotion(G, K) {
     if (a + skip >= b - 0.01) return;
     const vs = slot(start); if (!vs) { stats.dropped++; return; }
     const ctx = K.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-    const g = ctx.createGain(); src.connect(g);
+    const g = ctx.createGain();
+    if (walking) {
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'highshelf'; tone.frequency.value = 2200; tone.gain.value = -6;
+      src.connect(tone); tone.connect(g);
+    } else src.connect(g);
     const end = start + (b - a - skip) / rate;
     if (skip > 0 || a > 0) { g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(v, start + 0.004); } else g.gain.value = v;
     if (seg) { g.gain.setValueAtTime(v, Math.max(start + 0.005, end - 0.015)); g.gain.linearRampToValueAtTime(0, end); }   // a window ends in 15 ms
