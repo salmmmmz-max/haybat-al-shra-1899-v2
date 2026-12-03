@@ -26,6 +26,7 @@
  *                                 unless hand: true (aim); a missing model falls back to a small procedural stand-in
  *   itemObject                    the Object3D of the held item (combat fits the rifle between both hands)
  *   rise(after = 0)               end a running knockdown early: he starts getting up `after` s from now (a won grapple)
+ *   responsiveWolfDuel()          scoped guard controls: strike facing never redirects the stick; both bodies share hit-stop
  * P7-TIMING: steps come from the feet, not from distance — player:step {x, z, yaw, foot, surface, run, camel, plant, in} is emitted for each
  *   anim:contact of HIS actor (a foot plant of the walk / run / back-step, a dodge's or a get-up's foot placed: the real foot, L / R) and of
  *   the camel he rides (each pad's touchdown, LF RF LH RH) — `in` = real seconds until the contact (announced a little ahead). The mount /
@@ -101,7 +102,9 @@ export function createPlayer(G) {
   let yaw = 0, speed = 0, mode = 'foot', mounted = null;
   let heldPose = null, job = null, aim = null, dn = null, itemName = null, itemObj = null, flameH = null, boundsT = -99, seq = 0;
   let op = null;                                   // running mount/dismount { kind, tok, camel, wasRidden, wasKneel }
-  let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false, swingLockT = -99, hook = null, gutter = false;
+  let swingT = -99, swingQ = false, swingTok = 0, swingAnim = false, swingLockT = -99, swingLockDur = 0, hook = null, gutter = false;
+  let wolfControl = null;
+  const swingNow = () => wolfControl ? wolfControl.clock : G.time.now;
   let fence = null, moving = false, gs = 0;        // gs = ground speed actually achieved after collisions (steps, gait)
   let lmSpeed = Infinity, lmMul = 1, lmRun = true, lmPace = Infinity, lmToward = null;
   let runGate = false, running = false;            // p4_move M1-02: analog run gate (hysteresis) · the hero runs now
@@ -184,7 +187,7 @@ export function createPlayer(G) {
   }
   /** the swing itself (gameplay event + restartable upper-body clip) */
   function doSwing() {
-    swingQ = false; swingT = G.time.now;
+    swingQ = false; swingT = swingNow();
     const w = G.actors.wolves && G.actors.wolves.next; let a = null;
     if (w && w.pos) {
       const ay = yawOf(w.pos.x - pos.x, w.pos.z - pos.z);
@@ -197,6 +200,13 @@ export function createPlayer(G) {
     const end = () => { if (swingTok === tok) swingAnim = false; };
     const p = actor.overlayOnce('swing', { hold: 0.5 }); p.then(end, end);
     return p;
+  }
+  function cancelSwing() {
+    aim = null; swingQ = false; swingT = -99; swingLockT = -99; swingLockDur = 0;
+    swingAnim = false; swingTok++;
+    if (gutter && flameH) flameH.setLit(true);
+    gutter = false;
+    if (actor) actor.overlay(itemName === 'torch' ? 'torch' : null, { fade: 0.1 });
   }
   /** P7-TIMING: one step = one contact of his foot (or of his camel's pad); `inS` = real s until it lands (one reused event object) */
   // P9 merges close pad sounds. Prints and dust follow the separate physical touchdown.
@@ -257,6 +267,23 @@ export function createPlayer(G) {
     /** p2_combat: the fight's hook (see the header) */
     get combat() { return hook; }, set combat(h) { hook = h || null; },
     get itemObject() { return itemObj; },
+    /** The world guard opts in; story movement and swing timing keep their original defaults. */
+    responsiveWolfDuel() {
+      if (wolfControl) wolfControl.remove();
+      ensure(); cancelSwing();
+      const previousClock = actor.realFor;
+      const control = { clock: G.time.now, moveYaw: yaw, remove() {
+        if (wolfControl !== control) return;
+        wolfControl = null; cancelSwing(); actor.realFor = previousClock;
+        // Leaving the activity during its pin must not carry a fall or a buffered strike into the camp.
+        if (mode === 'down') { dn = null; mode = mounted ? 'mounted' : 'foot'; actor.root.rotation.x = 0; actor.play(mounted ? 'sit' : 'idle', { fade: 0.2 }); }
+        speed = 0; gs = 0; pv.x = pv.z = 0;
+      } };
+      wolfControl = control;
+      actor.realFor = seconds => G.sys.juice ? G.sys.juice.realFor(seconds) : seconds;
+      G.scope.onEnd(control.remove);
+      return control;
+    },
 
     spawn(x, z, y = 0) {
       if (actor && !realModel && G.assets.model(P.modelId)) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
@@ -344,6 +371,7 @@ export function createPlayer(G) {
     },
     knockdown(seconds = 2.5, { slide = 1.5 } = {}) {
       if (!ensure() || dn) return G.scope.sleep(seconds);
+      if (wolfControl) cancelSwing();
       const T = G.state.fastText ? 0.08 : seconds, vl = Math.hypot(pv.x, pv.z);
       let dx = vl > 0.1 ? pv.x / vl : -Math.sin(yaw), dz = vl > 0.1 ? pv.z / vl : -Math.cos(yaw);
       if (slide && typeof slide === 'object') {            // a vector slide {x,z} (metres, e.g. downwind): direction + length
@@ -398,14 +426,16 @@ export function createPlayer(G) {
      */
     swing() {
       if (!ensure() || mode === 'down') return Promise.resolve();
-      if (G.time.now < swingLockT) return Promise.resolve();                 // p2_combat: a whiff — the press is dropped
-      if (G.time.now - swingT < SWING_RECOVER) { swingQ = true; return Promise.resolve(); }
+      if (swingNow() < swingLockT) return Promise.resolve();                 // p2_combat: a whiff — the press is dropped
+      if (swingNow() - swingT < SWING_RECOVER) { swingQ = true; return Promise.resolve(); }
       return doSwing();
     },
     get swinging() { return swingAnim; },
     /** p2_combat: a whiff locks the brand for s seconds (its flame gutters meanwhile); presses meanwhile are dropped */
-    lockSwing(sec) { swingLockT = G.time.now + sec; swingQ = false; if (flameH && flameH.lit) { flameH.setLit(false); gutter = true; } },
-    get swingLocked() { return G.time.now < swingLockT; },
+    lockSwing(sec) { swingLockDur = sec; swingLockT = swingNow() + sec; swingQ = false; if (flameH && flameH.lit) { flameH.setLit(false); gutter = true; } },
+    get swingLocked() { return swingNow() < swingLockT; },
+    /** Remaining recovery, including an early swing's lock: 1 just started, 0 ready. */
+    get swingRecovery() { const now = swingNow(); return clamp(Math.max((SWING_RECOVER - (now - swingT)) / SWING_RECOVER, (swingLockT - now) / Math.max(0.001, swingLockDur)), 0, 1); },
     /** p2_combat: the fight moves the hero — usual colliders, fences, bounds, steps and trail; returns metres moved */
     drive(vx, vz, y, dt) {
       if (!actor) return 0;
@@ -431,6 +461,7 @@ export function createPlayer(G) {
     get gallopHold() { return gallopT; },
     fence(x, z, r) { const f = { x, z, r, remove() { if (fence === f) fence = null; } }; fence = f; return f; },
     onBeatEnd() {
+      if (wolfControl) wolfControl.remove();
       for (let i = limits.length - 1; i >= 0; i--) if (!String(limits[i].tag).startsWith('level:')) limits.splice(i, 1);
       aggregate();
       cancelOp();                                                  // F02: a beat that ends mid-mount leaves no half state
@@ -440,6 +471,7 @@ export function createPlayer(G) {
       if (swingAnim) { swingAnim = false; swingTok++; if (actor) actor.overlay(itemName === 'torch' ? 'torch' : null, { fade: 0.15 }); }
     },
     onLevelUnload() {
+      if (wolfControl) wolfControl.remove();
       limits.length = 0; aggregate();
       if (op && op.camel !== mounted && op.kind === 'mount') op.camel.ridden = op.wasRidden;
       op = null; seq++;
@@ -454,11 +486,15 @@ export function createPlayer(G) {
     update(dt) {
       if (!actor) return;
       moving = false;
-      if (gutter && G.time.now >= swingLockT) { gutter = false; if (flameH) flameH.setLit(true); }   // p2_combat: the whiff is over
+      if (wolfControl) {
+        dt = G.state.mode === 'play' && !G.input.locked ? (G.sys.juice ? G.sys.juice.dt(dt) : dt) : 0;
+        wolfControl.clock += dt;
+      }
+      if (gutter && swingNow() >= swingLockT) { gutter = false; if (flameH) flameH.setLit(true); }   // p2_combat: the whiff is over
       if (hook && mode === 'foot' && !mounted && !heldPose && hook.update(dt)) return;   // p2_combat: the fight drives him
       if (heldPose && mode !== 'down') { actor.place(pos.x, pos.z, yaw); actor.update(dt); return; }
       const play = G.state.mode === 'play';
-      if (swingQ && G.time.now - swingT >= SWING_RECOVER) { if (play && mode !== 'down' && mode !== 'scripted') doSwing(); else swingQ = false; }   // the buffered press
+      if (swingQ && swingNow() - swingT >= SWING_RECOVER) { if (play && mode !== 'down' && mode !== 'scripted') doSwing(); else swingQ = false; }   // the buffered press
       let mx = 0, my = 0, mag = 0;
       if (play && mode !== 'scripted' && mode !== 'down') { mx = G.input.move.x; my = G.input.move.y; mag = Math.hypot(mx, my); }
       const camYaw = G.actors.cam.yaw;
@@ -589,7 +625,8 @@ export function createPlayer(G) {
         fwd(moveYaw, _f); right(moveYaw, _r);
         let ty = yawOf(_f.x * my + _r.x * mx, _f.z * my + _r.z * mx);
         if (lmToward) { const q = pointOf(lmToward), wy = yawOf(q.x - pos.x, q.z - pos.z); if (Math.abs(angleDelta(ty, wy)) <= TOWARD_BACK) ty = wy; }   // C5-07
-        const diff = Math.abs(angleDelta(yaw, ty));
+        const diff = wolfControl ? 0 : Math.abs(angleDelta(yaw, ty));
+        if (wolfControl) wolfControl.moveYaw = ty;
         if (!aim) yaw = turnToward(yaw, ty, 540 * DEG * dt);
         runGate = runGate ? mag >= RUN_OUT : mag >= RUN_IN;
         const run = (runGate || G.input.held('run')) && lmRun;
@@ -611,7 +648,9 @@ export function createPlayer(G) {
       const lam = target > speed ? (target > WALK + 0.1 && speed > WALK * 0.9 ? ab('runacc', G) : ACC_UP) : ACC_DOWN, d0 = travel(speed, target, lam, dt);   // OSS-05 A/B: walk → run λ
       speed = damp(speed, target, lam, dt);
       if (speed < 0.02 && target === 0) speed = 0;
-      fwd(yaw0 + angleDelta(yaw0, yaw) * 0.5, _f);
+      // A strike turns his upper body toward the wolf without pulling a retreat/side-step into its jaws.
+      const travelYaw = wolfControl && !jb ? wolfControl.moveYaw : yaw0 + angleDelta(yaw0, yaw) * 0.5;
+      fwd(travelYaw, _f);
       const bx = pos.x, bz = pos.z;
       _o.x = bx + _f.x * d0 + pv.x * dt; _o.z = bz + _f.z * d0 + pv.z * dt;
       edge(bx, bz, dt); collide(_o); bounds(_o.x, _o.z, dt);
@@ -623,7 +662,7 @@ export function createPlayer(G) {
       actor.place(pos.x, pos.z, yaw);
       // QA4: a scripted pose (kneel / sit / talk …) set by a chapter must survive — locomotion() overwrote it every tick
       const pose = mode === 'scripted' && !jb && speed === 0 && actor.clip && actor.clip !== 'idle' && actor.clip !== 'walk' && actor.clip !== 'run';
-      if (!pose) actor.locomotion(Math.min(speed, gs));
+      if (!pose) actor.locomotion(Math.min(speed, gs) * (wolfControl && Math.cos(travelYaw - yaw) < -0.35 ? -1 : 1));
       actor.update(dt);
     },
   };

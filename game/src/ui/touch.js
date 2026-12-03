@@ -129,9 +129,17 @@ export function createTouch(G, root, ctx) {
   // context button
   const ctxB = h('button', 'tb ctx none', el);
   const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true), ctxK = kh(ctxB, 'E');
-  let ctxAct = 'interact';                           // p2_combat: «اضرب» taps 'strike' (and never steers the camera)
-  const ctxRel = holdBtn(ctxB, () => { const cu = CUI(); ctxAct = cu && cu.strike ? 'strike' : 'interact'; G.input.setHeld(ctxAct, true, 'ui'); }, () => G.input.setHeld(ctxAct, false, 'ui'), () => ctxAct !== 'strike');
+  let ctxAct = 'interact', ctxAttacking = false;
+  const ctxRel = holdBtn(ctxB, () => {
+    const cu = CUI(); ctxAct = cu && cu.strike ? 'strike' : 'interact';
+    // The staff uses interact, but its attack thumb must stay as steady as a sword's.
+    // Remember the gesture at contact even if a grapple takes the button while it is held.
+    ctxAttacking = ctxAct === 'strike' || G.sys.interact?.verb?.kind === 'swing';
+    G.input.setHeld(ctxAct, true, 'ui');
+  }, () => { G.input.setHeld(ctxAct, false, 'ui'); ctxAttacking = false; }, () => !ctxAttacking);
   const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
+  const ctxWolfWindow = flag(ctxB, 'wolf-window'), ctxWolfRecover = flag(ctxB, 'wolf-recover');
+  let ctxDisabled = false;
   // p2_combat: «صدّ» (guard, hold) where the eye sits
   const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
   const guardTell = ring(grdB, 'tell', 30, 3), showGuardTell = flag(grdB, 'incoming');
@@ -194,7 +202,9 @@ export function createTouch(G, root, ctx) {
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
       const cu = CUI();
-      if (cruise && cu && cu.guard) uncruise();                  // a sword fight ends the run lock (it would charge and «تنحَّ» forward)
+      const duel = G.actors.wolves?.duelState;
+      const responsiveWolf = !!(duel?.active && duel.responsive);
+      if (cruise && ((cu && cu.guard) || responsiveWolf)) uncruise();
       const counter = !!(cu && cu.strike && cu.counter && !cu.qte);
       if (cu && cu.strike) { label = t(counter ? 'combat.btn.counter' : cu.strike); prog = counter ? cu.counterFraction : 0; }
       else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
@@ -217,7 +227,18 @@ export function createTouch(G, root, ctx) {
       }
       showGuardTell(guard > 0); guardTell.set(guard);
       showDodgeTell(dodge > 0); dodgeTell.set(dodge);
-      ctxLock(!!(v && v.kind === 'swing' && G.actors.player.swingLocked));   // p2_combat: a whiff locks the swing (wolves)
+      const wolfSwing = !!(responsiveWolf && v?.kind === 'swing' && !(cu && cu.strike));
+      const swingLocked = !!(v?.kind === 'swing' && G.actors.player.swingLocked);
+      const recovery = wolfSwing ? clamp(duel.recovery || 0, 0, 1) : 0;
+      // A crouch may still be a feint. Only the committed leap calls for a timed strike.
+      ctxWolfWindow(wolfSwing && duel.phase === 'lunge' && recovery <= 0 && !swingLocked);
+      ctxWolfRecover(recovery > 0);
+      if (wolfSwing && recovery > 0) prog = recovery;
+      ctxLock(swingLocked);
+      if (swingLocked !== ctxDisabled) {
+        ctxDisabled = swingLocked;
+        if (ctxDisabled) ctxB.setAttribute('aria-disabled', 'true'); else ctxB.removeAttribute('aria-disabled');
+      }
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
       const k = cu && cu.strike ? 'J' : 'E'; if (ctxK.textContent !== k) ctxK.textContent = k;   // p2_combat: the strike key in a fight
       if (label !== ctxLabel) { ctxLabel = label; if (label) ctxB.setAttribute('aria-label', label); else ctxB.removeAttribute('aria-label'); }

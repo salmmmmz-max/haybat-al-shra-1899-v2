@@ -44,7 +44,7 @@ export const UI_STRINGS = {
   'ui.set.haptics': 'الاهتزاز', 'ui.on': 'يعمل', 'ui.off': 'متوقف',
   'steady.hold': 'اثبُت', 'steady.brace': 'اثبُت', 'steady.walk': 'امشِ بثبات',
   'verb.use': 'استعمل', 'verb.talk': 'حدّث', 'verb.inspect': 'تفحّص', 'verb.mount': 'اركب', 'verb.dismount': 'انزل',
-  'verb.pull': 'اسحب', 'verb.swing': 'لوّح', 'verb.steady': 'اثبُت', 'verb.light': 'أشعل', 'verb.take': 'خذ',
+  'verb.pull': 'اسحب', 'verb.swing': 'لوّح', 'verb.staffStrike': 'اضرب', 'verb.steady': 'اثبُت', 'verb.light': 'أشعل', 'verb.take': 'خذ',
   'verb.hang': 'علّق', 'verb.drink': 'اشرب', 'verb.give': 'أعطِ',
   'prompt.move': 'اسحب بإبهامك الأيسر لتمشي',
   'prompt.look': 'اسحب على الجهة اليمنى لتنظر',
