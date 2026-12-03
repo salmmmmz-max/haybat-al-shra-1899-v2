@@ -1,0 +1,129 @@
+HAYBAT AL-SHRA — RECORDED AUDIO CREDITS
+Palette: recorded-20261203 | 3 December 2026
+
+All source recordings listed below are admitted under CC0 1.0 Universal.
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Source recordings were cropped, filtered, layered, timed and encoded for the game;
+some recipes also transpose or change the playback rate of recorded samples.
+The music is a new sparse arrangement of recorded Strumstick and frame-drum samples.
+A Strumstick is used for the legacy oud-pluck cue; no oud recording is claimed.
+Close canine vocals use actual dogs; the wolf howls are recorded wolves.
+Camel pads, wolf paws and flock wings include disclosed sand/cloth Foley proxies.
+
+CREATORS AND SOURCE PAGES
+
+Pól
+  Recordings: Camel groans and moans
+  Source: https://freesound.org/people/P%C3%B3l/sounds/385912/
+
+craigsmith
+  Recordings: G12-05-Camel Grunt.wav
+  Source: https://freesound.org/people/craigsmith/sounds/437937/
+
+Paresh
+  Recordings: wolves.wav
+  Source: https://freesound.org/people/Paresh/sounds/158780/
+
+coldvet
+  Recordings: Dog Growl - Beast / Creature
+  Source: https://freesound.org/people/coldvet/sounds/404920/
+
+Mediasaur
+  Recordings: Fabric_Foley_2
+  Source: https://freesound.org/people/Mediasaur/sounds/789039/
+
+Vrymaa
+  Recordings: Leather - Rub & creaks
+  Source: https://freesound.org/people/Vrymaa/sounds/734630/
+
+vestibule-door
+  Recordings: rope leathery creaking.wav
+  Source: https://freesound.org/people/vestibule-door/sounds/664929/
+
+fran_marenco
+  Recordings: Low wind in a desert canyon 1
+  Source: https://freesound.org/people/fran_marenco/sounds/852880/
+
+lextrack
+  Recordings: Strong wind
+  Source: https://freesound.org/people/lextrack/sounds/344887/
+
+soundofsong
+  Recordings: fire crackling loop.wav
+  Source: https://freesound.org/people/soundofsong/sounds/650574/
+
+Vrymaa
+  Recordings: Water - Pouring on the ground, in a jar
+  Source: https://freesound.org/people/Vrymaa/sounds/770039/
+
+idomusics
+  Recordings: Rain.wav
+  Source: https://freesound.org/people/idomusics/sounds/518863/
+
+USC Cinema / Sunset Editorial Collection; digitized Craig Smith; archive upload Jason Scott
+  Recordings: ANTIQUE/GUNAntq_Flintlock fire_CS_USC.flac; ANTIQUE/GUNAntq_Flintlock rifle fire_CS_USC.flac; ANTIQUE/GUNAntq_Musket shots_CS_USC.flac
+  Source: https://archive.org/details/SSE_Library_GUNS
+
+USC Cinema / Sunset Editorial Collection; digitized Craig Smith; archive upload Jason Scott
+  Recordings: THUNDER/THUN_Rolling thunder rumble_CS_USC.flac; THUNDER/THUN_Thunder; long distant rolling sound_CS_USC.flac
+  Source: https://archive.org/details/SSE_Library_WEATHER
+
+Fantozzi; edited by qubodup
+  Recordings: Fantozzi-SandL1.flac; Fantozzi-SandL2.flac; Fantozzi-SandL3.flac; Fantozzi-SandR1.flac; Fantozzi-SandR2.flac; Fantozzi-SandR3.flac; Fantozzi-StoneL1.flac; Fantozzi-StoneL2.flac; Fantozzi-StoneL3.flac; Fantozzi-StoneR1.flac; Fantozzi-StoneR2.flac; Fantozzi-StoneR3.flac
+  Source: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+
+rubberduck
+  Recordings: wood_hit_01.ogg; wood_hit_02.ogg; wood_hit_03.ogg; wood_hit_04.ogg; wood_hit_05.ogg; metal_hit_01.ogg; metal_hit_02.ogg; metal_hit_03.ogg; metal_falling_01.ogg; lock_open_01.ogg; wood_squeak_01.ogg
+  Source: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+TinyWorlds
+  Recordings: gravel.ogg
+  Source: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+
+HaelDB
+  Recordings: 3grunt1.wav; 3grunt2.wav; 3grunt3.wav; 3grunt4.wav; 3grunt5.wav; 3grunt6.wav; 2yell1.wav; 2yell2.wav; 2yell3.wav; 2yell4.wav
+  Source: https://opengameart.org/content/male-gruntyelling-sounds
+
+qubodup
+  Recordings: swosh-01.flac; swosh-03.flac; swosh-07.flac; swosh-10.flac; swosh-14.flac; swosh-20.flac
+  Source: https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+
+pauliuw
+  Recordings: Dog Bark.wav; Dog Bark 1.wav; Dog Bark 2.wav; Dog Bark 3.wav; Dog.wav; Sad Dog.wav
+  Source: https://opengameart.org/content/dog-sounds
+
+qubodup
+  Recordings: swallow-01.flac; swallow-02.flac; swallow-03.flac
+  Source: https://opengameart.org/content/liquid-bottle-drink-set
+
+laleksic
+  Recordings: bell.wav; match.wav
+  Source: https://opengameart.org/content/various-sound-effects
+
+OwlishMedia
+  Recordings: 320137__owlstorm__blanket-movement-1.wav; 320141__owlstorm__blanket-movement-3.wav; breath-male.wav; drink-sip-and-swallow.wav; hit.wav; shouldergrab.wav
+  Source: https://opengameart.org/content/sound-effects-pack
+
+Versilian Studios / VCSL contributors
+  Recordings: HDrumL_Hit_v2_rr1_Sum.wav
+  Source: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_Hit_v2_rr1_Sum.wav
+  Source license: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE
+
+Versilian Studios / VCSL contributors
+  Recordings: HDrumL_HitMuted_v2_rr1_Sum.wav
+  Source: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_HitMuted_v2_rr1_Sum.wav
+  Source license: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE
+
+Versilian Studios / VCSL contributors
+  Recordings: HDrumS_Hand_v1_rr1_Sum.wav
+  Source: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumS_Hand_v1_rr1_Sum.wav
+  Source license: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE
+
+Versilian Studios / VCSL contributors
+  Recordings: Strumstick finger D3
+  Source: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/Chordophones/Composite%20Chordophones/Strumstick/Finger/Strumstick_Finger_Str2_Main_D3_vl2_rr1.wav
+  Source license: https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE
+
+Exact source IDs, selected archive members, download URLs, conversions and SHA-256
+values are maintained in game/assets-src/audio-recordings.json.
+Output recipes and processing notes are maintained in game/assets.sources.json.

@@ -40,6 +40,7 @@ import * as THREE from 'three';
 import { inspectGlb, pinProblems } from './glbcheck.mjs';
 import { renderAir } from './air-foley.mjs';
 import { shapeFootFoley } from './foot-foley.mjs';
+import { renderRecording, finishRecording, recordingFingerprint } from './recorded-audio.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -895,7 +896,8 @@ for (const [id, t] of Object.entries(SRC.textures || {})) {
 }
 
 /**
- * P6-SOUND audio pipeline (every entry is a Higgsfield take; its prompt and job sit next to `src`):
+ * Audio pipeline. Current palette: licensed recordings, explicit crops/layers in `recording`.
+ * Legacy generated-take support is retained for historical source snapshots only.
  *  - sfx (one-shot): mono, high-pass `hp`, the main event cut out (its attack within a few ms of the start, before a re-attack,
  *    at its natural −50 dB decay or `maxLen`), a too-loud tail shaped into an exponential decay to −55 dB under the peak, 2 ms
  *    fade-in, cubic fade-out (`fade` 10–60 ms) — audiolib.shapeOneShot. `trim: [s, e]` overrides the automatic cut.
@@ -931,22 +933,23 @@ const audioIds = new Set(Object.keys(SRC.audio || {}));
 for (const [id, a] of Object.entries(SRC.audio || {})) {
   if (!want(id)) continue;
   const outFile = path.join(OUT, 'audio', `${id}.mp3`);
-  const stamp = JSON.stringify(a);
+  const stamp = JSON.stringify(a.recording ? { ...a, sourceHashes: recordingFingerprint(a.recording) } : a);
   if (!FORCE && fs.existsSync(outFile) && manifest.audio[id]?.stamp === stamp) continue;
   console.log(`audio ${id}`);
-  const raw = a.air ? null : fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
+  const raw = a.recording || a.air ? null : fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
   const kind = a.type, stereo = kind === 'music' || kind === 'sting' || a.stereo;
-  const pcm = a.air ? renderAir(a.air) : AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  const pcm = a.recording ? renderRecording(a.recording, stereo) : a.air ? renderAir(a.air) : AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  if (a.recording) entry.recordings = [...new Set(a.recording.layers.map(l => l.source))];
   let ch, info = {};
   if (kind === 'sfx') {
-    const r = a.footFoley ? shapeFootFoley(pcm.data[0], sr, a.footFoley) : AL.shapeOneShot(pcm.data[0], sr, a);
+    const r = a.recording ? finishRecording(pcm.data[0], sr, a) : a.footFoley ? shapeFootFoley(pcm.data[0], sr, a.footFoley) : AL.shapeOneShot(pcm.data[0], sr, a);
     ch = [r.x]; info = r.info;
   }
   else if (kind === 'sting') ch = trimStereo(pcm.data.map(c => AL.hp4(c, sr, 30)), sr);
   else {
     let hp = (a.shuffle ? AL.shuffleBed(pcm.data, sr, a.shuffle) : pcm.data).map(c => AL.hp4(c, sr, a.hp ?? 25));   // `shuffle`: a longer bed from a short steady stretch
     if (kind === 'loop' && a.level !== false) hp = AL.levelBed(hp, sr);           // a steady bed (no silent stretches / bursts)
-    const reg = kind === 'music' ? AL.findMusicLoop({ sr, ch: hp.length, data: hp }) : null;
+    const reg = kind === 'music' && !a.region ? AL.findMusicLoop({ sr, ch: hp.length, data: hp }) : null;
     const [r0, r1] = a.region || (reg ? [reg.a, reg.b] : autoRegion(hp, sr));
     const L = AL.makeLoop(hp, sr, { a: r0, b: r1, xfade: a.xfade ?? (kind === 'music' ? 0.6 : Math.min(1.5, (r1 - r0) / 4)), pre: kind === 'music' ? 0.25 : 0.05, post: kind === 'music' ? 1.0 : 0.05, aligned: kind === 'music' });
     ch = L.chans; Object.assign(entry, { loopStart: L.loopStart, loopEnd: L.loopEnd }); info = { region: [r0, r1], body: L.body, ...(reg ? { score: reg.score } : {}) };
@@ -959,7 +962,7 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
   // its body keeps the category's loudness)
   let gain = tgt - meas({ sr, ch: ch.length, data: ch }).lu, lim = -1.5, res;
   for (let it = 0; it < 24; it++) {
-    if (kind === 'sfx') { const d = AL.deepenTail(ch[0], sr, a.fade || 0.06, -61 - gain); if (d) info.deepen = +((info.deepen || 0) + d).toFixed(1); }   // noise floor ≤ −55 dBFS after the gain
+    if (kind === 'sfx' && !a.recording) { const d = AL.deepenTail(ch[0], sr, a.fade || 0.06, -61 - gain); if (d) info.deepen = +((info.deepen || 0) + d).toFixed(1); }   // old generated takes only; recorded Foley retains its body's envelope
     const g = Math.pow(10, gain / 20); AL.writeWav(wav, ch.map(c => c.map(v => v * g)), sr);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-af', `alimiter=limit=${Math.pow(10, lim / 20).toFixed(4)}:attack=1:release=40:level=0:asc=1:latency=1${kind === 'sfx' ? ',highpass=f=20' : ''}`, '-ac', String(ch.length), '-ar', '44100', '-b:a', a.bitrate || (kind === 'music' ? '80k' : '96k'), outFile]);
     const dec = AL.decode(outFile, { ch: ch.length }); res = meas(dec);

@@ -1,0 +1,2627 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-03",
+  "status": "pass",
+  "purpose": "Recorded palette replacement and game-output validation; not a subjective listening assessment.",
+  "baseline": {
+    "commit": "48fb1b54dc79d0a11960530f4a182dd0a446e69b",
+    "fileCount": 136,
+    "manifestSha256": "389063bd263c721cf1f85dbb6bd9d2cfccf23583166b3c2e6f55384235acb760",
+    "sourceRecipesSha256": "4b55d0eb33e0914d4d08df5086c45aee6e0de657ae376569250bb5ac173159d7",
+    "audioCodeSha256": "f3a007be7f5e9ce62d4afdd38102c277cea75ef323a35baf3d93eb2052c02cea",
+    "harnessSha256": "d169a3192456a2c286c6dde7d9cca03d7a1fcc3988937b4cddf5bc6055773c8d"
+  },
+  "replacement": {
+    "fileCount": 147,
+    "replacedExisting": 136,
+    "added": [
+      "sfx_staff_hit_1",
+      "sfx_staff_hit_2",
+      "sfx_foot_soft_run_1",
+      "sfx_foot_soft_run_2",
+      "sfx_foot_soft_run_3",
+      "sfx_foot_gravel_run_1",
+      "sfx_foot_gravel_run_2",
+      "sfx_foot_gravel_run_3",
+      "sfx_reload_lock",
+      "sfx_reload_rod",
+      "sfx_reload_leather"
+    ],
+    "unchanged": [],
+    "manifestSha256": "2a7c408f87a5ee9de035a7e3e265c3e731bf409a70d995505cc6277f54455485",
+    "sourceRecipesSha256": "ba9a2793a08d1e89fa924022e74f1ce10163c394da73d75a2cb7ac6495a25430",
+    "soundMapSha256": "a0763aa8202f6db703686c0cce4c7034533369be79972ae42a0a0f6d0cdeb21b",
+    "audioCodeSha256": "49ac1f57dff747d16c45aab26c438b201aaf04af2baa34119108fed5dd71820a",
+    "harnessSha256": "07cb23b61017905ccea5197c5affcfaab1128c51933612f92dd3adcc60d119df"
+  },
+  "method": {
+    "browser": "Headless Chromium with real WebGL (software renderer)",
+    "sampleRate": 44100,
+    "channels": 2,
+    "seed": 71,
+    "fastText": false,
+    "levels": {
+      "master": 0.9,
+      "music": 0.7,
+      "sfx": 1,
+      "voice": 1
+    },
+    "mixing": "Native OfflineAudioContext advances between actual game ticks. Scenes use game actors, contacts, controls and the real final mixing graph.",
+    "eventBench": "Version-specific audio engine, real samples and mixer; scripted event/contact inputs with a small game-state fixture.",
+    "encoding": "Stereo MP3 at 128 kb/s. No gain or loudness matching between versions.",
+    "metrics": "Levels and headroom are measured on the recorded PCM before MP3 encoding.",
+    "scenePassConditions": "Expected cues, terrain/gait steps, completed wolf encounters, no incorrect torch/staff routing, no missing/dropped voices, no clipped samples, limiter reduction <= 1 dB and rendered PCM true peak <= -0.2 dBTP."
+  },
+  "gates": {
+    "files": {
+      "pass": true,
+      "n": 147,
+      "bad": [],
+      "nBad": 0,
+      "spread": {
+        "music": {
+          "n": 6,
+          "min": -26.05,
+          "max": -25.99,
+          "targets": [
+            -26
+          ],
+          "residualMin": -0.05000000000000071,
+          "residualMax": 0.010000000000001563,
+          "target": -26
+        },
+        "creature": {
+          "n": 23,
+          "min": -18.22,
+          "max": -17.98,
+          "targets": [
+            -18
+          ],
+          "residualMin": -0.21999999999999886,
+          "residualMax": 0.019999999999999574,
+          "target": -18
+        },
+        "impact": {
+          "n": 14,
+          "min": -16.25,
+          "max": -16,
+          "targets": [
+            -16
+          ],
+          "residualMin": -0.25,
+          "residualMax": 0,
+          "target": -16
+        },
+        "env": {
+          "n": 7,
+          "min": -21.15,
+          "max": -20.97,
+          "targets": [
+            -21
+          ],
+          "residualMin": -0.14999999999999858,
+          "residualMax": 0.030000000000001137,
+          "target": -21
+        },
+        "foley": {
+          "n": 14,
+          "min": -22.21,
+          "max": -21.97,
+          "targets": [
+            -22
+          ],
+          "residualMin": -0.21000000000000085,
+          "residualMax": 0.030000000000001137,
+          "target": -22
+        },
+        "body": {
+          "n": 6,
+          "min": -24.25,
+          "max": -23.99,
+          "targets": [
+            -24
+          ],
+          "residualMin": -0.25,
+          "residualMax": 0.010000000000001563,
+          "target": -24
+        },
+        "sting": {
+          "n": 1,
+          "min": -23.05,
+          "max": -23.05,
+          "targets": [
+            -23
+          ],
+          "residualMin": -0.05000000000000071,
+          "residualMax": -0.05000000000000071,
+          "target": -23
+        },
+        "foot": {
+          "n": 22,
+          "min": -29.09,
+          "max": -28.91,
+          "targets": [
+            -29
+          ],
+          "residualMin": -0.08999999999999986,
+          "residualMax": 0.08999999999999986,
+          "target": -29
+        },
+        "camel": {
+          "n": 5,
+          "min": -29.01,
+          "max": -28.99,
+          "targets": [
+            -29
+          ],
+          "residualMin": -0.010000000000001563,
+          "residualMax": 0.010000000000001563,
+          "target": -29
+        },
+        "swing": {
+          "n": 12,
+          "min": -19.25,
+          "max": -18.98,
+          "targets": [
+            -19
+          ],
+          "residualMin": -0.25,
+          "residualMax": 0.019999999999999574,
+          "target": -19
+        },
+        "effort": {
+          "n": 14,
+          "min": -19.24,
+          "max": -18.98,
+          "targets": [
+            -19
+          ],
+          "residualMin": -0.23999999999999844,
+          "residualMax": 0.019999999999999574,
+          "target": -19
+        },
+        "gun": {
+          "n": 2,
+          "min": -13.19,
+          "max": -13.08,
+          "targets": [
+            -13
+          ],
+          "residualMin": -0.1899999999999995,
+          "residualMax": -0.08000000000000007,
+          "target": -13
+        },
+        "cue": {
+          "n": 5,
+          "min": -24.19,
+          "max": -24,
+          "targets": [
+            -24
+          ],
+          "residualMin": -0.19000000000000128,
+          "residualMax": 0,
+          "target": -24
+        },
+        "ui": {
+          "n": 5,
+          "min": -27.02,
+          "max": -26.98,
+          "targets": [
+            -27
+          ],
+          "residualMin": -0.019999999999999574,
+          "residualMax": 0.019999999999999574,
+          "target": -27
+        },
+        "amb": {
+          "n": 11,
+          "min": -33.08,
+          "max": -32.97,
+          "targets": [
+            -33
+          ],
+          "residualMin": -0.0799999999999983,
+          "residualMax": 0.030000000000001137,
+          "target": -33
+        }
+      }
+    },
+    "static": {
+      "pass": true,
+      "bad": []
+    },
+    "events": {
+      "pass": true,
+      "n": 122,
+      "silent": [],
+      "mix": {
+        "gun": {
+          "target": -14,
+          "tol": 2,
+          "min": -13.5,
+          "max": -13.5,
+          "n": 1,
+          "pass": true
+        },
+        "impact": {
+          "target": -17,
+          "tol": 2,
+          "min": -18.8,
+          "max": -16,
+          "n": 10,
+          "pass": true
+        },
+        "swing": {
+          "target": -20,
+          "tol": 2,
+          "min": -18.6,
+          "max": -18.3,
+          "n": 4,
+          "pass": true
+        },
+        "foot": {
+          "target": -30,
+          "tol": 3,
+          "min": -31.6,
+          "max": -27.3,
+          "n": 6,
+          "pass": true
+        },
+        "camel": {
+          "target": -30,
+          "tol": 3,
+          "min": -29.9,
+          "max": -29.1,
+          "n": 2,
+          "pass": true
+        },
+        "amb": {
+          "target": -34,
+          "tol": 3,
+          "min": -34.6,
+          "max": -32.2,
+          "n": 7,
+          "pass": true
+        },
+        "music": {
+          "target": -30,
+          "tol": 2,
+          "min": -29.1,
+          "max": -28.7,
+          "n": 6,
+          "pass": true
+        },
+        "ui": {
+          "target": -28,
+          "tol": 3,
+          "min": -28.2,
+          "max": -28.1,
+          "n": 5,
+          "pass": true
+        }
+      },
+      "bad": []
+    },
+    "scenes": {
+      "walk": {
+        "pass": true,
+        "seconds": 17.716825396825396,
+        "missingCues": [],
+        "headroom": {
+          "pass": true,
+          "maxReduction": -0.17365917563438416,
+          "truePeak": -4.32
+        },
+        "stats": {
+          "played": 63,
+          "stolen": 0,
+          "dropped": 0,
+          "peak": 3,
+          "missing": 0,
+          "vocalSkipped": 0
+        }
+      },
+      "ride": {
+        "pass": true,
+        "seconds": 22.801995464852606,
+        "missingCues": [],
+        "headroom": {
+          "pass": true,
+          "maxReduction": -0.17365917563438416,
+          "truePeak": -4.23
+        },
+        "stats": {
+          "played": 144,
+          "stolen": 0,
+          "dropped": 0,
+          "peak": 11,
+          "missing": 0,
+          "vocalSkipped": 0
+        }
+      },
+      "combat": {
+        "pass": true,
+        "seconds": 22.267936507936508,
+        "missingCues": [],
+        "headroom": {
+          "pass": true,
+          "maxReduction": -0.17365917563438416,
+          "truePeak": -0.9
+        },
+        "stats": {
+          "played": 50,
+          "stolen": 0,
+          "dropped": 0,
+          "peak": 5,
+          "missing": 0,
+          "vocalSkipped": 2
+        }
+      },
+      "staff": {
+        "pass": true,
+        "seconds": 21.61777777777778,
+        "missingCues": [],
+        "headroom": {
+          "pass": true,
+          "maxReduction": -0.17365917563438416,
+          "truePeak": -4.34
+        },
+        "stats": {
+          "played": 93,
+          "stolen": 0,
+          "dropped": 0,
+          "peak": 6,
+          "missing": 0,
+          "vocalSkipped": 0
+        },
+        "wolfChecks": {
+          "complete": true,
+          "missingEvents": []
+        }
+      },
+      "torch": {
+        "pass": true,
+        "seconds": 21.80063492063492,
+        "missingCues": [],
+        "headroom": {
+          "pass": true,
+          "maxReduction": -0.17365917563438416,
+          "truePeak": -3.47
+        },
+        "stats": {
+          "played": 128,
+          "stolen": 0,
+          "dropped": 0,
+          "peak": 8,
+          "missing": 0,
+          "vocalSkipped": 0
+        },
+        "wolfChecks": {
+          "complete": true,
+          "missingEvents": []
+        }
+      }
+    },
+    "stream": {
+      "pass": true,
+      "mode": "stream",
+      "seconds": 11.94,
+      "tracks": [
+        {
+          "id": "music_march",
+          "from": 1,
+          "to": 3.7,
+          "rms": -25.392704010009766,
+          "advanced": 5.449044,
+          "pass": true
+        },
+        {
+          "id": "music_night",
+          "from": 6,
+          "to": 7.7,
+          "rms": -38.883575439453125,
+          "advanced": 5.271273,
+          "pass": true
+        },
+        {
+          "id": "music_victory",
+          "from": 10,
+          "to": 11.8,
+          "rms": -31.972869873046875,
+          "advanced": 1.880817,
+          "pass": true
+        }
+      ],
+      "reuse": {
+        "recordedManifestSha256": "c199d1ab60b4e6803c5668efbe9fedda5f34e8231ee2dfe0bd012f49ef9980b6",
+        "verifiedUnchanged": [
+          "all encoded audio files",
+          "audio source recipes",
+          "audio engine source",
+          "built harness"
+        ]
+      }
+    },
+    "gesture": {
+      "pass": true,
+      "entries": {
+        "index": "running",
+        "world": "running"
+      },
+      "title": {
+        "pass": true,
+        "before": "none",
+        "first": true,
+        "stayedSilent": true,
+        "denied": true,
+        "restored": true,
+        "music": true,
+        "muted": true
+      }
+    },
+    "routing": {
+      "pass": true,
+      "cutPansRight": true,
+      "companionGravel": true,
+      "dodgeGravel": true,
+      "mutedTail": true,
+      "firePosition": true,
+      "fireQuiet": true
+    },
+    "raidReplay": {
+      "pass": true,
+      "grMaxDb": 0.16,
+      "grOverTicks": 0,
+      "grOverAt": [],
+      "dropped": 0,
+      "stolen": 0,
+      "played": 238,
+      "peakVoices": 8,
+      "combatTicks": 963,
+      "counts": {
+        "combat:start": 1,
+        "combat:swing": 18,
+        "combat:telegraph": 6,
+        "combat:hit": 18,
+        "combat:strike": 6,
+        "combat:parry": 3,
+        "combat:bodyfall": 3
+      },
+      "stress": {
+        "played": 81,
+        "stolen": 57,
+        "dropped": 0,
+        "peak": 24,
+        "missing": 0,
+        "vocalSkipped": 0
+      },
+      "mmax": -17.18,
+      "I": -22.27,
+      "samplePeakDb": -1.75,
+      "beat": "r_duel",
+      "errors": []
+    },
+    "unitTests": {
+      "tests": 166,
+      "pass": 166,
+      "fail": 0,
+      "evidence": "game/.cache/audio-overhaul/unit-tests.log"
+    },
+    "productionBudget": {
+      "gate": "budget",
+      "pass": true,
+      "items": {
+        "boot-gzip": {
+          "pass": true,
+          "bytes": 329423,
+          "limit": 335000,
+          "cap": 335000,
+          "hardCap": 350000,
+          "base": 334770,
+          "overBase": -5347,
+          "raw": 1025894,
+          "files": [
+            "game.js 145699",
+            "chunks/chunk-5ZVW6UUG.js 3642",
+            "chunks/chunk-SLJVTQML.js 142343",
+            "chunks/chunk-DJGEPLRL.js 1361",
+            "chunks/chunk-CATDJLK2.js 1448",
+            "chunks/chunk-QZE3A576.js 30623",
+            "chunks/chunk-NOKTNE3F.js 2210",
+            "chunks/chunk-MGB5NOGZ.js 2097"
+          ]
+        },
+        "release": {
+          "pass": true,
+          "stamp": "0.0.0-mx7td22v",
+          "problems": []
+        },
+        "world-boot-gzip": {
+          "pass": true,
+          "bytes": 328910,
+          "limit": 335000,
+          "cap": 335000,
+          "hardCap": 350000,
+          "raw": 1024213,
+          "files": [
+            "world.js 144842",
+            "chunks/chunk-HWXRY5QE.js 338",
+            "chunks/chunk-2MDWFNPG.js 3642",
+            "chunks/chunk-4DKVMDCY.js 142347",
+            "chunks/chunk-DJGEPLRL.js 1361",
+            "chunks/chunk-QUUQWBIU.js 1449",
+            "chunks/chunk-USCONXNR.js 30627",
+            "chunks/chunk-NOKTNE3F.js 2210",
+            "chunks/chunk-WKU2BWMJ.js 2094"
+          ]
+        },
+        "world-release": {
+          "pass": true,
+          "stamp": "0.0.0-mx7td22v",
+          "problems": []
+        }
+      }
+    }
+  },
+  "coverage": {
+    "eventCases": 122,
+    "observedDistinctAudioIds": 128,
+    "totalAudioIds": 147,
+    "observedDistinctCues": 51,
+    "notTriggeredIds": [
+      "sfx_reload",
+      "sfx_camel_bellow_2",
+      "sfx_camel_bellow_3",
+      "sfx_swing_4",
+      "sfx_effort_dhari_3",
+      "sfx_clash_3",
+      "sfx_sword_draw",
+      "sfx_sword_sheathe",
+      "sfx_jambiya_draw",
+      "sfx_whiz_1",
+      "sfx_howl_2",
+      "sfx_wolf_pant",
+      "sfx_gust_2",
+      "amb_bell_run",
+      "sfx_nostril_2",
+      "sfx_inhale",
+      "amb_wick",
+      "sfx_reload_lock",
+      "sfx_reload_leather"
+    ],
+    "notTaggedCues": [
+      "match.hiss",
+      "grapple.loop"
+    ],
+    "grappleLoopProof": {
+      "staff": [
+        {
+          "id": "sfx_wolf_close",
+          "start": 7.717732426303855,
+          "stop": 8.425306122448978
+        }
+      ],
+      "torch": [
+        {
+          "id": "sfx_wolf_close",
+          "start": 9.302494331065759,
+          "stop": 9.873650793650793
+        }
+      ]
+    }
+  },
+  "corrections": [
+    {
+      "finding": "Distant bodyfall measured -19.54 LUFS, 0.54 dB below its mixed-category lower bound.",
+      "change": "Raised fall.body layer gain from 0.82 to 0.89 (+0.71 dB). Regenerated markers and repeated the full event bench and five actual scenes.",
+      "finalPass": true
+    },
+    {
+      "finding": "The previous review baseline was 6d3f729 and disabled modern contact cues in every OLD render.",
+      "change": "Use baseline48fb1b54 and each version’s actual motion/audio implementation. Baseline sources/assets/build are isolated."
+    },
+    {
+      "finding": "Victory could be accepted as silent because it was emitted without prior decoding.",
+      "change": "Prime it through combat:start, wait for decode, then emit combat:end; separately record its actual streamed playback."
+    }
+  ],
+  "limits": [
+    "No human listening judgment was performed. Material realism, coherence and fatigue still require listening to the clips or playing the game.",
+    "These are Chromium recordings. Physical phone speakers, silent-switch behavior and Safari on an actual iPhone were not tested.",
+    "Not-triggered IDs are explicit coverage gaps for these bounded scripts, including alternate takes and currently unused legacy IDs. Every shipped audio file passed the independent file checks.",
+    "match.hiss is used by systems/rifle.js; its sustained wick loop was not activated in the selected real scenes.",
+    "grapple.loop uses a custom source path without a cue tag; actual looped sfx_wolf_close starts/stops and grapple/release events were recorded in both wolf scenes.",
+    "The 30-second raid replay began at the configured Wadi wave and ended on r_duel; the report preserves its observed final beat.",
+    "A first gesture attempt against a production build timed out waiting for the developer test hook. It was rerun successfully against a development build of the same sources; the publication build budget had already passed."
+  ],
+  "clips": [
+    {
+      "version": "before",
+      "scene": "walk",
+      "url": "/reviews/audio-overhaul/before_walk.mp3",
+      "bytes": 284673,
+      "sha256": "cdabd5fda32df7e88e4c685917d6fa9a6dbb941574cc35ec91c792de0f4551b3",
+      "seconds": 17.716825396825396,
+      "renderedPcmTruePeakDbTP": -10.41,
+      "renderedPcmMomentaryMaxLUFS": -25.06,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 63,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 2,
+        "missing": 0
+      },
+      "pass": true,
+      "segmentChecks": [
+        {
+          "segment": "sand-walk",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "sand-run",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "soft-walk",
+          "count": 9,
+          "pass": true
+        },
+        {
+          "segment": "soft-run",
+          "count": 9,
+          "pass": true
+        },
+        {
+          "segment": "gravel-walk",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "gravel-run",
+          "count": 11,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "version": "before",
+      "scene": "ride",
+      "url": "/reviews/audio-overhaul/before_ride.mp3",
+      "bytes": 365757,
+      "sha256": "1cc5ac1e22e4868edcf220499db2cdda5c1c5d5c1ec989e462e7204ed10beaf6",
+      "seconds": 22.801995464852606,
+      "renderedPcmTruePeakDbTP": -7.93,
+      "renderedPcmMomentaryMaxLUFS": -19.54,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 144,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 7,
+        "missing": 0
+      },
+      "pass": true
+    },
+    {
+      "version": "before",
+      "scene": "combat",
+      "url": "/reviews/audio-overhaul/before_combat.mp3",
+      "bytes": 357398,
+      "sha256": "7465c31e84be06bab7b1765658b84b04377bbaab64439346b97cebb3c9f87613",
+      "seconds": 22.267936507936508,
+      "renderedPcmTruePeakDbTP": -1.76,
+      "renderedPcmMomentaryMaxLUFS": -14.16,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 65,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 7,
+        "missing": 0
+      },
+      "pass": true
+    },
+    {
+      "version": "before",
+      "scene": "staff",
+      "url": "/reviews/audio-overhaul/before_staff.mp3",
+      "bytes": 346949,
+      "sha256": "1b07c0c2545a47a5e0db43678172c9f73057934b8a70323bb8ad6d75bbffb67d",
+      "seconds": 21.61777777777778,
+      "renderedPcmTruePeakDbTP": -2.03,
+      "renderedPcmMomentaryMaxLUFS": -14.24,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 99,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 8,
+        "missing": 0
+      },
+      "pass": true,
+      "segmentChecks": [],
+      "encounter": {
+        "complete": true,
+        "result": {
+          "result": "driven",
+          "swings": 3,
+          "whiffs": 0,
+          "feints": 0,
+          "grapples": 1,
+          "bites": 0,
+          "repelled": 4,
+          "missed": 0,
+          "driven": 1
+        },
+        "error": null
+      }
+    },
+    {
+      "version": "before",
+      "scene": "torch",
+      "url": "/reviews/audio-overhaul/before_torch.mp3",
+      "bytes": 349874,
+      "sha256": "312c8a4a716688911ff427cf14910539cb18975b8cc7714f07ae00a169962350",
+      "seconds": 21.80063492063492,
+      "renderedPcmTruePeakDbTP": -2.08,
+      "renderedPcmMomentaryMaxLUFS": -13.35,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 131,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 9,
+        "missing": 0
+      },
+      "pass": true,
+      "segmentChecks": [],
+      "encounter": {
+        "complete": true,
+        "result": {
+          "repelled": 3,
+          "missed": 0,
+          "feints": 0,
+          "whiffs": 0,
+          "grapples": 1,
+          "driven": 1
+        },
+        "error": null
+      }
+    },
+    {
+      "version": "after",
+      "scene": "walk",
+      "url": "/reviews/audio-overhaul/after_walk.mp3",
+      "bytes": 284673,
+      "sha256": "a0ae6efa4350745ff5a165227ec257d43a8f129b1a65047bfeb2fbf06ecb59aa",
+      "seconds": 17.716825396825396,
+      "renderedPcmTruePeakDbTP": -4.32,
+      "renderedPcmMomentaryMaxLUFS": -24.24,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 63,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 3,
+        "missing": 0,
+        "vocalSkipped": 0
+      },
+      "pass": true,
+      "segmentChecks": [
+        {
+          "segment": "sand-walk",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "sand-run",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "soft-walk",
+          "count": 9,
+          "pass": true
+        },
+        {
+          "segment": "soft-run",
+          "count": 9,
+          "pass": true
+        },
+        {
+          "segment": "gravel-walk",
+          "count": 11,
+          "pass": true
+        },
+        {
+          "segment": "gravel-run",
+          "count": 11,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "version": "after",
+      "scene": "ride",
+      "url": "/reviews/audio-overhaul/after_ride.mp3",
+      "bytes": 365757,
+      "sha256": "3f78aa9bac7ce94d36e60b7ef710d5b92f496e427a3d1d2c9a145b6d7aa0c30d",
+      "seconds": 22.801995464852606,
+      "renderedPcmTruePeakDbTP": -4.23,
+      "renderedPcmMomentaryMaxLUFS": -22.64,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 144,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 11,
+        "missing": 0,
+        "vocalSkipped": 0
+      },
+      "pass": true,
+      "segmentChecks": []
+    },
+    {
+      "version": "after",
+      "scene": "combat",
+      "url": "/reviews/audio-overhaul/after_combat.mp3",
+      "bytes": 357398,
+      "sha256": "b0008cdb95112ad15d933d494652e216bae5fda6f6812f3ff485d2b5590a4fa0",
+      "seconds": 22.267936507936508,
+      "renderedPcmTruePeakDbTP": -0.9,
+      "renderedPcmMomentaryMaxLUFS": -14.54,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 50,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 5,
+        "missing": 0,
+        "vocalSkipped": 2
+      },
+      "pass": true,
+      "segmentChecks": []
+    },
+    {
+      "version": "after",
+      "scene": "staff",
+      "url": "/reviews/audio-overhaul/after_staff.mp3",
+      "bytes": 346949,
+      "sha256": "040eccaed832a48e827f61cef4653f89f5b65fe9ac814e35bed4f6d8c618e0b2",
+      "seconds": 21.61777777777778,
+      "renderedPcmTruePeakDbTP": -4.34,
+      "renderedPcmMomentaryMaxLUFS": -15.16,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 93,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 6,
+        "missing": 0,
+        "vocalSkipped": 0
+      },
+      "pass": true,
+      "segmentChecks": [],
+      "encounter": {
+        "complete": true,
+        "result": {
+          "result": "driven",
+          "swings": 3,
+          "whiffs": 0,
+          "feints": 0,
+          "grapples": 1,
+          "bites": 0,
+          "repelled": 4,
+          "missed": 0,
+          "driven": 1
+        },
+        "error": null
+      }
+    },
+    {
+      "version": "after",
+      "scene": "torch",
+      "url": "/reviews/audio-overhaul/after_torch.mp3",
+      "bytes": 349874,
+      "sha256": "03183c14c8c3ac78441db4c592e6154427e9530278481bb9edbde99965ffae87",
+      "seconds": 21.80063492063492,
+      "renderedPcmTruePeakDbTP": -3.47,
+      "renderedPcmMomentaryMaxLUFS": -15.21,
+      "maximumLimiterReductionDb": 0.17365917563438416,
+      "stats": {
+        "played": 128,
+        "stolen": 0,
+        "dropped": 0,
+        "peak": 8,
+        "missing": 0,
+        "vocalSkipped": 0
+      },
+      "pass": true,
+      "segmentChecks": [],
+      "encounter": {
+        "complete": true,
+        "result": {
+          "repelled": 3,
+          "missed": 0,
+          "feints": 0,
+          "whiffs": 0,
+          "grapples": 1,
+          "driven": 1
+        },
+        "error": null
+      }
+    }
+  ],
+  "sourceRecordings": [
+    {
+      "path": "game/assets-src/recordings/metal_1.ogg",
+      "bytes": 12422,
+      "sha256": "f5fd185fce454947c1d91ce6757e219c4d7c6c139d4aa9d419cd7a79c7f6df3b",
+      "gitBlobSha1": "e5e3f93d9ab39eff7b7a12fbf4e5bedbdee7903b"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_r1.flac",
+      "bytes": 36934,
+      "sha256": "3514d12f3369297233e915814364ed02902003d4103b010371c2ac15c2aa48fe",
+      "gitBlobSha1": "b4d4fb07cedf222288f38cb1c56b38ddeace904f"
+    },
+    {
+      "path": "game/assets-src/recordings/metal_3.ogg",
+      "bytes": 17431,
+      "sha256": "9daf6e7e1fc1871acfb063cb25ce050faab559ee6c42fed84bf18a4067f26a4d",
+      "gitBlobSha1": "df5323475730fefe37b9eeddba870ab8d2885e15"
+    },
+    {
+      "path": "game/assets-src/recordings/metal_2.ogg",
+      "bytes": 17378,
+      "sha256": "9074c0828727bd00834cabcaaf5b8cbff2cfad7b45676b95d86c0919e444f8b1",
+      "gitBlobSha1": "d791f18ece7b5cafd75b6f1185c99bec5fc04aba"
+    },
+    {
+      "path": "game/assets-src/recordings/cloth_long.flac",
+      "bytes": 935861,
+      "sha256": "a6c73da27f32065288a3cb643fa844e5d706bf8f3087a995500a4e3cf1659f7c",
+      "gitBlobSha1": "c1ad0ac144ffdb810347a03f2cebc8abc8e7fcaa"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_bark_2.flac",
+      "bytes": 12054,
+      "sha256": "df3c9ec904d01b75aff9dd3ef827a183e8cb9483dffc4582db4be2722ecb2fe3",
+      "gitBlobSha1": "27c0121c315e8a6b3fed9d6fe3fb13777d6938d8"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_r1.flac",
+      "bytes": 36412,
+      "sha256": "7073bddd2e3ba432e15a83844180c0ebc52835c2c6bab0fa902ee5952499c729",
+      "gitBlobSha1": "064ece6f8c017517a9220b4ae1174029a35b7fd7"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_3.ogg",
+      "bytes": 16580,
+      "sha256": "0f78a5cbe44d2ee45dfc1709f72af87bcbe5e3a8ad369b52535cfe6dbbd626a6",
+      "gitBlobSha1": "f60bfcde4cc0cbef6198a82df3e4f2f32a5db2bb"
+    },
+    {
+      "path": "game/assets-src/recordings/lock.ogg",
+      "bytes": 33021,
+      "sha256": "f37728690c9559d32527b55e25102a1acb7beafdfab7ad12e099285d13d29e01",
+      "gitBlobSha1": "2033d7ed96bae2640e9a863e7168466b4ae8b726"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_14.flac",
+      "bytes": 68061,
+      "sha256": "0ad04647551b6ed65b367b8b2891967bb0ea9c1bb054f2d073a91d5e58e086aa",
+      "gitBlobSha1": "37e51671306cfa20b947110e77880543dc141880"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_creak.ogg",
+      "bytes": 21785,
+      "sha256": "c6c90e02993b2e044937f344351b417aeff6841aa4cd683f208d85ececf23392",
+      "gitBlobSha1": "604316e1cc27745b39272b9b322480e3cde5e642"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_l3.flac",
+      "bytes": 34318,
+      "sha256": "37a25f4254cf8f2e56d271912b0569f3bb15c57bf3fde9de492466eb23853b0d",
+      "gitBlobSha1": "a0b8184f1ca9cadf47aaf9f6ab592d1a5310a398"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_6.flac",
+      "bytes": 82435,
+      "sha256": "ede384c2f9e59c3e536ec7b5122dce126133a80ee84d8e31fa8d2cafdb1b5ed3",
+      "gitBlobSha1": "f122e80e87ddc2e4e637de45f59ea9fd7213ddf4"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_20.flac",
+      "bytes": 73109,
+      "sha256": "a1c28eddda0cc420159805dc8876fa0938ba1b1a36e6d6159b6bb034ca69d79c",
+      "gitBlobSha1": "93481414bc1d2419930e96c4f2cc18342d171654"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_l2.flac",
+      "bytes": 30870,
+      "sha256": "9bb57478cc96e1410cae27d926aa8d77d5f2d368d9776822f63cf0b37c6d2faf",
+      "gitBlobSha1": "d2afd682805dce4222047fbfb28f849738cc1b53"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_3.flac",
+      "bytes": 35973,
+      "sha256": "7297a631dacc69e3ba7c227f6912883b59f2f5375b5ad2ab804dd15f4e854431",
+      "gitBlobSha1": "67c445c541c9251b6647509044857be2f6da88d3"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_4.ogg",
+      "bytes": 16065,
+      "sha256": "c7723f3c577cc6f46b091233fcb735016c6e15d462b371393baa4d265aef52b6",
+      "gitBlobSha1": "05166aae0243231dc8f76cd320998d97d6f2ceec"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_4.flac",
+      "bytes": 29845,
+      "sha256": "d2edee4ac9eaa1dad612f7c2ceb4ba7bdfe23efd4dde8a9f10503e546304519b",
+      "gitBlobSha1": "82bf7ecc3531ecd98e459530a90bea35625e9c45"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_10.flac",
+      "bytes": 51918,
+      "sha256": "b475a668c84b3ed78f144793ab328b38d8c4093ceb50df546e91d2af349304f2",
+      "gitBlobSha1": "0f7599a8c8a12507cb3144a754e7f0080817422d"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_2.flac",
+      "bytes": 52715,
+      "sha256": "94da23a82af83eda2f20096ae6ef019338af685d7b7a971551016eb29d48bce1",
+      "gitBlobSha1": "f8c607fd9f6538d3c9013661a1a7a3a5612460b1"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_r3.flac",
+      "bytes": 32496,
+      "sha256": "7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521",
+      "gitBlobSha1": "a55b8650031afad78f8bee4d7db27b0b754113d8"
+    },
+    {
+      "path": "game/assets-src/recordings/cloth_alt.flac",
+      "bytes": 301634,
+      "sha256": "5f0a952430d2015b5bcaa1006870ed171475d631b3564deb437d0a5705ee899b",
+      "gitBlobSha1": "1b4c4769fc817e26e14dbb0185c48ef15634f7a2"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_bark_0.flac",
+      "bytes": 13003,
+      "sha256": "b09082f859a217e50c6e169ab97d25334504c45f168a6a2aac1acc406d61a54f",
+      "gitBlobSha1": "db9f0aa132ba29a83525db567c8345e45ddc5b11"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_l1.flac",
+      "bytes": 37045,
+      "sha256": "7cfa4a2f500ae2bd19a961022296611d837c34ca2e556fe68deb692388f49971",
+      "gitBlobSha1": "f8c325c08d4531babfc2db35c5e3116514442b24"
+    },
+    {
+      "path": "game/assets-src/recordings/swallow_1.flac",
+      "bytes": 50595,
+      "sha256": "46e6bbb47d2572b1f2d7155e18906ee736454c7145252d8427c2c1c1125478d3",
+      "gitBlobSha1": "25dbeda81ae822d6ebe2b5921689b69affa0b057"
+    },
+    {
+      "path": "game/assets-src/recordings/raider_1.flac",
+      "bytes": 48634,
+      "sha256": "9712dbda6ca6e21e2ed3f7cf8c4e519686b7bfbc35cee63eab174d404930a54a",
+      "gitBlobSha1": "3a810d653a73fbb43fc62f33cf5d70a3622aad12"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_near.flac",
+      "bytes": 227753,
+      "sha256": "1055d370aa64314338e58147f7eec393718483caf204b01e8d197788fd0f9486",
+      "gitBlobSha1": "079f9be11fd9eb416ccda27f108d297e8afb02af"
+    },
+    {
+      "path": "game/assets-src/recordings/raider_4.flac",
+      "bytes": 101014,
+      "sha256": "1819bd7fbad6d6b6c58efc1d4aef5340a0a77b5a90e6fee6a31b1dd7c0b266d1",
+      "gitBlobSha1": "1f7694a7aa05dc2a20e67e243397bcc8f4381093"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_l2.flac",
+      "bytes": 33441,
+      "sha256": "dcbd6be44af4b3206daa36c5398035ca527bb057c51ce00482b9ca6356be2468",
+      "gitBlobSha1": "d5b4ba54e0f6c0f2dcf29346f8cba9053c1cf147"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_r3.flac",
+      "bytes": 35929,
+      "sha256": "b98f2c4b932242739ce8687206f7eb3313ce30afd4af7b7e148507c5cbd26787",
+      "gitBlobSha1": "09476af29a0986e6c5db3cf049119506ef8ecc1a"
+    },
+    {
+      "path": "game/assets-src/recordings/swallow_3.flac",
+      "bytes": 69807,
+      "sha256": "b31f41a16daa67b8d4a3f7c47bd2a12542afddec6c90a6f5b5db9533389f080b",
+      "gitBlobSha1": "0a8e27a86cab47b4737b424d490dc9c3dc7d9750"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_2.ogg",
+      "bytes": 16082,
+      "sha256": "533144d0633e756d91a7ee6d3a1f00bed81ad85d221232c5e4812e4fd7b14177",
+      "gitBlobSha1": "b157235ff7e1eafc5b0aac1ca3df4f8391b3f3d0"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_r2.flac",
+      "bytes": 30328,
+      "sha256": "0356f659313887f01a9f21fd5bedf57a77073d0d74d57b5621279ee453a80f3c",
+      "gitBlobSha1": "594ced0d6116a559e67fd38cbae96ff961dc0fdd"
+    },
+    {
+      "path": "game/assets-src/recordings/raider_3.flac",
+      "bytes": 66802,
+      "sha256": "4c324d30a8d84c80fe5bd2c85adecdf1ebec197f88608be84dde068a27457e2b",
+      "gitBlobSha1": "5a2170727ca5887f75473f50749df400e791df35"
+    },
+    {
+      "path": "game/assets-src/recordings/match.flac",
+      "bytes": 54845,
+      "sha256": "117c3203df8381b652a236c56b59bfba0993199b4c0e843b5d238b994eadc205",
+      "gitBlobSha1": "6c31f3b6bcdec1d374f864ed49ce371267e78d69"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_7.flac",
+      "bytes": 56894,
+      "sha256": "2c33fea0dd6daed6e68e39d13be78d90455698650415d54a9af3fdfb3f1437b2",
+      "gitBlobSha1": "58d54e9ab4705514943dc90e2f41c7e6251dbb33"
+    },
+    {
+      "path": "game/assets-src/recordings/metal_drop.ogg",
+      "bytes": 64014,
+      "sha256": "84f68de4298918630f328087486619e4b80892f7655724f9d391af730b37cea0",
+      "gitBlobSha1": "4a239f4d7610fb6fd425b24789e27684de0bd5aa"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_1.flac",
+      "bytes": 48807,
+      "sha256": "bc90b48c61b863f7fa8c6c6bcb903431bfe9d52808eb765051310f78df89f7e3",
+      "gitBlobSha1": "73fa1111ed83741a341f593682722d0d1d109c8d"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_5.ogg",
+      "bytes": 9553,
+      "sha256": "a6e1a4cfb65c4fc46248b3db84666275d466c2434c283028c7f0ce70035e75de",
+      "gitBlobSha1": "39113ad455d313fab35e086e65d7261f69893cf7"
+    },
+    {
+      "path": "game/assets-src/recordings/bell.flac",
+      "bytes": 56218,
+      "sha256": "6df45a759df05e1aa7f8a61fdf297692dfb4558a1ebe7b7479efb6d0ef00b8ea",
+      "gitBlobSha1": "6e9e4214273a7ea51bf6ff2468bc5e5b70b50b99"
+    },
+    {
+      "path": "game/assets-src/recordings/swallow_2.flac",
+      "bytes": 111542,
+      "sha256": "14420b7483ae41ec55852598bacc02640b3c3ceca056ad8009ae8383afbfd418",
+      "gitBlobSha1": "9c722609335af2fb829947ab11d86be26213b68e"
+    },
+    {
+      "path": "game/assets-src/recordings/body_hit.flac",
+      "bytes": 27826,
+      "sha256": "50b6ba7b6a871c59856ed23458fafc5f9c576deef763734d079b0fc017785997",
+      "gitBlobSha1": "a496bb3edb764f04be4ee764d435186ab947face"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_3.flac",
+      "bytes": 96738,
+      "sha256": "2111003e4c61b8f3589f926f549ffc36094319da7b99238624c7d64e91bddc09",
+      "gitBlobSha1": "8def58772e23267322aad7ec6402c512a86c6a96"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_l1.flac",
+      "bytes": 40317,
+      "sha256": "93a2630579a82507e3c6ceab9b012f71a50cf8922f4beadb14057dcc0636b099",
+      "gitBlobSha1": "0db354584b672bc975a4699c7c8276538cc9cb2a"
+    },
+    {
+      "path": "game/assets-src/recordings/body_grab.flac",
+      "bytes": 607173,
+      "sha256": "e1dcd7b984aad300d372145fb3b049e74603cb9a5ee0fca6074a5c93f62fce92",
+      "gitBlobSha1": "e12e9a45d562b2c01411042c0b12a5eaf265057e"
+    },
+    {
+      "path": "game/assets-src/recordings/swish_1.flac",
+      "bytes": 48036,
+      "sha256": "6bacb655b1b6e6669f5b1eb44e7eaea1219b185539486c08e11240193391ebd5",
+      "gitBlobSha1": "e32429c4d746fff899e801b9fe7b5fd62fbebfea"
+    },
+    {
+      "path": "game/assets-src/recordings/raider_2.flac",
+      "bytes": 71501,
+      "sha256": "bea7583d653dd9aad45858a75d532203c6099c91eb6ed7573c995c5193038a65",
+      "gitBlobSha1": "1feea3a2ef648e46df1b084aecdd362789ff505f"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_bark_3.flac",
+      "bytes": 11526,
+      "sha256": "968e81cb22673a5579cc26b3c35cfa88bcadb0bbb87f000b0276933bfb3142ac",
+      "gitBlobSha1": "370f48fb35c4422288651e971464c41fd125e2eb"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_bark_1.flac",
+      "bytes": 10979,
+      "sha256": "3cfcd949dc3c2d2873cca1fd8a7789c382e319f390f072453e83641bb95a7212",
+      "gitBlobSha1": "c4825c4b042a61eee2abb1899275942fc448d518"
+    },
+    {
+      "path": "game/assets-src/recordings/breath.flac",
+      "bytes": 910153,
+      "sha256": "db4681cd84f9795f7b495ebb83e1567506ef7cb12754d8d99cde2127e4c443e2",
+      "gitBlobSha1": "9704b4c79e48b18946c656cd69a276b88cd0cd64"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_stone_r2.flac",
+      "bytes": 34323,
+      "sha256": "d66330b4a32e93b0dfdcb8c53667654de8702a0fa48b2d06c48d94dc66b3e1cc",
+      "gitBlobSha1": "0a1f1b219ac2be498f39071fbbb3871d37718176"
+    },
+    {
+      "path": "game/assets-src/recordings/grunt_5.flac",
+      "bytes": 34100,
+      "sha256": "750476bddea896fa76dc7f11d73cff1b1e5a13c96d5c8e99806ef0cda4610dc3",
+      "gitBlobSha1": "cc6b0ad389d08c3404ef011476d16ad9e75d3909"
+    },
+    {
+      "path": "game/assets-src/recordings/wood_1.ogg",
+      "bytes": 13573,
+      "sha256": "cf3211d80094cd363e8e56906ad42a8baf10f31ef9e197f3f63464a957bade3a",
+      "gitBlobSha1": "26591ed2cb3c98a6519f68e4f699dd448671de05"
+    },
+    {
+      "path": "game/assets-src/recordings/foot_sand_l3.flac",
+      "bytes": 29250,
+      "sha256": "042820e65cc947d8bb8adf18524ffff7cdf5fc310f9412cbf8bdf7a139984c21",
+      "gitBlobSha1": "51bacd3a18f753c356157edf8b4e5132b2018c3d"
+    },
+    {
+      "path": "game/assets-src/recordings/sip.flac",
+      "bytes": 136471,
+      "sha256": "7e3300e286b6a6599470e85c2280d67d16b008ce8521b944b703a88c74fe9116",
+      "gitBlobSha1": "5d6328e091eb320b1de5ef7a44fc76df318b2e33"
+    },
+    {
+      "path": "game/assets-src/recordings/dog_sad.flac",
+      "bytes": 179817,
+      "sha256": "0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2",
+      "gitBlobSha1": "87d24177dd533aa3a7826f4ab370c51aae8a87d8"
+    },
+    {
+      "path": "game/assets-src/recordings/gravel.ogg",
+      "bytes": 21087,
+      "sha256": "34e6057ec1581b5cb8802e4942952b00b1dac235bfcb0ed8cff0ceb15a3ebbbf",
+      "gitBlobSha1": "50628ef4690673777fafbb3fec453290ed3d824d"
+    }
+  ],
+  "audioFiles": [
+    {
+      "id": "music_march",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "64754e36b6af6d18d1b7fbf1e7e9ecaa10da8bd3a121c7915500212fae248ee3",
+      "afterSha256": "c8c805da9c07f9ed38c76f3fe59b00f268c3f8b995208c9a30fb9834f590667d",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_night",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "cc19d9c6565e91def1b43ff064230c031789e2e61d55d93103472cd8963e6519",
+      "afterSha256": "50419bc673c40c66e889b60170d0283e0777ffe5b7f50049896bdcce21f2df80",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_haya",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "1ed2d20463d0da4c9be9553041a402e0582634cdfd654afc070812b420788bc2",
+      "afterSha256": "cc7d09d8a10b22263c3be3c0f578f71bdab09b32ca4b66a5017350384ad97499",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_qata",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 11642,
+      "beforeSha256": "73c6036f61aa7579de696b5a570fd84e5574eae2695e3bc11a12569f49a2b7c5",
+      "afterSha256": "da5c892589cc47b829a9d6b592beef2ca969fa26d26d09e6b85c60939d9265a0",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_thunder",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 80292,
+      "beforeSha256": "2b95e4d035f043f1fd58918b721f13aa32d6da53cba7c18d9869e74440249b01",
+      "afterSha256": "7b46c60fd927fca0622e94237ce41dd65e0559bb6fef82b1f54055934978e21d",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_pulley",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 9761,
+      "beforeSha256": "0bcd77f861d05aa8056558405ac69ecfb33a22e04e5195231af9472b7627d8c1",
+      "afterSha256": "903c3acd96d48d6044ac9f7627e863e7a441f511e67d7e3b8bd3a4aa6c007844",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_reload",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 8194,
+      "beforeSha256": "77a3d738f83fb2fa9d71c7cf1dea741249f3243642a6fe78fba043471d6f34ac",
+      "afterSha256": "ae769fae68112ce1492efd2c2611e6ff3f6f4ac9ef61bfad093da091149235b2",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_heartbeat",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 5373,
+      "beforeSha256": "9e5b32bdb598b510445dae911573aeafd359771ed44e485646a8c1bd7c4ac7a5",
+      "afterSha256": "f163b4c3a3ec1e56007e450660f6280b81d0deb3956e34f0af45d1c54b242090",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camels_panic",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 21673,
+      "beforeSha256": "929aaef54332fde3b4553068c43b2ead4c83e08cd2463d741716fbcccdadce00",
+      "afterSha256": "733d74152683ef9e46434d03d676c2300b2febf47097f8c630d04edb4809c9a1",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_close",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 19792,
+      "beforeSha256": "1714c59a9991c0b1f006c51f8a2b9f1415ef79dd920c5cc9c7a1d872792bb7b4",
+      "afterSha256": "9f35422d1d055990826ca3e237449a4f2ee7c24df3fd2c93f3db2982fafa2507",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_battle",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "59126b4cc0b6205b608a5f2b3bbdb064409bdb2a54f4ad9ce0c0b64de446cfdb",
+      "afterSha256": "6a9fc3c0526dc4277d793a855eabae62cd090735a7618a3c11758bd63be423df",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_coldopen",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "7f0720c8736e35f01225398da29dc2b4b4e9024de891c3281d812040f690bdfb",
+      "afterSha256": "0e12eb868577595c4b99299fd83edf5898ce5a0cc129b99224e9ebe2c0fdc86f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_victory",
+      "category": "sting",
+      "type": "sting",
+      "bytes": 23554,
+      "beforeSha256": "5dbb3a571048b9e31bbe11dd9c5513b9be73aac87ef9bdf4b6ec2d414b5c5ea3",
+      "afterSha256": "d89f4b2973f96dc5d4fa4f234caf92ca11fa09f99877c4e09143ad25ceac6144",
+      "triggeredInReview": true
+    },
+    {
+      "id": "music_chase",
+      "category": "music",
+      "type": "music",
+      "bytes": 653105,
+      "beforeSha256": "4ebac1904186d85504ab2795bd73f4e235bdb9d86b7f144a8d7fd03000485402",
+      "afterSha256": "5570d7f38c4aaf6acddfabc6fe51463101cd362b5a17392259c6a4e0120a6422",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_walk_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "380f049f6a86de763da97371fc8ba34ed057d15a5e7d638223610a828e3141ce",
+      "afterSha256": "2fc2c9ffe7143ccca6da96d6515f87331303583cbb880ae6c561e69641ab511d",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_walk_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": "f54e6c7211805c25942f593369dd7fb0dd68dadf7200908c00c07d053ab1a1e8",
+      "afterSha256": "4ffd53211cb001780a31fcba5765762e5cd1cd6b909895b84d4dc4a578a999b8",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_walk_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "c27db33a4f3b1b5a7349f236f5a44add969b768097c1c3a5c5108488a641961b",
+      "afterSha256": "f39a0ab2f1496da40e821b59222bdee543164460e409b872db4a3079dbc87094",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_walk_4",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": "e3351cb4097213cda2bfbcf032f03020c203a7280ba3c60c16b1fd7c6008a255",
+      "afterSha256": "82a10cadec2b41d8e348306022af028aef282333625eecf49b1cfff928f88971",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_run_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "9cb89aaf57296776bea2b32f6363c7b6dc26207a52a502561f127052cc558f8d",
+      "afterSha256": "08f3308934b8f3f2eb591b60d61a9ce9c1dcbd6d3354d2a593c889a2f0b4aa08",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_run_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": "13905204aad7a8c91197e2f52d6667f2bb5273965424e2197415b63801faf07e",
+      "afterSha256": "e3579210c9d2c163e092545278c22baaa80ebc720b194a0d9311b54bcea41703",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_run_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "eaebfbcec15958a13567733efce231a5939bf39578660e4c9753b6dbeb2f2de8",
+      "afterSha256": "bdf8649b94371e29c198d8975d33d68915f274d5859d0b9d1678ae1a0815f3f3",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_sand_run_4",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "3a0ac69382b6e6e056e0e3fe0ebd6f5bcad6c3cdc24ff883f94f5fecd6587dfc",
+      "afterSha256": "8206bc653e2f4d753944d04e06738d3af7f0b0d0e834afca91b0fa1ac79221fa",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4119,
+      "beforeSha256": "271cf6e5d5683c71ceef08eb0eb369d3eb35bf999decec9b2b35531835beb7c0",
+      "afterSha256": "a0c979bea9cf285d1944e4e67eacabf08df8eacf2430128ed0d3823e6151e807",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "64ae781c1d22d70fe2c448139103d2154fa08a04ec82dfbc1c573082fa33fdc0",
+      "afterSha256": "2732933f9e96d4ff722d80199031203067a5b9187d0d7412c7ff89c9ab650e05",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": "ff4d0d7d4f2568fd7b2eb98f08fef5dc4199eee9b3ad0b6c86ddb82366aef5ea",
+      "afterSha256": "9ab462a0a98d01605ff7785ec09bacb27678d181b81d497421f3bec79ac4ce74",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "fe84901ff614ddf470c89db0f0af7248950c6df3bf777aa410ba2f7bc5b71406",
+      "afterSha256": "38cbaf8ac234254a34983293b78a59e4e9bd7f249938a00011eee09c96563eae",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "47683873724317b30d2a281d13e92d172abe02d1e86bf18564022eec067313fc",
+      "afterSha256": "2677b0169a11d840ee2049dc6cfff03bcc9a2c01f074a4d71bcdf7f4c45507a2",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "b03192ef16dd1390cea61a295b1abe2144937168a762f81c4a847673216f4fe6",
+      "afterSha256": "2b26117027600d47743dc17ed05b39a6d97aea5b98792e321b9df347a3f54630",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_walk_1",
+      "category": "camel",
+      "type": "sfx",
+      "bytes": 4119,
+      "beforeSha256": "e06aada8b86a0b6369f4673a9966f4013a35f6bcee293ad9db36e8d9bb1e39fa",
+      "afterSha256": "a189f286d4c3ac0e3d4c925c0ea8beb96d82f518a88b80788954ef6e014ba5a7",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_walk_2",
+      "category": "camel",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "b12b252939ceabedee1e3dd3de715b1b07c259a57794768d39b4a8cd7fa03549",
+      "afterSha256": "f6b2be6a2b09e96ef0c4eef4a04fcc99d5dd7cc6cbd6ba051dcd64f43126fddc",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_walk_3",
+      "category": "camel",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": "c9f5b66c95d4a22978fbc420f5721f03ad329a9696c960e04273d598ac9fe55e",
+      "afterSha256": "d5d023dc4bb9c4fd63fd0a873de45dabbc9cce821f5a80b1c6dc9ff10461695b",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_run_1",
+      "category": "camel",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "8bbc86225e6557b0dffe270272e2359ed5e2671606180c46e28e2931525dd696",
+      "afterSha256": "c306bfc4ef1171e4a45d05eaa5f5a75314a3f5de2857679a6c6ceb2fa95df990",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_run_2",
+      "category": "camel",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "575ed07b7652cd55ac6efdc0b65c7bb89a3268c3bb6acfbb6622118f7dc1ed7e",
+      "afterSha256": "171e127e07755b02c4a49c88cdc357fd30edbde16c1f5295415fe8193d9d1366",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_paw_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": "15bcea64b95bb011ee56414386c3d9f691b4aba83812c1a0c5b5639902ff5e03",
+      "afterSha256": "9e333c3990c4d1143749b3eee0afc08553a01d40753ee183605e067005f87c3f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_paw_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": "d9e0e4da163470f9c6f32a86e85a8c004671d0477abef144ff8815263c4bdf51",
+      "afterSha256": "18ce166483d86e993d322dc16bfaed4afd72c9f78e1d006f9503d98f5123dc5c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_saddle_1",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 8507,
+      "beforeSha256": "ee59893bc3b87d78edca04d1b3c6a8d21c27a7f92db0a95c57a8a98ede91aa62",
+      "afterSha256": "62394daa4354461274567ced36745c43a22fd6ec7ae5bfeee7487ed20cba9bd1",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_saddle_2",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 8507,
+      "beforeSha256": "d2a9859e1e039777badf4a0c9fe7cff5c3b12cd31424f28d03fad264340396cd",
+      "afterSha256": "e5186d91e9180e4a1b7246597b0e661668473585a230c5d5a64045713537ba0c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_grunt_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 10388,
+      "beforeSha256": "5b8938b61eeca83094412f8edc690317bcacb0b98a5052cf847ec55964bd7026",
+      "afterSha256": "472a4b7e316b351709e79e34742984a028b803cd854696c32c4f1622b5c85330",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_grunt_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 10388,
+      "beforeSha256": "45475bda1ddd6e062ae710632645517545fdf88ac3da1fdee4f86d5c4753333c",
+      "afterSha256": "7b8e50bf799ef4dbb8c8436205ce2430ee166aa0b33089126f83c53224a13548",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_bellow_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 18538,
+      "beforeSha256": "2db06c5cb60d2627d38bf01c1a21ac64147b6a44fae2ca2c93fdfe9536cd2cd3",
+      "afterSha256": "c67d0f3c370ab4b206808504bfcfe6f12ae6ba1c2c63cb7c03ed3b5ddd8a88d8",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_camel_bellow_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 18538,
+      "beforeSha256": "3f36916d35c6a3ccc09f2c025bd86d1a9a9c39816040ceb31441f9112d23aa0f",
+      "afterSha256": "28157f8ca5d50a910a179e0545076f2255aea406f7bb679ea1853eaf8be66f4a",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_camel_bellow_3",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 18538,
+      "beforeSha256": "ef040e1f8e5459bcdfbd47aeacafb668920ba15f23e488e6162c761ac1572563",
+      "afterSha256": "1a9ee451cd1ad2fbe4071472ea394dfb15c01a3b45c13c15d956037021fe410f",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_swing_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "57d3776c8999f935cb1ff9f45be4824b409cfe503364917cf1cd57dedc345a74",
+      "afterSha256": "4456abe4a22d7f347a2c6e59be6a9fc70dd8bd8a36fc10e88a954ecc00638eec",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_swing_2",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "50693145833df0274bcf2e75ef9765ab8d50704cc35c54d68ed50c47b5250332",
+      "afterSha256": "17410b538efe08c519fafdb7456a42eec703bc6a3e8c5d68308edd16dce55e4f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_swing_3",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "20c805d54d31b147f1beec4332224856b96c493ec1124923422603325d558b73",
+      "afterSha256": "4c8c1d9ef65875463b5bc1051614ec4f6059a7462c446c73f80c9fccae485500",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_swing_4",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "8f6ef0e64be540980be79e1dbaf81cad979be4e01a3d75b52ab923b5377e2445",
+      "afterSha256": "b19d128fcb4dd144818c23e28609d08f0907c05c5342506b648927cda38884b4",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_whiff_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "5fe4d6ab6cfa090cbdbcd2bfb2c5fa042ce201e0a0a8d06400ab1b1f90bafe8e",
+      "afterSha256": "2acede9284b6bc064536bc17cccde76c926c0917b6e13138ea8a0cebd4995936",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_whiff_2",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5686,
+      "beforeSha256": "1c5b3743e13638b429723da299746fe85ccb2ab3649d4e2df32aee418370cb86",
+      "afterSha256": "a5e1f14bdf7534b3a170206e8b718b66388ae6a4b58d5ec48fc1a67499096f52",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_dhari_1",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 2551,
+      "beforeSha256": "1c8da7362bb4a175eea07abd0554e3ef6bb0fa332c8d31e8af9214c2f2ac531f",
+      "afterSha256": "bde81e586b02c09f74903ed06445c582c21e7e8a9978c880557b31ef9aa4a9a3",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_dhari_2",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 5373,
+      "beforeSha256": "8946f90be79008407c4b0fb26cbdc3914d0b21410f21df2019f16b6705c15000",
+      "afterSha256": "683aa00e9d7df8cdffb69e2e564c47a92ecd791ea15e86dd4759a73d7349f2bb",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_dhari_3",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 7880,
+      "beforeSha256": "f334de0d375cd8054d02d15c10f1e2df32c5d81c55b92fdcc8db25176a3671c3",
+      "afterSha256": "69e785638226e573810149b65e2b0e4779feba9ac5e533397383c5a80fd06945",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_hurt_dhari_1",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "46888fd93b047b0f2a2150a6a54cbbf2964aebe84e09d040d193b26fce769026",
+      "afterSha256": "d6d743a2c638e8eb44542dff39746809263b8005a51d9de62adb91088047e980",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_hurt_dhari_2",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "a04e2861ddad0aaf1c0b3c2649b14ed2b3dda7f4c0d1d238e6408d6c6f892862",
+      "afterSha256": "323e7a29d3a4d9bffaeacf170ffff63c11c532aebd53bbbc814c4aed20ef856f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_raider_1",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "560257ad7f3f4da7df98643e2865f8e7da0a3f26933ca1ef0352a191be25b50f",
+      "afterSha256": "6fd565ab90f6993f9ac3862d6cba0d96f328fded47a3b35d929552aaa428ed86",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_raider_2",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "c280450e0b8e45a012ccf08e400a6d1f39de12e20713fd5b1c6c4a0892a3be22",
+      "afterSha256": "a28ddbfe719b43c8b245faf039d032d5d3177ab572ef8d30655352b9352b13c9",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_effort_raider_3",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 7880,
+      "beforeSha256": "16f50036c2d4e6aa8cce730826891804f0dcc5a632835928b6b558bab0c34f76",
+      "afterSha256": "b3511ab32115fbe2b927939caad9efe9d936a672700315c5d11a2e171040fe6d",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_hurt_raider_1",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 8821,
+      "beforeSha256": "839c5707e4973dcf2660e40bfea6e8888d9fac10ab60a87513ef223375fe7944",
+      "afterSha256": "0737a3b2db6f569112a3b822d79f0d6707b1f7233f77b4ab13a74722412c7c57",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_hurt_raider_2",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 9448,
+      "beforeSha256": "2e07ed39c17d386070ba4666850756ccb8c3ebd63f58c27004f4150c8a4101d3",
+      "afterSha256": "f136b7d61594475cf57b8b4f52ce117aa9ed17dfe0d916f90387a1c7d0bba6a4",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_warcry",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": "ba66ceb96f561e55d72e04adab957cc682a7b76e7f0f5e15983e0c4265aa2251",
+      "afterSha256": "365c771e0b8398954c9bc7f481f37697559d49a6937c50dfceb9a137148db9b4",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_groan_1",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "0d0fb1cc4011daac1fa51d751421cd72b4868a6489b003ddf0b8593a2cbc886e",
+      "afterSha256": "0e5daaec990dc49bad048b42bb7d81ebfc6e20671bb71d287d6cfa445b5e4687",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_groan_2",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "748c63e1a4f548309b66dba396151426b089db57c3852782f57e97b1bc2d5720",
+      "afterSha256": "2ae6b30c3d89fb25cf8b8b802d3f6636e5994a9886c43916c5c43ec3c240d3c2",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_hit_body_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "385e8679573290417f7219144ae26e0e5660f4288669fe5c4479356257a0a571",
+      "afterSha256": "330051f0bbe0782bf7b589888361f6f00881ac657dda621895aa3281dba8d418",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_hit_body_2",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "4657dd77fdd2133cdd5a4c0017ddbe436399271bbe7ce463a972573377b23306",
+      "afterSha256": "8f359b885a172261bb676ea3f3320155812fa70f40c58d1b1146daa44a81775b",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_clash_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "f8ba7f0171fea0ffb34cee212acf714f76357dc9dfc5ced9cf9bb700bfa0a5b2",
+      "afterSha256": "5eb081dcdbfe5ac42e46d9874b7c2c9c4ef36f9ffa24ae449940bc236f2746d3",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_clash_2",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 5686,
+      "beforeSha256": "703009c25e90e870d3197972158feb086ff282ca007df33a5b65ac64d16167e8",
+      "afterSha256": "db1023e0400b1f7b321334caa2f99ddae65ca0f7aab21894c8e12b51fa4b70e9",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_clash_3",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 5686,
+      "beforeSha256": "5d37c53bd996cf1568afba27835003008f932e505b722cae68bbc68eaead8aee",
+      "afterSha256": "c7784aa6fb1dd768fdaccbced7e1b42c0cb4720562d9f92cfdd639516c44e0f7",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_block_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": "c2ab7a4097ae98bb68b24adf53d33e4f61a7f072c9fec0d46341d2435978548a",
+      "afterSha256": "da2dc9c4e02468fc1f86f360f1d61abb56bbc4227893ea3679a607c4bda261fe",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_block_2",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 5686,
+      "beforeSha256": "20b53a8b294517605129b1e14312a5f68da78c5f249d5182d6d2415af897d9c0",
+      "afterSha256": "a711977e3635ec0dd4048d289e42b57d8e6141e5bc150784465f213fcc435577",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_evade_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "af97babe1e2ba9ab110fd46f699d6d428483c3bb7b5deaf7a16b4b12941119db",
+      "afterSha256": "c0bd9e974137d3779aa9cee05e316b2cba071eeb4e7a4c9a050ac48232e8e5d7",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_evade_2",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "d902fdbb49279a4726cc01002152bb817f90bd42ebcad09b159cbe793c11eb75",
+      "afterSha256": "3326afad55a24aa5fbe78f2ec03f87f983d1ea12a7e96245a1c92a79d6d189ed",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_bodyfall_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "d36fc87defa5215c6dbea929e6b66477fe8fe750da664e2f2d347130f03427c4",
+      "afterSha256": "dbc0a193929d89992d9a3b39ae27c35efceb4fc8498421886aa58f506555b7df",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_bodyfall_2",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "981214af64818a936c25379bc3b300f8f238c6a1546c25d2a4141fe022f58d8b",
+      "afterSha256": "538d53302aa40502a2a033c749a7ba84e46f159ee3c93c96ca6828c5df9c9d59",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_sword_drop",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 9448,
+      "beforeSha256": "8d4391f165d9af54234887f084d40d7c780385ed10467d612ca168ee4839017e",
+      "afterSha256": "89e1bdda11aa604ab6872c1f8e51cc67e04c8ee49d1eeaec712622598b24b5b0",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_sword_draw",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "d669459771a19c892b4a614d1d546b468d33c31e98cec59f856b3c449533dbba",
+      "afterSha256": "6b7af2d56df2afff725072b84fcc3d09c1c9d6b000432c66bc2023e9ded7ce6f",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_sword_sheathe",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "7cd6f7fd4bbfa81f119b48396ffe0bd09245673d10b48e11042cdcee6dc32c25",
+      "afterSha256": "776b5c83be8e6205a55bce62c81c188e71ec834636896d25025b4f9306bf86d9",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_jambiya_draw",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 6626,
+      "beforeSha256": "ef7a3dd2b589d190ab94ae57c82ef2a2651f15a293131cb75698b713e5b820ae",
+      "afterSha256": "53e231905af18553de44a50675d48ca87af1a76c5be719f9100129e0d2e29d2c",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_musket_1",
+      "category": "gun",
+      "type": "sfx",
+      "bytes": 21046,
+      "beforeSha256": "221e476f689533d7649923a5a2f21e54d8a8c749aa706c0fba349910d16d3b8d",
+      "afterSha256": "301ccf833d1862b782ad99adb470d21c932a001d5e6f6ac4f700d64163f7c828",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_musket_2",
+      "category": "gun",
+      "type": "sfx",
+      "bytes": 29823,
+      "beforeSha256": "b58861e1f8fd80ed9d28b9954c99cc7564102e6694dfde6081ef030b5db1380b",
+      "afterSha256": "b823a11de13ab3d34b37734ff215ac05382d350777b8845d61cc89c39d441941",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_whiz_1",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "9d026d14b66c94109549e24fe53d311dcb7c1cdaf148e159df0a9fc940050694",
+      "afterSha256": "4babe2ad2c70e5a68f4a5b070ee0a65063c3f9214b98b38efc5bc4e220279e30",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_whiz_2",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 4746,
+      "beforeSha256": "f356bad0f248f5f2f038a2e90621194242953bfcdbceae68df400c8048f32f5c",
+      "afterSha256": "d8255c6e469de1090c4d1c4cb5fd1362d66fda152d431d30796663451d7343a7",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_aim",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "1e815f5b2921dc06b561589d1833404540bdfead470a7877ce418c6578031f33",
+      "afterSha256": "9b2e935a26f739efe0e753302c0ccfccdb51c3084240f69d6669fc2c354b2180",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_impact_sand",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 5059,
+      "beforeSha256": "8bb11c947cf2086c1e12ac41b57201d522cf91e647ca28c4aa6e1062dcc7d032",
+      "afterSha256": "1e7f820a7d18407f7fb92d4a7e257258d479ddff7dda87de33263286b1aa375c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_snarl_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 10075,
+      "beforeSha256": "f3cfa71313caf68fd36fbbd969095cd467c9de84387c4fb4fe4feabb746af6c3",
+      "afterSha256": "e56fcf6b935ace8d925e796497f516bbb02d8102a7c5c1bb8048fbf9e0ae5ba0",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_snarl_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 10075,
+      "beforeSha256": "251b9ae08edebface8c8184b022aa2a15c49f75f195e33935245a4126804fd7e",
+      "afterSha256": "0e3fb67ab1b3d6125661469af6b7116cd23311324a31eaa63f7bb49a0ade5deb",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_snarl_3",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8194,
+      "beforeSha256": "d4559792383d2df287953340b67ecd8d34414fb422495428e8e9d1861f14cc6f",
+      "afterSha256": "a06b4a01c87de88e3733d03fb18baeca9257cc437058c8e979f5a79664722139",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_lunge_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 6313,
+      "beforeSha256": "08527c508b275757782319bf7c444ef320a387069c976abf9a111eff129e7836",
+      "afterSha256": "a96aad714ae436251b590a9bef1c91071a5164852158ffcfe8366bbbf9996b47",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_lunge_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "25829b8ca2887f603006eb7bd292ba00a88e1d130114a8edd5df32294cf33253",
+      "afterSha256": "dfc5110465f62503635793d0512a2db4f549cf9c43ae513985d3884d13225564",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_yelp_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 7253,
+      "beforeSha256": "9102eba9b021e822bad6a544f7ae9cb02852482ff9f156fcbad788d5c70233a6",
+      "afterSha256": "08a9bfc4df55dc9fd8500123aabfee0ce5559b439c9276781a2e3352776176b4",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_yelp_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 7880,
+      "beforeSha256": "b3ceaabd0d7a38dd7757699a2cf7cd2ae850d51f6ea9a348b7e4d5272d9a8d6a",
+      "afterSha256": "25c93286b519626f7e6dd66f4d15f8692787890358fe468cd9a0281540128998",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_wolf_bite",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "7b81a328ad95664fda4704979aa7e37810d8d3942856cb5bdf98990a8c16dbf7",
+      "afterSha256": "0c68db05075af84e6d698acbccca17efe8b70dba797be4210af4414d45b8933f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_howl_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 35779,
+      "beforeSha256": "d77d9244175082ddb99344cda9be2cb28c1d8643054470821fd8c50bf5a915c6",
+      "afterSha256": "f9078083f36f57105a5c83dc81abde8f52eb17bd66c86871ca60a8ee48324fcc",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_howl_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 35779,
+      "beforeSha256": "4bbaa4abc2251bd4eef17b0c104e0a9ffb9a36af144e4bc17096f61824943daa",
+      "afterSha256": "818204343980a6ad1d62a59d526398d41b58b6a3463e245a2a642f5d07c98f3d",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_wolf_pant",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8821,
+      "beforeSha256": "df582579834fa1daa2af7ea7ecb8b07e9016f1f6e2cca9b84c4e9d931643b84e",
+      "afterSha256": "a8d6a8e8faa99f17a0b16086eeca10f412976f984b215e6556151e483d0dd696",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_calf_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8821,
+      "beforeSha256": "07d3eb15f290ce2aedb9d9361314290f6e9ac087d18fb69ac803a404dc50ee37",
+      "afterSha256": "2ca3c2155d41c911550cb6425c1798b4a973ca43b42ed8ae20d6161eccdd417c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_calf_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8821,
+      "beforeSha256": "7709934aa2c2dc4808e4fa7f95a59cc5f6f447ea5678ea8632b7bbfe6c1fc648",
+      "afterSha256": "57c088bdf8a2d153b81130ad4d8fdaf154283972951f1a50ba5b6bbf493a7efe",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_bell_1",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 15404,
+      "beforeSha256": "03f751b0ce36380707a3db0547e7ee5f7e1723e20baed73478e2b20835682e98",
+      "afterSha256": "5de2d485bd0f361bbc791fc78979ff6a31eb2d3358e920e181e12ecfa3b39301",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_bell_2",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 15717,
+      "beforeSha256": "d67d6627bf65e7f6eabdb693782024f6cd995a1d7bb660eecfbd228daaa448ee",
+      "afterSha256": "8be3069be8879019b19d4491c8ca5a7effcfc771ef57898a951d3e7527484575",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_gust_1",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 16030,
+      "beforeSha256": "9e4754d6ca0856e23b3e456c6c4aba021fbb64bb457dc7a8622311031214177c",
+      "afterSha256": "d8798cee85e637da6f77793951168da03ca5dfc1019243f25db577d9892b7cf4",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_gust_2",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 16030,
+      "beforeSha256": "016a9a26f979ed7c4ef216f500f618ab4c1a13d7ce9ee2e950677f9678024837",
+      "afterSha256": "dd72dd92df5dda60e698c7f1abd66675e5066d7eb80cb4a38ee09944323ccfa8",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_gust_warn",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 18852,
+      "beforeSha256": "dab119967081aa2503340412ba2cb2b718563f516c81337f4ee37d2a978ddea4",
+      "afterSha256": "7d88b7a45ef3b6f215db902780e5400d68743edc6cc0d3cf045215704f9daa49",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_water_pour",
+      "category": "env",
+      "type": "sfx",
+      "bytes": 20419,
+      "beforeSha256": "be5d8c528316cda0d752480a865d648a12ed3a2b99027771e32fdbf0d9714113",
+      "afterSha256": "ac77c1f97e0800a8884273ebf9113dbf510975fb9fbfa0273ae6a7b420b04ea9",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_drink",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 5686,
+      "beforeSha256": "7a31c01b65424989d3f81cc5586544fec03b69df4febda15145da7e296fd87ce",
+      "afterSha256": "d978c9bb9ef990ca735cd9bc805fe35460476d9664a302789f13522fbfbb0f99",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_torch_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "fa4b293e435f6ed1c66b3ce93aa27c1fbaa6a18ddbfae2cfff2a9f5419dc738d",
+      "afterSha256": "a0b5b74b5d01cfe3d2de97517e3653fcfe8c4e7eb4a8672161e3e244d3a73f8d",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_torch_2",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "98cf2af3dfa51cf990be76abdb9934b5357ebd5d095d318b4f07f640d8063e20",
+      "afterSha256": "628c19a0b8f945721416815f9ef3582e5c38164404b942fddc489c175b594a88",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_drum_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 17284,
+      "beforeSha256": "3602e16ef038c7ec80770222a1239b33ea37c934d3f814699e8d02c3823a8f9b",
+      "afterSha256": "e1ac8a2f8c122fe538a86ac983d41ee3c8b83a601a1335374c14cd5d92727bbd",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_thump",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "0c3111647abd81a2fb0ec7bd615a3e461c79d04ddf2421596c3c1fb6cceb7754",
+      "afterSha256": "5079f64ea6f51fa4086d03a2db15fb25fa1f2b4080bd3631ff19597e6ad3a3f0",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_firasa_ping",
+      "category": "cue",
+      "type": "sfx",
+      "bytes": 5059,
+      "beforeSha256": "5da82bda3f0857a766df11a25cec82f6830a61b1165026473b80ff510dbdf673",
+      "afterSha256": "bcde17379fd9aae239b770b684225ce648c13fb0e95a87aadff6185886729407",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_oud_pluck_1",
+      "category": "cue",
+      "type": "sfx",
+      "bytes": 20419,
+      "beforeSha256": "aa0c11475ba0baf2227657c8fe1c4c2739eaaf0b2e6623839d3b71f4647c2eea",
+      "afterSha256": "371cff3b91be47acd2e58b26e2ce43d076466e4020e6308f0af74675dda77152",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_steady_hit",
+      "category": "cue",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": "3dc0e3465ef47c01caa209bad92b3d29c9ab61b74a36c4f6af3bca8b4664e950",
+      "afterSha256": "3c9ad30d1567d55f3d1bc0a839f9cd269a205da5a040ca0c24970e102bf149fe",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_exhale_1",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "cc8f5ac2b7e4877fa2c91c34f778d51d8d0c46d979e8d11a3b4e5196a9956e03",
+      "afterSha256": "8737a650e5e377383e57edae0cb3108acdea104765bd76daa54185b4e24b7124",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_exhale_2",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 7253,
+      "beforeSha256": "084c813ad447c214367537d97069c0d8e17d8c4c0a7432375d3d97db475e9e5c",
+      "afterSha256": "155f5ac4234b43fb7bfe0406405a1ec2ea728f664adea6918ef02e616443ebb2",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_breath_dry_1",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 7880,
+      "beforeSha256": "f20b269a9e30a803d45b51c7913a032562eae9c7571a4cafcd4dada14d8d5ece",
+      "afterSha256": "12def43f78b5dc5dbe388b20b000eeaf6bf97a9ac875431902a6be665338ff3a",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_breath_dry_2",
+      "category": "body",
+      "type": "sfx",
+      "bytes": 7567,
+      "beforeSha256": "0011ec859724fe88ed68ca80ef95153b6f59cc36b9e8437e7f18a65f24dec5ea",
+      "afterSha256": "a80dd1aa2c9e49068eea07342f2d04f54b9e23623a6260eb7b02562c4db4b3c7",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_cue_counter",
+      "category": "cue",
+      "type": "sfx",
+      "bytes": 4119,
+      "beforeSha256": "47875504a885484cd0e445371c07ab801082269f335314cca07afdd90264f81e",
+      "afterSha256": "e8fd7518b19e809f2647a538d15767270e0ee30dbe2d360d53b5a81981f06501",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_cue_glint",
+      "category": "cue",
+      "type": "sfx",
+      "bytes": 5373,
+      "beforeSha256": "758166c926e52e2439cdc10ebd7fe141882163a8e1bab82a5671abb596dc559d",
+      "afterSha256": "bbde66e4efd5bfa9872176a223183ffa1925def7bdb46a16d1cc3c5b2658882a",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_ui_tap",
+      "category": "ui",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "e4137d635c4fbff6abc4797969e82227a6d4075413ef1655300247745d36365d",
+      "afterSha256": "40852000e619eee1becdd6ef9c5577e36a88503c16ed68a8591416f1a435d447",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_ui_confirm",
+      "category": "ui",
+      "type": "sfx",
+      "bytes": 4119,
+      "beforeSha256": "67b0b4ef7570a0dd2c327f22f6d46bb4d3a0f433527b050b7709d17565cf9c6c",
+      "afterSha256": "16d736c40f911035a86529c52684f5493dc66da6c9e900f8d67cbd7e9b5c1c51",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_ui_back",
+      "category": "ui",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": "40daed4dca9ad3b5373e01106c33dc6ca266e0c4c8b7f50d7e955bbeb147e892",
+      "afterSha256": "0a455bf595339d40ae503df931170b7f1c9e9d1fa46fae94099b728ec9c0f903",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_ui_hint",
+      "category": "ui",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": "0b935281100c31fcb6a0435c6241ec33c8ca4a50898eec8beba820059fe778af",
+      "afterSha256": "27b309da554d1b43f77d720c13f887ed1b65159fe6a13f9b5d2ed641e65837ed",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_ui_blip",
+      "category": "ui",
+      "type": "sfx",
+      "bytes": 2865,
+      "beforeSha256": "cbc3bca33ba2aeac4c4e642c839f9205fe21f17168cd689bc0f3e9e09a2b033f",
+      "afterSha256": "109abc90d1af17b2a06ad5128b2a6ebba510e60dac2131632db23fe0b3f60f6f",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_wind_calm",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 197529,
+      "beforeSha256": "b74a5b290106f9fdcb24d78ebf668fe4facf65a818f221a8c99a81304e7e1058",
+      "afterSha256": "54f7eceec485902d1b3c863c99a174a87dff38276eaa38a2c183f1deedb26f35",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_wind_strong",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 195335,
+      "beforeSha256": "316328181b0fbbb3191f8725b501ccae729fb21bd27ce8d4d8f563d75c1b208e",
+      "afterSha256": "8d23e1fe3daab76fefeb9dd34eed02c98700a5a221e7c921c5a59c75524dada4",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_sandstorm",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 195335,
+      "beforeSha256": "aaaf78df6fe2d2b2a1918d8b7a7ce741044dc3817a25b47925382176f373af82",
+      "afterSha256": "ab8db5d960979be6ca207623758dd3662302ad8c61f0807da70f1bb516721a32",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_storm_whistle",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 165242,
+      "beforeSha256": "a12238ddccc844ecbbf159ee1fd040528c5182305b4d0886cf828af4a9090726",
+      "afterSha256": "b81f7114c942dc1910bfef90e70a70fce8e4f47953928656b2af024961bc6aa2",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_fire",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 47691,
+      "beforeSha256": "5cac2676f83a6648e18b501ebabaa0352941181f19fc17aadbe6934a8f006b20",
+      "afterSha256": "1615fc598169345a3acaab6845aa04bd434e81b9c9af2d3e774636d58f43d321",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_night",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 197529,
+      "beforeSha256": "01a654c38613958ca62a495542e8363e5e75281e63330b39597e5c7c91e4a431",
+      "afterSha256": "b19e9c9c7b8fd970ee07b96b751e8d24332049fd4a72bc872b3c2d4371b48a25",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_rush",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 198783,
+      "beforeSha256": "565cd840050e14f1e50dcf6454fa47839f459d5f4caaaa400239b5cdecaf8ed6",
+      "afterSha256": "4377bf12f2ed9e8b95806b20838bc0b53cd99a8ce7c15a4ff976d9a80a96523b",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_rain",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 201291,
+      "beforeSha256": "78061ae922f781d1293583f127096bc99619950d6cb386b1d54bed52ae5e321f",
+      "afterSha256": "ed30c95c619499cbe8687e08b69258a2538ed652ac282d4a4912fe43b14ce8f2",
+      "triggeredInReview": true
+    },
+    {
+      "id": "amb_bell_run",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 66813,
+      "beforeSha256": "62ab61ba4f7f5e3594942558c5933c5d7c10b6e95624677c3cd47a420655f2a2",
+      "afterSha256": "c7cf03ba485232ed939ce0572673d0de2970c5a51463d5b3f83e2f953cae2def",
+      "triggeredInReview": false
+    },
+    {
+      "id": "amb_firasa",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 197529,
+      "beforeSha256": "2462ac698042d40d8220f37cc949da6bd2ee574ea7e9cc01cb02042765bcdb35",
+      "afterSha256": "3286a92048d93416cc0cb66c54bf1b222910bdc9d611942c42c10cb155fde476",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_swing_heavy_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 5999,
+      "beforeSha256": "8f4b27727f2be586d4c0cbeaf0da4515a196c20c89d57b0cd12648ddf5d788ca",
+      "afterSha256": "f0c5a90720cf40eda56c659e5abe5da896a7d008c1777f0199105e4592910aee",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_dodge_1",
+      "category": "swing",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "d18a6bbf076e6371db82bbfa7883f2d75e73e2fe77e5f052a790e9f36c2b134c",
+      "afterSha256": "fd0d175196535c13f953cba5167cf3909be666a3cc499cc251c7a7c48a893d56",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_nostril_1",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8194,
+      "beforeSha256": "45205310ad974bcb68113c14e38c8c3d6b623c586cebbe5405b0759585c7cdc6",
+      "afterSha256": "58fd6e29cc872e4af34aa7ad040f75d32176ff7a1ba5d00a2dc5e0fe533e9ce8",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_nostril_2",
+      "category": "creature",
+      "type": "sfx",
+      "bytes": 8194,
+      "beforeSha256": "e97696700c0a04dcacc29693ecc502d4851b41160ecd79a319436b3bd945568b",
+      "afterSha256": "fb6b44a8eb875de1f549c7f4d23e31d06fdacb87102501f384aa0b2a13bdc9a2",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_inhale",
+      "category": "effort",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": "a9374e589d846d52b9642e77033b55cb3d60318f0a77f6dc2ea7b480fe74ab72",
+      "afterSha256": "2c428d1c831a95f1efd2e7573a928896de4056b0cae91117da318c08fa82fea2",
+      "triggeredInReview": false
+    },
+    {
+      "id": "amb_wick",
+      "category": "amb",
+      "type": "loop",
+      "bytes": 40481,
+      "beforeSha256": "41e35e781509448c8071ad9c0555563cfbf6d1472255fdf93be969cfb380064f",
+      "afterSha256": "702f3d46b72a0b339610617519db36531eceef400cbf2ffd4930096913ed34b2",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_staff_hit_1",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": null,
+      "afterSha256": "32ee87beb5a9a596f622d008e3ffaa7c7ba891af303de6258e8ec8084bad9ec3",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_staff_hit_2",
+      "category": "impact",
+      "type": "sfx",
+      "bytes": 5373,
+      "beforeSha256": null,
+      "afterSha256": "150e98c65c55ecb1f0cc2bbd893f3b946ad673f0f2c8fee09cbe7bbf891f00a5",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_run_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": null,
+      "afterSha256": "5df1fb1895a53331aac5864a94efc9d45942f1b474dc1e6855e9a897e8d92084",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_run_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": null,
+      "afterSha256": "c62bbd4ab9a74992159efbdc66ed7c4b6ed511a35ad7a0785338ec37f0b978f5",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_soft_run_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": null,
+      "afterSha256": "73d009e5113633fa49dc267a4bb05abd036d8b0adc133fce4829a53c725f9f70",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_run_1",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3492,
+      "beforeSha256": null,
+      "afterSha256": "41e07df291a5eb2819a770140bc1ab9ce37d9a13d4c2bad7cf00311dad90e6fb",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_run_2",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 6940,
+      "beforeSha256": null,
+      "afterSha256": "ea33d543151f7b26ac157667d890f552aff1f62d55369d639826206174430d8b",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_foot_gravel_run_3",
+      "category": "foot",
+      "type": "sfx",
+      "bytes": 3178,
+      "beforeSha256": null,
+      "afterSha256": "7a89ba22258dd98f0106e5d04af49d452beb8d825ee714d9e54e92355b584d9c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_reload_lock",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 3805,
+      "beforeSha256": null,
+      "afterSha256": "bcd1c12646afc7a05804995a3f7a5daa898ae00feca9a92ee4ff505b03989379",
+      "triggeredInReview": false
+    },
+    {
+      "id": "sfx_reload_rod",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 4432,
+      "beforeSha256": null,
+      "afterSha256": "bc401133d4b1d112e7526084c707eff5a58d789cf64fe4366a70f84c56b1802c",
+      "triggeredInReview": true
+    },
+    {
+      "id": "sfx_reload_leather",
+      "category": "foley",
+      "type": "sfx",
+      "bytes": 5059,
+      "beforeSha256": null,
+      "afterSha256": "3878740a2df3f55084a11b0b0611845ffcdc8cda3e55e61d35b48bdc48100625",
+      "triggeredInReview": false
+    }
+  ]
+}

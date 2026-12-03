@@ -22,7 +22,7 @@
  *                                         30 game-seconds ticked in lockstep with an OfflineAudioContext: limiter gain reduction ≤ 1 dB,
  *                                         no dropped voice (the quietest / oldest one is stolen instead), peak voices
  *   node tools/check_audio.cjs --gesture   trusted touch during loading in both game entries, with browser autoplay restrictions
- *   node tools/check_audio.cjs --review   the listening set: game/.cache/sound-review/ — per event OLD (base 6d3f729: its audio.js and
+ *   node tools/check_audio.cjs --review [--base COMMIT]  the listening set: game/.cache/sound-review/ — per event OLD (its audio engine and
  *                                         files) and NEW mp3s rendered through each version's own graph + index.json (≤ 12 MB)
  */
 'use strict';
@@ -32,7 +32,13 @@ const GAME = path.resolve(__dirname, '..'), PUB = path.resolve(GAME, '../app/pub
 const SRC = JSON.parse(fs.readFileSync(path.join(GAME, 'assets.sources.json'), 'utf8'));
 const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'routing', 'gesture', 'fight', 'review'].some(flag);
 const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
-const BASE = '6d3f729';
+const baseArg = A.indexOf('--base');
+const BASE = baseArg < 0 ? (process.env.HS_AUDIO_BASE || '48fb1b54dc79d0a11960530f4a182dd0a446e69b') : A[baseArg + 1];
+function playwright() { return process.env.HS_PLAYWRIGHT ? require(process.env.HS_PLAYWRIGHT) : require('./perf/_ws.cjs').playwright(); }
+function launchOptions(args = []) {
+  const extra = process.env.HS_CHROMIUM_ARGS ? JSON.parse(process.env.HS_CHROMIUM_ARGS) : [];
+  return { args: [...extra, ...args], ...(process.env.HS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.HS_CHROMIUM_EXECUTABLE } : {}) };
+}
 /** ms by which a one-shot's main event must have arrived (sync-critical categories; others build up by nature) */
 const MAIN = { impact: 30, gun: 30, cue: 30, ui: 30, foot: 30, camel: 30, effort: 60 };
 const items = {}; const log = (...a) => console.error(...a);
@@ -42,8 +48,8 @@ function checkFiles() {
   const bad = [], cats = {}, rows = [];
   for (const [id, m] of Object.entries(MAN.audio)) {
     const f = path.join(PUB, 'assets', m.url), src = SRC.audio[id] || {}, isLoop = m.type === 'loop' || m.type === 'music';
-    const p = L.decode(f, { ch: isLoop || m.type === 'sting' ? 2 : 1 }), l = L.loudness(p), tgt = TARGET[m.cat];
-    const r = { id, cat: m.cat, tp: l.tp, fails: [] };
+    const p = L.decode(f, { ch: isLoop || m.type === 'sting' ? 2 : 1 }), l = L.loudness(p), tgt = src.lufs ?? TARGET[m.cat];
+    const r = { id, cat: m.cat, target: tgt, tp: l.tp, fails: [] };
     if (l.tp > -1) r.fails.push('tp ' + l.tp);
     if (Math.abs(L.dc(p)) > 0.001) r.fails.push('dc ' + L.dc(p).toFixed(4));
     if (isLoop) {
@@ -70,11 +76,13 @@ function checkFiles() {
       if (r.tail > -45) r.fails.push('tail ' + r.tail);
       if (m.type === 'sfx' && r.floor > -55) r.fails.push('floor ' + r.floor);
     }
-    (cats[m.cat] ||= []).push(r.lu);
+    (cats[m.cat] ||= []).push({ value: r.lu, target: tgt });
     rows.push(r); if (r.fails.length) bad.push(id + ': ' + r.fails.join(', '));
   }
-  const spread = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, { n: v.length, min: Math.min(...v), max: Math.max(...v), target: TARGET[k] }]));
-  for (const [k, s] of Object.entries(spread)) if (s.max - s.min > 2) bad.push(`category ${k}: spread ${(s.max - s.min).toFixed(2)} LU > ±1`);
+  // A documented per-file target expresses intentional distance/weight. Compare
+  // normalization error, not the authored difference between those targets.
+  const spread = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, { n: v.length, min: Math.min(...v.map(x => x.value)), max: Math.max(...v.map(x => x.value)), targets: [...new Set(v.map(x => x.target))], residualMin: Math.min(...v.map(x => x.value - x.target)), residualMax: Math.max(...v.map(x => x.value - x.target)), target: TARGET[k] }]));
+  for (const [k, s] of Object.entries(spread)) if (s.residualMax - s.residualMin > 2) bad.push(`category ${k}: normalization-error spread ${(s.residualMax - s.residualMin).toFixed(2)} LU > ±1`);
   items.files = { pass: bad.length === 0, n: rows.length, bad: bad.slice(0, 40), nBad: bad.length, spread };
   fs.mkdirSync(path.join(GAME, '.cache/sound-review'), { recursive: true });
   fs.writeFileSync(path.join(GAME, '.cache/sound-review/files.json'), JSON.stringify(rows, null, 1));
@@ -103,9 +111,13 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['step_sand_walk', 'خطوة على الرمل (مشي)', 'foot', "E('player:step',{surface:'sand',run:false,foot:'L'})"],
   ['step_sand_run', 'خطوة على الرمل (جري)', 'foot', "E('player:step',{surface:'sand',run:true,foot:'R'})"],
   ['step_soft', 'خطوة على رمل ناعم', 'foot', "E('player:step',{surface:'soft',run:false,foot:'L'})"],
+  ['step_soft_run', 'ركض على رمل ناعم', 'foot', "E('player:step',{surface:'soft',run:true,foot:'R'})"],
   ['step_gravel', 'خطوة على حصى', 'foot', "E('player:step',{surface:'gravel',run:false,foot:'R'})"],
+  ['step_gravel_run', 'ركض على حصى', 'foot', "E('player:step',{surface:'gravel',run:true,foot:'L'})"],
   ['camel_walk', 'خف الجمل (مشي)', 'camel', "E('player:step',{camel:true,run:false})"],
   ['camel_run', 'خف الجمل (عدو)', 'camel', "E('player:step',{camel:true,run:true})"],
+  ['camel_gravel_walk', 'خف الناقة والحصى (مشي)', null, "E('player:step',{camel:true,run:false,surface:'gravel'})"],
+  ['camel_gravel_run', 'خف الناقة والحصى (عدو)', null, "E('player:step',{camel:true,run:true,surface:'gravel'})"],
   ['npc_steps', 'خطوات رفيق يمشي قريبًا', null, "W('npc',4,1.4)", 3],
   ['raider_steps', 'خطوات غازٍ يجري', null, "W('raider',6,4.5)", 3],
   ['wolf_paws', 'أقدام الذئب', null, "W('wolf',5,3)", 3],
@@ -116,9 +128,9 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['swing', 'ضربة ضاري بالسيف', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'strike'}};E('combat:swing',{combo:1});K('swing',{hero:1,clip:'slash',in:0.18})"],
   ['swing_combo3', 'الضربة الثالثة', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'strike'}};E('combat:swing',{combo:3});K('swing',{hero:1,clip:'thrust',in:0.2})"],
   ['strike', 'ضربة الخصم', 'swing', "G.sys.combat={active:true,player:{poise:100,state:'idle'}};K('swing',{clip:'slash',x:1.8,z:3})"],
-  ['telegraph', 'إنذار الخصم', 'swing', "E('combat:telegraph',{foe:F(3),kind:'slash'})"],
+  ['_telegraph', 'تهيؤ الخصم للحركة (بلا صفير مصطنع)', null, "E('combat:telegraph',{foe:F(3),kind:'slash'})"],
   ['charge', 'صيحة هجوم القائد', null, "E('combat:telegraph',{foe:F(4),kind:'charge'});E('combat:shout',{foe:F(4)})"],
-  ['feint', 'خدعة الخصم', null, "E('combat:feint',{foe:F(3)})"],
+  ['_feint', 'خدعة الخصم (بلا صفير مصطنع)', null, "E('combat:feint',{foe:F(3)})"],
   ['hit_player', 'إصابة ضاري', 'impact', "E('combat:hit',{on:'player',kind:'hit',foe:F(2)})"],
   ['hit_foe', 'إصابة الخصم', 'impact', "E('combat:hit',{on:'r1',kind:'hit',foe:F(2)})"],
   ['counter', 'الضربة المضادة', 'impact', "E('combat:hit',{on:'r1',kind:'counter',foe:F(2)})"],
@@ -138,7 +150,7 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['qte_glint', 'لمعة القتال القريب', null, "E('combat:qte',{glint:true})"],
   ['_qte_ok', 'نجاح القتال القريب (P7: الركلة / الطعنة على لحظتهما — kick / stab)', null, "E('combat:qte',{ok:true})"],
   ['_sword_draw', 'سلّ السيف (P7: أُسقط — لا حركة سلّ)', null, "E('combat:start',{id:'t',weapon:'sword'})"],
-  ['_victory', 'لحن النصر (يُبث عبر <audio>: لا يُسجَّل دون اتصال؛ نافذة P6 سُمعت بصوت الغمد فقط، أُسقط في P7)', null, "E('combat:end',{id:'t',result:'won',weapon:'sword'})", 9],
+  ['victory', 'لحن النصر (خرج المحرك بمسار العيّنات؛ البث له فحص مستقل)', null, "E('combat:start',{id:'t',weapon:'sword'});await D();E('combat:end',{id:'t',result:'won',weapon:'sword'})", 9],
   ['jambiya', 'سلّ الجنبية', null, "G.state.flags.jambiya=true;E('wolf:grapple',{x:1,z:1})"],
   ['rifle_aim', 'التصويب بالبندق (الأخمص على الكتف)', null, "K('handle',{hero:1,in:0.53})"],
   ['rifle_fire', 'طلقة ضاري', 'gun', "E('rifle:fire',{hit:true,x:0,z:20})"],
@@ -150,7 +162,9 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['wolf_lunge', 'وثبة الذئب (فتح الفك)', null, "K('bark',{x:3,z:3,model:'wolf',in:0.26})"],
   ['_wolf_feint', 'خدعة الذئب (P7: يتراجع منكمشًا — لا زمجرة)', null, "E('wolf:feint',{x:4,z:4})"],
   ['_wolf_whiff', 'ضربة الشعلة في الهواء (P7: صوت الشعلة مرة واحدة)', null, "E('wolf:whiff',{x:2,z:2})"],
-  ['wolf_repelled', 'صدّ الذئب بالشعلة', null, "E('wolf:repelled',{x:2,z:2})"],
+  ['wolf_repelled', 'صدّ الذئب بالشعلة', null, "G.actors.player.item='torch';E('wolf:repelled',{x:2,z:2})"],
+  ['wolf_staff_hit', 'ضربة العصا عند صدّ الذئب', null, "G.actors.player.item='staff';E('wolf:repelled',{x:2,z:2})"],
+  ['wolf_kick_repelled', 'صدّ الذئب بالركلة (دون ضربة عصا)', null, "G.actors.player.item='staff';E('wolf:repelled',{x:2,z:2,kick:true});K('kick',{hero:1,in:0.07})"],
   ['wolf_bite', 'عضة الذئب (إطباق الفك)', null, "E('wolf:bite',{x:2,z:2,target:'other'});K('bite',{x:2,z:2,model:'wolf',in:0.19})"],
   ['wolf_grapple', 'اشتباك الذئب', null, "E('wolf:grapple',{x:1,z:1})"],
   ['wolf_driven', 'طرد الذئب', null, "E('wolf:driven',{x:5,z:5})"],
@@ -210,6 +224,11 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['kick', 'ركلة ضاري (فوز القتال القريب)', null, "K('kick',{hero:1,in:0.07})"],
   ['stab', 'طعنة الجنبية (فوز القتال القريب)', null, "K('swing',{hero:1,clip:'thrust',layer:'overlay',in:0.41})"],
   ['staff_swing', 'تلويح العصا', null, "G.actors.player.item='staff';K('swing',{hero:1,clip:'torch',layer:'overlay',in:0.195})"],
+  ['camel_breath', 'نفَس الناقة القريبة', null, "K('breath',{model:'camel',x:2,z:1})", 3],
+  ['saddle_stride', 'حركة السرج مع الركوب', null, "const c={id:'review_camel',pos:{x:2,z:1}};G.actors.player.mounted=c;K('saddleRoll',{actor:c,model:'camel',x:2,z:1})"],
+  ['bell_stride', 'جرس الناقة مع حركة الرقبة', null, "const c={id:'review_camel',pos:{x:2,z:1}};G.actors.player.mounted=c;K('bellSwing',{actor:c,model:'camel',x:2,z:1})"],
+  ['drink_swallow', 'بلع جرعة ماء', null, "G.sys.world={progress:{sip:'full'}};K('swallow',{hero:1})"],
+  ['drink_sip', 'بلع نصف جرعة ماء', null, "G.sys.world={progress:{sip:'half'}};K('swallow',{hero:1})"],
 ];
 function MUSICW(id) { const m = MAN.audio[id]; return m ? Math.ceil(m.loopEnd - m.loopStart + 2.5) : 20; }
 const MIXT = { gun: [-14, 2], impact: [-17, 2], swing: [-20, 2], foot: [-30, 3], camel: [-30, 3], amb: [-34, 3], music: [-30, 2], ui: [-28, 3] };
@@ -220,15 +239,17 @@ function bundle(srcRoot) {
   return r.outputFiles[0].text;
 }
 function oldTree() {
-  const dir = path.join(GAME, '.cache/sound-old');        // the base version's audio code + files (outside the listening set)
+  const commit = execFileSync('git', ['rev-parse', '--verify', `${BASE}^{commit}`], { cwd: GAME, encoding: 'utf8' }).trim();
+  const dir = path.join(GAME, '.cache', 'sound-old-' + commit.slice(0, 12));
   for (const d of ['src/audio', 'src/core', 'audio']) fs.mkdirSync(path.join(dir, d), { recursive: true });
-  const show = p => execFileSync('git', ['show', `${BASE}:${p}`], { cwd: GAME, maxBuffer: 1 << 28 });
-  fs.writeFileSync(path.join(dir, 'src/audio/audio.js'), show('game/src/audio/audio.js'));
-  fs.writeFileSync(path.join(dir, 'src/core/math.js'), show('game/src/core/math.js'));
-  fs.writeFileSync(path.join(dir, 'src/core/events.js'), show('game/src/core/events.js'));
+  const show = p => execFileSync('git', ['show', `${commit}:${p}`], { cwd: GAME, maxBuffer: 1 << 28 });
+  // Modern baselines lazy-load motion.js. Copy both directories instead of silently
+  // disabling every contact sound or reusing cached assets from a different revision.
+  const paths = execFileSync('git', ['ls-tree', '-r', '--name-only', commit, '--', 'game/src/audio', 'game/src/core'], { cwd: GAME, encoding: 'utf8' }).trim().split('\n');
+  for (const p of paths) { const f = path.join(dir, p.slice(5)); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, show(p)); }
   const man = JSON.parse(show('app/public/assets/manifest.json'));
   for (const id of Object.keys(man.audio)) { const f = path.join(dir, 'audio', id + '.mp3'); if (!fs.existsSync(f)) fs.writeFileSync(f, show('app/public/assets/' + man.audio[id].url)); }
-  return { src: path.join(dir, 'src'), man, audioDir: path.join(dir, 'audio') };
+  return { src: path.join(dir, 'src'), man, audioDir: path.join(dir, 'audio'), commit };
 }
 /** in-page: build a G mock around an OfflineAudioContext, run the engine, trigger each event in its own window, return Int16 PCM */
 const PAGE = async ({ man, files, evs, gap, old }) => {
@@ -238,12 +259,26 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
   const ctx = new OfflineAudioContext(2, Math.ceil(SR * total), SR);
   // A gain measurement starts with its asset ready. The offline clock can otherwise run
   // seconds ahead of an MP3 decode and measure missing samples as a quieter track.
-  const decoding = [], decode = ctx.decodeAudioData.bind(ctx);
+  const decoding = [], bufferIds = new WeakMap(), voices = [], errors = [], decode = ctx.decodeAudioData.bind(ctx);
   ctx.decodeAudioData = (...args) => {
-    const promise = decode(...args);
+    const raw = new Uint8Array(args[0]);
+    const id = Object.keys(bytes).find(k => bytes[k].length === raw.length && bytes[k].every((v, i) => v === raw[i]));
+    const promise = decode(...args).then(b => { if (id) bufferIds.set(b, id); return b; });
     decoding.push(promise);
     return promise;
   };
+  const sources = ctx.createBufferSource.bind(ctx);
+  ctx.createBufferSource = () => {
+    const src = sources(), start = src.start.bind(src), stop = src.stop.bind(src);
+    let rec = null;
+    src.start = (when = 0, offset = 0, duration) => {
+      rec = { id: bufferIds.get(src.buffer) || null, cue: src.hsCue || null, when: when || ctx.currentTime, offset, duration: duration ?? null, rate: src.playbackRate.value, loop: src.loop };
+      voices.push(rec); return duration === undefined ? start(when, offset) : start(when, offset, duration);
+    };
+    src.stop = when => { if (rec) rec.stop = when === undefined ? ctx.currentTime : when; return stop(when); };
+    return src;
+  };
+  const D = async () => { while (decoding.length) await Promise.allSettled(decoding.splice(0)); };
   Object.defineProperty(ctx, 'state', { get: () => 'running' });
   const resume = OfflineAudioContext.prototype.resume.bind(ctx); ctx.resume = () => Promise.resolve();
   let comp = null; const cc = ctx.createDynamicsCompressor.bind(ctx); ctx.createDynamicsCompressor = () => (comp = cc());
@@ -256,8 +291,8 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     state: { mode: 'play', flags: {} }, time: { frame: 1, now: 0 }, save: { settings: { master: 0.9, music: 0.7, sfx: 1, voice: 1 } }, vrng: { next: lcg },
     world: { weather: { wind: { strength: 0.3 }, visibility: Infinity, rainLevel: 0, stormLevel: 0, gusting: false }, sky: { uniforms: { uNight: { value: 0 } } }, props: { fires: [] } },
     sys: { firasa: { amount: 0 }, survival: { thirst: 100 }, combat: null } };
-  const Au = createAudio(G); G.audio = Au; Au.unlock(); Au.setVolumes(G.save.settings);
-  await Promise.allSettled(decoding.splice(0));
+  const Au = createAudio(G); G.audio = Au; Au.trace = true; Au.unlock(); Au.setVolumes(G.save.settings);
+  await D();
   await Au.installMotion?.();
   if (!old) Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); else Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0 });
   const E = (n, p) => events.emit(n, p), F = d => ({ pos: { x: d * 0.6, z: d } });
@@ -270,35 +305,42 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     Au.ambience(old ? { wind: 0, storm: 0, fire: 0, night: 0 } : { wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); Au.music(null, { fade: 0.05 }); Au.heartbeat(0); events.emit('state:mode', { mode: 'title' }); G.state.mode = 'play'; };
   const windows = []; let t = 0.5; for (const e of evs) { windows.push([t, e[4] || gap]); t += e[4] || gap; }   // 0.5 s lead-in
   let wi = -1, k = 0, grMin = 0; const grW = evs.map(() => 0);
+  let rejectClock;
+  const clockFailure = new Promise((_, reject) => { rejectClock = reject; });
   const step = async () => {
     const now = k * dt;
     const nwi = windows.findIndex(([s, d]) => now >= s && now < s + d);
-    if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', evs[wi][3])(Au, G, E, F, W, R, K); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
+    if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { await new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', 'D', 'return (async()=>{' + evs[wi][3] + '})()')(Au, G, E, F, W, R, K, D); } catch (err) { errors.push({ key: evs[wi][0], error: err.message }); console.error('event', evs[wi][0], err.message); } } }
     if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; walk.acc += walk.v * dt; const sd = walk.kind === 'wolf' ? 0.25 : walk.v > 3.2 ? 1.16 : 0.42; if (walk.acc >= sd) { walk.acc -= sd; K(walk.kind === 'wolf' ? 'pad' : 'step', { actor: walk.a, x: walk.a.pos.x, z: walk.a.pos.z, model: walk.kind === 'wolf' ? 'wolf' : 'raider', clip: walk.v > 3.2 ? 'run' : 'walk' }); } }
     if (decoding.length) await Promise.allSettled(decoding.splice(0));
     G.time.now = now; G.time.frame++; Au.update(dt);
     if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
     k++;
-    if ((k + 1) * dt < total - 0.05) ctx.suspend((k + 1) * dt).then(step);
+    if ((k + 1) * dt < total - 0.05) ctx.suspend((k + 1) * dt).then(step).catch(rejectClock);
     return resume();
   };
-  ctx.suspend(dt).then(step);
-  const buf = await ctx.startRendering();
+  ctx.suspend(dt).then(step).catch(rejectClock);
+  const buf = await Promise.race([ctx.startRendering(), clockFailure]);
   const out = []; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c), q = new Int16Array(d.length); for (let i = 0; i < d.length; i++) q[i] = Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767))); let s = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); out.push(btoa(s)); }
-  return { pcm: out, windows, grMin, grW, stats: Au.stats || null, sr: SR };
+  return { pcm: out, windows, grMin, grW, stats: Au.stats || null, voices, errors, sr: SR };
 };
-async function renderEvents(browser, which, evs, gap = 2.5) {
-  const isOld = which === 'old', tree = isOld ? oldTree() : null;
-  const man = isOld ? tree.man : MAN, js = bundle(isOld ? tree.src : path.join(GAME, 'src'));
-  const files = {}; for (const [id, m] of Object.entries(man.audio)) files[id] = fs.readFileSync(isOld ? path.join(tree.audioDir, id + '.mp3') : path.join(PUB, 'assets', m.url)).toString('base64');
-  const page = await browser.newPage(); page.on('console', m => { if (m.type() === 'error') log('  [page]', m.text().slice(0, 200)); });
+async function renderEvents(browser, which, evs, gap = 2.5, fromGame = null) {
+  const isOld = which === 'old';
+  const assetRoot = fromGame && path.resolve(fromGame, '../app/public/assets');
+  const tree = fromGame ? { src: path.join(fromGame, 'src'), man: JSON.parse(fs.readFileSync(path.join(assetRoot, 'manifest.json'))) } : isOld ? oldTree() : null;
+  const man = tree ? tree.man : MAN, js = bundle(tree ? tree.src : path.join(GAME, 'src'));
+  const files = {}; for (const [id, m] of Object.entries(man.audio)) files[id] = fs.readFileSync(assetRoot ? path.join(assetRoot, m.url) : isOld ? path.join(tree.audioDir, id + '.mp3') : path.join(PUB, 'assets', m.url)).toString('base64');
+  const page = await browser.newPage(), pageFailures = [];
+  page.on('pageerror', err => pageFailures.push(err.message));
+  page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /\[audio\]/.test(m.text()))) { pageFailures.push(m.text().slice(0, 300)); log('  [page]', m.text().slice(0, 200)); } });
   await page.setContent('<html><body></body></html>'); await page.addScriptTag({ content: js });
   const res = [], parts = [[]]; let dur = 0;     // renders of ≤ 75 s each (keeps the transfer small)
   for (const e of evs) { const d = e[4] || gap; if (dur + d > 75 && parts[parts.length - 1].length) { parts.push([]); dur = 0; } parts[parts.length - 1].push(e); dur += d; }
   for (const part of parts) {
-    const r = await page.evaluate(PAGE, { man, files, evs: part, gap, old: isOld });
+    const r = await page.evaluate(PAGE, { man, files, evs: part, gap, old: isOld && !man.sounds });
+    r.errors.push(...pageFailures.splice(0).map(error => ({ key: part[0][0], error })));
     const ch = r.pcm.map(b => { const u = Buffer.from(b, 'base64'); const q = new Int16Array(u.buffer, u.byteOffset, u.byteLength / 2), f = new Float32Array(q.length); for (let j = 0; j < q.length; j++) f[j] = q[j] / 32767; return f; });
-    part.forEach((e, j) => { const [s, d] = r.windows[j], a = Math.round(s * r.sr), b = Math.round((s + d) * r.sr); res.push({ key: e[0], label: e[1], cat: e[2], pcm: { sr: r.sr, ch: 2, data: ch.map(c => c.slice(a, b)) }, grMin: r.grW[j] }); });
+    part.forEach((e, j) => { const [s, d] = r.windows[j], a = Math.round(s * r.sr), b = Math.round((s + d) * r.sr); res.push({ key: e[0], label: e[1], cat: e[2], pcm: { sr: r.sr, ch: 2, data: ch.map(c => c.slice(a, b)) }, grMin: r.grW[j], voices: r.voices.filter(v => v.when >= s && v.when < s + d), errors: r.errors.filter(v => v.key === e[0]) }); });
   }
   await page.close();
   return res;
@@ -307,25 +349,38 @@ async function renderEvents(browser, which, evs, gap = 2.5) {
 function measureEvent(r) {
   const l = L.loudness(r.pcm), e = L.envelope(r.pcm, 50, 50), mx = Math.max(...e);
   const n = r.pcm.data[0].length, a = Math.round(2 * r.pcm.sr), st = n > a * 2 ? L.loudness({ sr: r.pcm.sr, ch: 2, data: r.pcm.data.map(c => c.subarray(a)) }).I : l.I;
-  return { key: r.key, mmax: l.mmax, I: l.I, Isteady: st, peak: l.peak, sound: mx > -70, rms: +mx.toFixed(1), gr: +(r.grMin || 0).toFixed(2) };
+  return { key: r.key, mmax: l.mmax, I: l.I, Isteady: st, peak: l.peak, sound: mx > -70, rms: +mx.toFixed(1), gr: +(r.grMin || 0).toFixed(2), ids: [...new Set((r.voices || []).map(v => v.id).filter(Boolean))], cues: [...new Set((r.voices || []).map(v => v.cue).filter(Boolean))], errors: r.errors || [] };
 }
-async function checkEvents(browser) {
-  const res = await renderEvents(browser, 'new', EVENTS), rows = res.map(measureEvent), bad = [];
+function evaluateEvents(res) {
+  const rows = res.map(measureEvent), bad = [];
+  for (const r of rows) for (const e of r.errors) bad.push(r.key + ': ' + e.error);
   for (const r of rows) if (!r.sound && r.key[0] !== '_') bad.push(r.key + ' silent');
   for (const r of rows) if (r.sound && (r.key === '_same_trail' || r.key === '_subtitle')) bad.push(r.key + ' repeated cue');
   for (const r of rows) if (r.key === '_enemy_flee' && r.sound) bad.push('footstep before fleeing raider makes contact');
+  for (const r of rows) if ((r.key === '_telegraph' || r.key === '_feint') && r.sound) bad.push(r.key + ' artificial cue should be silent');
+  const staff = rows.find(r => r.key === 'wolf_staff_hit'), kick = rows.find(r => r.key === 'wolf_kick_repelled'), torch = rows.find(r => r.key === 'wolf_repelled');
+  if (staff && !staff.cues.includes('staff.hit')) bad.push('staff repel missing staff.hit');
+  if (staff && !staff.ids.some(id => /^sfx_staff_hit(?:_|$)/.test(id))) bad.push('staff repel missing recorded wooden staff impact');
+  if (staff && staff.ids.some(id => /^sfx_block(?:_|$)/.test(id))) bad.push('staff repel reuses metallic sword block');
+  if (kick && kick.cues.includes('staff.hit')) bad.push('kick incorrectly plays staff.hit');
+  if (torch && torch.cues.includes('staff.hit')) bad.push('torch incorrectly plays staff.hit');
+  for (const r of rows.filter(r => r.key === 'staff_swing' || r.key === 'wolf_staff_hit')) if (r.ids.some(id => /^sfx_torch/.test(id))) bad.push(r.key + ' uses torch sample');
   const table = {};
   for (const [k, [tg, tol]] of Object.entries(MIXT)) {
-    const v = rows.filter((r, i) => EVENTS[i][2] === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in
+    const v = rows.filter((r, i) => res[i].cat === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in
     if (!v.length) continue;
     const lo = Math.min(...v), hi = Math.max(...v), ok = lo >= tg - tol && hi <= tg + tol;
     table[k] = { target: tg, tol, min: +lo.toFixed(1), max: +hi.toFixed(1), n: v.length, pass: ok };
     if (!ok) bad.push(`mix ${k}: ${lo.toFixed(1)}…${hi.toFixed(1)} (target ${tg} ±${tol})`);
   }
-  items.events = { pass: bad.length === 0, n: rows.length, silent: rows.filter(r => !r.sound && r.key[0] !== '_').map(r => r.key), mix: table, bad };
+  return { rows, summary: { pass: bad.length === 0, n: rows.length, silent: rows.filter(r => !r.sound && r.key[0] !== '_').map(r => r.key), mix: table, bad } };
+}
+async function checkEvents(browser) {
+  const res = await renderEvents(browser, 'new', EVENTS), { rows, summary } = evaluateEvents(res);
+  items.events = summary;
   fs.mkdirSync(path.join(GAME, '.cache/sound-review'), { recursive: true });
   fs.writeFileSync(path.join(GAME, '.cache/sound-review/events.json'), JSON.stringify(rows, null, 1));
-  log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(table)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
+  log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(summary.mix)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
   return res;
 }
 
@@ -362,9 +417,9 @@ async function checkRouting(browser) {
 
 // Exercising the first touch requires the browser's real autoplay policy, separate from the offline mix tests.
 async function checkGesture() {
-  const { chromium } = require('./perf/_ws.cjs').playwright();
+  const { chromium } = playwright();
   const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
+  const browser = await chromium.launch(launchOptions(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required']));
   const server = createServer();
   const entries = {};
   let title;
@@ -467,15 +522,16 @@ async function review(browser, newRes) {
   });
   fs.writeFileSync(path.join(out, 'events_old.json'), JSON.stringify(oldRes.map(measureEvent), null, 1));
   const fight = fs.existsSync(path.join(out, 'fight_r_wave3.mp3')) ? { file: 'fight_r_wave3.mp3', label_ar: 'قتال الموجة الثالثة في الفزعة (اللعبة الحقيقية، ٣٠ ثانية، NEW فقط)' } : null;
-  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ base: BASE, note: 'كل حدث: OLD = النسخة الأساسية 6d3f729، NEW = بعد جولة الصوت؛ مسجّل عبر رسم الصوت الخاص بكل نسخة (OfflineAudioContext). القيم LUFS (أقصى لحظي).', events: index, fight }, null, 1));
+  fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({ base: BASE, note: 'كل حدث: OLD = خط الأساس المحدد، NEW = ملفات العمل؛ خرج رسم الصوت لكل نسخة (OfflineAudioContext، موسيقى بمسار العيّنات). هذه قياسات إشارة وليست حكماً سمعياً على جودة الخامة.', events: index, fight }, null, 1));
   const mb = fs.readdirSync(out).filter(f => f.endsWith('.mp3')).reduce((a, f) => a + fs.statSync(path.join(out, f)).size, 0) / 1048576;
   items.review = { pass: mb <= 12, files: index.length * 2, MB: +mb.toFixed(2), dir: path.relative(GAME, out) };
   log(`review: ${index.length} events × OLD/NEW, ${mb.toFixed(2)} MB in ${out}`);
 }
 
-(async () => {
+module.exports = { EVENTS, PAGE, BASE, GAME, MAN, bundle, oldTree, renderEvents, measureEvent, evaluateEvents, checkEvents, checkRouting, launchOptions, playwright };
+if (require.main === module) (async () => {
   if (flag('probe')) {                           // debugging: node tools/check_audio.cjs --probe key1,key2 [--old]
-    const { chromium } = require('./perf/_ws.cjs').playwright(), br = await chromium.launch(), keys = A[A.indexOf('--probe') + 1].split(',');
+    const { chromium } = playwright(), br = await chromium.launch(launchOptions()), keys = A[A.indexOf('--probe') + 1].split(',');
     const res = await renderEvents(br, flag('old') ? 'old' : 'new', EVENTS.filter(e => keys.includes(e[0])));
     for (const r of res) log(JSON.stringify({ ...measureEvent(r), grMin: +r.grMin.toFixed(2) }));
     await br.close(); return;
@@ -485,7 +541,7 @@ async function review(browser, newRes) {
   if (all || flag('gesture')) await checkGesture();
   let browser = null, ev = null;
   const needB = all || flag('events') || flag('routing') || flag('fight') || flag('review');
-  if (needB) { const { chromium } = require('./perf/_ws.cjs').playwright(); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); }
+  if (needB) { const { chromium } = playwright(); browser = await chromium.launch(launchOptions(['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])); }
   try {
     if (all || flag('events') || flag('review')) ev = await checkEvents(browser);
     if (all || flag('events') || flag('routing')) await checkRouting(browser);
