@@ -36,46 +36,8 @@ const A = process.argv.slice(2), opt = k => { const i = A.indexOf('--' + k); ret
 const LABEL = opt('label') || 'run', ONLY = opt('only') ? opt('only').split(',') : null, SEED = opt('seed');   // (--seed s: harness/sync.js's other RNG stream; none = the default one)
 const log = (...a) => console.error(...a);
 
-const INIT = `(() => {
-  const SR = 44100;
-  // (fix stage: the context's clock follows the game's — its own never runs, and a voice scheduled ahead read as 'not started' forever)
-  window.AudioContext = function () { const C = new OfflineAudioContext(2, SR * 2, SR); Object.defineProperty(C, 'state', { get: () => 'running' }); Object.defineProperty(C, 'currentTime', { get: () => { const H = window.__harness; return H && H.G ? H.G.time.now : 0; } }); C.resume = () => Promise.resolve(); C.suspend = () => Promise.resolve(); window.__hsCtx = C; return C; };
-  window.webkitAudioContext = window.AudioContext;
-  const idOf = new WeakMap(), dataId = new WeakMap(); window.__hsDataId = dataId; window.__hsIdOf = idOf;
-  const dec0 = BaseAudioContext.prototype.decodeAudioData;
-  BaseAudioContext.prototype.decodeAudioData = function (data, ok, err) {
-    const id = dataId.get(data);
-    const p = dec0.call(this, data, b => { if (id) idOf.set(b, id); if (ok) ok(b); }, e => { if (err) err(e); });
-    return p.then(b => { if (id) idOf.set(b, id); return b; });
-  };
-  const edges = new WeakMap(), con0 = AudioNode.prototype.connect;
-  AudioNode.prototype.connect = function (d, ...r) { let a = edges.get(this); if (!a) edges.set(this, a = []); a.push(d); return con0.call(this, d, ...r); };
-  const S = window.__hsSounds = [];
-  const start0 = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, dur) {
-    const H = window.__harness, G = H && H.G, b = this.buffer;
-    let gain = null, pan = null; const g = (edges.get(this) || [])[0];
-    if (g && g.gain) { gain = g.gain.value; const pn = (edges.get(g) || []).find(n => n.pan); if (pn) pan = pn.pan.value; }
-    this.__hsI = S.length;
-    S.push({ who: this.hsWho || null, cue: this.hsCue || null, cn: this.hsN || 0, li: this.hsL || 0, off: this.hsOff || 0, id: b ? (idOf.get(b) || null) : null, gt: G ? G.time.now : 0, ct: this.context.currentTime, when, offset: offset || 0, dur: dur === undefined ? null : dur, rate: this.playbackRate.value, gain, pan, loop: !!this.loop, buf: b });
-    const sr = this; live.push({ s: sr, end: S[S.length - 1].gt + Math.max(0, when - this.context.currentTime) + ((dur === undefined || dur === null ? (b ? b.duration - (offset || 0) : 0) : dur) / (this.playbackRate.value || 1)) });
-    return start0.call(this, when, offset, dur);
-  };
-  // the context never renders: a voice 'ends' (its onended runs, its slot frees) once its buffer has played in game time
-  const live = [];
-  window.__hsTick = () => { const G = window.__harness && window.__harness.G; if (!G) return; const t = G.time.now; for (let i = live.length - 1; i >= 0; i--) if (t >= live[i].end || live[i].s.__hsStopped) { const s = live[i].s; live.splice(i, 1); if (s.onended) try { s.onended(); } catch (e) { /* ignore */ } } };
-  const stop0 = AudioBufferSourceNode.prototype.stop;
-  AudioBufferSourceNode.prototype.stop = function (when) { this.__hsStopped = true; const e = S[this.__hsI]; if (e && this.__hsI !== undefined && (when === undefined || when <= e.when + 1e-6) && e.ct + 0 < e.when + 1e-6) { const H = window.__harness, G = H && H.G; if (!G || G.time.now < e.gt + Math.max(0, e.when - e.ct) - 1e-6) e.cancelled = true; } return stop0.apply(this, arguments); };
-  /** loudest 10 ms frame (1 ms hop) of a buffer window [a, a + d] → its centre, s after a */
-  const envs = new WeakMap();
-  window.__hsPeak = (b, a, d) => {
-    let e = envs.get(b);
-    if (!e) { const x = b.getChannelData(0), sr = b.sampleRate, hop = Math.round(sr / 1000), W = Math.round(sr / 100); e = []; for (let i = 0; i + W <= x.length; i += hop) { let s = 0; for (let k = 0; k < W; k++) s += x[i + k] * x[i + k]; e.push(s); } envs.set(b, e); }
-    const j0 = Math.max(0, Math.round(a * 1000)), j1 = d === null ? e.length : Math.min(e.length, Math.round((a + d) * 1000));
-    let jm = j0; for (let j = j0; j < j1; j++) if (e[j] > e[jm]) jm = j;
-    return (jm - j0 + 5) / 1000;
-  };
-})();`;
+const INIT = require('./sync-audio-probe.cjs');
+
 
 (async () => {
   const { chromium } = W.playwright();
@@ -294,16 +256,16 @@ function analyse(R) {
   row('A8', 'perfect-dodge spray (at the evade)', 'defend', E2C('combat:evade', e => e.perfect), S('evade', /^sfx_evade/));
   padRows('A9', 'ridden camel pads', 'ride', true, S(['pad.camel', 'pad.camel_run'], /^sfx_camel_(walk|run)/, hero));
   padRows('A9b', 'free camel pads', 'camel', false, S(['pad.camel', 'pad.camel_run'], /^sfx_camel_(walk|run)/, s => !hero(s)));
-  row('A10', 'wolf paws (duel; the heaviest gait clip\'s markers)', 'wolfduel', C(c => c.model === 'wolf' && c.k === 'pad'), S('pad.wolf', /^sfx_wolf_paw/), { count: true });
+  row('A10', 'wolf paws (duel, forward gait markers and backward skinned soles)', 'wolfduel', C(c => c.model === 'wolf' && c.k === 'pad'), S('pad.wolf', /^sfx_wolf_paw/), { count: true });
   row('A10b', 'wolf paws (duel) vs the paw bones (info: a paw settles over ≈ 30 ms)', 'wolfduel', bonePaws('wolfduel'), S('pad.wolf', /^sfx_wolf_paw/), { info: true, win: 0.15 });
   // ---- B: sword
   row('B1', "Dhari's swing whoosh (peak on the hand peak)", 'strikes', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip !== 'thrust'), S('swing.sword', /^sfx_swing_\d/, hero));
-  row('B1c', 'counter whoosh', 'defend', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'counter'), S('swing.sword', /^sfx_swing/, hero));
+  row('B1c', 'heavy counter whoosh', 'defend', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'counter'), S('swing.heavy', /^sfx_swing_heavy/, hero));
   row('B2', 'heavy swing (combo 3)', 'strikes', C(c => c.who === 'dhari' && c.k === 'swing' && c.clip === 'thrust'), S('swing.heavy', /^sfx_swing_heavy/, hero));
   row('B3', "Dhari's effort grunt (vs his blow's hand peak)", 'strikes', C(c => c.who === 'dhari' && c.k === 'swing'), S('effort.dhari', /^sfx_effort_dhari/), { info: true, win: 0.4 });
   row('B4', "raider's swing whoosh", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('swing.sword', /^sfx_swing/, s => !hero(s)));
   row('B4L', "leader's swing whoosh", 'leader', C(c => c.who === 'leader' && c.k === 'swing'), S('swing.sword', /^sfx_swing/, s => !hero(s)));
-  row('B5', "raider's effort grunt (vs the blow)", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('effort.raider', /^sfx_effort_raider/), { info: true, win: 1.0 });
+  row('B5', "raider's effort grunt (vs the blow)", 'defend', C(c => c.who === 'r2' && c.k === 'swing'), S('effort.raider.blow', /^sfx_effort_raider/), { win: 0.35 });
   row('B6', 'blade lands on a body (Dhari hits)', 'strikes', E2C('combat:hit', e => e.on !== 'player' && e.kind !== 'block'), S(['hit.body', 'hit.counter'], /^sfx_hit_body/));
   row('B6t', 'blade lands on Dhari', 'defend', E2C('combat:hit', e => e.on === 'player' && e.kind === 'hit'), S('hit.body', /^sfx_hit_body/, hero));
   row('B7', 'block / deflect', 'defend', E2C('combat:hit', e => e.kind === 'block'), S('block', /^sfx_block/));
@@ -317,7 +279,7 @@ function analyse(R) {
   row('B16', 'get-ups (foot plants, bones)', 'knockfight', C(c => c.who === 'dhari' && c.k === 'plant' && c.clip === 'getup').map(bonePlant), S('step.plant', /^sfx_foot_/, hero), { win: 0.25 });
   row('B16r', 'raider sit-up (foot plant)', 'strikes', C(c => c.who === 'r1' && c.k === 'plant'), S('step.plant', /^sfx_foot_/), { win: 0.25 });
   row('B17', "leader's shove (left-hand peak) — thump, no blade", 'leader', C(c => c.who === 'leader' && c.k === 'shove'), S('shove', /^sfx_hit_body|^sfx_bodyfall/), { win: 0.3 });
-  row('B18', 'war cry (start of the clip)', 'leader', E2C('combat:shout'), S('warcry', /^sfx_warcry/), { info: true });
+  row('B18', 'war cry (start of the clip)', 'leader', E2C('combat:shout'), S('warcry.mouth', /^sfx_warcry/), { mustHave: !!scene('leader'), start: true });
   row('B19', 'sword draw (no motion: dropped)', 'strikes', [], R.sounds.filter(rx(/^sfx_sword_draw/)), { info: true });
   row('B20', 'sword sheathe (no motion: dropped)', 'strikes', [], R.sounds.filter(rx(/^sfx_sword_sheathe/)), { info: true });
   row('B21', 'yield: the blade falls (prop landing)', 'strikes', R.events.filter(e => e.n === 'anim:contact' && e.k === 'drop').map(e => ({ t: e.t + (e.at !== undefined ? e.at - e.t : 0) })), S('drop', /^sfx_sword_drop/), { win: 1.5 });
@@ -331,6 +293,8 @@ function analyse(R) {
   { const sh = ev('raider:fire'); const cam = R.events; void cam;
     row('C4', 'distant report lags the flash by d/343', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - 0, (e.z || 0) - 4) / 343 })), S('gun.report', /^sfx_musket/), { win: 0.3, note: 'camera ≈ at Dhari (0, 4): d from the muzzle' });
     row('C5', 'ball whiz at its arrival', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - (e.tx || 0), (e.z || 0) - (e.tz || 0)) / 320 })), S('gun.whiz', /^sfx_whiz/), { win: 0.3, note: 'ball 320 m/s (assumed)' }); }
+  row('C7', 'reload handling at the hand strokes', 'rifle', C(c => c.who === 'dhari' && c.k === 'reload'), S('reload.step', /^sfx_reload/), { win: 0.2, mustHave: !!scene('rifle') });
+  row('E10', 'standing Wadha exhales within earshot', 'camelRest', ev('anim:contact', e => e.k === 'breath' && e.x < 10), S('camel.breath', /^sfx_nostril/), { win: 0.25, start: true, mustHave: !!scene('camelRest') });
   // ---- D: torch, staff, wolf
   row('D1', 'torch swing (arm peak +195 ms), one per swing', 'wave', C(c => c.k === 'torch'), S('swing.torch', /^sfx_torch/), { win: 0.5 });
   row('D2', 'staff swing (not the torch)', 'wolfduel', C(c => c.k === 'torch'), S('swing.staff', /^sfx_torch|^sfx_whiff/, hero), { win: 0.5 });
@@ -344,6 +308,8 @@ function analyse(R) {
   row('E2', 'camel rise (hind / front push)', 'ride', C(c => c.model === 'camel' && (c.k === 'hockUp' || c.k === 'kneeUp')), S('camel.push', /^\b$/), { win: 0.3, note: 'joint lift-off (stifle / knee) vs the push sounds' });
   row('E3', 'camel kneel (knees, hind on the sand)', 'ride', C(c => c.model === 'camel' && c.clip === 'kneel' && c.k !== 'hock'), S('camel.knee', /^\b$/), { win: 0.3 });
   row('E4', 'dismount landing (end of the hop)', 'ride', C(c => c.k === 'land'), S('land', /^sfx_foot/, s => !s.cue || s.cue === 'land'), { win: 1.5 });
+  row('E5', 'ridden saddle creaks as the seat reverses', 'ride', C(c => c.k === 'seatTurn'), S('saddle.stride', /^$/), { mustHave: !!scene('ride'), count: true });
+  row('E11', 'Wadha bell strikes on her neck swing', 'ride', ev('anim:contact', e => e.k === 'bellSwing'), S('bell.stride', /^sfx_bell/), { mustHave: !!scene('ride'), count: true });
   row('E7', 'camel grumble at the start of the rise', 'ride', C(c => c.model === 'camel' && c.k === 'stifleUp'), S('camel.groan', /^sfx_camel_grunt/), { info: true, win: 2 });
   row('E6', 'camel bellow (jaw opens)', 'bellow', R.events.filter(e => e.n === 'anim:contact' && e.k === 'bellow'), S('bellow', /^sfx_camel_bellow/), { info: true, start: true, note: 'the sound STARTS as the jaw opens (its own peak comes later)' });
   // ---- F

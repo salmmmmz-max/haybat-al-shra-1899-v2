@@ -1,0 +1,414 @@
+{
+  "dateUtc": "2026-12-03",
+  "scope": "Wolf support in the chapter-one ridge cinematic and the repeated flat-rig path. Thigh strain is reviewed separately.",
+  "before": "9da9ec42f9af25d950925c3e8e6901e81d68a409",
+  "beforeParity": "The wolf runtime and packed wolf model match 8765d863 and f7f7d221.",
+  "afterWolfActorGitBlob": "c2d8b233734415ef12b94e0814c75ef926d0a598",
+  "footOrder": [
+    "left front",
+    "right front",
+    "left hind",
+    "right hind"
+  ],
+  "units": "Horizontal distances in cm. Scene frames start at zero, the first measured tick after the wolf becomes visible.",
+  "metrics": {
+    "wholeSole": "Worst horizontal translation of the mean of 16 skinned underside vertices through a continuous window of at least 3 frames where every vertex is within 1 cm above the terrain, including submerged and swing frames.",
+    "groundedStance": "Worst translation while the dominant gait has weight ≥0.6, the paw is in its authored stance phase and at least one sampled vertex is within 1 cm above the terrain, with a minimum of 3 consecutive frames. The 3 cm count uses full precision before rounding.",
+    "supportFrames": "Number of frames with at least one material vertex on any paw within the stated height above terrain."
+  },
+  "story": {
+    "entry": "Normal title → Continue with c1_ridge saved in chapter one, seed 71; unmodified visual RNG at entry.",
+    "initialPhase": 0.06029834132641554,
+    "frames": 256,
+    "hz": 60,
+    "controlAtSeconds": 4.283333333333333,
+    "before": {
+      "allFeetNearTravelCm": [
+        2.12,
+        1.53,
+        6.65,
+        17.25
+      ],
+      "groundedStanceTravelCm": [
+        2.77,
+        0.88,
+        2.32,
+        7.03
+      ],
+      "groundedStances": 28,
+      "over3Cm": 3,
+      "supportFrames": {
+        "withinOneCm": 256,
+        "withinTwoCm": 256,
+        "maxClearanceCm": 0.29
+      },
+      "maxThighEdgeExtensionCm": 3.74
+    },
+    "after": {
+      "allFeetNearTravelCm": [
+        0.77,
+        0.78,
+        1.8,
+        0.68
+      ],
+      "groundedStanceTravelCm": [
+        0.63,
+        1.97,
+        2.13,
+        3
+      ],
+      "groundedStances": 25,
+      "over3Cm": 1,
+      "supportFrames": {
+        "withinOneCm": 254,
+        "withinTwoCm": 256,
+        "maxClearanceCm": 1.32
+      },
+      "maxThighEdgeExtensionCm": 1.99
+    },
+    "rightHindAtFormerPeak": {
+      "frames": [
+        131,
+        146
+      ],
+      "groundRelativeTravelCm": {
+        "before": 17.21,
+        "after": 0.1
+      },
+      "rightHindLowestAtFrames146And162Cm": {
+        "before": [
+          -0.64,
+          0.02
+        ],
+        "after": [
+          0.0,
+          1.45
+        ]
+      }
+    },
+    "film": {
+      "path": "/reviews/animal-motion.html",
+      "nativeViewport": [
+        844,
+        390
+      ],
+      "regionCssPixels": [
+        280,
+        207,
+        151,
+        77
+      ],
+      "regionDevicePixelRatio": 3,
+      "firstStep": 126,
+      "lastStep": 162,
+      "captureStep": 4,
+      "posterStep": 146,
+      "entryPhase": 0.06029834132641554,
+      "footCropMarginCssPixels": "All toe projections have at least 10 CSS px of margin in each captured frame."
+    }
+  },
+  "initialPhaseSweep": {
+    "keys": [
+      "initialPhase",
+      "maximumWholeSoleTravelCmBefore",
+      "maximumWholeSoleTravelCmAfter",
+      "eligibleStancesBefore",
+      "eligibleStancesAfter",
+      "groundedStancesOver3CmBefore",
+      "groundedStancesOver3CmAfter",
+      "maximumGroundedStanceCmBefore",
+      "maximumGroundedStanceCmAfter",
+      "maximumThighEdgeExtensionCmAfter"
+    ],
+    "rows": [
+      [
+        0.06029834132641554,
+        17.25,
+        1.8,
+        28,
+        25,
+        3,
+        1,
+        7.03,
+        3,
+        1.99
+      ],
+      [
+        0.346266642678529,
+        11.71,
+        1.43,
+        27,
+        24,
+        5,
+        1,
+        4.98,
+        3.23,
+        2.72
+      ],
+      [
+        0.818072244524956,
+        10.61,
+        1.38,
+        26,
+        26,
+        5,
+        2,
+        5.19,
+        4.32,
+        2.03
+      ],
+      [
+        0.22,
+        16.04,
+        2.71,
+        26,
+        24,
+        1,
+        0,
+        4.01,
+        2.71,
+        1.96
+      ],
+      [
+        0.51,
+        15.4,
+        3.23,
+        27,
+        24,
+        4,
+        1,
+        6.3,
+        3.22,
+        2.62
+      ],
+      [
+        0.72,
+        16.67,
+        2.43,
+        28,
+        24,
+        1,
+        0,
+        3.64,
+        2.84,
+        2.01
+      ],
+      [
+        0.95,
+        19.79,
+        5.46,
+        27,
+        23,
+        4,
+        0,
+        6.12,
+        2.93,
+        2.1
+      ]
+    ]
+  },
+  "flat": {
+    "sampling": "60 Hz rig on level sand, one run from frame zero through 4.24 s and one repeated 18 s arc with the first 2 s excluded.",
+    "before": [
+      {
+        "sampledFrames": 255,
+        "wholeSoleTravelCm": [
+          53.3,
+          25.13,
+          53.49,
+          17.12
+        ],
+        "groundedStanceTravelCm": [
+          2.09,
+          4.35,
+          4.86,
+          4.42
+        ],
+        "groundedStances": 24,
+        "groundedStancesOver3Cm": 3
+      },
+      {
+        "sampledFrames": 960,
+        "wholeSoleTravelCm": [
+          8.97,
+          20.58,
+          14.34,
+          13.2
+        ],
+        "groundedStanceTravelCm": [
+          2.24,
+          4.94,
+          5.55,
+          3.68
+        ],
+        "groundedStances": 98,
+        "groundedStancesOver3Cm": 6
+      }
+    ],
+    "after": [
+      {
+        "sampledFrames": 255,
+        "wholeSoleTravelCm": [
+          5.89,
+          0.99,
+          3.74,
+          1.97
+        ],
+        "groundedStanceTravelCm": [
+          2.27,
+          1.91,
+          2.06,
+          1.91
+        ],
+        "groundedStances": 23,
+        "groundedStancesOver3Cm": 0
+      },
+      {
+        "sampledFrames": 960,
+        "wholeSoleTravelCm": [
+          2.44,
+          1.73,
+          4.23,
+          3.0
+        ],
+        "groundedStanceTravelCm": [
+          2.44,
+          1.73,
+          2.27,
+          2.17
+        ],
+        "groundedStances": 98,
+        "groundedStancesOver3Cm": 0
+      }
+    ],
+    "recovery": {
+      "30": {
+        "startsS": [
+          2.6,
+          11.567
+        ],
+        "rightHindGroundedTravelCmBefore": [
+          0.31,
+          0.3
+        ],
+        "rightHindGroundedTravelCmAfter": [
+          0.31,
+          0.3
+        ]
+      },
+      "60": {
+        "startsS": [
+          2.6,
+          11.567
+        ],
+        "rightHindGroundedTravelCmBefore": [
+          0.39,
+          0.39
+        ],
+        "rightHindGroundedTravelCmAfter": [
+          0.41,
+          0.44
+        ]
+      },
+      "120": {
+        "startsS": [
+          2.592,
+          11.567
+        ],
+        "rightHindGroundedTravelCmBefore": [
+          0.6,
+          0.6
+        ],
+        "rightHindGroundedTravelCmAfter": [
+          1.16,
+          1.17
+        ]
+      }
+    },
+    "allNominalToeStances": {
+      "before": {
+        "run": {
+          "median": 1.25,
+          "p95": 3.98,
+          "max": 5.01
+        },
+        "ridge": {
+          "median": 0.25,
+          "p95": 4.86,
+          "max": 6.5
+        },
+        "orbitCW": {
+          "median": 0.61,
+          "p95": 1.53,
+          "max": 1.63
+        },
+        "orbitCCW": {
+          "median": 0.6,
+          "p95": 1.44,
+          "max": 1.57
+        }
+      },
+      "after": {
+        "run": {
+          "median": 1.25,
+          "p95": 3.98,
+          "max": 5.01
+        },
+        "ridge": {
+          "median": 0.05,
+          "p95": 2.63,
+          "max": 10.44
+        },
+        "orbitCW": {
+          "median": 0.61,
+          "p95": 1.53,
+          "max": 1.63
+        },
+        "orbitCCW": {
+          "median": 0.6,
+          "p95": 1.44,
+          "max": 1.57
+        }
+      }
+    }
+  },
+  "limits": [
+    "The maximum whole-patch travel among the seven starting phases is 5.46 cm on the left hind at phase 0.95. Five grounded stance windows still exceed 3 cm.",
+    "The repeated flat arc retains 4.23 cm of near-ground left hind travel. Its largest toe-joint travel during a nominal stance, including when the pad lifts, is 10.44 cm compared with 6.50 cm before.",
+    "The normal ridge has two frames when the lowest sole surface is more than 1 cm above the terrain; its maximum clearance is 1.32 cm.",
+    "The natural phase and four standard flat gait samples meet the 2 cm thigh-edge target. Five of the seven ridge phase variants exceed it, with the .346 reference phase at 2.72 cm."
+  ],
+  "reproduce": [
+    "node game/tools/measure_wolf_gait.mjs --ridge-scene --phase .06029834132641554 --trace /tmp/ridge-feet.json",
+    "node game/tools/measure_wolf_gait.mjs --ridge-scene --phase .346266642678529",
+    "node game/tools/measure_wolf_gait.mjs --dense",
+    "node game/tools/measure_wolf_gait.mjs --check-ridge-contact --dense --hz 60 --trace /tmp/flat-feet.json",
+    "Repeat the ridge run with each initialPhase in the sweep and the flat contact check at 30 and 120 Hz. For comparative baseline metrics, run these two measurement modules on the 9da9ec4 wolf runtime and packed model."
+  ],
+  "cpuTiming": {
+    "environment": "Shared Linux VM, Node v24.22.3, CPU 2 affinity; one process, production model, terrain and markers, no rendering or skinned geometry measurement. Both wolf modules shared the same model and chapter inputs. Desktop CPU timings only.",
+    "measurement": "Four warm-up pairs per phase and ten recorded pairs per phase, alternating which wolf update runs first. Median of 70 shot-average elapsed times measured around body.update for the 256 observed frames. Engine wall clock was variable under concurrent load.",
+    "bodyUpdateMicrosecondsPerFrame": {
+      "medianBefore": 23.29,
+      "medianAfter": 23.73,
+      "medianPairedDifference": 2.73,
+      "p10ToP90PairedDifference": [
+        -23.54,
+        17.39
+      ]
+    },
+    "meanThreadCpuMicrosecondsPerFrame": {
+      "includes": "Entire 257-tick shot loop, including placement, timers and look direction",
+      "before": 26.69,
+      "after": 28.1
+    },
+    "terrainHeightCallsForNaturalShot": {
+      "before": 1955,
+      "after": 4401,
+      "additionalCallsPerTick": 9.52,
+      "includes": "Initialization and 257 ticks, counted separately from timings. Production checks ten representative vertices in total when crouched IK is active."
+    }
+  },
+  "finalPackedWolfSha256": "4c7556e5d8828eb01e69330e6b66231102309ead601509acb117064e738cb9aa",
+  "thighReview": "wolf-thigh-20261203.json"
+}

@@ -16,6 +16,12 @@
  * (`w_free.bounds`). Places: every position is a poi below; the beats read state from G.sys.world (progress, the saved places).
  */
 import STRINGS from '../content/world.ar.js';
+import OPENING from '../content/guest-opening.ar.js';
+import WADHA from '../content/guest-wadha.ar.js';
+import STRAY from '../content/stray.ar.js';
+import { guestOpeningBeats } from './guest-opening.js';
+import { guestWadhaBeats, setupGuestWadha, hideGuestWadha } from './guest-wadha.js';
+import { strayBeat, showReturnedStray } from './stray.js';
 
 export const CENTRE = { x: 45, z: 95 }, RADIUS = 330;   // study §3.1: 330 m without moving the centre (land blends at 432 m)
 export const CAMEL = 'rahila';                           // the guest's riding camel (a hero body, its own colour)
@@ -81,14 +87,37 @@ const BEATS = {
   /** free play: roam on foot or on the camel; the context button mounts, dismounts, and (held at the fire) sleeps */
   async w_free(G, L, d) {
     const W = G.sys.world, pl = G.actors.player, camel = G.actors.camels.get(CAMEL), fire = L.poi('fire'), I = G.sys.interact;
-    W.want = null;
-    if (W.notice) { G.ui.hud.toast(G.t(W.notice.key, W.notice.vars), 4.2); W.notice = null; }
+    W.enteredFree();
+    const lookout = L.poi('lookout');
+    let lastGuide, atLookout = false;
+    if (W.notice) {
+      G.ui.hud.toast(G.t(W.notice.key, W.notice.vars), 4.2);
+      if (W.notice.key === 'w.stray.result') d.bark('w.stray.returned');
+      W.notice = null;
+    }
     const mount = I.add({ id: 'w_mount', at: camel.root, label: 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
     const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
-    d.spawn(d2 => d2.task(() => { const m = !!pl.mounted; mount.setEnabled(!m); down.setEnabled(m); sleep.setEnabled(!m); return undefined; }));
+    if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos,
+      label: W.progress.stray.last && !W.progress.stray.active ? 'w.stray.anotherTrail' : 'w.stray.askFuhaid',
+      radius: 3, onUse: () => W.openProgress(true) });
+    d.spawn(d2 => d2.task(() => {
+      const near = Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6;
+      if (near && !atLookout) W.visitLookout();
+      atLookout = near;
+      const guide = W.progress.guide;
+      if (guide !== lastGuide) {
+        lastGuide = guide;
+        if (guide) d.objective('w.guide.' + guide, { at: guide === 'lookout' ? lookout : fire, mark: 'always', hints: [] });
+        else d.objectiveDone();
+        G.ui.hud.show({ strip: !!guide });
+      }
+      const mounted = !!pl.mounted;
+      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(!mounted);
+    }));
     await d.until(() => W.want !== null);
     // he sits down by the fire and the night goes: a short fade to black (the sleep beat runs under it)
+    if (W.want !== 'sleep') return;
     if (pl.pose) pl.pose('sit');
     await d.fade(true, G.state.fastText ? 0.05 : 1.2);
   },
@@ -104,7 +133,12 @@ const BEATS = {
 export function makeRegion(L1) {
   const pois = { ...L1.pois, ...OWN };
   return {
-    strings: STRINGS,
+    strings: {
+      names: { guest: 'الضيف', ...OPENING.names, ...WADHA.names },
+      cards: { ...OPENING.cards, ...WADHA.cards },
+      talk: { ...OPENING.talk, ...WADHA.talk, ...STRAY.talk },
+      text: { ...STRINGS.text, ...OPENING.text, ...WADHA.text, ...STRAY.text },
+    },
     id: 'w1', index: 'w1', assets: 'ch1',
     level: {
       ...L1, id: 'W1', sky: 'night', lst: LST,
@@ -127,16 +161,25 @@ export function makeRegion(L1) {
       spawn: { at: 'arrive', yaw: 0 },
       bounds: { x: CENTRE.x, z: CENTRE.z, r: RADIUS },
     },
-    heroes: { camels: [CAMEL] },
+    heroes: { camels: [CAMEL, 'wadha'] },
     survival: { thirst: 100, sips: 0, drain: false },
     setup(G, L) {
+      setupGuestWadha(G, L);
       const P = G.world.props, p = n => L.poi(n);
       P.cairn(p('lookout').x, p('lookout').z, { h: 1.7 });
       P.rockOutcrop(p('ridgeStone').x, p('ridgeStone').z, { r: 2.2, h: 1.8, seed: 23 });
       P.rockOutcrop(90, 92, { r: 1.6, h: 1.4, seed: 31 }); P.rockOutcrop(95, 101, { r: 1.3, h: 1.1, seed: 37 }); P.rockOutcrop(91, 110, { r: 1.8, h: 1.6, seed: 41 });
     },
     beats: [
-      { id: 'w_free', enter(G, L, ctx) { stage(G, L, ctx.cold); }, run: BEATS.w_free },
+      ...guestOpeningBeats, ...guestWadhaBeats,
+      { ...strayBeat, enter(G, L) {
+        stage(G, L, false);  // Restore the camp cast and the guest's camel even when resuming directly onto a trail.
+        strayBeat.enter(G, L);
+      } },
+      { id: 'w_free', enter(G, L, ctx) {
+        G.sys.world.want = null; hideGuestWadha(G); stage(G, L, ctx.cold);
+        showReturnedStray(G, L);
+      }, run: BEATS.w_free },
       { id: 'w_sleep', startBlack: true, run: BEATS.w_sleep },
     ],
   };

@@ -1,0 +1,40 @@
+/* The board opens below pause/settings. Its footer remains reachable when large
+   type or the rotated phone leaves only a short scrolling area for content. */
+.w-sheet { z-index:78; }
+.w-sheet .panel { width:min(calc(var(--sw) - var(--sa-l) - var(--sa-r) - 24px),580px); }
+.w-sheet .panel h2 { padding:5px 12px; }
+.w-sheet .body { min-height:0; overscroll-behavior:contain; padding:5px 14px 9px; }
+.w-sheet .body p { margin:0; }
+.w-sheet .sadu { height:8px; background-size:auto 8px; }
+.w-sheet :is(button,fieldset) { font-family:inherit; }
+.w-sheet :focus-visible,.w-board-open:focus-visible { outline:3px solid #275b85; outline-offset:1px; }
+.w-actions { flex:none; padding:4px 12px 6px; display:flex; justify-content:center; }
+.w-tasks .opt,.w-actions .opt,.w-activity .opt,.w-sheet .body>.opt { min-height:44px; min-width:0; width:min(20em,100%); padding:3px 12px; align-self:center; }
+.w-options { margin:0; border:0; padding:0; min-width:0; }
+.w-options legend,.w-heading { margin:0; color:var(--brown); font-weight:700; font-size:1em; padding:0; }
+.w-picker { display:flex; gap:5px; padding:3px; }
+.w-option { flex:1 1 0; min-width:0; min-height:44px; padding:3px; background:#f7eedc; border:1px solid #856949; color:var(--ink); border-radius:5px; font-size:1em; font-weight:700; }
+.w-option[aria-pressed="true"] { border:2px solid var(--red); box-shadow:inset 0 -3px var(--red); background:#ffefc9; }
+.w-portrait { --portrait-height:90px; display:block; width:min(100%,3.4em,calc(var(--portrait-height) * 144 / 292)); aspect-ratio:144/292; margin:0 auto; background-repeat:no-repeat; background-size:300% 100%; background-position-y:center; }
+.w-standing,.w-activity { display:grid; gap:3px; }
+.w-standing,.w-activity,.w-tasks li { padding:5px 8px; border-inline-start:3px solid #ad794c; }
+.w-tasks,.w-skills { padding:0; margin:0; list-style:none; }
+.w-skills { display:flex; flex-wrap:wrap; gap:6px; }
+.w-skills li { flex:1 1 7em; border-block-end:1px solid #ad916a; min-width:0; }
+.w-skills small,.w-tasks span { display:block; color:#463925; line-height:1.4; }
+.w-tasks li+li { margin-top:5px; }
+.w-board-open { position:absolute; z-index:60; pointer-events:auto; left:calc(var(--sa-l) + 79px); top:calc(var(--sa-t) + 12px); border:1px solid #dfc89b; padding:3px 9px; border-radius:8px;
+min-height:44px; font:700 1em/1.25 'Tajawal',system-ui,sans-serif; background:#332314ed; color:#fff4db; }
+/* Leave the compass and its destination marker visible while following a camp guide. */
+#ui:not(.w-narrow) .w-board-open { max-width:calc(var(--sw) * .33 - var(--sa-l) - 85px); }
+#ui.w-narrow .w-board-open { left:calc(var(--sa-l) + 24px); top:calc(var(--sa-t) + 68px); }
+#ui.h-short .w-portrait { --portrait-height:64px; }
+
+/* Keep large fork clues above the eye button on a short phone. The compass
+   takes its own column beside the clue while an objective is visible. */
+#ui.h-tiny.w-narrow.ts-l .obj { max-width:40%; }
+#ui.h-tiny.w-narrow.ts-l .obj:has(.o:not(.none)) + .strip {
+  left:39%;
+  width:26%;
+  margin-left:-13%;
+}

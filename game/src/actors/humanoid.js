@@ -26,6 +26,7 @@
  * A clip that lets go of a contact it announced but did not reach (a stop, a blow cut short) emits `anim:cancel` {actor, clip}.
  */
 import * as THREE from 'three';
+import { closedSwordHand } from './sword-hand.js';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
 
 // (p6_motion: every clip the fight asks for exists on each fighter — tools/check_anim.cjs — so it needs no fallback row; an unknown
@@ -77,16 +78,18 @@ function swingPose(s, out) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // per-model measurements (once per model id): stride of walk/run, stance phase, root offsets of sit/kneel/lie
-const MEASURE = new Map();
-export function humanoidMeasure(G, id) {
-  if (MEASURE.has(id)) return MEASURE.get(id);
+const MEASURE = new Map(), MOTION_MEASURE = new WeakMap();
+export function humanoidMeasure(G, id, motion) {
+  const cache = motion ? MOTION_MEASURE : MEASURE;
+  const key = motion || id;
+  if (cache.has(key)) return cache.get(key);
   const M = { walk: { stride: WALK_SPEED, ph: 0 }, run: { stride: RUN_SPEED, ph: 0 }, ground: {}, seat: {}, ankle: 0.08, has: false };
   const inst = G.assets.instance(id);
   if (!inst) return M;                                   // stand-in: not cached, the real model may still arrive
-  MEASURE.set(id, M);
+  cache.set(key, M);
   try {
     const holder = new THREE.Group(); holder.add(inst); holder.updateMatrixWorld(true);
-    const clips = {}; for (const c of inst.userData.animations || []) clips[c.name] = c;
+    const clips = {}; for (const c of motion?.animations || inst.userData.animations || []) clips[c.name] = c;
     const mixer = new THREE.AnimationMixer(inst); const bones = []; let hips = null, lf = null, rf = null;
     inst.traverse(o => { if (o.isBone) { bones.push(o); if (o.name === 'Hips') hips = o; if (o.name === 'LeftFoot') lf = o; if (o.name === 'RightFoot') rf = o; } });
     const sample = (clip, t) => { const a = mixer.clipAction(clip); a.play(); a.time = t; mixer.update(0); holder.updateMatrixWorld(true); return a; };
@@ -125,7 +128,7 @@ export function humanoidMeasure(G, id) {
     for (const k in POSES) {
       const c = clips[k]; if (!c) continue;
       mixer.stopAllAction(); sample(c, c.duration * 0.98);        // each pose alone (it used to blend with the poses sampled before it)
-      M.ground[k] = (k === 'sit' || k === 'ride') && synth.includes(k) ? 0 : k === 'lie' || k === 'kneel' ? -meshLow() : base - lowest();   // أ٣: the made seats are authored on the sand (y = 0)
+      M.ground[k] = k === 'sit' && M.synthSit ? Math.max(0, -meshLow()) : k === 'ride' && synth.includes(k) ? 0 : k === 'lie' || k === 'kneel' ? -meshLow() : base - lowest();   // Ground the seated robe as well as the joints. Saddle fits use M.seat.
       if (hips) { hips.getWorldPosition(_v); M.seat[k] = { y: 0.1 - _v.y, z: -_v.z }; if (k === 'sit' && !M.synthSit) M.ground.sit = M.seat.sit.y + 0.2; }   // chair-style pose: sink into the sand
     }
     // V01: saddle seat from each pose clip ALONE; x centres the hips over the saddle (the clips carry a sideways hip offset)
@@ -148,9 +151,10 @@ export function createHumanoid(G, modelId, opts = {}) {
   const meta = G.assets.meta(modelId) || {};
   const scale = opts.scale || 1;
   const height = (meta.height || 1.75) * scale;
-  const M = inst ? humanoidMeasure(G, modelId) : null;
+  const M = inst ? humanoidMeasure(G, modelId, opts.motion) : null;
   let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
+  let bareHand = null, swordHand = null, holdingSword = false;
   const raw = {};            // clip name -> { clip, L, U, O, dur, mk (contact markers), eu / oe (emitted up to: base / overlay), ls / os (sync) }
   const mkNames = [];        // P7-TIMING: the clips that carry contact markers
   const lodAt = { x: 0, z: 0 };
@@ -160,7 +164,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     root.add(inst); root.updateMatrixWorld(true);
     mixer = new THREE.AnimationMixer(inst);
     inst.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
-    const anims = inst.userData.animations || [];
+    const anims = opts.motion?.animations || inst.userData.animations || [];
     let split = SPLIT.get(anims);
     if (!split || split.length !== anims.length) {      // (a clip lent later — ch1 gives mani dhari's 'pull' — rebuilds it)
       split = anims.map(clip => {
@@ -171,7 +175,7 @@ export function createHumanoid(G, modelId, opts = {}) {
       SPLIT.set(anims, split);
     }
     for (const [clip, cL, cU] of split) raw[clip.name] = { clip, dur: clip.duration || 1, L: mixer.clipAction(cL), U: mixer.clipAction(cU), O: null, mk: null, eu: 0, oe: 0, ls: true, os: true, lx: false, ox: false, lr: 0 };
-    const MK = G.assets.manifest && G.assets.manifest.markers && G.assets.manifest.markers[modelId];
+    const MK = opts.motion?.markers || G.assets.manifest?.markers?.[modelId];
     if (MK) for (const n in raw) if (MK[n] && MK[n].length) { raw[n].mk = MK[n]; mkNames.push(n); }
     // explicit bounding spheres (inflated: animation raises arms) and LOD1 on the shared vertex buffers
     meshes.forEach((m, i) => {
@@ -180,14 +184,24 @@ export function createHumanoid(G, modelId, opts = {}) {
       if (bs) { m.boundingSphere = bs.clone(); return; }
       try { m.computeBoundingSphere(); m.boundingSphere.radius = Math.max(m.boundingSphere.radius * 1.5, height * 0.9); SPHERE.set(key, m.boundingSphere.clone()); } catch (e) { m.frustumCulled = false; }
     });
-    const lodGeo = G.assets.lodGeometry ? G.assets.lodGeometry(modelId) : null;
+    const geometryFor = opts.geometryFor;
+    if (geometryFor) for (const mesh of meshes) mesh.geometry = geometryFor(mesh.geometry);
+    if (meshes.length === 1) bareHand = meshes[0].geometry;
+    const reduced = level => {
+      const geo = G.assets.lodGeometry?.(modelId, level);
+      return geo && geometryFor ? geometryFor(geo) : geo;
+    };
+    const lodGeo = reduced(1);
     if (lodGeo && meshes.length === 1 && G.lod) {
       const full = meshes[0].geometry;
       // p2_pacing (T-09, c5_signal 256k): a third, far level — LOD2 beyond FAR_LOD m (× the quality's LOD scale; the hero, who is
       // pinned, only beyond 70 m: a cinematic cut far from him). A wide shot no longer carries every distant man at 12–23k triangles.
-      const lod2 = G.assets.lodGeometry(modelId, 2), pinned = !!opts.pinLod;
+      const lod2 = reduced(2), pinned = !!opts.pinLod;
       let svc = -1;
-      const apply = () => { const g = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full; if (meshes[0].geometry !== g) meshes[0].geometry = g; };
+      const apply = () => {
+        const base = far && lod2 && lod2 !== lodGeo ? lod2 : svc > 0 ? lodGeo : full;
+        meshes[0].geometry = holdingSword ? swordHand(base) : base;
+      };
       lodReg = G.lod.add({ at: lodAt, near: 18, pinned, set(level) { svc = level; apply(); } });   // F04: the hero passes pinLod
       farLod = { apply, pinned };
     }
@@ -286,14 +300,13 @@ export function createHumanoid(G, modelId, opts = {}) {
   const tScale = s => (G.state.fastText ? Math.min(s, 0.08) : s);
 
   /**
-   * أ٣: ground sitters on sloped sand. The made sit is authored on flat sand (hip joints ≈ 0.1 m up, knees and feet just
-   * clear); here the pelvis and legs turn with the ground (Hips toward the terrain normal, ≤ 22°), the lower spine turns
-   * back so the back stays upright, then the body rises just enough that no knee / ankle / toe joint is in the sand under
-   * it (rises at once, settles slowly).
+   * أ٣: the seated pelvis and legs follow the ground normal (≤ 22°) while the lower spine keeps the back upright.
+   * On inclines the hem can settle downhill or rise uphill. Knee, ankle and toe clearances bound the descent.
    */
+  let supportX = NaN, supportZ, supportYaw, clothLift = 0;
   function seatFit(dt) {
     fitW = M && M.synthSit && root.parent === G.scene && !seated && raw.sit ? bw.sit : 0;   // follows the sit clip's own blend
-    if (fitW < 0.002) { fitW = 0; fitLift = 0; return; }
+    if (fitW < 0.002) { fitW = 0; fitLift = 0; supportX = NaN; clothLift = 0; return; }
     const T = G.world.terrain, p = root.position, hips = bones.Hips, sp = bones.Spine02;
     T.normalAt(p.x, p.z, _nrm); _u.set(_nrm.x, _nrm.y, _nrm.z);
     const ang = _u.angleTo(_up); if (ang > 0.38) _u.lerpVectors(_up, _u, 0.38 / ang).normalize();
@@ -301,8 +314,24 @@ export function createHumanoid(G, modelId, opts = {}) {
     root.updateMatrixWorld(true);
     if (hips) { worldRotate(hips, _qf); hips.updateMatrixWorld(true); }
     if (sp) { _qi.copy(_qf).invert(); worldRotate(sp, _qi); sp.updateMatrixWorld(true); }
-    let need = 0;
-    for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z))); }
+    const offset = inst.position.y - drop;    // measure from the authored pose, including any fading standing IK
+    let need = -Infinity;
+    for (const l of legs) for (let j = 1; j < 4; j++) { l[j].getWorldPosition(_v); need = Math.max(need, SEAT_CLEAR[j] - (_v.y - T.heightAt(_v.x, _v.z)) + offset); }
+    // Check the posed garment once when a ground sitter settles on a new incline.
+    const mesh = meshes[0];
+    if (ang > 0.08 && fitW > 0.98 && Math.abs(drop - dropT) < 0.005 && mesh?.isSkinnedMesh) {
+      if (p.x !== supportX || p.z !== supportZ || root.rotation.y !== supportYaw) {
+        supportX = p.x; supportZ = p.z; supportYaw = root.rotation.y;
+        const heights = [], count = mesh.geometry.attributes.position.count;
+        for (let i = 0; i < count; i += Math.max(1, Math.floor(count / 256))) {
+          mesh.getVertexPosition(i, _v); mesh.localToWorld(_v);
+          heights.push(T.heightAt(_v.x, _v.z) - _v.y + offset);
+        }
+        heights.sort((a,b) => b-a);
+        clothLift = heights[Math.floor(heights.length * 0.01)];
+      }
+      need = Math.max(need, clothLift);
+    } else { supportX = NaN; clothLift = 0; need = Math.max(0, need); }
     fitLift = need > fitLift ? need : fitLift + (need - fitLift) * (1 - Math.exp(-2 * dt));
     inst.position.y = drop + fitLift; inst.updateMatrixWorld(true);
   }
@@ -317,7 +346,7 @@ export function createHumanoid(G, modelId, opts = {}) {
    */
   function footIK(dt, cam) {
     const T = G.world.terrain, p = root.position, ry = p.y;
-    const on = actor.footIK && root.parent === G.scene && !seated && dropT === 0 && Math.abs(root.rotation.x) < 0.01 && Math.abs(ry - T.heightAt(p.x, p.z)) < 0.05 && dist2(cam.x, cam.z, p.x, p.z) < 900;
+    const on = actor.footIK && curName !== 'sit' && root.parent === G.scene && !seated && dropT === 0 && Math.abs(root.rotation.x) < 0.01 && Math.abs(ry - T.heightAt(p.x, p.z)) < 0.05 && dist2(cam.x, cam.z, p.x, p.z) < 900;
     ikW += ((on ? 1 : 0) - ikW) * (1 - Math.exp(-8 * dt));
     if (ikW < 0.002) { ikW = 0; pelvis = footOff[0] = footOff[1] = 0; return; }
     root.updateMatrixWorld(true);
@@ -485,6 +514,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     get yaw() { return root.rotation.y; },
     set yaw(v) { root.rotation.y = v; yawTarget = v; },
     get clip() { return curName; },
+    get clipTime() { return raw[resolve(seatClip(curName))]?.L.time ?? 0; },
     get seated() { return seated; },
     get overlayClip() { return ovName; },
     /** 0 = full mesh, 1 = LOD1, -1 = no LOD registered */
@@ -537,7 +567,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     /** p6_motion: the hips' travel the pipeline took out of a clip (manifest root.<clip>, metres, actor space: +z forward, +x its left)
      *  at clip time t → out {x, z} (zero when the clip has none) — the game replays it on the root so planted feet do not slide */
     rootAt(name, t, out) {
-      const c = meta.root && meta.root[name]; out.x = 0; out.z = 0; if (!c || !c.length) return out;
+      const c = (opts.motion?.root || meta.root)?.[name]; out.x = 0; out.z = 0; if (!c || !c.length) return out;
       let i = 0; while (i < c.length - 2 && c[i + 1][0] <= t) i++;
       const A = c[i], B = c[Math.min(c.length - 1, i + 1)], u = B[0] > A[0] ? clamp((t - A[0]) / (B[0] - A[0]), 0, 1) : 0;
       out.x = (A[1] + (B[1] - A[1]) * u) * scale; out.z = (A[2] + (B[2] - A[2]) * u) * scale; return out;
@@ -594,6 +624,14 @@ export function createHumanoid(G, modelId, opts = {}) {
     gesture(on) { if (raw.talk && (on ? !ovName : ovName === 'talk')) actor.overlay(on ? 'talk' : null, { fade: 0.3 }); },
     face(yaw, rate = 8) { yawTarget = yaw; yawRate = rate; },
     faceTo(x, z, rate = 8) { yawTarget = yawOf(x - root.position.x, z - root.position.z); yawRate = rate; },
+    setSwordHand(on) {
+      if (on === holdingSword || !bareHand) return;
+      if (on && !swordHand) swordHand = closedSwordHand(modelId, bareHand, meshes[0], sockets.gripR);
+      if (!swordHand) return;
+      holdingSword = on;
+      if (farLod) farLod.apply();
+      else meshes[0].geometry = on ? swordHand(bareHand) : bareHand;
+    },
     /** Socket object parented to a bone; children use world units. */
     socket(name) { return sockets[name] || mkSocket(name); },
     /** Sit on a parent (camel saddle) or back on the terrain (null). */

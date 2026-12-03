@@ -1,0 +1,296 @@
+{
+  "gameRevision": "7527b89ebd7ebd466b31c6316138a7bdbac48bbb",
+  "scope": "Owner preview, desktop automated play and native WebKitGTK. iPhone owner session and return rate pending.",
+  "opening": {
+    "clock": "play simulation seconds from first control at night to Mani’s three-nights line",
+    "chromiumRuns": [
+      {
+        "guest": {
+          "name": "راكان",
+          "preset": 0
+        },
+        "seconds": 205.68,
+        "firstDanger": 7.82,
+        "largestGap": 44.25,
+        "explicitHints": 0
+      },
+      {
+        "guest": {
+          "name": "ناصر",
+          "preset": 1
+        },
+        "seconds": 205.68,
+        "firstDanger": 7.82,
+        "largestGap": 44.25,
+        "explicitHints": 0
+      },
+      {
+        "guest": {
+          "name": "عوّاد",
+          "preset": 2
+        },
+        "seconds": 205.68,
+        "firstDanger": 7.82,
+        "largestGap": 44.25,
+        "explicitHints": 0
+      }
+    ],
+    "medianSeconds": 205.68,
+    "negativeControl": "reward-trail"
+  },
+  "stray": {
+    "clock": "active simulation seconds, from start to calming the lost camel",
+    "chromium": [
+      {
+        "seed": 2888852989,
+        "errors": 1,
+        "elapsed": 221.03333333340137
+      },
+      {
+        "seed": 1248321462,
+        "errors": 0,
+        "elapsed": 209.00000000005846
+      }
+    ],
+    "webKitGTK": [
+      {
+        "seed": 1270769011,
+        "errors": 1,
+        "elapsed": 220.38333333340086
+      },
+      {
+        "seed": 3925204780,
+        "errors": 0,
+        "elapsed": 211.43333333339373
+      }
+    ],
+    "verified": [
+      "wrong-fork reload retained seed, clock, errors and progress",
+      "cold reload after completion",
+      "retry took a geometrically different route",
+      "no repeat skill grants",
+      "daily board refreshed and persisted after sleeping"
+    ]
+  },
+  "mountedVisibilityReload": {
+    "savedWadha": {
+      "x": 7.27,
+      "z": 74.69,
+      "yaw": 3.03
+    },
+    "playerOnFootBesideWadhaMeters": 1.45,
+    "otherCamel": {
+      "x": -21,
+      "z": 13.5,
+      "yaw": 1.2
+    },
+    "waitBeforeHandover": {
+      "seconds": 80.01666666666213,
+      "distance": 58.88029381720169,
+      "standing": 0
+    }
+  },
+  "entryGzip9Bytes": {
+    "story": 334555,
+    "world": 334312,
+    "limitPerEntry": 335000
+  },
+  "unitTests": {
+    "passed": 68,
+    "total": 68
+  },
+  "productionWebKitGTK": {
+    "viewports": [
+      "844x390",
+      "390x844"
+    ],
+    "HTTPFailures": 0,
+    "uncaughtErrors": 0,
+    "pauseAndResume": true
+  },
+  "renderBudgets": {
+    "source": "7c7924aec121ffbe6c24c891198182957a7c0f2c",
+    "changesToPreview": "Only the equivalent skill lookup and the W7 checker changed afterwards.",
+    "pass": true,
+    "items": {
+      "w1_free": {
+        "pass": true,
+        "calls": 57,
+        "tris": 179451,
+        "skinned": 7,
+        "texMB": 28.1,
+        "programs": 34,
+        "warns": [
+          "programs 34 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_free"
+        ]
+      },
+      "w1_night": {
+        "pass": true,
+        "calls": 48,
+        "tris": 143220,
+        "skinned": 4,
+        "texMB": 28.1,
+        "programs": 35,
+        "warns": [
+          "programs 35 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_night",
+          "w_fire"
+        ]
+      },
+      "w1_ridge": {
+        "pass": true,
+        "calls": 49,
+        "tris": 124241,
+        "skinned": 7,
+        "texMB": 28.1,
+        "programs": 34,
+        "warns": [
+          "programs 34 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_ridge",
+          "w_calm"
+        ]
+      },
+      "w1_well": {
+        "pass": true,
+        "calls": 43,
+        "tris": 162053,
+        "skinned": 5,
+        "texMB": 28.1,
+        "programs": 35,
+        "warns": [
+          "programs 35 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_well",
+          "w_free"
+        ]
+      },
+      "w1_stray": {
+        "pass": true,
+        "calls": 46,
+        "tris": 120924,
+        "skinned": 6,
+        "texMB": 28.1,
+        "programs": 34,
+        "warns": [
+          "programs 34 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_stray"
+        ]
+      },
+      "w1_catch": {
+        "pass": true,
+        "calls": 29,
+        "tris": 75758,
+        "skinned": 1,
+        "texMB": 28.1,
+        "programs": 34,
+        "warns": [
+          "programs 34 > study target 32"
+        ],
+        "fails": [],
+        "error": null,
+        "beats": [
+          "w_stray"
+        ]
+      }
+    }
+  },
+  "regressions": {
+    "fullWebKitStory": {
+      "checks": 14,
+      "passed": 14,
+      "chapters": 7
+    },
+    "worldWebKitGTK": {
+      "checks": 16,
+      "passed": 16,
+      "includes": [
+        "damaged world data recovery",
+        "mounted capture, menu, settings and Continue",
+        "preserved story bytes"
+      ]
+    },
+    "audioAssetFiles": {
+      "passed": 132,
+      "failed": 0
+    },
+    "quad": {
+      "passed": 7
+    },
+    "animation": {
+      "passed": 3
+    },
+    "supplementalDesktopWebKitSync": {
+      "identicalMetricsAgainstBaseline": 62,
+      "failedGatedRowsOnBoth": 39,
+      "mp3DecoderOffsetMsApprox": 25,
+      "offlineEventRun": "timed out",
+      "passedGatedRowsOnBoth": 3,
+      "informational": 20,
+      "maxDecoderDifferenceMs": 85
+    },
+    "budgetNegativeChecks": {
+      "passed": 7
+    },
+    "chromiumStory": {
+      "passed": 14,
+      "chapters": 7
+    },
+    "chromiumAudio": {
+      "eventsPassed": 107,
+      "silentEvents": 0,
+      "fightPeakVoices": 11,
+      "droppedVoices": 0
+    },
+    "chromiumSync": {
+      "gatedPassed": 42,
+      "gatedFailed": 0,
+      "informational": 20,
+      "maxDecoderDifferenceMs": 0
+    },
+    "worldChromium": {
+      "functionalChecks": "W1–W13 passed across desktop and phone runs",
+      "intentionalBrokenCasesDetected": 2,
+      "passedGameplayAndStaticRows": 18,
+      "negativeHttpControl": "real missing asset produced a failing exit (1)",
+      "qaRevision": "8f980f715f46aad7ff55fc51db1ba11d09083e8a"
+    },
+    "frameRateIndependence": {
+      "pass": true,
+      "resultRows": 9,
+      "movementHz": [
+        20,
+        30,
+        60,
+        120
+      ],
+      "combatHz": [
+        20,
+        30,
+        60,
+        120
+      ],
+      "reportedOnly20HzTurn90PercentDelta": 9.6,
+      "realIPhoneFrameTimeMeasured": false
+    }
+  }
+}

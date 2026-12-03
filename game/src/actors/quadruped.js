@@ -87,7 +87,8 @@ const unEase = e => (e < 0.5 ? Math.sqrt(e / 2) : 1 - Math.sqrt((1 - e) * 2) / 2
 /** coupled flexion per unit of "flex" κ: [elbow|stifle, carpus|hock] — front: elbow forward, carpus folds the cannon back;
  *  hind: stifle swings the gaskin back, hock swings the cannon forward */
 const COUPLE = [[0.45, -1], [-0.5, 1]];
-const KMAX = 2.2, KN = 96;
+// The downhill leg may need extra flexion while the uphill pad is still bearing weight.
+const KMAX = 2.8, KN = 96;
 
 const QUAD_PARS = /* glsl */`
 uniform mat4 uQN, uQNI; uniform vec4 uQ, uQLeg, uQOff, uQGait, uQNeck; uniform vec2 uQHead; uniform float uQPhase, uQStretch, uQSquash, uQFront, uQTail;
@@ -294,6 +295,7 @@ export function createQuadruped(G, modelId, opts = {}) {
 
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true;
   let squash = 0, headPitch = 0, headPitchT = 0, headYaw = 0, lookTarget = null, stretch = 0, hop = 0, shake = 0, tilt = 0, t = G.vrng.next() * 10;
+  let rollDir = 0;
   let lastDrop = 0;                                    // wolf: the body height held through a flight phase (no pop)
   let tailT = G.vrng.next() * 6.28, trunkRoll = 0;                    // P6 phase 0: the tail's own clock (two swings a stride moving, a slow swish standing)
   const L = S.hip || 1.3;
@@ -306,6 +308,8 @@ export function createQuadruped(G, modelId, opts = {}) {
   const pads = R ? R.legs.map(() => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, tx: 0, ty: 0, tz: 0, stance: true, step: -1, stepT: 0, stepD: 0.38, A: [0, 0, 0, 0], ab: 0, tp: 0, w: 1, s: -1, ann: false, h: 0, hp: 0, up: false, dec: 0, ok: false })) : null;
   const CT = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: modelId, merged: false };   // P7: one reused contact event
   const CX = { actor: null, clip: 'pad' };                            // P7: announced pads that will not land (she stopped / kneels)
+  const padPrint = { foot: '', x: 0, z: 0, yaw: 0 };
+  let landedPads = 0;
   // P9: the last pad touchdown that sounded — kT its time on the pad heights (predicted, exact once it has landed: kX), kA where its sound's
   // peak was aimed, kI its pad
   let kT = -9, kA = -9, kI = -1, kX = true, vLast = 0;
@@ -345,19 +349,20 @@ export function createQuadruped(G, modelId, opts = {}) {
   const restWorld = (lg, x, z, y2, out) => { const c = Math.cos(y2), s = Math.sin(y2), bx = lg.px * scale, bz = lg.pz * scale; out.x = x + bx * c + bz * s; out.z = z - bx * s + bz * c; out.y = G.world.terrain.heightAt(out.x, out.z); return out; };
   const _rw = { x: 0, y: 0, z: 0 };
 
-  /** IK: pad (world) → joint angles of leg i (pads[i].A, .ab); fetlock keeps the sole level unless curl (rad) is given */
+  /** IK from the world-space pad target; the planted sole follows the longitudinal grade. */
   function solve(i, curl) {
     const lg = R.legs[i], pd = pads[i];
-    _v.set(pd.x, pd.y + PADJ * scale, pd.z).applyMatrix4(bodyMI);         // the sole joint in body space
+    // The target is the underside of the pad. Its joint lies one pad thickness along the ground normal.
+    const soleAngle = pitchS + QB.slope, padOffset = PADJ * scale * QB.sinSlope;
+    _v.set(pd.x - QB.sy * padOffset, pd.y + PADJ * scale * QB.cosSlope, pd.z - QB.cy * padOffset).applyMatrix4(bodyMI);
     // sideways swing about the girdle, solved on the sole joint (exact: everything below the girdle swings as one): the sagittal
     // joints keep it at x = px; the swing turns it about (x, gy) onto the target, keeping its distance → sagittal height Yp
     const u = _v.x - lg.x, w = _v.y - lg.gy, dxr = lg.px - lg.x, Yp = -Math.sqrt(Math.max(1e-6, u * u + w * w - dxr * dxr));
     const ab = Math.atan2(w, u) - Math.atan2(Yp, dxr);
-    // the pastern leans toward the girdle (≤ TILT: fetlock dorsiflexion at the ends of the stance) — the sole stays level. Its rest
-    // vector fetlock → sole joint (rz, ry) turned by α = −τ gives the fetlock's sagittal target
+    // Lean the pastern toward the girdle (≤ TILT), relative to the pad. Use the same angle here and in the forward pose.
     const pz = _v.z, py = lg.gy + Yp;
     const tau = clamp(0.8 * Math.atan2(lg.gz - pz, lg.gy - py), -TILT, TILT) * (curl ? 0.3 : 1);
-    const rz = lg.pz - lg.fz, ry = PADJ - lg.fy, ca = Math.cos(-tau), sa = Math.sin(-tau);
+    const rz = lg.pz - lg.fz, ry = PADJ - lg.fy, ca = Math.cos(soleAngle - tau), sa = Math.sin(soleAngle - tau);
     const tz = pz - (rz * ca - ry * sa), ty = py - (rz * sa + ry * ca);
     const dz = tz - lg.gz, dy = ty - lg.gy, D = Math.hypot(dz, dy);
     let kap = 0;
@@ -365,13 +370,13 @@ export function createQuadruped(G, modelId, opts = {}) {
     const kk = Math.min(KN, kap / KMAX * KN), k0 = Math.floor(kk), phi = lerp(lg.Phi[k0], lg.Phi[Math.min(KN, k0 + 1)], kk - k0);
     const cpl = COUPLE[lg.front ? 0 : 1], ce = cpl[0], ck = cpl[1], A = pd.A;   // p5_smooth S2: no array destructuring (an iterator per call)
     A[0] = Math.atan2(dz, -dy) - phi; A[1] = ce * kap; A[2] = ck * kap;
-    A[3] = pitchS - (A[0] + A[1] + A[2]) - tau + (curl || 0);
+    A[3] = soleAngle - (A[0] + A[1] + A[2]) - tau + (curl || 0);
     pd.ab = ab; pd.tp = tau;
   }
 
   // p5_smooth S2: updateB's per-pad loops as small functions (inline, a big mid-tier function boxed their numbers every frame);
   // QB carries this tick's values (fields, written in place)
-  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity, vn: 0, dv: 0, ph: 0, gi: 0, vg: 0, sc: 1, tc: 0, tj: 0 };
+  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, slope: 0, sinSlope: 0, cosSlope: 1, sinPitch: 0, cosPitch: 1, turnBank: 0, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity, hmin: -Infinity, vn: 0, dv: 0, ph: 0, gi: 0, vg: 0, sc: 1, tc: 0, tj: 0 };
   /** pad i: planted / swinging / stepping this tick */
   function padFoot(i) {
     const p = root.position, T = G.world.terrain, dt = QB.dt, kneelK = QB.kneelK, wasIdle = QB.wasIdle, duty = QB.duty, sweep = QB.sweep, f = QB.f;
@@ -404,9 +409,12 @@ export function createQuadruped(G, modelId, opts = {}) {
     pd.stance = st;
     if (st) {
       // a planted pad dragged out of reach (an owner's sudden turn of speed) slides back to the edge of its sweep
-      _v.set(pd.x, pd.y, pd.z).applyMatrix4(bodyMI);
-      const lim = sweep * 0.75 + 0.35, dzb = _v.z - lg.pz;
-      if (Math.abs(dzb) > lim) { _v.z = lg.pz + Math.sign(dzb) * lim; _v.applyMatrix4(bodyM); pd.x = _v.x; pd.z = _v.z; pd.y = T.heightAt(pd.x, pd.z); }
+      const lim = sweep * 0.75 + 0.35;
+      const offset = ((pd.x - p.x) * sy + (pd.z - p.z) * cy) / scale - lg.pz;
+      if (Math.abs(offset) > lim) {
+        const correction = (Math.sign(offset) * lim - offset) * scale;
+        pd.x += sy * correction; pd.z += cy * correction; pd.y = T.heightAt(pd.x, pd.z);
+      }
     } else {
       const s = (lp - duty) / (1 - duty), tau = (1 - s) * (1 - duty) / Math.max(0.2, f);
       // land at the spot the body will carry over by then: rest spot + half the sweep ahead, at the predicted place and heading
@@ -431,14 +439,39 @@ export function createQuadruped(G, modelId, opts = {}) {
     // a swinging pad counts where it is while it lifts (first half) and where it will land (second half), joining the limit gradually
     // (zero slope at the stance ends: no single-tick change)
     // (the landing spot is taken where it will be under the body at touchdown: rest spot + td · sweep ahead)
-    const land = s >= 0.5 && pd.step < 0, qy = land ? pd.ty : pd.y;
+    const land = s >= 0.5 && pd.step < 0;
     const extra = s < 0 ? 0 : land ? 0.25 * (1 - smoothstep(0.5, 1, s)) : 0.15 * smoothstep(0, 0.5, s);
     const lx = land ? lg.px * scale : (pd.x - p.x) * cy - (pd.z - p.z) * sy, lz = land ? (lg.pz + td * sweep) * scale : (pd.x - p.x) * sy + (pd.z - p.z) * cy;   // pad in the heading frame (lx = body +x)
-    const hz0 = lz / scale - lg.gz, tl = Math.min(TILT, 0.8 * Math.abs(Math.atan2(hz0, lg.gy))), Lp = lg.fy - PADJ;
-    const hz = Math.sign(hz0) * Math.max(0, Math.abs(hz0) - Lp * Math.sin(tl)), hx = lx / scale - lg.px, reach = lg.Dmax * 0.995;
-    const h2 = reach * reach - hz * hz - (2 * (lg.px - lg.x) * hx + hx * hx), need = (h2 > 0 ? Math.sqrt(h2) : 0) + PADJ + Lp * Math.cos(tl) - lg.gy;   // girdle may sit this far above rest
+    // The girdle follows the trunk around its belly pivot. Project it into the heading frame before
+    // testing the leg's reach; on a crest, treating it as level can put the downhill pad inside the dune.
+    // A banked turn also raises the outer girdle and lowers the inner one about the belly.
+    // The turn bank is at most 6 degrees, so its first-order vertical offset is sufficient.
+    const height = lg.gy - S.roll + lg.x * QB.turnBank;
+    const girdleY = S.roll + height * QB.cosPitch - (lg.gz + 0.15) * QB.sinPitch;
+    const girdleZ = -0.15 + height * QB.sinPitch + (lg.gz + 0.15) * QB.cosPitch;
+    const hz0 = lz / scale - girdleZ, tl = Math.min(TILT, 0.8 * Math.abs(Math.atan2(hz0, lg.gy))), Lp = lg.fy - PADJ;
+    const hz = Math.max(0, Math.abs(hz0) - Lp * Math.sin(tl)), hx = lx / scale - lg.px;
+    // Reserve part of the pad length for the heel-to-toe roll on an incline.
+    const reach = lg.Dmax * 0.995 - 0.12 * Math.abs(QB.sinPitch);
+    const h2 = reach * reach - hz * hz - (2 * (lg.px - lg.x) * hx + hx * hx);
+    const need = Math.sqrt(Math.max(0, h2)) + PADJ + Lp * Math.cos(tl) - girdleY;
+    // For the landing prediction above, the offset is relative to the future trunk. Evaluate that
+    // same offset on the present terrain so a far downhill touchdown cannot sink today's supporting leg.
+    const qy = land ? G.world.terrain.heightAt(p.x + cy * lx + sy * lz, p.z - sy * lx + cy * lz) : pd.y;
     const gyW = (qy - p.y) / scale;                                       // the pad's ground relative to the root
     QB.hmax = Math.min(QB.hmax, gyW + need + extra);
+    // A second support can be close to maximum flexion while a trailing leg is stretched out.
+    // Bound trunk descent by its shortest girdle-to-fetlock distance, in the pad's current pose.
+    if (s < 0 || land) {
+      const pastern = QB.slope - pd.tp, cs = Math.cos(pastern), sn = Math.sin(pastern);
+      const rz = lg.pz - lg.fz, ry = PADJ - lg.fy;
+      const fetlockZ = lz / scale - PADJ * QB.sinSlope - rz * cs + ry * sn;
+      const fetlockY = PADJ * QB.cosSlope - rz * sn - ry * cs;
+      const dz = fetlockZ - girdleZ, shortest = lg.D[KN];
+      const h2min = shortest * shortest - dz * dz - (2 * (lg.px - lg.x) * hx + hx * hx);
+      const minHeight = Math.sqrt(Math.max(0, h2min)) + fetlockY - girdleY;
+      QB.hmin = Math.max(QB.hmin, gyW + minHeight - extra);
+    }
   }
   /** P9: pad i back on the sand this frame (≤ PAD_ON after > PAD_UP), timed between this frame and the last: the last sounded touchdown's
    *  time becomes exact; a deferred one that got here undecided is decided on it */
@@ -447,6 +480,7 @@ export function createQuadruped(G, modelId, opts = {}) {
     if (h > PAD_UP) pd.up = true;
     else if (pd.up && h <= PAD_ON) {
       pd.up = false;
+      if (body.ridden && G.actors?.player?.mounted === body) landedPads |= 1 << i;
       const tl = G.time.now - dt + dt * (pd.hp > h ? clamp01((pd.hp - PAD_ON) / (pd.hp - h)) : 1);
       if (i === kI && !kX) { kT = tl; kX = true; }
       // (deferred, or — a prediction that never saw it coming — a gait swing landing unannounced: decided on its touchdown)
@@ -515,12 +549,20 @@ export function createQuadruped(G, modelId, opts = {}) {
     // (a small shift toward the stance side: most of the roll still shows at the saddle — the pace's side-to-side rocking)
     const sway = amt * ((gw[0] / sw) * -0.01 * Math.cos(TAU * (ph - 0.875)) + (gw[1] / sw) * -0.015 * Math.cos(TAU * (ph - 0.7)));
     let pitch = amt * ((gw[0] / sw) * 0.026 * Math.sin(2 * TAU * ph) + (gw[1] / sw) * 0.017 * Math.sin(2 * TAU * (ph - 0.1)) + (gw[2] / sw) * 0.087 * Math.cos(TAU * (ph - 0.5)));
-    roll += -clamp(0.035 * v * wS, -0.105, 0.105) + shake;                 // lean into the turn (≤ 6°)
-    trunkRoll = roll;
+    QB.turnBank = -clamp(0.035 * v * wS, -0.105, 0.105);
+    roll += QB.turnBank + shake;                 // lean into the turn (≤ 6°)
+    // One loaded side per stride. Ignore turning in place, teleports and the settling spring after a stop.
+    const dir = !idle && !jump && vNow > 0.25 ? Math.sign(roll - trunkRoll) : 0;
+    if (dir && rollDir === -dir) {
+      if (dir < 0 && body.ridden) contact('saddleRoll', null, 0);
+      if (dir > 0 && !hero && body.id === 'wadha') contact('bellSwing', null, 0);
+    }
+    rollDir = dir; trunkRoll = roll;
     // ---- slope: ground under the front and the hind legs
     const sy = Math.sin(yaw), cy = Math.cos(yaw), lf = R.Lfh * scale * 0.5;
     const hF = T.heightAt(p.x + sy * (lf + 0.3), p.z + cy * (lf + 0.3)), hH = T.heightAt(p.x - sy * (lf + 0.2), p.z - cy * (lf + 0.2));
-    const slope = Math.atan2(hF - hH, R.Lfh * scale);
+    const slope = Math.atan2(hF - hH, R.Lfh * scale + 0.5);
+    QB.slope = slope; QB.sinSlope = Math.sin(slope); QB.cosSlope = Math.cos(slope);
     // ---- kneel / rise: front and hind fold progress (0 standing … 1 couched) → drops and pitch
     const dF = kneelF * 0.93, dH = kneelH * 1.02;
     pitch += Math.atan2(dF - dH, R.Lfh) * 1.0;                            // nose down while only the front is down
@@ -544,12 +586,13 @@ export function createQuadruped(G, modelId, opts = {}) {
     for (let i = 0; i < 4; i++) padLand(i);
     if (!idle && kneelK <= 0.02 && f > 1e-3) { for (let i = 0; i < 4; i++) padSound(i); if (G.p6) G.p6.pads(QB, R.legs, pads, gw, kT, G.time.now, padEmit); }
     // trunk height: the gait's nominal height, lowered where a planted (or landing / lifting) pad would be out of reach
-    QB.hmax = Infinity;
-    for (let i = 0; i < 4; i++) padReach(i);
-    const hmax = QB.hmax;
-    const want = Math.min(baseY / scale + bob - crouch, kneelK > 0.02 ? Infinity : hmax);
-    trunkY = jump ? want : Math.min(damp(trunkY, want, 30, dt), want + 0.012);   // (never more than 1.2 cm above what the planted pads reach)
     pitchS = dampAngle(pitchS, -slope + pitch, 10, dt);
+    QB.sinPitch = Math.sin(pitchS); QB.cosPitch = Math.cos(pitchS); QB.hmax = Infinity; QB.hmin = -Infinity;
+    for (let i = 0; i < 4; i++) padReach(i);
+    const restH = baseY / scale + bob - crouch;
+    const want = kneelK > 0.02 ? restH : Math.max(QB.hmin, Math.min(restH, QB.hmax));
+    trunkY = jump ? want : Math.min(damp(trunkY, want, 30, dt), want + 0.012);   // (never more than 1.2 cm above what the planted pads reach)
+    if (kneelK <= 0.02) trunkY = Math.max(QB.hmin - 0.01, trunkY);
     // ---- trunk transform: pitch and roll about the belly, height, sway
     _e.set(pitchS, 0, roll, 'XZY'); rig.quaternion.setFromEuler(_e);
     _c.set(0, S.roll, -0.15); _p.copy(_c).applyQuaternion(rig.quaternion);
@@ -559,6 +602,17 @@ export function createQuadruped(G, modelId, opts = {}) {
     bodyMatrix();
     // ---- legs: IK for every pad, blended into the fold while she kneels
     for (let i = 0; i < 4; i++) legPose(i);
+    // Sound is scheduled ahead. Leave each print when its pad actually lands, using this frame's solved pose.
+    if (landedPads) {
+      for (let i = 0; i < 4; i++) {
+        if (!(landedPads & (1 << i))) continue;
+        const lg = R.legs[i], pd = pads[i];
+        legFK(lg, pd.A, pd.ab, lg.px, 0, lg.pz, _v, pd.tp).applyMatrix4(bodyM);
+        padPrint.foot = PADF[i]; padPrint.x = _v.x; padPrint.z = _v.z; padPrint.yaw = yaw;
+        G.events.emit('player:pad-down', padPrint);
+      }
+      landedPads = 0;
+    }
     U.uQPhase.value = phase; U.uQGait.value.w = amt; U.uQTail.value = tailT;
     // neck: nod twice a stride at the walk, level at the pace, pumping at the gallop; head low in the first kneel stage
     headPitch = damp(headPitch, headPitchT + (kneelF > kneelH ? 0.5 * kneelF * (1 - kneelH) : 0), 4, dt);

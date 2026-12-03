@@ -25,13 +25,14 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
+import { attachSword, makeStandInSword } from './sword.js';
 import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
 import { TIMING } from '../systems/combat.js';
 
 const MAXF = 4;
 /** p6_motion: the sit-up of a yield (Stand_Up1 1.8 → 4.2 s: from the back to seated upright, held) plays at this speed: seated ≈ 1.1 s after the yield */
 const YIELD_SITUP = 2.1;
-const GRIP = { sword: 0.11, rifle: 0.40 };
+const RIFLE_GRIP = 0.40;
 const TIP = { sword: 0.93, rifle: 1.52 };
 // measured strike frames (clip seconds): raise from → raised → impact (tools/check_anim.cjs holds each hit to the hand-speed peak ± 2
 // frames). p6_motion: slash2 is now a whole backhand (dhari's 97 Left_Slash retargeted by the pipeline), not the last 0.15 s of
@@ -75,8 +76,8 @@ void main() {
   #include <fog_fragment>
 }`;
 
-function crescentGeometry() {
-  const N = 14, r0 = 0.55, r1 = 1.75, half = 38 * DEG, pos = [], uv = [], idx = [];
+function crescentGeometry(reach, arc) {
+  const N = 14, r0 = 0.55, r1 = reach, half = arc * DEG / 2, pos = [], uv = [], idx = [];
   for (let i = 0; i <= N; i++) {
     const a = -half + 2 * half * i / N, s = Math.sin(a), c = Math.cos(a), v = -1 + 2 * i / N;
     pos.push(s * r0, 0, c * r0, s * r1, 0, c * r1); uv.push(0, v, 1, v);
@@ -115,10 +116,37 @@ function glintTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// The leader's low-poly face and beard form one skinned surface, with no jaw bone.
+// Mask the lower face in its quantized bind coordinates, before skinning. The coat,
+// headwrap and hit-flash material continue to follow the normal character shader.
+function fitShout(material, opening) {
+  const base = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => key() + '|leader-jaw';
+  material.onBeforeCompile = function(shader, renderer) {
+    base.call(this, shader, renderer);
+    shader.uniforms.uJaw = opening;
+    const declarations = 'uniform float uJaw; varying vec3 vFace;\n';
+    shader.vertexShader = declarations + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vFace = position;
+      float chin = (1.0-smoothstep(.778,.796,position.y)) * smoothstep(.724,.762,position.y)
+        * (1.0-smoothstep(.032,.071,abs(position.x))) * smoothstep(.10,.155,position.z);
+      transformed.y -= .022 * chin * uJaw;
+      transformed.z -= .006 * chin * uJaw;`);
+    shader.fragmentShader = declarations + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 lip = vec2(vFace.x/.027,(vFace.y-.791+.003*uJaw)/(.002+.007*uJaw));
+      float aperture = (1.0-smoothstep(.67,1.0,dot(lip,lip))) * smoothstep(.148,.163,vFace.z);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.026,.009,.008),aperture*uJaw);`);
+  };
+  material.needsUpdate = true;
+}
+
 export function createRaiders(G) {
   const foes = new Map(), all = [];
   // ---- pools (construction time: no lazily created materials)
-  const cresGeo = crescentGeometry(), glintMat = new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false });
+  const cresGeo = crescentGeometry(TIMING.reach, TIMING.arc), thrustGeo = crescentGeometry(TIMING.thrustReach, TIMING.thrustArc);
+  const glintMat = new THREE.SpriteMaterial({ map: glintTexture(), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, fog: false });
   const pool = [];
   for (let i = 0; i < MAXF; i++) {
     const mat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uFill: { value: 0 }, uAlpha: { value: 0 } }]), vertexShader: CRES_VS, fragmentShader: CRES_FS,
@@ -131,10 +159,11 @@ export function createRaiders(G) {
   // p4_combat C2-07: per-slot colours (added after the pool so its lines stay as they are) and the ring for the charge
   const ringGeo = ringGeometry();
   for (const s of pool) Object.assign(s.cres.material.uniforms, { uBase: { value: new THREE.Vector3(...TELE.amber.base) }, uFront: { value: new THREE.Vector3(...TELE.amber.front) } });
-  function teleLook(s, red) {
+  function teleLook(s, pattern) {
+    const red = pattern === 'charge';
     const L = red ? TELE.red : TELE.amber, u = s.cres.material.uniforms;
     u.uBase.value.set(L.base[0], L.base[1], L.base[2]); u.uFront.value.set(L.front[0], L.front[1], L.front[2]);
-    s.cres.geometry = red ? ringGeo : cresGeo; s.glint.material.color.setHex(L.glint);
+    s.cres.geometry = red ? ringGeo : pattern === 'thrust' ? thrustGeo : cresGeo; s.glint.material.color.setHex(L.glint);
   }
   const juiceDt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
   const ev = (n, p) => G.events.emit(n, p);
@@ -144,14 +173,17 @@ export function createRaiders(G) {
     if (!kind) return null;
     const o = G.assets.instance(kind);
     if (o) return o;
-    const len = kind === 'rifle' ? 1.55 : 0.95, m = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: kind === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
-    m.position.y = len / 2; const g = new THREE.Group(); g.add(m); return g;
+    if (kind === 'sword') return makeStandInSword(G);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.55, 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: 0x4a2f1b })));
+    m.position.y = 1.55 / 2; const g = new THREE.Group(); g.add(m); return g;
   }
 
   /** @returns the foe handle */
   function make(id, o) {
     const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
     const actor = createHumanoid(G, model, { name: id, tint: o.tint });
+    const guardRng = G.rng.fork('raider-guard-' + id);
+    let guardDecisionIn = 0;
     const F = {
       id, model, style, actor, pos: actor.root.position, slot: null,     // the telegraph slot is taken at the wind-up (takeSlot)
       weapon: null, wObj: null, poise: 0, maxPoise: o.poise || (model === 'leader' ? 160 : 100),
@@ -159,7 +191,7 @@ export function createRaiders(G) {
       // brain state
       t: 0, phase: 0, pattern: null, tele: 0, hits: 0, struck: 0, ang: 0, ringR: 3, orbit: 1, orbitT: 0, feintT: 0, guardT: 0, chain: 0,
       lastHitT: -99, streak: 0, moveV: 0, vx: 0, vz: 0, aim: null, job: null, downT: 0, slide: 0, slideX: 0, slideZ: 0, charge: null,
-      strikeDir: 0, reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
+      reach: 0, arc: 0, tAct: 0, impactAt: 0, sound: 0,
       get yaw() { return actor.root.rotation.y; },
       place(x, z, yaw) { actor.place(x, z, yaw); putAway(F); },
       face(yaw) { actor.face(yaw, 8); },
@@ -203,23 +235,31 @@ export function createRaiders(G) {
         F.poise = ctx.poiseOf ? ctx.poiseOf(F) : F.maxPoise; F.maxPoise = F.poise;
         F.state = 'approach'; F.t = 0; F.ang = Math.atan2(F.pos.x - ctx.target().x, F.pos.z - ctx.target().z);
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
+        guardDecisionIn = guardRng.range(0.6, 1.2);
         F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
         actor.overlay(null); actor.play('stance', { fade: 0.3 });
       },
       disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
-      get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
+      get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
       attack(pattern) {
         if (F.out || !F.engaged) return false;
         F.pattern = pattern; F.state = 'approach'; F.t = 0; F.charge = null; F.struck = 0;
         return true;
       },
       feint() { if (F.out || F.busy || F.state === 'guard' || F.state === 'stagger') return; F.state = 'feint'; F.t = 0; actor.play('slash', { fade: 0.15, loop: false, from: CLIP.slash.from, speed: 0.9 }); ev('combat:feint', { foe: F }); },
-      guard(sec) { if (F.out || F.busy) return false; F.state = 'guard'; F.guardT = sec; F.t = 0; F.caught = true; actor.play('guard', { fade: 0.1 }); return true; },
+      guard(sec) { if (F.out || F.busy) return false; F.state = 'guard'; F.guardT = sec; F.t = 0; F.caught = true; actor.play('guard', { fade: TIMING.foeGuardRaise }); return true; },
+      considerGuard(dt, distance) {
+        if (!TIMING.catch[style] || distance > TIMING.thrustReach) return false;
+        guardDecisionIn -= dt;
+        if (guardDecisionIn > 0) return false;
+        guardDecisionIn = guardRng.range(0.9, 1.4);
+        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(0.55, 0.85));
+      },
       /** a deflected strike: p6_motion — a blow caught out of his ready stance (TIMING.catch) is a PARRY (148's blade catch); a blow on a
        *  guard he already held is a BLOCK: the guard stays and the blow rocks him back (p6_motion fix: the spine flinch away from Dhari —
        *  Block5 read as a boxer's cover-up with the blade trailing behind him, and no library sword clip absorbs a blow on the guard) */
       deflect() {
-        const caught = F.caught && F.t < 0.1, p = G.actors.player.pos; F.caught = false;
+        const caught = F.caught && F.t < TIMING.foeGuardRaise + 0.1, p = G.actors.player.pos; F.caught = false;
         if (caught) actor.play('parry', { fade: 0.06, loop: false, from: TIMING.anim.parry.from }); else F.flinch(F.pos.x - p.x, F.pos.z - p.z, 12);
         F.guardT = Math.max(F.guardT, 0.45);
       },
@@ -229,8 +269,9 @@ export function createRaiders(G) {
         F.poise = Math.max(0, F.poise - dmg); F.lastHitT = G.time.now;
         F.streak = G.time.now - F.lastStreakT < 2.2 ? F.streak + 1 : 1; F.lastStreakT = G.time.now;
         if (F.poise <= 0) return 'down';
-        // committed (the token holder closing in, winding up, striking): the blow lands anyway — the parry is the answer, not a race
-        if (F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern)) return 'armor';
+        // A hit during his guard raise deals full poise damage. If he is still standing, his blade keeps rising.
+        // His committed attacks likewise continue through a normal hit.
+        if (F.state === 'guard' || F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern)) return 'armor';
         if (F.state === 'stagger' && F.t < F.staggerT) return 'flinch';            // no re-stagger inside a stagger (no stun-lock)
         F.stagger(0.35); return 'flinch';
       },
@@ -249,12 +290,20 @@ export function createRaiders(G) {
     };
     // p4_combat C2-02: own body materials made AT SPAWN (the 70 ms emissive flash never clones a material mid-fight; same programs)
     F.mats = []; F.fmats = []; F.flashT = 0; F.flashDur = 0; F.heavyT = 0;   // heavyT: metres of the counter's shove left
+    const impactPatch = { value: new THREE.Vector4(0, 0, 0, 0) };
+    if (model === 'leader') F.jaw = { value: 0 };
     actor.root.traverse(m => {
       if (!m.isSkinnedMesh || Array.isArray(m.material)) return;
       if (!m.userData.ownMat) { m.material = m.material.clone(); m.material.userData.hsShade = false; G.shade.patch(m.material); m.userData.ownMat = true; F.mats.push(m.material); }
-      if (m.material.emissive) F.fmats.push(m.material);
+      if (F.jaw) fitShout(m.material, F.jaw);
+      if (m.material.emissive) { m.material.userData.hsImpact = impactPatch; F.fmats.push(m.material); }
     });
-    F.flash = sec => { if (!F.fmats.length) return; F.flashT = F.flashDur = sec; };
+    F.flash = (sec, at) => {
+      if (!F.fmats.length) return;
+      if (at) impactPatch.value.set(at.x, at.y, at.z, 0.46);
+      else impactPatch.value.set(F.pos.x, F.pos.y + 1.15, F.pos.z, 0.46);
+      F.flashT = F.flashDur = sec;
+    };
     /** (b) additive spine flinch away from the blow (bx, bz = Dhari → foe): ≈ 7° peak, critically damped, settled in ≈ 0.25 s
      *  (p6_motion fix: done by humanoid.flinch — Dhari's block uses the same bend) */
     F.flinch = (bx, bz, deg = 7) => actor.flinch(yawOf(bx, bz), deg * DEG);
@@ -276,8 +325,12 @@ export function createRaiders(G) {
     if (F.wObj && F.wObj.parent) F.wObj.parent.remove(F.wObj);
     if (F.slot && F.slot.glint.parent) F.slot.glint.parent.remove(F.slot.glint);
     F.weapon = kind || null; F.wObj = weaponObj(kind);
+    F.actor.setSwordHand(kind === 'sword');
     if (!F.wObj) return;
-    F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP[kind], 0);
+    if (kind === 'sword') attachSword(F.actor, F.model, F.wObj);
+    else {
+      F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0);
+    }
     if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
   }
   function hideTele(F) { if (!F.slot) return; F.slot.cres.visible = false; F.slot.glint.visible = false; F.slot.cres.material.uniforms.uFill.value = 0; }
@@ -325,6 +378,7 @@ export function createRaiders(G) {
     const o = F.wObj; if (!o || !o.parent || o.parent === G.scene) return;
     o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_v, _q, _x);
     G.scene.add(o); o.position.copy(_v); o.quaternion.copy(_q); o.scale.copy(_x); o.visible = true;
+    if (F.weapon === 'sword') F.actor.setSwordHand(false);
     const x0 = _v.x, y0 = _v.y, z0 = _v.z, q0 = _q.clone(), yaw = F.actor.yaw + 1.2, at = F.bladeAt ? F.bladeAt(F) : null;
     const tx = at ? at.x : x0 + Math.sin(F.actor.yaw) * 0.25 + Math.cos(F.actor.yaw) * 0.2, tz = at ? at.z : z0 + Math.cos(F.actor.yaw) * 0.25 - Math.sin(F.actor.yaw) * 0.2;
     const ty = G.world.terrain.heightAt(tx, tz) + 0.02, qT = at && at.q ? at.q : new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, yaw, 0.08, 'YXZ'));
@@ -351,21 +405,29 @@ export function createRaiders(G) {
     F.state = 'windup'; F.t = 0; F.tele = pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0);
     F.hits = pat === 'double' ? 2 : 1; F.struck = 0;
     strikeSpec(F, pat === 'thrust' ? 'thrust' : 'slash');
-    const tgt = ctx.target(); F.strikeDir = yawOf(tgt.x - F.pos.x, tgt.z - F.pos.z);
+    const tgt = ctx.target();
     // p6_motion: the charge's crouch is the war cry (101 Sword_Shout: the blade goes up over his head as the crouch ends)
     if (pat === 'charge') { const W = CLIP.warcry; F.actor.play('warcry', { fade: 0.2, loop: false, from: W.from, speed: (W.raised - W.from) / Math.max(0.3, F.tele) }); }
     else {
-      const c = pat === 'thrust' ? CLIP.thrust : CLIP.slash, raiseT = Math.max(0.12, F.tele - (c.hit - c.raised) - (pat === 'hitch' ? Tm.hitch : 0));
-      F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / raiseT });
+      const c = pat === 'thrust' ? CLIP.thrust : CLIP.slash;
+      // The leader's sweeping blade reaches the guard after the hand-speed peak.
+      // The hitch already advances the clip during its hold. Keep the aim and
+      // gameplay tell on raiseEnd while the animation releases earlier.
+      const holdTravel = pat === 'hitch' ? Tm.hitch * 0.08 : 0;
+      const contactLead = F.style === 'leader' && pat !== 'thrust' ? 0.095 - holdTravel : 0;
+      const raiseT = Math.max(0.12, F.tele - (c.hit - c.raised) - (pat === 'hitch' ? Tm.hitch : 0));
+      F.poseRelease = Math.max(0.12, raiseT - contactLead);
+      F.actor.play(pat === 'thrust' ? 'thrust' : 'slash', { fade: 0.12, loop: false, from: c.from, speed: (c.raised - c.from) / F.poseRelease });
       F.raiseEnd = raiseT;
     }
     if (!F.slot) takeSlot(F);
     F.lead = ctx.helpLead ? Math.min(F.tele * 0.5, ctx.helpLead(F)) : 0;     // E4-02: the help shows as an early glint (الفراسة tint)
-    if (F.slot) { teleLook(F.slot, pat === 'charge'); F.slot.glint.visible = true; F.slot.cres.visible = true; }
+    if (F.slot) { teleLook(F.slot, pat); F.slot.glint.visible = true; F.slot.cres.visible = true; }
     F.impactAt = G.time.now + F.tele;
     // `in` = seconds until the blow lands; the charge lands after the crouch AND the run (constant speed, from here to his reach)
     const lands = pat === 'charge' ? F.tele + 0.04 + Math.max(0, Math.hypot(tgt.x - F.pos.x, tgt.z - F.pos.z) - Tm.charge.hit) / Tm.charge.speed : F.tele;   // +0.04: the run starts a couple of ticks after the crouch (measured)
     ev('combat:telegraph', { foe: F, in: lands, kind: pat });
+    if (pat === 'charge') { F.shoutAge = 0; ev('combat:shout', { foe: F }); }
   }
   function tickFoe(F, dt) {
     const ctx = F.engaged, Tm = T();
@@ -400,6 +462,7 @@ export function createRaiders(G) {
         break;
       }
       case 'circle': {
+        if (F.considerGuard(dt, dist)) break;
         F.orbitT -= dt; if (F.orbitT <= 0) { F.orbitT = 1.5 + G.rng.next() * 2.5; if (G.rng.next() < 0.35) F.orbit = -F.orbit; F.pause = G.rng.next() < 0.3 ? 0.8 : 0; }
         if (F.pause > 0) F.pause -= dt;
         // tangential drift + radial correction toward the ring + separation from the other foes
@@ -426,7 +489,6 @@ export function createRaiders(G) {
       case 'windup': {
         const k = F.t / F.tele;
         if (F.pattern === 'charge') {
-          if (F.t < dt * 1.5) ev('combat:shout', { foe: F });
           faceRate = 10;
           if (F.t >= F.tele) {                                                 // the run: locked on Dhari's spot, a little homing
             F.state = 'strike'; F.t = 0; F.charge = { x: tgt.x, z: tgt.z, done: false, len: 0 };
@@ -434,10 +496,26 @@ export function createRaiders(G) {
           }
           break;
         }
-        if (F.pattern === 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
-        if (F.pattern === 'hitch' && F.t >= F.raiseEnd + Tm.hitch && F.t - dt < F.raiseEnd + Tm.hitch) F.actor.retime(1);
-        if (F.pattern !== 'hitch' && F.t >= F.raiseEnd && F.t - dt < F.raiseEnd) F.actor.retime(1);
-        faceRate = k < 0.7 ? 8 : 2;                                            // the blow commits to a line late in the wind-up
+        if (F.pattern === 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(0.08);              // the hitch: a held breath (p6_motion: barely moving, never a frozen frame)
+        if (F.pattern === 'hitch' && F.t >= F.poseRelease + Tm.hitch && F.t - dt < F.poseRelease + Tm.hitch) F.actor.retime(1);
+        if (F.pattern !== 'hitch' && F.t >= F.poseRelease && F.t - dt < F.poseRelease) F.actor.retime(1);
+        // The fitted leader sweep crosses a front-facing guard at 634 ms. Further
+        // along its arc the contact advances 36 ms per radian of target bearing.
+        if (F.actor.modelId === 'leader' && F.weapon === 'sword' && F.pattern !== 'thrust' && F.tele - F.t <= 0.11) {
+          let rate = 1;
+          if (G.sys.combat?.player?.state === 'guard' && G.actors.player.item === 'sword') {
+            const bearing = clamp(wrapPi(toT - F.yaw), -0.65, 0.65);
+            const contact = 0.634 + 0.036 * bearing;
+            // The pose entering the active step is the one held during hit-stop.
+            const remaining = Math.max(1, 1 + Math.ceil((F.tele - F.t) / dt)) * dt;
+            rate = clamp((contact - F.actor.clipTime) / remaining, 0.65, 1.35);
+          }
+          F.actor.retime(rate);
+        }
+        // A thrust reaches furthest. Once he sets its line, an ordinary sidestep can clear the point.
+        // A sweep carries more width and can still turn until the blade starts down.
+        const commitAt = F.pattern === 'thrust' ? F.tele * 0.25 : F.raiseEnd + (F.pattern === 'hitch' ? Tm.hitch : 0);
+        faceRate = F.t >= commitAt ? 0 : k < 0.7 ? 8 : 2;
         if (F.t >= F.tele) { F.state = 'strike'; F.t = 0; F.struck++; F.tAct = 0; hideTele(F); ev('combat:strike', { foe: F, kind: F.pattern }); }
         break;
       }
@@ -456,6 +534,9 @@ export function createRaiders(G) {
             F.state = 'recover'; F.t = 0;
           }
           break;
+        }
+        if (F.tAct === 0 && F.actor.modelId === 'leader' && F.weapon === 'sword' && F.struck === 1 && F.pattern !== 'thrust') {
+          F.actor.retime(1);
         }
         F.tAct += dt; faceRate = 0;
         ctx.onActive(F, F.pattern === 'thrust' ? 'thrust' : 'slash');                // combat resolves once per strike, inside the window
@@ -518,7 +599,7 @@ export function createRaiders(G) {
     // telegraph visuals
     if (F.slot && F.state === 'windup') {
       const k = clamp(F.t / F.tele, 0, 1), c = F.slot.cres;
-      c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = yawOf(dx, dz);
+      c.position.set(F.pos.x, G.world.terrain.heightAt(F.pos.x, F.pos.z) + 0.05, F.pos.z); c.rotation.y = F.yaw;
       c.material.uniforms.uFill.value = k; c.material.uniforms.uAlpha.value = Math.min(1, F.t * 8);
       const g = F.slot.glint, pulse = 0.75 + 0.25 * Math.sin(F.t * 26), red = F.pattern === 'charge', early = F.t < F.lead;
       const s = (red ? 0.4 + 0.8 * k : 0.26 + 0.34 * k * k) * pulse * (F.pattern === 'hitch' && F.t > F.raiseEnd && F.t < F.raiseEnd + T().hitch ? 0.55 : 1);
@@ -550,21 +631,21 @@ export function createRaiders(G) {
     if (off && inst) inst.position.x += off;
     if (F.flashT > 0) {
       F.flashT = Math.max(0, F.flashT - dt); const k = F.flashT / (F.flashDur || 1);
-      for (let i = 0; i < F.fmats.length; i++) F.fmats[i].emissive.setRGB(0.55 * k, 0.45 * k, 0.32 * k);
+      for (let i = 0; i < F.fmats.length; i++) F.fmats[i].emissive.setRGB(0.31 * k, 0.18 * k, 0.075 * k);
     }
   }
   /** a matchlock held in the aim pose: barrel from the right palm through the left hand */
   function fitRifle(F) {
     if (!F.wObj || F.weapon !== 'rifle') return;
     const grip = F.actor.socket('gripR'), lh = F.actor.socket('handL');
-    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -GRIP.rifle, 0); return; }
+    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0); return; }
     grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
     _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
     _z.set(0, 1, 0).addScaledVector(_w, -_w.y).normalize(); if (_z.lengthSq() < 0.5) _z.set(0, 0, 1);
     _x.crossVectors(_w, _z);
     _m.makeBasis(_x, _w, _z); _q.setFromRotationMatrix(_m);
     grip.getWorldQuaternion(_qi).invert(); _q.premultiply(_qi);
-    F.wObj.quaternion.copy(_q); _v.set(0, -GRIP.rifle, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
+    F.wObj.quaternion.copy(_q); _v.set(0, -RIFLE_GRIP, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
   }
 
   const R = {
@@ -595,8 +676,18 @@ export function createRaiders(G) {
         const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
         if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
+        const wasStriking = F.state === 'strike';
         if (d > 0) tickFoe(F, d);
-        F.actor.update(d);
+        if (F.jaw && F.shoutAge != null) {
+          const t = F.shoutAge += d;
+          // The recorded voice rises at once, peaks at .3s and trails to room tone.
+          F.jaw.value = Math.max(0, Math.min(1, t / .11, (.83 - t) / .48));
+          if (!F.jaw.value && t >= .83) F.shoutAge = null;
+        }
+        // A parry can start hit-stop inside tickFoe. Hold the visible catch
+        // before the remaining time from this tick blends toward recoil.
+        const caught = wasStriking && F.state === 'stagger' && G.sys.juice?.enabled;
+        F.actor.update(caught ? 0 : d);
         feel(F, dt);
         if (F.state === 'down' || (F.state === 'yielded' && G.time.now - F.yieldT < 1.5)) groundFall(F);   // p2_raid
         else if (F.lifted) { F.lifted = false; F.actor.root.position.y = G.world.terrain.heightAt(F.pos.x, F.pos.z); }

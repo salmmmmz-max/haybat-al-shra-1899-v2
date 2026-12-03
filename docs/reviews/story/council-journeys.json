@@ -1,0 +1,372 @@
+{
+  "baseline": "bdf373ec3fd8fc116aa4e24e706db8d712004009",
+  "date": "2026-12-02",
+  "environment": "Chromium 156.0.8078.79, Linux/SwiftShader, 844×390, touch emulation, Arabic. Normal title in development build; accelerated engine simulation and project bot movement, including warps. Each narrative answer used a browser touch hold on the visible choice.",
+  "routes": {
+    "spare": {
+      "beatOrder": [
+        "c0_walk",
+        "c1_scream",
+        "c1_chase",
+        "c1_trail",
+        "c1_ridge",
+        "c1_calm",
+        "c1_ride",
+        "c1_mud",
+        "c2_march",
+        "c2_ration",
+        "c2_wall",
+        "c2_storm",
+        "c2_return",
+        "c2_dusk",
+        "c3_fire",
+        "c3_polaris",
+        "c3_wolves",
+        "c3_alpha",
+        "c3_suhail",
+        "r_alarm",
+        "r_pursuit",
+        "r_rifle",
+        "r_wadi",
+        "r_duel",
+        "r_return",
+        "c4_stranger",
+        "c4_collapse",
+        "c4_search",
+        "c4_search2",
+        "c4_ridge",
+        "c5_scout",
+        "c5_walk",
+        "c5_words",
+        "c5_stare",
+        "c5_verdict",
+        "c5_signal",
+        "c5_staff",
+        "c5_end"
+      ],
+      "touchChoices": [
+        {
+          "key": "c2_ration.choice.child",
+          "value": "child"
+        },
+        {
+          "key": "r_duel.choice.spare",
+          "value": "spare"
+        },
+        {
+          "key": "c4_stranger.choice.give",
+          "value": true
+        },
+        {
+          "key": "c5_words.r1.choice.a",
+          "value": "a"
+        },
+        {
+          "key": "c5_words.r2.choice.b",
+          "value": "b"
+        }
+      ],
+      "reloads": [
+        {
+          "beat": "c0_walk",
+          "legacyV1": false
+        },
+        {
+          "beat": "c1_trail",
+          "legacyV1": false
+        },
+        {
+          "beat": "c2_wall",
+          "legacyV1": true
+        },
+        {
+          "beat": "c3_wolves",
+          "legacyV1": false
+        },
+        {
+          "beat": "r_return",
+          "legacyV1": false
+        },
+        {
+          "beat": "c4_collapse",
+          "legacyV1": false
+        },
+        {
+          "beat": "c5_verdict",
+          "legacyV1": false
+        }
+      ],
+      "verdictDialogue": [
+        "c5_verdict.words.high",
+        "c5_verdict.words.high"
+      ],
+      "finalFlags": {
+        "ration": "child",
+        "gaveWater": true,
+        "sawWolfPrint": false,
+        "leftRifle": true,
+        "haybah": 4,
+        "raid": "spare",
+        "jambiya": true
+      },
+      "recap": [
+        "في ظلّ الجال سقيتَ فهيدًا نصيبك.",
+        "سقيتَ الغريب آخر مائك… فصار الماء عهدًا.",
+        "واجهتَ كبير الذئاب ولم تعرف اسمه.",
+        "رددتَ الحلال وعفوتَ عن العقيد بعدما دخل في وجهك.",
+        "نزلتَ إلى البئر أعزل… دخيلًا لا غازيًا.",
+        "هيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة."
+      ],
+      "endingAction": "title-complete-save",
+      "worldCopiesUnchanged": true,
+      "pageErrors": []
+    },
+    "ransom": {
+      "beatOrder": [
+        "c0_walk",
+        "c1_scream",
+        "c1_chase",
+        "c1_trail",
+        "c1_ridge",
+        "c1_calm",
+        "c1_ride",
+        "c1_mud",
+        "c2_march",
+        "c2_ration",
+        "c2_wall",
+        "c2_storm",
+        "c2_return",
+        "c2_dusk",
+        "c3_fire",
+        "c3_polaris",
+        "c3_wolves",
+        "c3_alpha",
+        "c3_suhail",
+        "r_alarm",
+        "r_pursuit",
+        "r_rifle",
+        "r_wadi",
+        "r_duel",
+        "r_return",
+        "c4_stranger",
+        "c4_collapse",
+        "c4_search",
+        "c4_search2",
+        "c4_ridge",
+        "c5_scout",
+        "c5_walk",
+        "c5_words",
+        "c5_stare",
+        "c5_verdict",
+        "c5_signal",
+        "c5_staff",
+        "c5_end"
+      ],
+      "touchChoices": [
+        {
+          "key": "c2_ration.choice.self",
+          "value": "self"
+        },
+        {
+          "key": "r_duel.choice.ransom",
+          "value": "ransom"
+        },
+        {
+          "key": "c4_stranger.choice.refuse",
+          "value": false
+        },
+        {
+          "key": "c5_words.r1.choice.c",
+          "value": "c"
+        },
+        {
+          "key": "c5_words.r2.choice.a",
+          "value": "a"
+        }
+      ],
+      "reloads": [],
+      "verdictDialogue": [
+        "c5_verdict.words.low"
+      ],
+      "finalFlags": {
+        "ration": "self",
+        "gaveWater": false,
+        "sawWolfPrint": false,
+        "leftRifle": true,
+        "haybah": 0,
+        "raid": "ransom",
+        "jambiya": true
+      },
+      "recap": [
+        "في ظلّ الجال شربتَ نصيبك لتُبصر الطريق.",
+        "مضيتَ عن الغريب… فسقاه الشيخ، وتعلّمتَ.",
+        "واجهتَ كبير الذئاب ولم تعرف اسمه.",
+        "رددتَ الحلال وأخذتَ ذلول العقيد بسلوم العرب… وحفظتَ وجهه.",
+        "نزلتَ إلى البئر أعزل… دخيلًا لا غازيًا.",
+        "هيبتك في مجلس البئر: خذلها الكلام… وأنقذها الثبات."
+      ],
+      "endingAction": "chapter-replay-c2_march",
+      "worldCopiesUnchanged": true,
+      "pageErrors": []
+    }
+  },
+  "oneFrameNegativeControl": {
+    "command": "node tools/check_story.cjs --nobuild --only 6 --steps 1",
+    "before": {
+      "pass": true,
+      "steps": 1,
+      "last": "c0_walk",
+      "ended": true,
+      "timedOut": true
+    },
+    "after": {
+      "pass": false,
+      "steps": 1,
+      "last": "c0_walk",
+      "ended": false,
+      "timedOut": true
+    }
+  },
+  "reloadAfterRefusal": {
+    "before": {
+      "confirmed": false,
+      "askedAgain": true,
+      "doubleChoiceEvents": 0,
+      "dialoguesAfterResume": [
+        "c4_stranger.find"
+      ]
+    },
+    "after": {
+      "confirmed": false,
+      "askedAgain": false,
+      "doubleChoiceEvents": 0,
+      "dialoguesAfterResume": [
+        "c4_stranger.find",
+        "c4_stranger.refuse"
+      ]
+    }
+  },
+  "openingChecks": {
+    "O-01": true,
+    "O-02": true,
+    "O-04": true,
+    "O-05": true,
+    "O-06": true
+  },
+  "wrongStar": {
+    "signal": "c3_suhail.bark.1",
+    "found": "canopus",
+    "wrongTicks": 39,
+    "correctTicks": 49,
+    "hints": [],
+    "badFound": false,
+    "errors": []
+  },
+  "isolatedStoryCheck": {
+    "pass": true,
+    "steps": {
+      "6": 1254,
+      "1": 996,
+      "2": 13656,
+      "3": 1204,
+      "7": 2797,
+      "4": 1410,
+      "5": 3410
+    },
+    "waterDecision": {
+      "pass": true,
+      "first": {
+        "reaction": "c4_stranger.refuse",
+        "picks": 1,
+        "gaveWater": false
+      },
+      "continued": {
+        "reaction": "c4_stranger.refuse",
+        "picks": 0,
+        "gaveWater": false
+      },
+      "replayed": {
+        "reaction": "c4_stranger.give",
+        "picks": 1,
+        "gaveWater": true
+      }
+    }
+  },
+  "sourceGitBlobs": {
+    "game/src/main.js": "6b69e32bc5e8a4e81f88644643b6d1e4ace680ab",
+    "game/src/ui/menus.js": "964dcadfa317bc3d14017278487e48f8298320e3",
+    "game/src/systems/director.js": "8f0be4ca65d388fa372069ada3d62b585fc717cd"
+  },
+  "raidChecks": {
+    "R-04": true,
+    "R-05": true,
+    "R-06": true,
+    "pageErrors": true
+  },
+  "marchEvents": {
+    "pass": true,
+    "ch2": {
+      "reachedChoice": true,
+      "events": [
+        {
+          "id": "mirage",
+          "t": 47.8,
+          "z": -214.9
+        },
+        {
+          "id": "viper",
+          "t": 93,
+          "z": -119.9
+        },
+        {
+          "id": "bones",
+          "t": 121.7,
+          "z": -65.9
+        }
+      ],
+      "results": {
+        "mirage": "faded",
+        "viper": "held",
+        "bones": "seen"
+      },
+      "gaps": [
+        {
+          "from": "start",
+          "to": "mirage",
+          "gap": 47.3
+        },
+        {
+          "from": "mirage",
+          "to": "viper",
+          "gap": 45.2
+        },
+        {
+          "from": "viper",
+          "to": "bones",
+          "gap": 28.7
+        },
+        {
+          "from": "bones",
+          "to": "choice",
+          "gap": 29.7
+        }
+      ]
+    },
+    "ch4": {
+      "ended": true,
+      "pace": [
+        "c4_cairn1",
+        "c4_mirage",
+        "c4_cairn2",
+        "c4_cairn3",
+        "c4_howl",
+        "c4_cairn4",
+        "c4_crest"
+      ],
+      "mirage": [
+        "show",
+        "dispelled"
+      ]
+    }
+  }
+}

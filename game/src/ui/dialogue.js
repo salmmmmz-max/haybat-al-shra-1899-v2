@@ -73,6 +73,7 @@ export function createDialogue(G, root, ctx) {
     hideChoices() { box.classList.add('hidden'); boxOn = false; cancelHold(false); if (vis) tap.classList.remove('hidden'); },
     get choosing() { return boxOn; },
     update(dt) {
+      if (G.time.scale === 0) { cancelHold(false); return; }
       if (shown < full.length) {
         shown = Math.min(full.length, shown + dt * speed()); const n = Math.floor(shown);
         if (n !== tA._n) { tA._n = n; tA.textContent = full.slice(0, n); tB.textContent = full.slice(n); }

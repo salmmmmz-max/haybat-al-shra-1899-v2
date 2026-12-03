@@ -302,7 +302,8 @@ export function createWolves(G) {
   /** close quarters: pinned, slow motion, the glint QTE. Returns true when Dhari wins it. */
   async function grappleWith(w, body, mode) {
     const pl = G.actors.player, p = pl.pos, J = G.sys.juice, C = G.sys.combat;
-    ev('wolf:grapple', { wolf: w, x: p.x, z: p.z });
+    const pin = { wolf: w, x: p.x, z: p.z };
+    ev('wolf:grapple', pin);
     const cur = curRes(); if (cur) cur.grapples++;
     const yaw = yawOf(w.x - p.x, w.z - p.z);
     w.x = p.x + Math.sin(yaw) * 0.55; w.z = p.z + Math.cos(yaw) * 0.55; w.yaw = yaw + Math.PI; w.lift = 0.25;
@@ -310,9 +311,13 @@ export function createWolves(G) {
     if (J) { J.slowmo(0.4, 0.7); J.shake(0.7); J.haptic([40, 40, 60]); }
     pose(body, 'snarl', { duration: 0.5 });
     let won = false;
-    if (C && C.qte) {
-      const head = body && body.head ? body.head : null;
-      won = await C.qte({ at: head || { x: w.x, y: p.y + 0.6, z: w.z }, window: 0.5, tries: 2, label: mode === 'jambiya' ? 'combat.qte.stab' : 'combat.qte.kick' });
+    try {
+      if (C && C.qte) {
+        const head = body && body.head ? body.head : null;
+        won = await C.qte({ at: head || { x: w.x, y: p.y + 0.6, z: w.z }, window: 0.5, tries: 2, label: mode === 'jambiya' ? 'combat.qte.stab' : 'combat.qte.kick' });
+      }
+    } finally {
+      ev('wolf:release', pin);    // the same pin ends on success, timeout or a cancelled beat
     }
     if (won && pl.groundStrike) pl.groundStrike(mode === 'jambiya' ? 'stab' : 'kick');   // p6_motion: he kicks / stabs it off from the ground
     if (pl.rise) pl.rise(won ? 0 : 0.9);
@@ -554,9 +559,15 @@ export function createWolves(G) {
           }
         }
         // driven off: a yelp, it runs from the ledge
-        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: 1.4 });   // P8: tail tucked, ears flat
+        const fleeTime = HB ? 2.55 : 1.4;
+        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: fleeTime });
         const away = yawOf(w.x - pl.pos.x, w.z - pl.pos.z), fx = w.x, fz = w.z;
-        await stween(D(1.4), (k, raw, fd) => { const q = HB ? boltP(raw) : k; w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q; turn(w, away, 12, fd); });   // wheels on its haunches, then bolts
+        // Plant the hind feet for the turn, then accelerate up to the gallop clip's 8 m/s.
+        await stween(D(fleeTime), (k, raw, fd) => {
+          turn(w, away, HB ? 8 : 12, fd);
+          const q = HB ? boltP(Math.max(0, (raw * fleeTime - 0.2) / (fleeTime - 0.2))) : k;
+          w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q;
+        });
       } finally {
         running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
         lunging.length = 0; feinting.length = 0; crouching.length = 0;

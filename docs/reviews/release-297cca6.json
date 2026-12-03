@@ -1,0 +1,982 @@
+{
+  "date": "2026-12-02",
+  "git": "297cca6328ff413c9e8b2d0fe20048a9dcc08e90",
+  "privatePreview": "https://haybat-al-shra-1899-v2-e5nr42otf-no-team-21f8.vercel.app/",
+  "vercel": {
+    "deployment": "dpl_51oDE12pGNeTktR9sbBSxm9s4wod",
+    "state": "READY",
+    "environment": "preview",
+    "authenticatedPathsReturning200WithMatchingBuildStamp": [
+      "/",
+      "/world.html?tester=1",
+      "/world.html?try=camp",
+      "/world.html?try=stray&tester=1"
+    ],
+    "anonymousWorldResponse": "302 to vercel.com/sso-api",
+    "bootGzipBytes": {
+      "story": 317673,
+      "world": 317746
+    }
+  },
+  "previousGit": "bdf373ec3fd8fc116aa4e24e706db8d712004009",
+  "baselineBootGzipBytes": {
+    "story": 316900,
+    "world": 316985
+  },
+  "unitTests": {
+    "passed": 100,
+    "failed": 0,
+    "node": "22.23.5"
+  },
+  "releaseGate": {
+    "command": "node tools/gate_budget.cjs --release --browser webkit",
+    "engine": "Playwright WebKit 26.5, Linux software rendering, medium quality",
+    "items": {
+      "boot-gzip": {
+        "pass": true,
+        "bytes": 317668,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "base": 334770,
+        "overBase": -17102,
+        "raw": 996515,
+        "files": [
+          "game.js 139087",
+          "chunks/chunk-2OUCDSJ3.js 3245",
+          "chunks/chunk-HX5FMS7Z.js 142081",
+          "chunks/chunk-OKJOCZ23.js 1450",
+          "chunks/chunk-2KFC3IFH.js 27500",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-GJGX5H4Q.js 2095"
+        ]
+      },
+      "release": {
+        "pass": true,
+        "stamp": "0.0.0-297cca6328ff413c9e8b2d0fe20048a9dcc08e90",
+        "problems": []
+      },
+      "world-boot-gzip": {
+        "pass": true,
+        "bytes": 317750,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "raw": 995514,
+        "files": [
+          "world.js 137467",
+          "chunks/chunk-HWXRY5QE.js 338",
+          "chunks/chunk-F73WRYRC.js 3246",
+          "chunks/chunk-NXRXCAIP.js 142085",
+          "chunks/chunk-DJGEPLRL.js 1361",
+          "chunks/chunk-JH56GCLQ.js 1448",
+          "chunks/chunk-Z7BD7ADG.js 27501",
+          "chunks/chunk-NOKTNE3F.js 2210",
+          "chunks/chunk-NLB6SAC3.js 2094"
+        ]
+      },
+      "world-release": {
+        "pass": true,
+        "stamp": "0.0.0-297cca6328ff413c9e8b2d0fe20048a9dcc08e90",
+        "problems": []
+      },
+      "c0_rifles": {
+        "label": "cold open: walk → six rifle aims → both shots",
+        "pass": true,
+        "calls": 60,
+        "tris": 101244,
+        "skinned": 9,
+        "texMB": 16.1,
+        "programs": 29,
+        "at": {
+          "calls": "c0_walk/play@1146",
+          "tris": "c0_walk/cine@721",
+          "skinned": "c0_walk/cine@0",
+          "texMB": "c0_walk/cine@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c0_walk"
+        ],
+        "sim": 30.8,
+        "loadTexMB": 16.1
+      },
+      "c1_ridge": {
+        "label": "ch1 ridge wolf",
+        "pass": true,
+        "calls": 47,
+        "tris": 119870,
+        "skinned": 6,
+        "texMB": 25.4,
+        "programs": 32,
+        "at": {
+          "calls": "c1_ridge/play@687",
+          "tris": "c1_calm/play@1179",
+          "skinned": "c1_ridge/play@641",
+          "texMB": "c1_calm/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c1_ridge",
+          "c1_calm"
+        ],
+        "sim": 31.3,
+        "loadTexMB": 25.4
+      },
+      "c2_storm": {
+        "label": "ch2 storm",
+        "pass": true,
+        "calls": 45,
+        "tris": 110451,
+        "skinned": 5,
+        "texMB": 21.4,
+        "programs": 29,
+        "at": {
+          "calls": "c2_return/play@1702",
+          "tris": "c2_storm/play@0",
+          "skinned": "c2_return/play@1698",
+          "texMB": "c2_return/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c2_storm",
+          "c2_return"
+        ],
+        "sim": 31.3,
+        "loadTexMB": 21.4
+      },
+      "c3_wolves": {
+        "label": "ch3 wolf night",
+        "pass": true,
+        "calls": 42,
+        "tris": 177088,
+        "skinned": 6,
+        "texMB": 24.1,
+        "programs": 30,
+        "at": {
+          "calls": "c3_wolves/dialogue@262",
+          "tris": "c3_wolves/play@906",
+          "skinned": "c3_wolves/dialogue@262",
+          "texMB": "c3_wolves/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c3_wolves"
+        ],
+        "sim": 31.5,
+        "loadTexMB": 24.1
+      },
+      "r_wave3": {
+        "label": "raid wave 3",
+        "pass": true,
+        "calls": 46,
+        "tris": 177347,
+        "skinned": 8,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_wadi/play@1090",
+          "tris": "r_wadi/play@1090",
+          "skinned": "r_wadi/play@314",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_wadi",
+          "r_duel"
+        ],
+        "sim": 31.7,
+        "loadTexMB": 29.4
+      },
+      "r_duel": {
+        "label": "raid duel",
+        "pass": true,
+        "calls": 51,
+        "tris": 160544,
+        "skinned": 5,
+        "texMB": 29.4,
+        "programs": 32,
+        "at": {
+          "calls": "r_duel/play@1706",
+          "tris": "r_duel/play@1706",
+          "skinned": "r_duel/cine@56",
+          "texMB": "r_duel/play@1799"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "r_duel"
+        ],
+        "sim": 31.6,
+        "loadTexMB": 29.4
+      },
+      "c4_collapse": {
+        "label": "ch4 collapse",
+        "pass": true,
+        "calls": 52,
+        "tris": 214760,
+        "skinned": 7,
+        "texMB": 25.4,
+        "programs": 31,
+        "at": {
+          "calls": "c4_collapse/play@0",
+          "tris": "c4_collapse/play@490",
+          "skinned": "c4_collapse/play@0",
+          "texMB": "c4_collapse/play@1499"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c4_collapse"
+        ],
+        "sim": 26,
+        "loadTexMB": 25.4
+      },
+      "c5_signal": {
+        "label": "ch5 c5_signal (caravan cast + beacon)",
+        "pass": true,
+        "calls": 65,
+        "tris": 155320,
+        "skinned": 9,
+        "texMB": 26.7,
+        "programs": 30,
+        "at": {
+          "calls": "c5_signal/cine@1329",
+          "tris": "c5_signal/play@536",
+          "skinned": "c5_signal/cine@1329",
+          "texMB": "c5_signal/cine@1499"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "c5_signal"
+        ],
+        "sim": 26.5,
+        "loadTexMB": 26.7
+      },
+      "w1_free": {
+        "label": "world L1 free play (camp, ridge wolves, camel)",
+        "pass": true,
+        "calls": 57,
+        "tris": 176283,
+        "skinned": 7,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_free/play@176",
+          "tris": "w_free/play@176",
+          "skinned": "w_free/play@170",
+          "texMB": "w_free/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_free"
+        ],
+        "sim": 31,
+        "loadTexMB": 32.1
+      },
+      "w1_night": {
+        "label": "guest arrival, guards and camp",
+        "pass": true,
+        "calls": 48,
+        "tris": 140052,
+        "skinned": 4,
+        "texMB": 32.1,
+        "programs": 32,
+        "at": {
+          "calls": "w_night/play@56",
+          "tris": "w_night/play@821",
+          "skinned": "w_night/play@0",
+          "texMB": "w_night/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_night",
+          "w_fire"
+        ],
+        "sim": 46.7,
+        "loadTexMB": 32.1
+      },
+      "w1_ridge": {
+        "label": "guest, Wadha and ridge wolf",
+        "pass": true,
+        "calls": 52,
+        "tris": 123285,
+        "skinned": 7,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_ridge/play@828",
+          "tris": "w_ridge/play@829",
+          "skinned": "w_ridge/play@643",
+          "texMB": "w_ridge/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_ridge"
+        ],
+        "sim": 18.9,
+        "loadTexMB": 32.1
+      },
+      "w1_well": {
+        "label": "guest and Wadha at Mani’s well",
+        "pass": true,
+        "calls": 43,
+        "tris": 158885,
+        "skinned": 5,
+        "texMB": 32.1,
+        "programs": 32,
+        "at": {
+          "calls": "w_well/play@170",
+          "tris": "w_well/dialogue@392",
+          "skinned": "w_well/play@56",
+          "texMB": "w_well/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_well",
+          "w_free"
+        ],
+        "sim": 21,
+        "loadTexMB": 32.1
+      },
+      "w1_stray": {
+        "label": "seeded trail and decoy fork",
+        "pass": true,
+        "calls": 29,
+        "tris": 62404,
+        "skinned": 1,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_stray/play@0",
+          "tris": "w_stray/play@0",
+          "skinned": "w_stray/play@0",
+          "texMB": "w_stray/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_stray"
+        ],
+        "sim": 37.3,
+        "loadTexMB": 32.1
+      },
+      "w1_catch": {
+        "label": "last trail and stray camel",
+        "pass": true,
+        "calls": 35,
+        "tris": 113068,
+        "skinned": 5,
+        "texMB": 32.1,
+        "programs": 31,
+        "at": {
+          "calls": "w_free/play@476",
+          "tris": "w_free/play@477",
+          "skinned": "w_free/play@476",
+          "texMB": "w_stray/play@0"
+        },
+        "fails": [],
+        "warns": [],
+        "beats": [
+          "w_stray",
+          "w_free"
+        ],
+        "sim": 31,
+        "loadTexMB": 32.1
+      }
+    }
+  },
+  "chromiumCrossCheck": {
+    "c1_ridge": {
+      "label": "ch1 ridge wolf",
+      "pass": true,
+      "calls": 47,
+      "tris": 119870,
+      "skinned": 6,
+      "texMB": 25.4,
+      "programs": 32,
+      "at": {
+        "calls": "c1_ridge/play@688",
+        "tris": "c1_calm/play@1180",
+        "skinned": "c1_ridge/play@642",
+        "texMB": "c1_calm/play@1799"
+      },
+      "fails": [],
+      "warns": [],
+      "beats": [
+        "c1_ridge",
+        "c1_calm"
+      ],
+      "sim": 30.3,
+      "loadTexMB": 25.4
+    },
+    "w1_free": {
+      "label": "world L1 free play (camp, ridge wolves, camel)",
+      "pass": true,
+      "calls": 57,
+      "tris": 176283,
+      "skinned": 7,
+      "texMB": 32.1,
+      "programs": 31,
+      "at": {
+        "calls": "w_free/play@176",
+        "tris": "w_free/play@176",
+        "skinned": "w_free/play@170",
+        "texMB": "w_free/play@0"
+      },
+      "fails": [],
+      "warns": [],
+      "beats": [
+        "w_free"
+      ],
+      "sim": 30.2,
+      "loadTexMB": 32.1
+    }
+  },
+  "story": {
+    "engine": "Chromium, 60 Hz stepped bot, zero human inputs",
+    "checksPassed": 15,
+    "chapterEnds": 7,
+    "beats": 38,
+    "ticks": 24727,
+    "worldSaveIsolation": {
+      "ticks": 44,
+      "mode": "end",
+      "done": true,
+      "worldCopiesUnchanged": true,
+      "automatedTitleAndEndingTaps": 2,
+      "humanInputs": 0
+    }
+  },
+  "guest": {
+    "engine": "Chromium",
+    "openingMedianSeconds": 207.43,
+    "runs": [
+      {
+        "seconds": 207.5,
+        "checksPassed": 33,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": [],
+        "strayAttempts": [
+          {
+            "seed": 2888852989,
+            "errors": 1,
+            "elapsed": 24.516666666666556
+          },
+          {
+            "seed": 1248321462,
+            "errors": 0,
+            "elapsed": 18.166666666666917
+          }
+        ]
+      },
+      {
+        "seconds": 207.1,
+        "checksPassed": 14,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": [],
+        "strayAttempts": []
+      },
+      {
+        "seconds": 207.43,
+        "checksPassed": 13,
+        "firstDangerSeconds": 7.82,
+        "largestGap": {
+          "seconds": 44.25,
+          "from": "pace:c1_reveal",
+          "to": "threeNights"
+        },
+        "hints": [],
+        "strayAttempts": []
+      }
+    ]
+  },
+  "world": {
+    "engine": "Chromium browser checks",
+    "emulatedPhone": [
+      "W1.phone",
+      "W3.phone",
+      "W5.phone",
+      "W6.phone",
+      "W8.phone",
+      "W14.phone",
+      "W12"
+    ],
+    "originalDesktopAttempts": [
+      {
+        "source": "haybat-final-world-desktop.log",
+        "checks": "W1–W5",
+        "stoppedAt": "W6 page.goto hit 240000 ms before assertion; original runner truncates the W1 and W5 stderr detail at 260 characters."
+      },
+      {
+        "source": "haybat-final-world-desktop-rest.json",
+        "checks": "W6–W14 with W12 static",
+        "freshBrowser": true
+      }
+    ],
+    "desktopSingleRunWithBatchedMovementSampling": {
+      "W1.desktop": true,
+      "W2.desktop": true,
+      "W3.desktop": true,
+      "W4.desktop": true,
+      "W5.desktop": true,
+      "W6.desktop": true,
+      "W7.desktop": true,
+      "W8.desktop": true,
+      "W9.desktop": true,
+      "W10.desktop": true,
+      "W11.desktop": true,
+      "W13.desktop": true,
+      "W14.desktop": true,
+      "W12": true
+    },
+    "desktopContextLoss": {
+      "moved": 11.2941522293318,
+      "expected": {
+        "x": -19.716298601013875,
+        "z": 44.882256492333774
+      },
+      "saved": {
+        "x": -19.72,
+        "z": 44.88,
+        "yaw": 1
+      },
+      "storyIntact": true
+    }
+  },
+  "dodge": {
+    "engine": "Chromium, mobile emulation, trusted touch, software rendering",
+    "limitMs": 150,
+    "earlyCalibratedRun": {
+      "pass": false,
+      "detail": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "guardThenDodge": {
+            "ms": 111,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "guardThenDodge": {
+            "ms": 156,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": false
+        }
+      ]
+    },
+    "finalChecks": [
+      {
+        "pass": true,
+        "detail": [
+          {
+            "viewport": [
+              844,
+              390
+            ],
+            "rotated": false,
+            "guardThenDodge": {
+              "ms": 25,
+              "dispatchMs": 11,
+              "gameMs": 14,
+              "dir": {
+                "x": 0,
+                "y": -1
+              },
+              "guardHeld": true
+            },
+            "swipeOffGuard": {
+              "sampleMs": 32,
+              "dodges": 2,
+              "last": {
+                "x": -1,
+                "y": 0
+              }
+            },
+            "slowDragOffGuard": {
+              "dodges": 2,
+              "looks": 9
+            },
+            "secondFinger": {
+              "dodges": 2,
+              "guardHeld": true
+            },
+            "ok": true
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "rotated": true,
+            "guardThenDodge": {
+              "ms": 52,
+              "dispatchMs": 33,
+              "gameMs": 19,
+              "dir": {
+                "x": 0,
+                "y": -1
+              },
+              "guardHeld": true
+            },
+            "swipeOffGuard": {
+              "sampleMs": 32,
+              "dodges": 2,
+              "last": {
+                "x": -1,
+                "y": 0
+              }
+            },
+            "slowDragOffGuard": {
+              "dodges": 2,
+              "looks": 9
+            },
+            "secondFinger": {
+              "dodges": 2,
+              "guardHeld": true
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "pass": true,
+        "detail": [
+          {
+            "viewport": [
+              844,
+              390
+            ],
+            "rotated": false,
+            "guardThenDodge": {
+              "ms": 50,
+              "dispatchMs": 33,
+              "gameMs": 17,
+              "dir": {
+                "x": 0,
+                "y": -1
+              },
+              "guardHeld": true
+            },
+            "swipeOffGuard": {
+              "sampleMs": 32,
+              "dodges": 2,
+              "last": {
+                "x": -1,
+                "y": 0
+              }
+            },
+            "slowDragOffGuard": {
+              "dodges": 2,
+              "looks": 9
+            },
+            "secondFinger": {
+              "dodges": 2,
+              "guardHeld": true
+            },
+            "ok": true
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "rotated": true,
+            "guardThenDodge": {
+              "ms": 87,
+              "dispatchMs": 42,
+              "gameMs": 45,
+              "dir": {
+                "x": 0,
+                "y": -1
+              },
+              "guardHeld": true
+            },
+            "swipeOffGuard": {
+              "sampleMs": 32,
+              "dodges": 2,
+              "last": {
+                "x": -1,
+                "y": 0
+              }
+            },
+            "slowDragOffGuard": {
+              "dodges": 2,
+              "looks": 10
+            },
+            "secondFinger": {
+              "dodges": 2,
+              "guardHeld": true
+            },
+            "ok": true
+          }
+        ]
+      }
+    ]
+  },
+  "physicalIPhone15ProMax": {
+    "status": "awaiting owner play on this exact revision",
+    "targetP95ms": 18,
+    "playableFrames": 1024,
+    "targetFps": 60
+  },
+  "coldLoadComparison": [
+    {
+      "source": "297cca6328ff413c9e8b2d0fe20048a9dcc08e90",
+      "engine": "desktop WebKit 26.5",
+      "viewport": [
+        844,
+        390
+      ],
+      "sample": "cold prewarm through initial 30 play ticks; seed=1899, medium tier",
+      "samples": [
+        {
+          "beat": "w_night",
+          "peak": {
+            "mode": "play",
+            "beat": "w_night",
+            "triangles": 140849,
+            "calls": 45,
+            "programs": 31
+          },
+          "warm": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 2073,
+            "calls": 94,
+            "programs": 31
+          },
+          "perMode": {
+            "play": {
+              "mode": "play",
+              "beat": "w_night",
+              "triangles": 140849,
+              "calls": 45,
+              "programs": 31
+            },
+            "loading": {
+              "mode": "loading",
+              "beat": null,
+              "triangles": 82264,
+              "calls": 35,
+              "programs": 17
+            }
+          },
+          "errors": [],
+          "prewarm": {
+            "models": 14,
+            "textures": 17,
+            "ms": 969,
+            "hidden": 34,
+            "dms": 230
+          }
+        },
+        {
+          "beat": "w_stray",
+          "peak": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 82264,
+            "calls": 35,
+            "programs": 17
+          },
+          "warm": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 2073,
+            "calls": 94,
+            "programs": 31
+          },
+          "perMode": {
+            "play": {
+              "mode": "play",
+              "beat": "w_stray",
+              "triangles": 62404,
+              "calls": 29,
+              "programs": 31
+            },
+            "loading": {
+              "mode": "loading",
+              "beat": null,
+              "triangles": 82264,
+              "calls": 35,
+              "programs": 17
+            }
+          },
+          "errors": [],
+          "prewarm": {
+            "models": 14,
+            "textures": 17,
+            "ms": 791,
+            "hidden": 34,
+            "dms": 160
+          }
+        }
+      ]
+    },
+    {
+      "source": "bdf373ec3fd8fc116aa4e24e706db8d712004009",
+      "engine": "desktop WebKit 26.5",
+      "viewport": [
+        844,
+        390
+      ],
+      "sample": "cold prewarm through initial 30 play ticks; seed=1899, medium tier",
+      "samples": [
+        {
+          "beat": "w_night",
+          "peak": {
+            "mode": "play",
+            "beat": "w_night",
+            "triangles": 140849,
+            "calls": 45,
+            "programs": 31
+          },
+          "warm": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 2073,
+            "calls": 94,
+            "programs": 31
+          },
+          "perMode": {
+            "play": {
+              "mode": "play",
+              "beat": "w_night",
+              "triangles": 140849,
+              "calls": 45,
+              "programs": 31
+            },
+            "loading": {
+              "mode": "loading",
+              "beat": null,
+              "triangles": 82264,
+              "calls": 35,
+              "programs": 17
+            }
+          },
+          "errors": [],
+          "prewarm": {
+            "models": 14,
+            "textures": 17,
+            "ms": 761,
+            "hidden": 34,
+            "dms": 204
+          }
+        },
+        {
+          "beat": "w_stray",
+          "peak": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 82264,
+            "calls": 35,
+            "programs": 17
+          },
+          "warm": {
+            "mode": "loading",
+            "beat": null,
+            "triangles": 2073,
+            "calls": 94,
+            "programs": 31
+          },
+          "perMode": {
+            "play": {
+              "mode": "play",
+              "beat": "w_stray",
+              "triangles": 62404,
+              "calls": 29,
+              "programs": 31
+            },
+            "loading": {
+              "mode": "loading",
+              "beat": null,
+              "triangles": 82264,
+              "calls": 35,
+              "programs": 17
+            }
+          },
+          "errors": [],
+          "prewarm": {
+            "models": 14,
+            "textures": 17,
+            "ms": 956,
+            "hidden": 34,
+            "dms": 237
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -103,6 +103,16 @@ export async function run(G, p) {
         s.w = w;
       }
     }
+    for (const mx of mixers) {
+      if (modelOf(mx) !== 'wolf') continue;
+      const walk = mx._actions.find(a => a.getClip().name === 'walk');
+      if (!walk) continue;
+      const phase = walk.time / walk.getClip().duration, name = actorName(mx), last = wolfPhase.get(name);
+      const delta = last === undefined ? 0 : (phase - last + 1.5) % 1 - 0.5;
+      wolfPhase.set(name, phase);
+      const poseWeight = mx._actions.filter(a => /^(coil|lunge|hit(?:_heavy)?(?:_r)?|cower)L$|^bite_legs$/.test(a.getClip().name)).reduce((weight, a) => weight + a.getEffectiveWeight(), 0);
+      wolfBack.set(name, delta < -1e-5 && poseWeight <= 0.1);
+    }
     // camels: pads from the solver phase, kneel / rise joints on the sand (hero bodies)
     const cams = CM && CM.all ? CM.all : [];
     for (const b of cams) {
@@ -118,6 +128,12 @@ export async function run(G, p) {
       }
       // the standing re-steps (feet back under her after a stop or a turn on the spot): a pad lands when its step ends
       if (b.pads) { s.st = s.st || [-1, -1, -1, -1]; for (let i = 0; i < 4; i++) { const k = b.pads[i].step; if (s.st[i] >= 0 && k < 0 && g === 'idle') log.contacts.push({ t, model: 'camel', who: b.id || b.root.name, clip: 'idle', k: 'pad', f: PADS[i], ridden: !!b.ridden, x: +b.pos.x.toFixed(2), z: +b.pos.z.toFixed(2) }); s.st[i] = k; } }
+      // Observe the rendered seat, independently of the solver's contact announcements.
+      const seat = b.saddle.rotation.z;
+      const moved = Math.hypot(b.pos.x - s.x, b.pos.z - s.z);
+      const dir = b.ridden && g !== 'idle' && moved > 0.25 * dt && moved < 3 ? Math.sign(seat - s.seat) : 0;
+      if (dir > 0 && s.seatDir < 0) log.contacts.push({ t, who: b.id, k: 'seatTurn' });
+      s.seat = seat; s.seatDir = dir; s.x = b.pos.x; s.z = b.pos.z;
       s.ph = ph; s.t = t; s.g = g;
       if (b.skin) {                                               // the hero: its knee / stifle / hock heights while she kneels or rises (traced)
         const kk = b.kneelK, T = G.world.terrain, moving = Math.abs(kk - s.kk) > 1e-5 || (kk > 0 && kk < 1);
@@ -147,6 +163,34 @@ export async function run(G, p) {
       let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) vis = false; if (!vis) continue;
       let r = o; while (r.parent && r.parent !== G.scene) r = r.parent;
       const row = [+t.toFixed(4), 0]; for (const n of PAWS) { o.skeleton.getBoneByName(n).getWorldPosition(_v); row.push(+(_v.y - T.heightAt(_v.x, _v.z)).toFixed(4)); }
+      // Backward clip playback lands at the opposite end of a stance. Count actual
+      // descending sole contacts independently from the game's reduced set of vertices.
+      let probe = pawSurfaces.get(o);
+      if (!probe) {
+        const { skinIndex, skinWeight } = o.geometry.attributes;
+        const indices = PAWS.map(n => o.skeleton.bones.indexOf(o.skeleton.getBoneByName(n)));
+        const soles = indices.map(() => []);
+        for (let v = 0; v < skinIndex.count; v++) {
+          const foot = indices.indexOf(skinIndex.getX(v));
+          if (foot >= 0 && skinWeight.getX(v) > 0.999) soles[foot].push(v);
+        }
+        probe = { soles, raised: [false, false, false, false] }; pawSurfaces.set(o, probe);
+      }
+      if (wolfBack.get(r.name)) {
+        r.updateMatrixWorld(true);
+        for (let k = 0; k < 4; k++) {
+          let height = Infinity;
+          for (const i of probe.soles[k]) {
+            o.localToWorld(o.getVertexPosition(i, _v));
+            height = Math.min(height, _v.y - T.heightAt(_v.x, _v.z));
+          }
+          if (height > 0.032 * r.scale.x) probe.raised[k] = true;
+          else if (probe.raised[k] && height <= 0.015 * r.scale.x) {
+            probe.raised[k] = false;
+            log.contacts.push({ t, model: 'wolf', who: r.name, clip: 'reverseSole', k: 'pad', f: PADS[k] });
+          }
+        }
+      } else probe.raised.fill(false);
       (log.bones['wolf:' + (r.name || 'wolf')] ||= []).push(row);
     }
     // mount / dismount: Dhari reaches the saddle (sitOn at the end of the hop) · his feet land (mounted cleared at the end of the hop)
@@ -159,6 +203,7 @@ export async function run(G, p) {
     }
   }
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), boneOf = new WeakMap(), FEET = ['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase'];
+  const wolfPhase = new Map(), wolfBack = new Map(), pawSurfaces = new WeakMap();
   const WG = /^(walk|trot|run|stalk)[LU]?$/;
   const PAWS = ['l_front_foot_end', 'r_front_foot_end', 'l_hind_foot_end', 'r_hind_foot_end'], wolfSk = []; let tick = 0;
   G.loop.add({ update: observe }, 1000);
@@ -287,8 +332,8 @@ export async function run(G, p) {
     },
     async ride() {
       await fresh({ item: null });
-      if (CM.heroes) await CM.heroes(['sync_camel']);
-      const c = CM.spawn('sync_camel', { x: 3, z: 0, yaw: Math.PI });
+      if (CM.heroes) await CM.heroes(['wadha']);
+      const c = CM.spawn('wadha', { x: 3, z: 0, yaw: Math.PI });
       await step(30);
       let done = false; pl.mount(c).then(() => { done = true; }, () => { done = true; });
       await until(() => done, 60 * 12, idle);
@@ -300,7 +345,16 @@ export async function run(G, p) {
       idle(); await step(30);
       done = false; pl.dismount().then(() => { done = true; }, () => { done = true; });
       await until(() => done, 60 * 10, idle); await step(30);
-      CM.remove('sync_camel');
+      CM.remove('wadha');
+    },
+    async camelRest() {
+      await fresh({ item: null });
+      await CM.heroes(['wadha']);
+      const camel = CM.spawn('wadha', { x: 2, z: 0, yaw: Math.PI });
+      await step(60 * 8);
+      camel.place(38, 0);
+      await step(60 * 6);
+      CM.remove('wadha');
     },
     async camel() {
       await fresh({ item: null }); pl.teleport(0, 10, Math.PI); G.actors.cam.snap();

@@ -1,0 +1,51 @@
+{
+  "source": "52d81f87e1539e8d9073753ea8dcc64b5f92aa2f",
+  "comparedWith": "The f7f7d22 skin on the same final solver, terrain, camera clock and stride phase.",
+  "method": "Decode the packed GLB using the game's meshopt and Three r170 loader. At 60 Hz compare 2,137 hind-thigh triangle edge lengths with their neutral lengths. Each value is the largest increase in centimetres. The scene covers the 256 rendered ticks before control returns on opening ridge entry, at starting phase 0.06029834132641554.",
+  "measurements": {
+    "oldThenNewCm": {
+      "openingRidge": [3.74168, 1.99047],
+      "firstCamera": [3.74168, 1.96735],
+      "secondCamera": [3.52075, 1.99047],
+      "flatRun": [3.37, 1.96],
+      "flatRidge": [3.95, 1.97],
+      "clockwiseDuel": [2.38, 1.46],
+      "counterclockwiseDuel": [2.65, 1.57]
+    },
+    "oneBasedPeakFrames": { "old": 11, "new": 175, "firstCameraNew": 29 },
+    "otherRidgePhases": {
+      "columns": ["initialPhase", "oldPeakCm", "newPeakCm"],
+      "rows": [[0, 3.73, 2.13], [0.125, 3.76, 1.96], [0.25, 3.78, 1.97], [0.375, 4.53, 2.73], [0.5, 4.40, 2.64], [0.625, 3.51, 2.13], [0.75, 3.55, 2.01], [0.875, 3.77, 2.22], [0.81807224, 3.60, 2.03]],
+      "scope": "Every sampled phase improved. Seven of these nine additionally sampled phases exceed 2 cm, with the largest final extension 2.73 cm at phase 0.375."
+    },
+    "scope": "The opening ridge on the previous released solver measured 3.74087 cm. The coupled final solver is used for both columns here. The command-line scene probe prints zero-based frame 174 for the final peak."
+  },
+  "art": {
+    "correction": "The left outer stifle first stretched across adjacent points carrying 45% and 84% lower-hind-joint weight. Repainted transitions through both hindquarters with the original joints, then adjusted selected quantized shares by one unit.",
+    "paintedDistinctPositions": 379,
+    "totalDistinctPositions": 4267,
+    "unchangedTriangles": 8536,
+    "neutralMaxDifferenceMetres": 9.7e-9,
+    "authoringGLB": "Both sources are 736,404 bytes. All 7,892 changed bytes lie in JOINTS_0 or WEIGHTS_0. The index, neutral mesh data, UVs, skeleton and all 13 animation clips are byte-identical.",
+    "silhouette": "38 sampled opening poses and 35 poses per stress path, each in four orthographic directions. Maximum area of disagreement divided by the silhouette union was 1.11%.",
+    "residual": "The two-centimetre edge target passed on these five runs. Tight bends still produce small sharp creases. Across affected faces smooth in the rest pose, the mean number of creases greater than 150 degrees rose from 0 to 0.37 per sampled opening frame and from 0.09 to 0.54 in the run. The first percentile of changed face area relative to rest was 0.27 in the opening versus 0.31 previously."
+  },
+  "publication": {
+    "glbBytes": 299492,
+    "glbByteChange": 248,
+    "glbSha256": "4c7556e5d8828eb01e69330e6b66231102309ead601509acb117064e738cb9aa",
+    "lodBytes": 10236,
+    "lodSha256": "440ce4ae27569e18f22c79263c4cf8f2ef24d2d2efb39da7410bfa159cf25afc",
+    "revision": "c4061387f711",
+    "replay": "Applying the CSV to the earlier authoring GLB reproduced the final rig byte for byte. A separate pack from the previous manifest using the cached original raw model reproduced both files byte for byte and the full parsed manifest.",
+    "cache": "After loading the legacy ?v=1 URLs in Chromium, the normal asset loader requested the GLB and LOD with ?v=c4061387f711, received HTTP 200 for both and decoded the model. The repository sets no custom model Cache-Control. Remote preview response headers were not measured."
+  },
+  "commandsFromGame": [
+    "node tools/measure_wolf_gait.mjs --ridge-scene --phase 0.06029834132641554",
+    "node tools/measure_wolf_gait.mjs --dense",
+    "python tools/blender/wolf_hind_weights.py assets-src/animals/wolf_rigged.glb /tmp/wolf-replay.glb",
+    "cmp assets-src/animals/wolf_rigged.glb /tmp/wolf-replay.glb",
+    "node tools/assets.mjs wolf"
+  ],
+  "supportAndMotionReference": "wolf-ground-20261203.json"
+}

@@ -70,7 +70,7 @@ export function createGame(canvas, opts = {}) {
   G.levelScope = G.rootScope;
   G.scope = G.rootScope;
 
-  G.save = createSave(G); G.save.load();
+  G.save = createSave(G, opts.sessionSave); G.save.load();
   G.state.flags = G.save.data.flags;
 
   // --- renderer -------------------------------------------------------------------------------
@@ -119,7 +119,7 @@ export function createGame(canvas, opts = {}) {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     G.glLost = false; G.events.emit('gl:restored');
-    if (G.state.mode === 'play' && G.time.scale !== 0 && G.ui && G.ui.menus) { G.setPaused(true); G.ui.menus.showPause(true); }
+    G.ui.pauseJourney();
     if (opts.test) { note(false); if (!document.hidden) G.audio.resume(); return; }
     G.loop.start();
     // the loop's own rAF callback draws first; this one runs right after it in the same frame
@@ -165,6 +165,12 @@ export function createGame(canvas, opts = {}) {
   G.prewarm = createPrewarm(G);   // p4_stable PF-02: what beats show is made / uploaded behind the loading cover
 
   G.ui = createUI(G);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { G.audio.suspend(); G.ui.pauseJourney(); }
+    else if (!G.glLost) G.audio.resume();
+  });
+  // A chapter can finish loading after the player has switched apps.
+  G.events.on('state:mode', () => { if (document.hidden) G.ui.pauseJourney(); });
   fillContractStubs(G);            // any contract API a module lacks becomes a marked no-op (never overrides real code)
 
   const L = G.loop;

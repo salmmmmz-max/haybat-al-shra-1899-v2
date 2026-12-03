@@ -2,10 +2,10 @@
  * World mode (S1-WORLD; study §5.5 (أ)) — the second way to play, beside the director: a region to roam freely, a day clock, the
  * world save, the tester line. The region's beats (chapters/region1.js) run one at a time through director.runBeat (§5.5 (ب)) and
  * hand control back here; the story chain is never involved. LEAN (docs/LEAN.md, glue): world mode is one of the modules that may
- * call G.ui.* — the notices, the version label, the tester panel (and, from S2, the progress panel and the tasks).
+ * call G.ui.* — the notices, the version label, the tester panel, the guest creator and the progress board.
  *   installWorld(G, { tester }) → G.sys.world = api        (once; the world entry's lazy chunk — world-main.js)
- *   api.start()            free play ⇄ sleep, until a stop; api.openMenu() saves and opens this world's title menu
- *   api.progress · api.data (the world save's data) · api.region · api.want ('sleep' | null, the free-play beat's request)
+ *   api.start()            resume the saved opening, activity, or free roam; api.openMenu() saves and opens this world's title menu
+ *   api.progress · api.data (the world save's data) · api.region · api.want (sleep, activity or opening requested during free play)
  *   api.advanceDay()       the night passes: day + 1, the morning; the guest wakes at the fire; autosave 'sleep'
  *   api.activityDone(id)   S3 hook: an activity ended → autosave 'activity:<id>'
  *   api.capture()          the guest's and the camel's places into the save data · api.save(reason) · api.inCircle(x, z)
@@ -13,12 +13,18 @@
  * The world entry never writes the story save (`hs1899.save.v1`): G.save is replaced by a story-shaped save that lives in memory and
  * whose commit() keeps only this entry's settings, in the world save. Autosave: on sleep, after an activity (hook), when the page is
  * hidden, and before leaving for the world's title menu. No wall clock anywhere: the clock is in days and moves only with sleep.
- * Boot budget: this chunk imports nothing the boot bundle has (the story flags' defaults and chapter 1's LevelDef come in `opts` from
- * world-main.js), so esbuild splits no shared chunk out of the boot closure and the world entry's boot stays at the story's size.
+ * The world entry lazy-loads this module. The story entry and both boot sizes are checked independently.
  */
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
+import { advanceOpening, beginLegacyOpening, completeTask, finishStray, refreshTasks, resumeGoal, startStray } from './world-progress.js';
+import { chooseStraySeed } from './stray-trail.js';
+import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
+
+const stageBeat = stage => stage === 'legacy' || stage === 'free' ? 'w_free' : 'w_' + stage;
+const position = a => ({ x: r2(a.pos.x), z: r2(a.pos.z), yaw: r2(a.yaw) });
+const beside = a => ({ x: r2(a.pos.x + Math.cos(a.yaw) * 1.45), z: r2(a.pos.z - Math.sin(a.yaw) * 1.45), yaw: r2(a.yaw) });
 
 const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : '';
 const ORDER_WORLD = 11;                                  // right after the director (10)
@@ -26,14 +32,15 @@ const r2 = v => Math.round(v * 100) / 100;
 
 /** the story-shaped save the engine reads (settings, flags, help…): in memory; commit() stores only the settings, in the world save */
 function settingsSave(G, ws) {
-  const own = ws.data.profile.settings; let last = JSON.stringify(own);
+  const own = ws.data.profile.settings;
   const data = { v: 2, chapter: 0, beat: null, flags: {}, cp: null, stats: { playSeconds: 0, retries: 0 }, done: false, finished: false,
     unlocked: 1, help: {}, storyOffered: false, settings: { ...G.save.settings, ...(own || {}) } };   // (the story's settings are read once)
   return {
     load: () => data, reset() {},
     commit() {                                         // (the director commits at every beat start: written only when a setting changed)
-      const s = JSON.stringify(data.settings); if (s === last) return true;
-      last = s; ws.data.profile.settings = { ...data.settings }; return ws.save('settings');
+      if (!ws.failing && JSON.stringify(data.settings) === JSON.stringify(ws.data.profile.settings)) return true;
+      ws.data.profile.settings = { ...data.settings };
+      return ws.save('settings');
     },
     get data() { return data; }, get settings() { return data.settings; },
     get hasProgress() { return false; }, get finished() { return false; }, get failing() { return ws.failing; },
@@ -44,9 +51,23 @@ function settingsSave(G, ws) {
 export function installWorld(G, { tester = false, flags, levels }) {
   if (G.sys.world) return G.sys.world;
   const REGION = makeRegion(levels.camp);
-  Object.assign(G.story.text, REGION.strings.text);    // (content/story.ar.js addStory, for text only)
-  const ws = createWorldSave({ events: G.events, defaults: G.save.settings });
+  for (const section of ['text', 'talk', 'cards', 'names']) Object.assign(G.story[section], REGION.strings[section]);
+  G.actors.player.speaker = 'guest';
+  const requestedTrial = new URLSearchParams(location.search).get('try');
+  const trial = requestedTrial === 'camp' || requestedTrial === 'stray' ? requestedTrial : null;
+  const ws = createWorldSave({ events: G.events, defaults: G.save.settings,
+    copyKeys: trial ? [`hs1899.trial.${trial}`, `hs1899.trial.${trial}.b`] : undefined });
+
   const loaded = ws.load();
+  if (trial && loaded.from === 'fresh' && !loaded.newer) {
+    const { character, progress } = ws.data;
+    character.name = 'راكان';
+    progress.stage = 'free'; progress.day = 1; progress.phase = 'morning';
+    refreshTasks(progress);
+    if (trial === 'stray') startStray(progress, (G.rng.next() * 4294967296) >>> 0);
+    else { progress.standing = 1; progress.skills = { firasa: 1, combat: 1, riding: 1 }; }
+    ws.save('trial:start');
+  }
   G.save = settingsSave(G, ws);
   G.state.flags = { ...flags };                         // the story's flags stay with the story
   { const s = G.save.settings, root = G.ui && G.ui.root;    // this entry's settings over the story's
@@ -54,44 +75,194 @@ export function installWorld(G, { tester = false, flags, levels }) {
     if (root) { const ts = s.textScale || 1; root.style.setProperty('--ts', String(ts)); root.classList.toggle('ts-l', ts >= 1.25); }
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
-  let running = 0, arrivalShown = false;
+  let running = 0, prepared = null, showBoard = false;
+  let remindOnArrival = trial !== 'stray' && loaded.from !== 'fresh';
 
   const api = {
-    region: REGION, centre: CENTRE, radius: RADIUS, loaded,
+    region: REGION, centre: CENTRE, radius: RADIUS, loaded, trial,
+    restore(data) {
+      const previous = { ...ws.data };
+      Object.assign(ws.data, data, { profile: previous.profile });
+      if (!ws.save('import')) { Object.assign(ws.data, previous); return false; }
+      api.stop();
+      prepared = null;
+      showBoard = false;
+      remindOnArrival = true;
+      api.want = api.notice = null;
+      G.story.names.guest = ws.data.character.name || REGION.strings.names.guest;
+      return true;
+    },
     get data() { return ws.data; },
     get progress() { return ws.data.progress; },
+    goal(progress) { return G.t(resumeGoal(progress)); },
+    resumeLine() {
+      const p = ws.data.progress;
+      if (trial === 'stray' && !p.stray.active?.deferred) return '';
+      const goal = api.goal(p);
+      return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
+    },
     want: null, notice: null,
+    chooseGuest(d) { return chooseGuest(G, d); },
+    openProgress(atFuhaid = false) { return openProgress(G, api, atFuhaid); },
+    enteredFree() {
+      if (showBoard) { showBoard = false; api.openProgress(); }
+    },
+    beginGuestOpening() {
+      if (G.state.beat !== 'w_free' || !beginLegacyOpening(ws.data)) return false;
+      api.capture(); ws.save('guest:begin'); api.want = 'opening'; return true;
+    },
+    finishStage(stage, options) {
+      if (!advanceOpening(ws.data, stage, options)) return false;
+      if (stage === 'name') {
+        G.story.names.guest = ws.data.character.name;
+        applyGuestLook(G, ws.data.character);
+      }
+      if (stage === 'calm') {
+        const wadha = G.actors.camels.get('wadha');
+        if (wadha) { ws.data.world.wadha = position(wadha); ws.data.world.player = beside(wadha); }
+      }
+      if (stage === 'well') {
+        const pl = G.actors.player;
+        if (pl) ws.data.world.player = position(pl);
+        showBoard = true;
+      }
+      api.lastStageSaved = ws.save('guest:' + stage);
+      return true;
+    },
+    guideTask(id) {
+      const p = api.progress, previous = p.guide;
+      if (G.state.beat !== 'w_free' || api.want || (id !== 'lookout' && id !== 'sleep') ||
+          !p.tasks.some(task => task.id === id && !task.done)) return false;
+      if (previous === id) delete p.guide;
+      else p.guide = id;
+      if (api.save('task:guide')) return true;
+      if (previous) p.guide = previous;
+      else delete p.guide;
+      return false;
+    },
+    visitLookout() {
+      const p = api.progress, row = p.tasks.find(task => task.id === 'lookout'), previous = p.guide;
+      if (!completeTask(p, 'lookout')) return;
+      if (!api.save('task:lookout')) {
+        row.done = false;
+        if (previous) p.guide = previous;
+        G.ui.hud.toast(G.t('w.lookout.retry'), 5, { sticky: true });
+        return;
+      }
+      G.ui.hud.toast(G.t('w.task.lookout.done'), 3);
+    },
+    startStray() {
+      const progress = api.progress;
+      if (G.state.beat !== 'w_free' || progress.stage !== 'free' || api.want) return false;
+      const previous = progress.stray.active;
+      if (previous) delete previous.deferred;
+      else {
+        const seed = chooseStraySeed(progress.stray.last?.seed, (G.rng.next() * 4294967296) >>> 0);
+        if (!startStray(progress, seed)) return false;
+      }
+      if (!api.save('stray:start')) {
+        if (previous) previous.deferred = true;
+        else progress.stray.active = null;
+        return false;
+      }
+      api.want = 'stray'; return true;
+    },
+    finishStray() {
+      const previous = api.progress;
+      const next = { ...previous, stray: { ...previous.stray }, tasks: previous.tasks.map(task => ({ ...task })) };
+      const result = finishStray(next);
+      if (!result) return null;
+      // The search can be requested from the daily board anywhere. Save the handover
+      // beside Fuhaid together with the score, even if the page closes during the return.
+      const world = ws.data.world, departure = world.player;
+      const host = G.actors.npcs.get('fuhaid').pos;
+      // Look across the pen so the guest's silhouette leaves Fuhaid in view.
+      world.player = { x: r2(host.x + 1.5), z: r2(host.z + 1.5), yaw: -Math.PI / 2 };
+      ws.data.progress = next;
+      if (ws.save('activity:stray')) return result;
+      ws.data.progress = previous; world.player = departure;
+      return null;
+    },
+    deferStray() {
+      const run = api.progress.stray.active;
+      if (!run || run.deferred || G.state.beat !== 'w_stray' || !G.ui.menus.pauseOpen) return false;
+      const world = ws.data.world, previous = world.player;
+      const { arrive, fire } = REGION.level.pois;
+      world.player = { x: arrive.x, z: arrive.z, yaw: Math.atan2(fire.x - arrive.x, fire.z - arrive.z) };
+      run.deferred = true;
+      if (!ws.save('stray:defer')) {
+        delete run.deferred; world.player = previous;
+        return false;
+      }
+      api.notice = { key: 'w.stray.deferred' };
+      G.ui.menus.hideAll();
+      api.start();
+      return true;
+    },
     inCircle(x, z) { return Math.hypot(x - CENTRE.x, z - CENTRE.z) <= RADIUS - 2; },
     capture() {
       const pl = G.actors.player, c = G.actors.camels && G.actors.camels.get(CAMEL), w = ws.data.world;
       if (!G.world.level.current || !pl || G.state.chapter !== REGION.index || G.state.mode === 'title') return;   // keep the capture made before leaving the region
-      if (c) w.camel = { x: r2(c.pos.x), z: r2(c.pos.z), yaw: r2(c.yaw) };
-      if (pl.mounted && c) { w.player = { x: r2(c.pos.x + Math.cos(c.yaw) * 1.45), z: r2(c.pos.z - Math.sin(c.yaw) * 1.45), yaw: r2(c.yaw) }; }   // on foot at her left
-      else w.player = { x: r2(pl.pos.x), z: r2(pl.pos.z), yaw: r2(pl.yaw) };
+      // Only free travel moves the guest's camel. An unfinished opening reconstructs its own cast at its checkpoint.
+      if (G.state.beat === 'w_ride') {
+        const wadha = G.actors.camels.get('wadha');
+        if (wadha) {
+          w.wadha = position(wadha);
+          w.player = pl.mounted ? beside(wadha) : position(pl);
+        }
+        return;
+      }
+      if (G.state.beat !== 'w_free' && G.state.beat !== 'w_sleep') return;
+      if (c) w.camel = position(c);
+      w.player = pl.mounted && c ? beside(c) : position(pl);
     },
     save(reason = 'manual') { api.capture(); return ws.save(reason); },
     advanceDay() {
       api.capture();                                   // the camel is saved where she was left (else she wakes at her last saved place)
-      const p = ws.data.progress, f = REGION.level.pois.fire, s = REGION.level.pois.sleep;
-      p.day = Math.min(MAX_DAY, p.day + 1); p.phase = 'morning';
-      ws.data.world.player = { x: s.x, z: s.z, yaw: r2(Math.atan2(f.x - s.x, f.z - s.z) + Math.PI) };   // up from the fire, his back to it
+      const previous = ws.data.progress, player = ws.data.world.player;
+      const p = { ...previous, tasks: previous.tasks.map(task => ({ ...task })) };
+      completeTask(p, 'sleep');
+      p.day = Math.min(MAX_DAY, previous.day + 1); p.phase = 'morning';
+      if (p.stage === 'free' && p.day !== previous.day) refreshTasks(p);
+      const { fire, sleep } = REGION.level.pois;
+      ws.data.progress = p;
+      ws.data.world.player = { x: sleep.x, z: sleep.z, yaw: r2(Math.atan2(fire.x - sleep.x, fire.z - sleep.z)) };
+      if (!ws.save('sleep')) {
+        ws.data.progress = previous; ws.data.world.player = player;
+        api.notice = { key: 'w.sleep.retry' };
+        return;
+      }
       api.notice = p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
-      ws.save('sleep');
     },
     activityDone(id) { return api.save('activity:' + id); },
     start() {
       G.setPaused(false);
       const my = ++running;
-      if (!arrivalShown && ws.data.progress.day === 0) { arrivalShown = true; api.notice = { key: 'w.night.arrival' }; }
+      const nextStage = () => {
+        const run = api.progress.stray.active;
+        return run && !run.deferred ? 'w_stray' : stageBeat(api.progress.stage);
+      };
       (async () => {
-        let next = 'w_free', errors = 0;
+        prepared ||= prepareGuest(G, ws.data.character);
+        await prepared;
+        if (my !== running) return;
+        let next = nextStage(), errors = 0;
         while (my === running) {
           const r = await G.sys.director.runBeat(next, { chapter: REGION });
           if (my !== running || r === 'aborted') return;
-          if (r === 'error') { if (++errors > 2) { console.error('[world] the region keeps failing'); return; } next = 'w_free'; continue; }
-          errors = 0; next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : 'w_free';
+          if (r === 'error') {
+            if (++errors > 1) throw new Error('World scene failed: ' + next);
+            continue;
+          }
+          errors = 0;
+          next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : nextStage();
         }
-      })();
+      })().catch(e => {
+        if (my !== running) return;
+        prepared = null;
+        console.error('[world]', e);
+        G.ui.loading.problem(G.t('ui.loadFail'), { retry: G.t('ui.loadRetry') }, () => api.start());
+      });
     },
     stop() { running++; },
     openMenu() {
@@ -107,10 +278,25 @@ export function installWorld(G, { tester = false, flags, levels }) {
     update(dt) { log.update(dt); },
   };
   G.sys.world = api;
+  if (ws.data.character.name) G.story.names.guest = ws.data.character.name;
+  G.events.on('beat:start', () => {
+    applyGuestLook(G, ws.data.character);
+    if (remindOnArrival) {
+      remindOnArrival = false;
+      // The stray already explains the specific wrong print and the way back on arrival.
+      if (api.progress.stray.active?.deferred || !api.progress.stray.active?.wrong) G.ui.hud.toast(api.resumeLine(), 5, { sticky: true });
+    }
+  });
+  installProgressButton(G, api);
   G.loop.add(api, ORDER_WORLD);
 
   // autosave when the page is hidden (the phone locks, the tab changes)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) api.save('hidden'); });
+  document.addEventListener('visibilitychange', () => { log.interrupt(); if (document.hidden) api.save('hidden'); });
+  // A GPU reset can discard the page before visibilitychange. Keep the last playable position.
+  G.events.on('gl:lost', () => {
+    log.interrupt();
+    if (G.state.mode === 'play') api.save('context-lost');
+  });
   G.events.on('world:saveFailed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('w.saveFailed'), 5, { sticky: true }); });
   versionLabel(G, api, tester);
   return api;
@@ -127,7 +313,10 @@ function versionLabel(G, api, always) {
   const el = document.createElement('div');
   el.className = 'w-ver'; el.dir = 'rtl'; el.setAttribute('role', 'button');
   const [pre, post = ''] = G.t('w.version').split('{b}'), b = document.createElement('bdi');
-  b.dir = 'ltr'; b.textContent = BUILD || 'dev'; el.append(pre, b, post);
+  const stamp = BUILD || 'dev';
+  b.dir = 'ltr'; b.textContent = stamp.replace(/-([a-f0-9]{10})[a-f0-9]{30}$/, '-$1');
+  el.title = stamp; el.setAttribute('aria-label', pre + stamp + post);
+  el.append(pre, b, post);
   el.style.cssText = 'position:absolute;left:calc(var(--sa-l) + 18px);top:calc(var(--sa-t) + 68px);z-index:79;padding:7px 12px;border-radius:14px;' +
     'background:#1c120bb8;color:#f3e6cc;font:500 12px/1.2 Tajawal,sans-serif;opacity:.85;pointer-events:auto;user-select:none;-webkit-user-select:none;' +
     '-webkit-touch-callout:none;touch-action:none';

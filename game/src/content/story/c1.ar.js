@@ -70,6 +70,8 @@ export default {
 
   },
   text: {
+    'recap.1.where': 'المراح عند البير، والفجر توّه طالع.',
+    'recap.1.stake': 'البير ينشف… والوضحا شاردة، ولازم ترجع.',
     // ════ Ch1 «الوضحا» — L1 «المراح», dawn → morning. A runaway camel, the wind, a wolf; the dying well. ════
     // ── c1
     'c1.bounds': 'قال جدّي: الشارد ما يُلحق بالتيه… ارجع لدربك.',

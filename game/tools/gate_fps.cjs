@@ -71,9 +71,8 @@ const RULES = {
   'K-07': { exact: ['onTarget', 'secondShotBefore6s', 'headOffCentre', 'fires.0.hit', 'fires.1.hit', 'fires.1.errDeg'], time: ['fires.1.t'],
     passFrom: d => d.onTarget === 'hit' && d.secondShotBefore6s === 0 && d.fires.length >= 2 && d.fires[1].hit === false && d.fires[1].t >= 6 && d.headOffCentre >= 0.2 },
   'K-08': {},
-  // K-09 plays whole fights with test bots: the masher's ">= 0.15 s since the last tap" becomes 0.2 s at 20 Hz, and "the masher is
-  // knocked down at least once vs 3" flips even at 60 Hz when only the random state changes (only=K-09: 0 knockdowns instead of 1).
-  'K-09': { pass: 'reported', exact: ['fencerVs3PlusLeader.result', 'masherVs1.result'] },
+  // Every rate must pass the twelve independent bouts per matchup. Individual fight outcomes may differ.
+  'K-09': { exact: ['fencerVs3PlusLeader.result', 'masherVs1.result'] },
   'K-11': { exact: ['parried', 'hitStopMs'], ticks: ['frozenTicksSeen'] },
   'K-13': { exact: ['restart', 'quit'] },
 };

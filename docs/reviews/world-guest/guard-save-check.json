@@ -1,0 +1,46 @@
+{
+  "baseline": "d3b8748f58f307b41dedf15af3dbd1b16a2afb60",
+  "engine": "Chromium, simulated touch on a software-rendered combat scene and the world entry",
+  "guardInput": "Hold guard for 220 ms with finger 1. Land finger 2 on the same button and move it 58 stage pixels. Sample gameplay Dodge events and Guard state.",
+  "settingsInput": "Reject the first settings write in localStorage, restore storage and commit the same text setting again. Read the sealed world save before any other write.",
+  "before": {
+    "844x390": {
+      "spuriousDodges": 1,
+      "guardHeld": true,
+      "state": "play"
+    },
+    "390x844": {
+      "spuriousDodges": 1,
+      "guardHeld": true,
+      "state": "play"
+    },
+    "settings": {
+      "onFailure": false,
+      "onRetry": true,
+      "requested": 1.3,
+      "stored": null,
+      "failing": true
+    },
+    "errors": []
+  },
+  "after": {
+    "844x390": {
+      "spuriousDodges": 0,
+      "guardHeld": true,
+      "state": "play"
+    },
+    "390x844": {
+      "spuriousDodges": 0,
+      "guardHeld": true,
+      "state": "play"
+    },
+    "settings": {
+      "onFailure": false,
+      "onRetry": true,
+      "requested": 1.3,
+      "stored": 1.3,
+      "failing": false
+    },
+    "errors": []
+  }
+}

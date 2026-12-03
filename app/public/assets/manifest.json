@@ -542,7 +542,7 @@
   "wolf": {
    "url": "models/wolf.glb",
    "kind": "animal",
-   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"de99a456c65c402d43b1e53e311ff5b51b738eca\"}",
+   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"e6ac21bd300dfa2b69e6eac6bc0ac1438df09583\"}",
    "size": [
     0.264,
     1.011,
@@ -601,14 +601,15 @@
     "tail_04"
    ],
    "pruned": 993,
-   "bytes": 298596,
+   "bytes": 299492,
    "tris": 8536,
    "lod1": {
     "url": "models/wolf.lod1.bin",
     "tris": 1706,
     "u16": true,
     "bytes": 10236
-   }
+   },
+   "rev": "c4061387f711"
   },
   "camelsit": {
    "url": "models/camelsit.glb",
@@ -899,7 +900,7 @@
   "mani": {
    "url": "models/mani.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\"}}",
+   "stamp": "{\"src\":\"hf_20261115_060020_03f48046-d181-4d97-904b-62f29dcd546c.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"fitSeatedHem\":true,\"height\":1.78,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_062111_08787b65-522b-4fe3-8817-0bc8224fd702.glb\",\"talk\":\"hf_20261115_062111_42e62bce-43b5-41c9-b677-3dd3b59d2da3.glb\",\"sit\":\"hf_20261115_062112_c5a546f6-2c4a-4f43-8a0f-ade1c6c90f82.glb\",\"lie\":\"hf_20261115_062113_f84f7d0b-bc22-4a7e-9f02-b3950593a909.glb\",\"drink\":\"hf_20261115_062113_342b02f6-ab89-4f6f-bbe1-ebbee638f42d.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\"}}",
    "travel": {
     "kneel": [
      0.193,
@@ -952,9 +953,13 @@
     "RightUpLeg",
     "RightLeg",
     "RightFoot",
-    "RightToeBase"
+    "RightToeBase",
+    "RightUpHemLeg",
+    "LeftHemLeg",
+    "RightHemLeg",
+    "LeftUpHemLeg"
    ],
-   "bytes": 921456,
+   "bytes": 923636,
    "tris": 20274,
    "lod1": {
     "url": "models/mani.lod1.bin",
@@ -1138,7 +1143,7 @@
   "sword": {
    "url": "models/sword.glb",
    "kind": "prop",
-   "stamp": "{\"src\":\"hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb\",\"kind\":\"prop\",\"align\":\"tip-up\",\"fit\":{\"axis\":\"y\",\"meters\":0.95},\"yaw\":0,\"texSize\":512}",
+   "stamp": "{\"src\":\"hf_20261120_114930_5b3e20e1-9d9f-43f0-8fe5-21d618e68b6c.glb\",\"kind\":\"prop\",\"align\":\"tip-up\",\"gripScale\":0.67,\"fit\":{\"axis\":\"y\",\"meters\":0.95},\"yaw\":0,\"texSize\":512}",
    "align": {
     "axes": [
      1,
@@ -1164,13 +1169,13 @@
     0.95,
     0.214
    ],
-   "bytes": 89628,
+   "bytes": 89584,
    "tris": 3268,
    "lod1": {
     "url": "models/sword.lod1.bin",
-    "tris": 736,
+    "tris": 704,
     "u16": true,
-    "bytes": 4416
+    "bytes": 4224
    }
   },
   "jambiya": {
@@ -1603,28 +1608,29 @@
    "type": "sfx",
    "cat": "env",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_094522_e1677052-daf0-490f-b1b2-9057d1d44e6e.mp3\",\"take\":\"pulley_v1\",\"type\":\"sfx\",\"cat\":\"env\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e1677052-daf0-490f-b1b2-9057d1d44e6e\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wooden well pulley creaking as a rope runs over it\",\"hp\":80,\"maxLen\":2,\"fade\":0.06,\"cont\":true}",
+   "stamp": "{\"src\":\"hf_20261128_094522_e1677052-daf0-490f-b1b2-9057d1d44e6e.mp3\",\"take\":\"pulley_v1\",\"type\":\"sfx\",\"cat\":\"env\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e1677052-daf0-490f-b1b2-9057d1d44e6e\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a wooden well pulley creaking as a rope runs over it\",\"hp\":245,\"maxLen\":0.95,\"fade\":0.048,\"cont\":true,\"multi\":\"the rope and wheel creak in turns\",\"lp\":4100}",
    "limit": -1.5,
-   "lufs": -21.01,
-   "tp": -6.92,
-   "dur": 1.839,
-   "gain": 16.67,
+   "lufs": -21,
+   "tp": -2.78,
+   "dur": 0.95,
+   "gain": 27.97,
    "info": {
     "mode": "auto",
-    "start": 0.161,
-    "len": 1.839,
-    "decayFrom": 0.644,
-    "decayDb": -42.5
+    "start": 0,
+    "len": 0.95,
+    "decayFrom": 0.332,
+    "decayDb": -48
    },
-   "bytes": 22928,
-   "pk": 290,
+   "bytes": 12269,
+   "rev": "0bcd77f861d0",
+   "pk": 27,
    "tr": [
-    5,
-    54,
-    86,
-    129,
-    158,
-    189
+    13,
+    42,
+    153,
+    321,
+    350,
+    393
    ]
   },
   "sfx_reload": {
@@ -1836,20 +1842,18 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093030_b1d45851-d134-4cca-b165-d92ab8600473.mp3\",\"take\":\"foot_sand_walk_s1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"b1d45851-d134-4cca-b165-d92ab8600473\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_093030_b1d45851-d134-4cca-b165-d92ab8600473.mp3\",\"take\":\"foot_sand_walk_s1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"b1d45851-d134-4cca-b165-d92ab8600473\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"walk\",\"heel\":0.102,\"sole\":0.035,\"grains\":0.108,\"toe\":42,\"length\":-4}}",
    "limit": -1.5,
-   "lufs": -29.12,
-   "tp": -2.58,
-   "dur": 0.32,
-   "gain": 8.12,
+   "rev": "380f049f6a86",
+   "lufs": -28.94,
+   "tp": -7.72,
+   "dur": 0.286,
+   "gain": -2.47,
    "info": {
-    "mode": "auto",
-    "start": 0.018,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -24.7
+    "mode": "sole-press-and-grains",
+    "len": 0.286
    },
-   "bytes": 4747,
+   "bytes": 4119,
    "pk": 8,
    "tr": []
   },
@@ -1858,47 +1862,41 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092539_e0548b98-6260-4dbc-9803-4719cceadbbe.mp3\",\"take\":\"foot_sand_walk_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e0548b98-6260-4dbc-9803-4719cceadbbe\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092539_e0548b98-6260-4dbc-9803-4719cceadbbe.mp3\",\"take\":\"foot_sand_walk_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e0548b98-6260-4dbc-9803-4719cceadbbe\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"walk\",\"heel\":0.018,\"sole\":0.016,\"grains\":0.516,\"toe\":60,\"length\":5}}",
    "limit": -1.5,
-   "lufs": -28.95,
-   "tp": -4.35,
-   "dur": 0.32,
-   "gain": 16.85,
+   "rev": "f54e6c721180",
+   "lufs": -28.99,
+   "tp": -10.17,
+   "dur": 0.295,
+   "gain": -6.37,
    "info": {
-    "mode": "auto",
-    "start": 0.012,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -39.5
+    "mode": "sole-press-and-grains",
+    "len": 0.295
    },
-   "bytes": 4747,
-   "pk": 13,
-   "tr": [
-    9
-   ]
+   "bytes": 4432,
+   "pk": 7,
+   "tr": []
   },
   "sfx_foot_sand_walk_3": {
    "url": "audio/sfx_foot_sand_walk_3.mp3",
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093029_3afcd877-10c1-4e3c-9436-ad11e671416a.mp3\",\"take\":\"foot_sand_walk_s2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"3afcd877-10c1-4e3c-9436-ad11e671416a\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_093029_3afcd877-10c1-4e3c-9436-ad11e671416a.mp3\",\"take\":\"foot_sand_walk_s2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"3afcd877-10c1-4e3c-9436-ad11e671416a\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"walk\",\"heel\":0.105,\"sole\":0.008,\"grains\":0.162,\"toe\":54,\"length\":14}}",
    "limit": -1.5,
-   "lufs": -28.93,
-   "tp": -12.61,
-   "dur": 0.32,
-   "gain": 0.54,
+   "rev": "c27db33a4f3b",
+   "lufs": -29.02,
+   "tp": -11.46,
+   "dur": 0.304,
+   "gain": -4.95,
    "info": {
-    "mode": "auto",
-    "start": 0.008,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -43.1
+    "mode": "sole-press-and-grains",
+    "len": 0.304
    },
-   "bytes": 4747,
-   "pk": 14,
+   "bytes": 4432,
+   "pk": 6,
    "tr": [
-    12
+    5
    ]
   },
   "sfx_foot_sand_walk_4": {
@@ -1906,24 +1904,21 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092746_31d9f5ae-cb37-4fdb-bff4-e7ef24473c77.mp3\",\"take\":\"foot_sand_walk_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"31d9f5ae-cb37-4fdb-bff4-e7ef24473c77\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092746_31d9f5ae-cb37-4fdb-bff4-e7ef24473c77.mp3\",\"take\":\"foot_sand_walk_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"31d9f5ae-cb37-4fdb-bff4-e7ef24473c77\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry desert sand, a soft short crunch\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"walk\",\"heel\":0.205,\"sole\":0.121,\"grains\":0.047,\"toe\":48,\"length\":-9}}",
    "limit": -1.5,
-   "lufs": -29.04,
-   "tp": -10.48,
-   "dur": 0.32,
-   "gain": 13.85,
+   "rev": "e3351cb40972",
+   "lufs": -29.05,
+   "tp": -8.53,
+   "dur": 0.281,
+   "gain": -1.21,
    "info": {
-    "mode": "auto",
-    "start": 0.006,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -51.4
+    "mode": "sole-press-and-grains",
+    "len": 0.281
    },
-   "bytes": 4747,
-   "pk": 18,
+   "bytes": 4119,
+   "pk": 12,
    "tr": [
-    19,
-    68
+    90
    ]
   },
   "sfx_foot_sand_run_1": {
@@ -1931,48 +1926,42 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092810_84b238ba-dade-420e-ae82-059d80b148fb.mp3\",\"take\":\"foot_sand_run_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"84b238ba-dade-420e-ae82-059d80b148fb\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092810_84b238ba-dade-420e-ae82-059d80b148fb.mp3\",\"take\":\"foot_sand_run_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"84b238ba-dade-420e-ae82-059d80b148fb\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"run\",\"heel\":0.026,\"sole\":0.004,\"grains\":0.051,\"toe\":35,\"length\":4}}",
    "limit": -1.5,
-   "lufs": -28.78,
-   "tp": -5.02,
-   "dur": 0.32,
-   "gain": 8.37,
+   "rev": "9cb89aaf5729",
+   "lufs": -29.06,
+   "tp": -9.38,
+   "dur": 0.246,
+   "gain": -6.88,
    "info": {
-    "mode": "auto",
-    "start": 0.002,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -18.6
+    "mode": "sole-press-and-grains",
+    "len": 0.246
    },
-   "bytes": 4747,
-   "pk": 15,
-   "tr": [
-    6
-   ]
+   "bytes": 3805,
+   "pk": 9,
+   "tr": []
   },
   "sfx_foot_sand_run_2": {
    "url": "audio/sfx_foot_sand_run_2.mp3",
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093146_0d86fd7b-ed33-4084-a0b3-02033e203eaf.mp3\",\"take\":\"foot_sand_run_v6\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0d86fd7b-ed33-4084-a0b3-02033e203eaf\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_093146_0d86fd7b-ed33-4084-a0b3-02033e203eaf.mp3\",\"take\":\"foot_sand_run_v6\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0d86fd7b-ed33-4084-a0b3-02033e203eaf\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray, then silence\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"run\",\"heel\":0.051,\"sole\":0.008,\"grains\":0.122,\"toe\":46,\"length\":-7}}",
    "limit": -1.5,
-   "lufs": -29.01,
-   "tp": -7.36,
-   "dur": 0.264,
-   "gain": 7.88,
+   "rev": "13905204aad7",
+   "lufs": -28.89,
+   "tp": -9.41,
+   "dur": 0.235,
+   "gain": -0.32,
    "info": {
-    "mode": "auto",
-    "start": 0.736,
-    "len": 0.264,
-    "decayFrom": 0.092,
-    "decayDb": -48.3
+    "mode": "sole-press-and-grains",
+    "len": 0.235
    },
-   "bytes": 4120,
-   "pk": 6,
+   "bytes": 3492,
+   "pk": 7,
    "tr": [
-    5,
-    73
+    4,
+    96
    ]
   },
   "sfx_foot_sand_run_3": {
@@ -1980,51 +1969,42 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092813_82ce5ae4-0be1-4e28-9652-66c8f7a97561.mp3\",\"take\":\"foot_sand_run_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"82ce5ae4-0be1-4e28-9652-66c8f7a97561\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092813_82ce5ae4-0be1-4e28-9652-66c8f7a97561.mp3\",\"take\":\"foot_sand_run_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"82ce5ae4-0be1-4e28-9652-66c8f7a97561\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"run\",\"heel\":0.098,\"sole\":0.061,\"grains\":0.274,\"toe\":38,\"length\":-10}}",
    "limit": -1.5,
+   "rev": "eaebfbcec159",
    "lufs": -28.97,
-   "tp": -11.53,
-   "dur": 0.32,
-   "gain": -8.54,
+   "tp": -9.01,
+   "dur": 0.232,
+   "gain": -0.86,
    "info": {
-    "mode": "auto",
-    "start": 0.008,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -52.5
+    "mode": "sole-press-and-grains",
+    "len": 0.232
    },
-   "bytes": 4747,
-   "pk": 19,
-   "tr": [
-    5,
-    32
-   ]
+   "bytes": 3492,
+   "pk": 7,
+   "tr": []
   },
   "sfx_foot_sand_run_4": {
    "url": "audio/sfx_foot_sand_run_4.mp3",
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092810_2fd64168-da19-4649-827f-9f1f87b8430c.mp3\",\"take\":\"foot_sand_run_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"2fd64168-da19-4649-827f-9f1f87b8430c\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092810_2fd64168-da19-4649-827f-9f1f87b8430c.mp3\",\"take\":\"foot_sand_run_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"2fd64168-da19-4649-827f-9f1f87b8430c\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one running footstep of a leather sandal pushing hard into dry desert sand, a firm crunch with a little sand spray\",\"hp\":80,\"maxLen\":0.32,\"fade\":0.04,\"footFoley\":{\"surface\":\"run\",\"heel\":0.215,\"sole\":0.025,\"grains\":0.152,\"toe\":44,\"length\":9}}",
    "limit": -1.5,
-   "lufs": -29.04,
-   "tp": -14.87,
-   "dur": 0.32,
-   "gain": 12.6,
+   "rev": "3a0ac69382b6",
+   "lufs": -29,
+   "tp": -8.03,
+   "dur": 0.251,
+   "gain": -1.48,
    "info": {
-    "mode": "auto",
-    "start": 0,
-    "len": 0.32,
-    "decayFrom": 0.112,
-    "decayDb": -54.1
+    "mode": "sole-press-and-grains",
+    "len": 0.251
    },
-   "bytes": 4747,
-   "pk": 75,
+   "bytes": 3805,
+   "pk": 10,
    "tr": [
-    22,
-    48,
-    74,
-    103
+    13,
+    49
    ]
   },
   "sfx_foot_soft_1": {
@@ -2032,25 +2012,21 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092925_67037c6a-c792-4dbd-9cef-a816f4222011.mp3\",\"take\":\"foot_soft_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"67037c6a-c792-4dbd-9cef-a816f4222011\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_092925_67037c6a-c792-4dbd-9cef-a816f4222011.mp3\",\"take\":\"foot_soft_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"67037c6a-c792-4dbd-9cef-a816f4222011\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05,\"footFoley\":{\"surface\":\"soft\",\"heel\":0.065,\"sole\":0.035,\"grains\":0.114,\"toe\":70,\"length\":8}}",
    "limit": -1.5,
-   "lufs": -28.98,
-   "tp": -12.69,
-   "dur": 0.36,
-   "gain": 11.41,
+   "rev": "271cf6e5d568",
+   "lufs": -29.03,
+   "tp": -11.89,
+   "dur": 0.344,
+   "gain": -5.3,
    "info": {
-    "mode": "auto",
-    "start": 0,
-    "len": 0.36,
-    "decayFrom": 0.126,
-    "decayDb": -50.7
+    "mode": "sole-press-and-grains",
+    "len": 0.344
    },
-   "bytes": 5060,
-   "pk": 69,
+   "bytes": 5059,
+   "pk": 7,
    "tr": [
-    14,
-    41,
-    67
+    64
    ]
   },
   "sfx_foot_soft_2": {
@@ -2058,26 +2034,21 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093218_a9291d0f-b1a5-4ead-b3d1-dd0dd007707d.mp3\",\"take\":\"foot_soft_v6\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"a9291d0f-b1a5-4ead-b3d1-dd0dd007707d\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss, then silence\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093218_a9291d0f-b1a5-4ead-b3d1-dd0dd007707d.mp3\",\"take\":\"foot_soft_v6\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"a9291d0f-b1a5-4ead-b3d1-dd0dd007707d\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss, then silence\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05,\"footFoley\":{\"surface\":\"soft\",\"heel\":0.068,\"sole\":0.097,\"grains\":0.244,\"toe\":62,\"length\":-12}}",
    "limit": -1.5,
-   "lufs": -29,
-   "tp": -12.23,
-   "dur": 0.36,
-   "gain": -0.72,
+   "rev": "64ae781c1d22",
+   "lufs": -28.99,
+   "tp": -12.69,
+   "dur": 0.324,
+   "gain": -3.92,
    "info": {
-    "mode": "auto",
-    "start": 0.013,
-    "len": 0.36,
-    "decayFrom": 0.126,
-    "decayDb": -52.2
+    "mode": "sole-press-and-grains",
+    "len": 0.324
    },
-   "bytes": 5060,
-   "pk": 107,
+   "bytes": 4746,
+   "pk": 9,
    "tr": [
-    9,
-    72,
-    104,
-    131
+    56
    ]
   },
   "sfx_foot_soft_3": {
@@ -2085,27 +2056,23 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092853_e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf.mp3\",\"take\":\"foot_soft_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_092853_e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf.mp3\",\"take\":\"foot_soft_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e5f8fbcb-aaf0-4972-9bb1-7cf39a2732cf\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep sinking into deep loose dune sand, a muffled soft hiss\",\"hp\":70,\"maxLen\":0.36,\"fade\":0.05,\"footFoley\":{\"surface\":\"soft\",\"heel\":0.022,\"sole\":0.034,\"grains\":0.077,\"toe\":76,\"length\":11}}",
    "limit": -1.5,
-   "lufs": -29.01,
-   "tp": -12.44,
-   "dur": 0.36,
-   "gain": 1.44,
+   "rev": "ff4d0d7d4f25",
+   "lufs": -29,
+   "tp": -13.94,
+   "dur": 0.347,
+   "gain": -2.43,
    "info": {
-    "mode": "auto",
-    "start": 0.016,
-    "len": 0.36,
-    "decayFrom": 0.143,
-    "decayDb": -53.6
+    "mode": "sole-press-and-grains",
+    "len": 0.347
    },
-   "bytes": 5060,
-   "pk": 66,
+   "bytes": 5059,
+   "pk": 23,
    "tr": [
-    5,
-    34,
-    65,
-    96,
-    143
+    4,
+    37,
+    97
    ]
   },
   "sfx_foot_gravel_1": {
@@ -2113,26 +2080,21 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092925_e309fcef-4c65-44a1-811b-00c8ec9dcaa7.mp3\",\"take\":\"foot_gravel_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e309fcef-4c65-44a1-811b-00c8ec9dcaa7\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092925_e309fcef-4c65-44a1-811b-00c8ec9dcaa7.mp3\",\"take\":\"foot_gravel_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e309fcef-4c65-44a1-811b-00c8ec9dcaa7\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04,\"footFoley\":{\"surface\":\"gravel\",\"heel\":0.035,\"sole\":0.003,\"grains\":0.019,\"toe\":43,\"length\":-5}}",
    "limit": -1.5,
-   "lufs": -29,
-   "tp": -12.39,
-   "dur": 0.3,
-   "gain": 4.38,
+   "rev": "fe84901ff614",
+   "lufs": -28.96,
+   "tp": -10.85,
+   "dur": 0.256,
+   "gain": -6.69,
    "info": {
-    "reattack": 0.887,
-    "mode": "auto",
-    "start": 0.002,
-    "len": 0.3,
-    "decayFrom": 0.105,
-    "decayDb": -44.7
+    "mode": "sole-press-and-grains",
+    "len": 0.256
    },
-   "bytes": 4433,
-   "pk": 20,
+   "bytes": 3805,
+   "pk": 11,
    "tr": [
-    19,
-    45,
-    105
+    5
    ]
   },
   "sfx_foot_gravel_2": {
@@ -2140,25 +2102,22 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093218_c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a.mp3\",\"take\":\"foot_gravel_v4\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch, then silence\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_093218_c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a.mp3\",\"take\":\"foot_gravel_v4\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"c99a4f48-bbbb-44ba-b1b9-d5dbf750c47a\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch, then silence\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04,\"footFoley\":{\"surface\":\"gravel\",\"heel\":0.038,\"sole\":0.074,\"grains\":0.078,\"toe\":50,\"length\":8}}",
    "limit": -1.5,
-   "lufs": -29,
-   "tp": -13.77,
-   "dur": 0.3,
-   "gain": 3.91,
+   "rev": "476838737243",
+   "lufs": -29.01,
+   "tp": -11.56,
+   "dur": 0.269,
+   "gain": -2.88,
    "info": {
-    "mode": "auto",
-    "start": 0.005,
-    "len": 0.3,
-    "decayFrom": 0.105,
-    "decayDb": -54
+    "mode": "sole-press-and-grains",
+    "len": 0.269
    },
-   "bytes": 4433,
-   "pk": 57,
+   "bytes": 4119,
+   "pk": 25,
    "tr": [
-    9,
-    35,
-    81
+    26,
+    61
    ]
   },
   "sfx_foot_gravel_3": {
@@ -2166,24 +2125,21 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_092925_d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94.mp3\",\"take\":\"foot_gravel_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04}",
+   "stamp": "{\"src\":\"hf_20261128_092925_d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94.mp3\",\"take\":\"foot_gravel_v2\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"terrain-pressure2\",\"model\":\"mirelo_text_to_audio\",\"job\":\"d17ef8cd-fd20-4c9d-be5a-4bd6f2c0de94\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one footstep of a leather sandal on dry gravel and small stones, a short crisp crunch\",\"hp\":100,\"maxLen\":0.3,\"fade\":0.04,\"footFoley\":{\"surface\":\"gravel\",\"heel\":0.077,\"sole\":0.198,\"grains\":0.557,\"toe\":48,\"length\":1}}",
    "limit": -1.5,
-   "lufs": -28.97,
-   "tp": -13.64,
-   "dur": 0.3,
-   "gain": 23.37,
+   "rev": "b03192ef16dd",
+   "lufs": -28.96,
+   "tp": -11.15,
+   "dur": 0.262,
+   "gain": -4.61,
    "info": {
-    "mode": "auto",
-    "start": 0.014,
-    "len": 0.3,
-    "decayFrom": 0.105,
-    "decayDb": -47.5
+    "mode": "sole-press-and-grains",
+    "len": 0.262
    },
-   "bytes": 4433,
-   "pk": 57,
+   "bytes": 4119,
+   "pk": 25,
    "tr": [
-    17,
-    55
+    5
    ]
   },
   "sfx_camel_walk_1": {
@@ -2191,23 +2147,25 @@
    "type": "sfx",
    "cat": "camel",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093248_5d13bd88-00fb-4f71-b52c-9f27328d763d.mp3\",\"take\":\"camel_walk_v3\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"5d13bd88-00fb-4f71-b52c-9f27328d763d\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093248_5d13bd88-00fb-4f71-b52c-9f27328d763d.mp3\",\"take\":\"camel_walk_v3\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"5d13bd88-00fb-4f71-b52c-9f27328d763d\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.035,\"af\":\"bass=f=320:g=8,treble=f=1600:g=-8,lowpass=f=4600\",\"trim\":[0.024,0.265]}",
    "limit": -1.5,
-   "lufs": -28.98,
-   "tp": -6.98,
-   "dur": 0.45,
-   "gain": 2.62,
+   "lufs": -29.01,
+   "tp": -7.86,
+   "dur": 0.241,
+   "gain": 4.6,
    "info": {
-    "mode": "auto",
+    "mode": "trim",
     "start": 0.024,
-    "len": 0.45,
-    "decayFrom": 0.158,
-    "decayDb": -30.8
+    "len": 0.241,
+    "decayFrom": 0.084,
+    "decayDb": -34.9
    },
-   "bytes": 6314,
-   "pk": 8,
+   "bytes": 3805,
+   "rev": "e06aada8b86a",
+   "pk": 9,
    "tr": [
-    109
+    6,
+    84
    ]
   },
   "sfx_camel_walk_2": {
@@ -2215,24 +2173,26 @@
    "type": "sfx",
    "cat": "camel",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093247_f48af35e-3582-4dc2-881a-ccc6fbd85600.mp3\",\"take\":\"camel_walk_v2\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f48af35e-3582-4dc2-881a-ccc6fbd85600\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093247_f48af35e-3582-4dc2-881a-ccc6fbd85600.mp3\",\"take\":\"camel_walk_v2\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f48af35e-3582-4dc2-881a-ccc6fbd85600\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.04,\"af\":\"bass=f=340:g=9,treble=f=1650:g=-9,lowpass=f=4200\",\"trim\":[0.082,0.335]}",
    "limit": -1.5,
-   "lufs": -29.03,
-   "tp": -10.4,
-   "dur": 0.45,
-   "gain": 11.58,
+   "lufs": -29.02,
+   "tp": -7.6,
+   "dur": 0.253,
+   "gain": 16.62,
    "info": {
-    "mode": "auto",
-    "start": 0.013,
-    "len": 0.45,
-    "decayFrom": 0.158,
-    "decayDb": -37
+    "mode": "trim",
+    "start": 0.082,
+    "len": 0.253,
+    "decayFrom": 0.089,
+    "decayDb": -45.1
    },
-   "bytes": 6314,
-   "pk": 84,
+   "bytes": 3805,
+   "rev": "b12b252939ce",
+   "pk": 21,
    "tr": [
-    80,
-    139
+    19,
+    62,
+    90
    ]
   },
   "sfx_camel_walk_3": {
@@ -2240,25 +2200,25 @@
    "type": "sfx",
    "cat": "camel",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093248_e4600d73-2935-4520-a2a4-7b931ecc3917.mp3\",\"take\":\"camel_walk_v1\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e4600d73-2935-4520-a2a4-7b931ecc3917\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093248_e4600d73-2935-4520-a2a4-7b931ecc3917.mp3\",\"take\":\"camel_walk_v1\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"e4600d73-2935-4520-a2a4-7b931ecc3917\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's soft wide foot stepping onto sand, one muffled padded step, then silence\",\"hp\":40,\"maxLen\":0.45,\"fade\":0.03,\"af\":\"bass=f=280:g=5,treble=f=1600:g=-7,lowpass=f=4600\",\"trim\":[0.123,0.294]}",
    "limit": -1.5,
-   "lufs": -28.95,
-   "tp": -10.66,
-   "dur": 0.45,
-   "gain": -4.02,
+   "lufs": -28.92,
+   "tp": -8.23,
+   "dur": 0.171,
+   "gain": 0.37,
    "info": {
-    "mode": "auto",
-    "start": 0.009,
-    "len": 0.45,
-    "decayFrom": 0.158,
-    "decayDb": -49.8
+    "mode": "trim",
+    "start": 0.123,
+    "len": 0.171,
+    "decayFrom": 0.06,
+    "decayDb": -54.9
    },
-   "bytes": 6314,
-   "pk": 130,
+   "bytes": 2865,
+   "rev": "c9f5b66c95d4",
+   "pk": 14,
    "tr": [
-    11,
-    91,
-    126
+    30,
+    57
    ]
   },
   "sfx_camel_run_1": {
@@ -2266,28 +2226,26 @@
    "type": "sfx",
    "cat": "camel",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093350_0731531d-b53c-4335-b8fd-18e0c787338c.mp3\",\"take\":\"camel_run_v2\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0731531d-b53c-4335-b8fd-18e0c787338c\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence\",\"hp\":40,\"maxLen\":0.42,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093350_0731531d-b53c-4335-b8fd-18e0c787338c.mp3\",\"take\":\"camel_run_v2\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0731531d-b53c-4335-b8fd-18e0c787338c\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence\",\"hp\":40,\"maxLen\":0.42,\"fade\":0.04,\"af\":\"bass=f=150:g=-7,equalizer=f=435:t=q:w=0.9:g=5,lowpass=f=3800\",\"trim\":[0.018,0.24]}",
    "limit": -1.5,
-   "lufs": -28.99,
-   "tp": -10.64,
-   "dur": 0.42,
-   "gain": 11.82,
+   "lufs": -29.01,
+   "tp": -10.79,
+   "dur": 0.222,
+   "gain": 16.6,
    "info": {
-    "reattack": 0.556,
-    "mode": "auto",
+    "mode": "trim",
     "start": 0.018,
-    "len": 0.42,
-    "decayFrom": 0.147,
-    "decayDb": -49.4
+    "len": 0.222,
+    "decayFrom": 0.078,
+    "decayDb": -50.1
    },
-   "bytes": 6000,
-   "pk": 22,
+   "bytes": 3492,
+   "rev": "8bbc86225e65",
+   "pk": 21,
    "tr": [
-    5,
-    37,
-    66,
-    106,
-    163
+    7,
+    38,
+    69
    ]
   },
   "sfx_camel_run_2": {
@@ -2295,26 +2253,25 @@
    "type": "sfx",
    "cat": "camel",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_100212_972c3042-d776-4139-bc85-d4d033152cd9.mp3\",\"take\":\"camel_run_v5\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"972c3042-d776-4139-bc85-d4d033152cd9\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence\",\"hp\":40,\"maxLen\":0.42,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_100212_972c3042-d776-4139-bc85-d4d033152cd9.mp3\",\"take\":\"camel_run_v5\",\"type\":\"sfx\",\"cat\":\"camel\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"972c3042-d776-4139-bc85-d4d033152cd9\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's wide padded foot landing hard on sand at a gallop, one heavy muffled step with sand spray, then silence\",\"hp\":40,\"maxLen\":0.42,\"fade\":0.026,\"af\":\"bass=f=270:g=3,treble=f=1600:g=-8,lowpass=f=4400\",\"trim\":[0.167,0.305]}",
    "limit": -1.5,
-   "lufs": -28.99,
-   "tp": -13.02,
-   "dur": 0.42,
-   "gain": -8.23,
+   "lufs": -28.95,
+   "tp": -8.84,
+   "dur": 0.138,
+   "gain": -3.08,
    "info": {
-    "reattack": 0.544,
-    "mode": "auto",
-    "start": 0.044,
-    "len": 0.42,
-    "decayFrom": 0.147,
-    "decayDb": -53.9
+    "mode": "trim",
+    "start": 0.167,
+    "len": 0.138,
+    "decayFrom": 0.048,
+    "decayDb": -57.2
    },
-   "bytes": 6000,
-   "pk": 143,
+   "bytes": 2551,
+   "rev": "575ed07b7652",
+   "pk": 20,
    "tr": [
     5,
-    42,
-    139
+    31
    ]
   },
   "sfx_wolf_paw_1": {
@@ -2322,25 +2279,25 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093412_50cac96c-b96c-4359-b18d-c1b023d0f114.mp3\",\"take\":\"wolf_paw_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"50cac96c-b96c-4359-b18d-c1b023d0f114\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence\",\"hp\":100,\"maxLen\":0.22,\"fade\":0.03}",
+   "stamp": "{\"src\":\"hf_20261128_093412_50cac96c-b96c-4359-b18d-c1b023d0f114.mp3\",\"take\":\"wolf_paw_v3\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"50cac96c-b96c-4359-b18d-c1b023d0f114\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence\",\"hp\":120,\"maxLen\":0.22,\"fade\":0.024,\"af\":\"bass=f=205:g=-6,equalizer=f=1000:t=q:w=0.78:g=2.8,lowpass=f=5600\",\"trim\":[0.012,0.13]}",
    "limit": -1.5,
-   "lufs": -29,
-   "tp": -10.43,
-   "dur": 0.22,
-   "gain": 11.78,
+   "lufs": -28.91,
+   "tp": -8.52,
+   "dur": 0.118,
+   "gain": 19.76,
    "info": {
-    "mode": "auto",
-    "start": 0.011,
-    "len": 0.22,
-    "decayFrom": 0.077,
-    "decayDb": -52.9
+    "mode": "trim",
+    "start": 0.012,
+    "len": 0.118,
+    "decayFrom": 0.041,
+    "decayDb": -54.7
    },
-   "bytes": 3493,
-   "pk": 69,
+   "bytes": 2238,
+   "rev": "15bcea64b95b",
+   "pk": 33,
    "tr": [
-    10,
-    36,
-    67
+    4,
+    34
    ]
   },
   "sfx_wolf_paw_2": {
@@ -2348,25 +2305,25 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093412_23a2f091-2ba9-4a1f-812e-37f463089055.mp3\",\"take\":\"wolf_paw_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"23a2f091-2ba9-4a1f-812e-37f463089055\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence\",\"hp\":100,\"maxLen\":0.22,\"fade\":0.03}",
+   "stamp": "{\"src\":\"hf_20261128_093412_23a2f091-2ba9-4a1f-812e-37f463089055.mp3\",\"take\":\"wolf_paw_v1\",\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"23a2f091-2ba9-4a1f-812e-37f463089055\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one light quick wolf paw step on sand, a soft short pat, then silence\",\"hp\":115,\"maxLen\":0.22,\"fade\":0.024,\"af\":\"bass=f=210:g=-5,lowpass=f=5200\",\"trim\":[0.016,0.137]}",
    "limit": -1.5,
    "lufs": -28.99,
-   "tp": -10.31,
-   "dur": 0.22,
-   "gain": 14.19,
+   "tp": -8.51,
+   "dur": 0.121,
+   "gain": 19.94,
    "info": {
-    "mode": "auto",
-    "start": 0.018,
-    "len": 0.22,
-    "decayFrom": 0.077,
-    "decayDb": -56.2
+    "mode": "trim",
+    "start": 0.016,
+    "len": 0.121,
+    "decayFrom": 0.042,
+    "decayDb": -56.1
    },
-   "bytes": 3493,
-   "pk": 72,
+   "bytes": 2238,
+   "rev": "d9e0e4da1634",
+   "pk": 37,
    "tr": [
-    9,
-    38,
-    68
+    10,
+    36
    ]
   },
   "sfx_saddle_1": {
@@ -2432,28 +2389,29 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093443_0da503e8-5efb-4c0d-9878-ffd3de44956f.mp3\",\"take\":\"camel_grunt_v1\",\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0da503e8-5efb-4c0d-9878-ffd3de44956f\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence\",\"hp\":60,\"maxLen\":1.2,\"fade\":0.06,\"cont\":true}",
+   "stamp": "{\"src\":\"hf_20261128_093443_0da503e8-5efb-4c0d-9878-ffd3de44956f.mp3\",\"take\":\"camel_grunt_v1\",\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0da503e8-5efb-4c0d-9878-ffd3de44956f\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence\",\"hp\":85,\"maxLen\":1.2,\"fade\":0.06,\"cont\":true,\"af\":\"bass=f=250:g=-4,equalizer=f=680:t=q:w=0.8:g=2.5\"}",
    "limit": -1.5,
    "lufs": -18,
-   "tp": -5.62,
+   "tp": -5.25,
    "dur": 1.181,
-   "gain": -1.09,
+   "gain": 2.49,
    "info": {
     "mode": "auto",
     "start": 0.019,
     "len": 1.181,
     "decayFrom": 0.413,
-    "decayDb": -45.4
+    "decayDb": -44.4
    },
-   "bytes": 15091,
-   "pk": 274,
+   "bytes": 15090,
+   "rev": "5b8938b61eec",
+   "pk": 272,
    "tr": [
-    26,
-    59,
-    85,
-    145,
-    174,
-    201
+    7,
+    40,
+    81,
+    150,
+    191,
+    227
    ]
   },
   "sfx_camel_grunt_2": {
@@ -2461,29 +2419,30 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093505_8959fa89-275b-433b-95f3-4c38537261ba.mp3\",\"take\":\"camel_grunt_v2\",\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"8959fa89-275b-433b-95f3-4c38537261ba\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence\",\"hp\":60,\"maxLen\":1.2,\"fade\":0.06,\"cont\":true}",
-   "limit": -2.34,
-   "lufs": -18.12,
-   "tp": -1.55,
-   "dur": 1.043,
-   "gain": 17.65,
+   "stamp": "{\"src\":\"hf_20261128_093505_8959fa89-275b-433b-95f3-4c38537261ba.mp3\",\"take\":\"camel_grunt_v2\",\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"8959fa89-275b-433b-95f3-4c38537261ba\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a camel's short low grumbling groan, then silence\",\"hp\":85,\"maxLen\":1.2,\"fade\":0.06,\"cont\":true,\"af\":\"bass=f=250:g=-3,equalizer=f=800:t=q:w=0.85:g=2\"}",
+   "limit": -1.75,
+   "lufs": -18.09,
+   "tp": -1.73,
+   "dur": 1.036,
+   "gain": 17.9,
    "info": {
     "mode": "auto",
-    "start": 0.157,
-    "len": 1.043,
-    "decayFrom": 0.365,
-    "decayDb": -46.1,
-    "deepen": -9.5
+    "start": 0.164,
+    "len": 1.036,
+    "decayFrom": 0.363,
+    "decayDb": -46.3,
+    "deepen": -10
    },
-   "bytes": 13210,
-   "pk": 242,
+   "bytes": 13209,
+   "rev": "45475bda1ddd",
+   "pk": 238,
    "tr": [
     5,
-    59,
-    102,
-    157,
-    197,
-    245
+    89,
+    149,
+    190,
+    238,
+    289
    ]
   },
   "sfx_camel_bellow_1": {
@@ -2578,24 +2537,24 @@
    "type": "sfx",
    "cat": "swing",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_100212_02c6b384-68a9-4cd6-a09c-caa41cf9250f.mp3\",\"take\":\"swing_v6\",\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"02c6b384-68a9-4cd6-a09c-caa41cf9250f\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh, then silence\",\"hp\":100,\"maxLen\":0.5,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_100212_02c6b384-68a9-4cd6-a09c-caa41cf9250f.mp3\",\"take\":\"swing_v6\",\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"02c6b384-68a9-4cd6-a09c-caa41cf9250f\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: one fast curved sword swing through the air, a sharp short whoosh, then silence\",\"hp\":115,\"maxLen\":0.27,\"fade\":0.037,\"lp\":5200}",
    "limit": -1.5,
-   "lufs": -19.07,
-   "tp": -1.3,
-   "dur": 0.5,
-   "gain": 3.14,
+   "lufs": -19.13,
+   "tp": -1.58,
+   "dur": 0.27,
+   "gain": 7.4,
    "info": {
     "mode": "auto",
-    "start": 0.019,
-    "len": 0.5,
-    "decayFrom": 0.175,
-    "decayDb": -37.1
+    "start": 0.02,
+    "len": 0.27,
+    "decayFrom": 0.094,
+    "decayDb": -43.8
    },
-   "bytes": 6941,
+   "bytes": 4119,
+   "rev": "57d3776c8999",
    "pk": 21,
    "tr": [
-    13,
-    40
+    19
    ]
   },
   "sfx_swing_2": {
@@ -3079,25 +3038,28 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_093717_f4bfc693-d19a-48ac-bf70-a108e876d634.mp3\",\"take\":\"hit_body_v1\",\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f4bfc693-d19a-48ac-bf70-a108e876d634\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword striking a man's body through thick wool cloth, a heavy dull cutting thud, then silence\",\"hp\":60,\"maxLen\":0.45,\"fade\":0.05}",
+   "stamp": "{\"src\":\"hf_20261128_093717_f4bfc693-d19a-48ac-bf70-a108e876d634.mp3\",\"take\":\"hit_body_v1\",\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f4bfc693-d19a-48ac-bf70-a108e876d634\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a curved sword striking a man's body through thick wool cloth, a heavy dull cutting thud, then silence\",\"hp\":65,\"maxLen\":0.33,\"fade\":0.045,\"lp\":2100}",
    "limit": -1.5,
-   "lufs": -16.01,
-   "tp": -2.45,
-   "dur": 0.45,
-   "gain": -1.04,
+   "lufs": -16.16,
+   "tp": -1.57,
+   "dur": 0.33,
+   "gain": 7.82,
    "info": {
     "mode": "auto",
-    "start": 0.055,
-    "len": 0.45,
-    "decayFrom": 0.158,
-    "decayDb": -52
+    "start": 0.057,
+    "len": 0.33,
+    "decayFrom": 0.116,
+    "decayDb": -50.5,
+    "deepen": -0.6
    },
-   "bytes": 6314,
-   "pk": 13,
+   "bytes": 4746,
+   "rev": "385e86795732",
+   "pk": 11,
    "tr": [
-    11,
+    9,
     39,
-    109
+    79,
+    108
    ]
   },
   "sfx_hit_body_2": {
@@ -4183,26 +4145,26 @@
    "type": "sfx",
    "cat": "body",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_094551_acc0ffd5-7367-44d4-afe5-52f56d63eac4.mp3\",\"take\":\"drink_v1\",\"type\":\"sfx\",\"cat\":\"body\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"acc0ffd5-7367-44d4-afe5-52f56d63eac4\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a man drinking water from a leather waterskin, two gulps, no words, then silence\",\"hp\":80,\"maxLen\":1.5,\"fade\":0.06,\"cont\":true}",
+   "stamp": "{\"src\":\"hf_20261128_094551_acc0ffd5-7367-44d4-afe5-52f56d63eac4.mp3\",\"take\":\"drink_v1\",\"type\":\"sfx\",\"cat\":\"body\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"acc0ffd5-7367-44d4-afe5-52f56d63eac4\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: voice: a man drinking water from a leather waterskin, two gulps, no words, then silence\",\"hp\":65,\"maxLen\":1.5,\"fade\":0.038,\"cont\":true,\"lp\":3200,\"trim\":[0.006,0.265]}",
    "limit": -1.5,
-   "lufs": -23.94,
-   "tp": -9.29,
-   "dur": 1.5,
-   "gain": 9.17,
+   "lufs": -23.99,
+   "tp": -4.94,
+   "dur": 0.259,
+   "gain": 15.76,
    "info": {
-    "mode": "auto",
-    "start": 0,
-    "len": 1.5,
-    "decayFrom": 0.525,
-    "decayDb": -38.3
+    "mode": "trim",
+    "start": 0.006,
+    "len": 0.259,
+    "decayFrom": 0.091,
+    "decayDb": -37.7
    },
-   "bytes": 18853,
-   "pk": 107,
+   "bytes": 3805,
+   "rev": "7a31c01b6542",
+   "pk": 26,
    "tr": [
-    30,
-    57,
-    108,
-    252
+    24,
+    52,
+    97
    ]
   },
   "sfx_torch_1": {
@@ -4321,28 +4283,26 @@
    "type": "sfx",
    "cat": "cue",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_094640_f9b23ac4-314d-46fd-9dce-c2d5053b9854.mp3\",\"take\":\"firasa_ping_v1\",\"type\":\"sfx\",\"cat\":\"cue\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f9b23ac4-314d-46fd-9dce-c2d5053b9854\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a soft clear high crystal chime, one short ping, then silence\",\"hp\":300,\"maxLen\":1,\"fade\":0.06,\"cont\":true}",
+   "stamp": "{\"src\":\"hf_20261128_094640_f9b23ac4-314d-46fd-9dce-c2d5053b9854.mp3\",\"take\":\"firasa_ping_v1\",\"type\":\"sfx\",\"cat\":\"cue\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"f9b23ac4-314d-46fd-9dce-c2d5053b9854\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a soft clear high crystal chime, one short ping, then silence\",\"hp\":390,\"maxLen\":1,\"fade\":0.05,\"cont\":true,\"trim\":[0.018,0.27],\"lp\":2900}",
    "limit": -1.5,
    "lufs": -24,
-   "tp": -8.93,
-   "dur": 1,
-   "gain": 15.76,
+   "tp": -2.56,
+   "dur": 0.252,
+   "gain": 23.15,
    "info": {
-    "mode": "auto",
-    "start": 0,
-    "len": 1,
-    "decayFrom": 0.35,
-    "decayDb": -36.3
+    "mode": "trim",
+    "start": 0.018,
+    "len": 0.252,
+    "decayFrom": 0.088,
+    "decayDb": -50.2
    },
-   "bytes": 12897,
-   "pk": 148,
+   "bytes": 3805,
+   "rev": "5da82bda3f08",
+   "pk": 20,
    "tr": [
-    8,
-    38,
-    69,
-    103,
-    151,
-    215
+    5,
+    37,
+    67
    ]
   },
   "sfx_oud_pluck_1": {
@@ -4663,24 +4623,25 @@
    "type": "sfx",
    "cat": "ui",
    "loop": false,
-   "stamp": "{\"src\":\"hf_20261128_094855_561f1153-c6fc-4a77-9c66-31349129cfc5.mp3\",\"take\":\"ui_blip_v1\",\"type\":\"sfx\",\"cat\":\"ui\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"561f1153-c6fc-4a77-9c66-31349129cfc5\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a tiny soft tick of a wooden prayer bead, then silence\",\"hp\":300,\"maxLen\":0.15,\"fade\":0.02}",
+   "stamp": "{\"src\":\"hf_20261128_094855_561f1153-c6fc-4a77-9c66-31349129cfc5.mp3\",\"take\":\"ui_blip_v1\",\"type\":\"sfx\",\"cat\":\"ui\",\"pipe\":\"world-foley-1\",\"model\":\"mirelo_text_to_audio\",\"job\":\"561f1153-c6fc-4a77-9c66-31349129cfc5\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: a tiny soft tick of a wooden prayer bead, then silence\",\"hp\":110,\"maxLen\":0.095,\"fade\":0.019,\"lp\":2200}",
    "limit": -1.5,
-   "lufs": -27.22,
-   "tp": -3.6,
-   "dur": 0.135,
-   "gain": 16.04,
+   "lufs": -27.01,
+   "tp": -2,
+   "dur": 0.095,
+   "gain": 29.73,
    "info": {
-    "reattack": 0.178,
+    "reattack": 0.351,
     "mode": "auto",
-    "start": 0.015,
-    "len": 0.135,
-    "decayFrom": 0.047,
-    "decayDb": -33.2
+    "start": 0,
+    "len": 0.095,
+    "decayFrom": 0.033,
+    "decayDb": -42.5
    },
-   "bytes": 2552,
-   "pk": 8,
+   "bytes": 1924,
+   "rev": "cbc3bca33ba2",
+   "pk": 23,
    "tr": [
-    7
+    5
    ]
   },
   "amb_wind_calm": {
@@ -4688,22 +4649,23 @@
    "type": "loop",
    "cat": "amb",
    "loop": true,
-   "stamp": "{\"src\":\"hf_20261128_095211_086caaab-ec5a-47c5-aad2-818d5d71ed4b.mp3\",\"take\":\"amb_wind_calm_v1\",\"type\":\"loop\",\"cat\":\"amb\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"086caaab-ec5a-47c5-aad2-818d5d71ed4b\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous calm desert wind over open dunes, a soft airy hiss with gentle movement, constant level from start to end\",\"hp\":30,\"region\":[4,13.9]}",
+   "stamp": "{\"src\":\"hf_20261128_095211_086caaab-ec5a-47c5-aad2-818d5d71ed4b.mp3\",\"take\":\"amb_wind_calm_v1\",\"type\":\"loop\",\"cat\":\"amb\",\"pipe\":\"p6\",\"model\":\"mirelo_text_to_audio\",\"job\":\"086caaab-ec5a-47c5-aad2-818d5d71ed4b\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous calm desert wind over open dunes, a soft airy hiss with gentle movement, constant level from start to end\",\"hp\":84,\"region\":[4,13.32],\"af\":\"bass=f=170:g=-5,lowpass=f=5600\"}",
    "loopStart": 0.05,
-   "loopEnd": 8.45,
+   "loopEnd": 7.87,
    "limit": -1.5,
    "lufs": -33,
-   "tp": -13.31,
-   "dur": 8.5,
-   "gain": -1.62,
+   "tp": -9.6,
+   "dur": 7.92,
+   "gain": 4.16,
    "info": {
     "region": [
      4,
-     13.9
+     13.32
     ],
-    "body": 8.4
+    "body": 7.82
    },
-   "bytes": 102863
+   "bytes": 95965,
+   "rev": "b74a5b290106"
   },
   "amb_wind_strong": {
    "url": "audio/amb_wind_strong.mp3",
@@ -4776,14 +4738,14 @@
    "type": "loop",
    "cat": "amb",
    "loop": true,
-   "stamp": "{\"src\":\"hf_20261128_114322_0d3226aa-928c-4639-b440-4416bd8f41cc.mp3\",\"take\":\"amb_fire_f2\",\"type\":\"loop\",\"cat\":\"amb\",\"pipe\":\"p6f\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0d3226aa-928c-4639-b440-4416bd8f41cc\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous small campfire of dry desert wood burning close, a steady soft roar with small crackles and pops all the way through, no flare-ups, constant level from start to end\",\"hp\":30,\"shuffle\":{\"from\":14.75,\"to\":19.15,\"len\":13,\"min\":0.35,\"max\":0.8,\"xf\":0.05,\"seed\":7},\"region\":[0.2,12.8]}",
+   "stamp": "{\"src\":\"hf_20261128_114322_0d3226aa-928c-4639-b440-4416bd8f41cc.mp3\",\"take\":\"amb_fire_f2\",\"type\":\"loop\",\"cat\":\"amb\",\"pipe\":\"p6f\",\"model\":\"mirelo_text_to_audio\",\"job\":\"0d3226aa-928c-4639-b440-4416bd8f41cc\",\"prompt\":\"Open Arabian desert, 1899. Close, dry, natural outdoor recording, crisp and clear; no music, no voice unless asked, no reverb tail; a single event that starts immediately. Sound: continuous small campfire of dry desert wood burning close, a steady soft roar with small crackles and pops all the way through, no flare-ups, constant level from start to end\",\"hp\":80,\"shuffle\":{\"from\":14.75,\"to\":19.15,\"len\":13,\"min\":0.35,\"max\":0.8,\"xf\":0.05,\"seed\":7},\"region\":[0.2,12.8],\"af\":\"bass=f=185:g=-5,equalizer=f=1500:t=q:w=0.8:g=2\"}",
    "loopStart": 0.05,
    "loopEnd": 11.15,
    "limit": -1.5,
-   "lufs": -33.01,
-   "tp": -18.14,
+   "lufs": -32.99,
+   "tp": -18.69,
    "dur": 11.2,
-   "gain": -18.46,
+   "gain": -17.64,
    "info": {
     "region": [
      0.2,
@@ -4791,7 +4753,8 @@
     ],
     "body": 11.1
    },
-   "bytes": 135150
+   "bytes": 135149,
+   "rev": "5cac2676f83a"
   },
   "amb_night": {
    "url": "audio/amb_night.mp3",
@@ -4955,6 +4918,115 @@
     10,
     46
    ]
+  },
+  "sfx_nostril_1": {
+   "url": "audio/sfx_nostril_1.mp3",
+   "type": "sfx",
+   "cat": "creature",
+   "loop": false,
+   "stamp": "{\"air\":{\"sound\":\"camel\",\"seed\":713,\"seconds\":0.86},\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"air1\",\"author\":\"Original procedural Foley for Haybat Al Sahra\",\"hp\":80,\"fade\":0.06,\"maxLen\":0.86,\"cont\":true}",
+   "limit": -1.5,
+   "rev": "45205310ad97",
+   "lufs": -17.99,
+   "tp": -4.29,
+   "dur": 0.818,
+   "gain": 8.49,
+   "info": {
+    "mode": "auto",
+    "start": 0.003,
+    "len": 0.818,
+    "decayFrom": 0.286,
+    "decayDb": -25.8
+   },
+   "bytes": 10702,
+   "pk": 138,
+   "tr": [
+    10,
+    39,
+    65,
+    99,
+    139,
+    169
+   ]
+  },
+  "sfx_nostril_2": {
+   "url": "audio/sfx_nostril_2.mp3",
+   "type": "sfx",
+   "cat": "creature",
+   "loop": false,
+   "stamp": "{\"air\":{\"sound\":\"camel\",\"seed\":931,\"seconds\":1.04},\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"air1\",\"author\":\"Original procedural Foley for Haybat Al Sahra\",\"hp\":80,\"fade\":0.06,\"maxLen\":1.04,\"cont\":true}",
+   "limit": -1.5,
+   "rev": "e97696700c0a",
+   "lufs": -18.02,
+   "tp": -4,
+   "dur": 0.999,
+   "gain": 7.09,
+   "info": {
+    "mode": "auto",
+    "start": 0.001,
+    "len": 0.999,
+    "decayFrom": 0.35,
+    "decayDb": -20
+   },
+   "bytes": 12896,
+   "pk": 135,
+   "tr": [
+    14,
+    41,
+    67,
+    94,
+    133,
+    168
+   ]
+  },
+  "sfx_inhale": {
+   "url": "audio/sfx_inhale.mp3",
+   "type": "sfx",
+   "cat": "effort",
+   "loop": false,
+   "stamp": "{\"air\":{\"sound\":\"inhale\",\"seed\":8473,\"seconds\":0.34},\"type\":\"sfx\",\"cat\":\"effort\",\"pipe\":\"air1\",\"author\":\"Original procedural Foley for Haybat Al Sahra\",\"hp\":80,\"fade\":0.06,\"maxLen\":0.34,\"cont\":true}",
+   "limit": -1.5,
+   "rev": "a9374e589d84",
+   "lufs": -19.01,
+   "tp": -3.71,
+   "dur": 0.339,
+   "gain": 6.26,
+   "info": {
+    "mode": "auto",
+    "start": 0,
+    "len": 0.339,
+    "decayFrom": 0.119,
+    "decayDb": -41.4
+   },
+   "bytes": 4746,
+   "pk": 44,
+   "tr": [
+    12,
+    42
+   ]
+  },
+  "amb_wick": {
+   "url": "audio/amb_wick.mp3",
+   "type": "loop",
+   "cat": "amb",
+   "loop": true,
+   "stamp": "{\"air\":{\"sound\":\"ember\",\"seed\":40471,\"seconds\":4.6},\"type\":\"loop\",\"cat\":\"amb\",\"pipe\":\"air1\",\"author\":\"Original procedural Foley for Haybat Al Sahra\",\"region\":[0.31,4.1],\"xfade\":0.33}",
+   "loopStart": 0.05,
+   "loopEnd": 3.51,
+   "limit": -1.5,
+   "rev": "41e35e781509",
+   "lufs": -32.99,
+   "tp": -13.72,
+   "dur": 3.56,
+   "gain": -6.59,
+   "info": {
+    "region": [
+     0.31,
+     4.1
+    ],
+    "body": 3.46
+   },
+   "bytes": 43616
   }
  },
  "images": {},
@@ -4970,6 +5042,8 @@
    ],
    "textures": [],
    "audio": [
+    "sfx_nostril_1",
+    "sfx_nostril_2",
     "amb_firasa",
     "amb_fire",
     "amb_night",
@@ -5073,6 +5147,7 @@
     "sfx_effort_dhari_1",
     "sfx_effort_dhari_2",
     "sfx_effort_dhari_3",
+    "sfx_inhale",
     "sfx_effort_raider_1",
     "sfx_effort_raider_2",
     "sfx_effort_raider_3",
@@ -5156,6 +5231,7 @@
     "sfx_effort_dhari_1",
     "sfx_effort_dhari_2",
     "sfx_effort_dhari_3",
+    "sfx_inhale",
     "sfx_effort_raider_1",
     "sfx_effort_raider_2",
     "sfx_effort_raider_3",
@@ -5238,6 +5314,7 @@
     "sfx_musket_1",
     "sfx_musket_2",
     "sfx_reload",
+    "amb_wick",
     "sfx_whiz_1",
     "sfx_whiz_2"
    ]
@@ -5276,6 +5353,7 @@
     "sfx_effort_dhari_1",
     "sfx_effort_dhari_2",
     "sfx_effort_dhari_3",
+    "sfx_inhale",
     "sfx_effort_raider_1",
     "sfx_effort_raider_2",
     "sfx_effort_raider_3",
@@ -5313,6 +5391,7 @@
     "sfx_musket_1",
     "sfx_musket_2",
     "sfx_reload",
+    "amb_wick",
     "sfx_whiz_1",
     "sfx_whiz_2",
     "sfx_camels_panic",
@@ -5338,6 +5417,7 @@
     "sfx_musket_1",
     "sfx_musket_2",
     "sfx_reload",
+    "amb_wick",
     "sfx_whiz_1",
     "sfx_whiz_2"
    ]
@@ -5357,18 +5437,19 @@
      ],
      "pk": [
       8,
-      13,
-      14,
-      18
-     ]
+      7,
+      6,
+      12
+     ],
+     "j": 0.55,
+     "g": 1
     }
-   ],
-   "todo": "a grain-spill layer; >= 4 variants a side (sandal on dry sand)"
+   ]
   },
   "step.run": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_foot_sand_run",
      "ids": [
       "sfx_foot_sand_run_1",
       "sfx_foot_sand_run_2",
@@ -5376,206 +5457,171 @@
       "sfx_foot_sand_run_4"
      ],
      "pk": [
-      15,
-      6,
-      19,
+      9,
+      7,
+      7,
       10
      ],
-     "gk": [
-      1,
-      1,
-      1,
-      1.449
-     ],
-     "segs": [
-      null,
-      null,
-      null,
-      [
-       0.065,
-       0.32
-      ]
-     ]
+     "j": 0.65,
+     "g": 0.9
     }
-   ],
-   "todo": "a sand-spray layer"
+   ]
   },
   "step.soft": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_foot_soft",
      "ids": [
       "sfx_foot_soft_1",
       "sfx_foot_soft_2",
       "sfx_foot_soft_3"
      ],
      "pk": [
+      7,
       9,
-      12,
-      11
+      23
      ],
-     "gk": [
-      1.309,
-      1.545,
-      1.142
-     ],
-     "segs": [
-      [
-       0.06,
-       0.36
-      ],
-      [
-       0.095,
-       0.36
-      ],
-      [
-       0.055,
-       0.36
-      ]
-     ]
+     "j": 0.55,
+     "g": 1
     }
-   ],
-   "todo": "a muffled sink and hiss (today's soft steps are 0.3 s of steady texture: windowed to their loudest part)"
+   ]
   },
   "step.gravel": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_foot_gravel",
      "ids": [
       "sfx_foot_gravel_1",
       "sfx_foot_gravel_2",
       "sfx_foot_gravel_3"
      ],
      "pk": [
-      20,
-      12,
-      12
+      11,
+      25,
+      25
      ],
-     "gk": [
-      1,
-      1.201,
-      1.202
-     ],
-     "segs": [
-      null,
-      [
-       0.045,
-       0.3
-      ],
-      [
-       0.045,
-       0.3
-      ]
-     ]
+     "j": 0.65,
+     "g": 1
     }
    ]
   },
   "step.plant": {
    "L": [
     {
-     "p": "sfx_foot_sand_walk",
+     "p": "sfx_foot_soft",
      "ids": [
-      "sfx_foot_sand_walk_1",
-      "sfx_foot_sand_walk_2",
-      "sfx_foot_sand_walk_3",
-      "sfx_foot_sand_walk_4"
+      "sfx_foot_soft_1",
+      "sfx_foot_soft_2",
+      "sfx_foot_soft_3"
      ],
      "pk": [
-      8,
-      13,
-      14,
-      18
+      7,
+      9,
+      23
      ],
-     "gain": 0.55
+     "gain": 0.76,
+     "rate": 0.89,
+     "j": 0.45,
+     "g": 0.7
     }
-   ],
-   "todo": "a get-up's cloth rustle and sand scuff (no fitting file: a soft step stands in)"
+   ]
   },
   "pad.camel": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_camel_walk",
      "ids": [
       "sfx_camel_walk_1",
       "sfx_camel_walk_2",
       "sfx_camel_walk_3"
      ],
      "pk": [
-      8,
-      19,
-      20
+      9,
+      21,
+      14
      ],
-     "gk": [
-      1,
-      1.384,
-      1.365
-     ],
-     "segs": [
-      null,
-      [
-       0.065,
-       0.45
-      ],
-      [
-       0.11,
-       0.45
-      ]
-     ]
+     "j": 0.5,
+     "g": 1.6
     }
-   ],
-   "todo": "a real dromedary pad on soft sand (today's camel steps click: 56-77 % of their energy at 0.5-6 kHz) and the ridden camel's gear rattle"
+   ]
   },
   "pad.camel_run": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_camel_run",
      "ids": [
       "sfx_camel_run_1",
       "sfx_camel_run_2"
      ],
      "pk": [
-      22,
-      18
+      21,
+      20
+     ],
+     "j": 0.65,
+     "g": 1.3
+    }
+   ]
+  },
+  "pad.gravel": {
+   "L": [
+    {
+     "p": "sfx_foot_gravel",
+     "ids": [
+      "sfx_foot_gravel_1",
+      "sfx_foot_gravel_2",
+      "sfx_foot_gravel_3"
+     ],
+     "pk": [
+      21,
+      28,
+      24
      ],
      "gk": [
-      1,
-      1.83
+      1.706,
+      1.791,
+      1.73
      ],
-     "segs": [
-      null,
-      [
-       0.125,
-       0.42
-      ]
-     ]
+     "seg": [
+      0.038,
+      0.15
+     ],
+     "gain": 0.78,
+     "off": 0.018,
+     "j": 0.6,
+     "g": 1
     }
-   ],
-   "todo": "as pad.camel, with sand spray"
+   ]
   },
   "pad.wolf": {
    "L": [
     {
-     "p": "sfx_wolf_paw",
+     "p": "vars",
      "ids": [
       "sfx_wolf_paw_1",
       "sfx_wolf_paw_2"
      ],
      "pk": [
-      9,
-      12
+      8,
+      8
      ],
      "gk": [
-      1.746,
-      1.774
+      1.59,
+      1.477
      ],
-     "seg": [
-      0.06,
-      0.22
+     "segs": [
+      [
+       0.025,
+       0.118
+      ],
+      [
+       0.029,
+       0.121
+      ]
      ],
-     "gain": 0.9
+     "gain": 0.6,
+     "j": 0.8
     }
-   ],
-   "todo": "claw ticks on sand"
+   ]
   },
   "swing.sword": {
    "L": [
@@ -5606,59 +5652,98 @@
      ],
      "pk": [
       7
-     ]
+     ],
+     "gk": [
+      1.001
+     ],
+     "seg": [
+      0,
+      0.32
+     ],
+     "gain": 0.88
     },
     {
-     "p": "sfx_swing",
+     "p": "sfx_dodge_1",
      "ids": [
-      "sfx_swing_1",
-      "sfx_swing_2",
-      "sfx_swing_3",
-      "sfx_swing_4"
+      "sfx_dodge_1"
      ],
      "pk": [
-      21,
-      14,
-      15,
-      43
+      15
      ],
-     "gain": 0.32,
-     "rate": 0.89
+     "gk": [
+      1.275
+     ],
+     "seg": [
+      0.04,
+      0.15
+     ],
+     "gain": 0.22,
+     "off": -0.035,
+     "rate": 0.93
     }
    ]
   },
   "swing.torch": {
    "L": [
     {
-     "p": "sfx_torch",
+     "p": "vars",
      "ids": [
       "sfx_torch_1",
       "sfx_torch_2"
      ],
      "pk": [
-      168,
-      483
-     ]
+      113,
+      178
+     ],
+     "gk": [
+      1.027,
+      1.427
+     ],
+     "segs": [
+      [
+       0.055,
+       0.32
+      ],
+      [
+       0.305,
+       0.53
+      ]
+     ],
+     "gain": 0.97,
+     "j": 0.65
     }
-   ],
-   "todo": "a flame crackle layer"
+   ]
   },
   "swing.staff": {
    "L": [
     {
-     "p": "sfx_whiff",
+     "p": "vars",
      "ids": [
       "sfx_whiff_1",
       "sfx_whiff_2"
      ],
      "pk": [
-      222,
-      122
+      162,
+      77
      ],
-     "gain": 0.85
+     "gk": [
+      1.105,
+      1.148
+     ],
+     "segs": [
+      [
+       0.06,
+       0.29
+      ],
+      [
+       0.045,
+       0.2
+      ]
+     ],
+     "gain": 0.87,
+     "j": 0.65
     }
-   ],
-   "todo": "a wooden pole swish (the dull blade whoosh stands in; no fire)"
+   ]
   },
   "effort.dhari": {
    "L": [
@@ -5687,37 +5772,40 @@
       "sfx_hit_body_2"
      ],
      "pk": [
-      13,
+      11,
       7
      ],
      "segs": [
       [
        0,
-       0.16
+       0.145
       ],
       [
        0,
        0.14
       ]
      ],
-     "gain": 0.95
+     "gain": 1.02
     },
     {
-     "p": "sfx_thump",
+     "p": "sfx_dodge_1",
      "ids": [
-      "sfx_thump"
+      "sfx_dodge_1"
      ],
      "pk": [
-      12
+      41
+     ],
+     "gk": [
+      1.462
      ],
      "seg": [
-      0.012,
-      0.2
+      0.055,
+      0.14
      ],
-     "gain": 0.15
+     "gain": 0.19,
+     "off": 0.018
     }
-   ],
-   "todo": "a cloth-hit layer (thick wool)"
+   ]
   },
   "hit.counter": {
    "L": [
@@ -5728,20 +5816,20 @@
       "sfx_hit_body_2"
      ],
      "pk": [
-      13,
+      11,
       7
      ],
      "segs": [
       [
        0,
-       0.16
+       0.17
       ],
       [
        0,
-       0.14
+       0.17
       ]
      ],
-     "gain": 1.1
+     "gain": 1.04
     },
     {
      "p": "sfx_thump",
@@ -5753,9 +5841,10 @@
      ],
      "seg": [
       0.012,
-      0.2
+      0.17
      ],
-     "gain": 0.3
+     "gain": 0.27,
+     "off": 0.01
     }
    ]
   },
@@ -5802,8 +5891,8 @@
       "sfx_block_2"
      ],
      "pk": [
-      12,
-      11
+      16,
+      14
      ],
      "gk": [
       1.109,
@@ -5811,29 +5900,35 @@
      ],
      "segs": [
       [
-       0.008,
-       0.05
+       0.004,
+       0.106
       ],
       [
-       0.016,
-       0.045
+       0.013,
+       0.105
       ]
      ]
     },
     {
-     "p": "vars",
+     "p": "sfx_clash_2",
      "ids": [
-      "sfx_clash_1",
-      "sfx_clash_3"
+      "sfx_clash_2"
      ],
      "pk": [
-      12,
-      16
+      17
      ],
-     "gain": 0.75
+     "gk": [
+      1.091
+     ],
+     "seg": [
+      0.024,
+      0.091
+     ],
+     "gain": 0.24,
+     "off": 0.01,
+     "rate": 0.91
     }
-   ],
-   "todo": "a blade scrape layer"
+   ]
   },
   "clash": {
    "L": [
@@ -5846,10 +5941,21 @@
      "pk": [
       12,
       16
-     ]
+     ],
+     "segs": [
+      [
+       0,
+       0.31
+      ],
+      [
+       0,
+       0.25
+      ]
+     ],
+     "gain": 1.21,
+     "j": 0.35
     }
-   ],
-   "todo": "a sliding scrape; sfx_clash_2 dropped (steady noise, its peak at 185 ms)"
+   ]
   },
   "fall.body": {
    "L": [
@@ -5898,66 +6004,75 @@
   "kick": {
    "L": [
     {
-     "p": "sfx_bodyfall_2",
+     "p": "sfx_hit_body_2",
      "ids": [
-      "sfx_bodyfall_2"
+      "sfx_hit_body_2"
      ],
      "pk": [
-      19
-     ],
-     "seg": [
-      0.005,
-      0.14
-     ],
-     "gain": 0.8
-    },
-    {
-     "p": "sfx_thump",
-     "ids": [
-      "sfx_thump"
-     ],
-     "pk": [
-      24
+      7
      ],
      "seg": [
       0,
-      0.2
+      0.11
      ],
-     "gain": 0.35
+     "gain": 0.88
+    },
+    {
+     "p": "sfx_dodge_1",
+     "ids": [
+      "sfx_dodge_1"
+     ],
+     "pk": [
+      11
+     ],
+     "gk": [
+      1.515
+     ],
+     "seg": [
+      0.085,
+      0.17
+     ],
+     "gain": 0.23,
+     "off": 0.028
     }
-   ],
-   "todo": "a fur layer (no fitting file)"
+   ]
   },
   "stab": {
    "L": [
     {
-     "p": "sfx_bodyfall_2",
+     "p": "sfx_hit_body_1",
      "ids": [
-      "sfx_bodyfall_2"
+      "sfx_hit_body_1"
      ],
      "pk": [
-      19
+      11
      ],
      "seg": [
-      0.005,
-      0.1
+      0,
+      0.09
      ],
-     "gain": 0.6,
-     "rate": 1.12
+     "gain": 0.85,
+     "rate": 1.11
     },
     {
-     "p": "sfx_swing_4",
+     "p": "sfx_dodge_1",
      "ids": [
-      "sfx_swing_4"
+      "sfx_dodge_1"
      ],
      "pk": [
-      43
+      27
      ],
-     "gain": 0.45,
-     "off": -0.03
+     "gk": [
+      1.728
+     ],
+     "seg": [
+      0.028,
+      0.09
+     ],
+     "gain": 0.32,
+     "off": -0.02
     }
-   ],
-   "todo": "a dagger puncture and fur (no sword cut is used: a short thud and whoosh stand in)"
+   ]
   },
   "shove": {
    "L": [
@@ -5967,13 +6082,14 @@
       "sfx_bodyfall_2"
      ],
      "pk": [
-      12
+      15
      ],
      "seg": [
-      0.012,
-      0.14
+      0.009,
+      0.16
      ],
-     "gain": 0.8
+     "gain": 0.85,
+     "rate": 0.92
     },
     {
      "p": "sfx_dodge_1",
@@ -5981,9 +6097,17 @@
       "sfx_dodge_1"
      ],
      "pk": [
-      7
+      32
      ],
-     "gain": 0.45
+     "gk": [
+      1.179
+     ],
+     "seg": [
+      0.023,
+      0.16
+     ],
+     "gain": 0.42,
+     "off": -0.015
     }
    ]
   },
@@ -6061,22 +6185,39 @@
   "staff.hit": {
    "L": [
     {
-     "p": "sfx_bodyfall_2",
+     "p": "sfx_block_1",
      "ids": [
-      "sfx_bodyfall_2"
+      "sfx_block_1"
      ],
      "pk": [
-      19
+      15
+     ],
+     "gk": [
+      1.109
      ],
      "seg": [
       0.005,
-      0.12
+      0.06
      ],
-     "gain": 0.6,
-     "rate": 1.2
+     "gain": 0.75,
+     "rate": 0.92
+    },
+    {
+     "p": "sfx_hit_body_2",
+     "ids": [
+      "sfx_hit_body_2"
+     ],
+     "pk": [
+      16
+     ],
+     "seg": [
+      0.045,
+      0.14
+     ],
+     "gain": 0.41,
+     "off": 0.012
     }
-   ],
-   "todo": "wood on a body; wood on steel"
+   ]
   },
   "camel.groan": {
    "L": [
@@ -6087,8 +6228,8 @@
       "sfx_camel_grunt_2"
      ],
      "pk": [
-      274,
-      242
+      272,
+      238
      ],
      "gain": 0.8
     }
@@ -6097,73 +6238,74 @@
   "camel.knee": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_camel_run_1",
+     "ids": [
+      "sfx_camel_run_1"
+     ],
+     "pk": [
+      21
+     ],
+     "gain": 0.78,
+     "rate": 0.88,
+     "j": 0.4
+    },
+    {
+     "p": "sfx_camel_walk",
      "ids": [
       "sfx_camel_walk_1",
       "sfx_camel_walk_2",
       "sfx_camel_walk_3"
      ],
      "pk": [
-      8,
-      19,
-      20
+      9,
+      21,
+      14
      ],
-     "gk": [
-      1,
-      1.384,
-      1.365
-     ],
-     "segs": [
-      null,
-      [
-       0.065,
-       0.45
-      ],
-      [
-       0.11,
-       0.45
-      ]
-     ],
-     "gain": 0.9,
-     "rate": 0.84
+     "gain": 0.27,
+     "off": 0.042,
+     "rate": 1.05,
+     "j": 0.55
     }
-   ],
-   "todo": "knees thumping on sand and gear (real recording)"
+   ]
   },
   "camel.push": {
    "L": [
     {
-     "p": "vars",
+     "p": "sfx_camel_walk",
      "ids": [
       "sfx_camel_walk_1",
       "sfx_camel_walk_2",
       "sfx_camel_walk_3"
      ],
      "pk": [
-      8,
-      19,
-      20
+      9,
+      21,
+      14
+     ],
+     "gain": 0.67,
+     "rate": 0.86,
+     "j": 0.45
+    },
+    {
+     "p": "sfx_saddle_2",
+     "ids": [
+      "sfx_saddle_2"
+     ],
+     "pk": [
+      17
      ],
      "gk": [
-      1,
-      1.384,
-      1.365
+      1.218
      ],
-     "segs": [
-      null,
-      [
-       0.065,
-       0.45
-      ],
-      [
-       0.11,
-       0.45
-      ]
+     "seg": [
+      0.04,
+      0.29
      ],
-     "gain": 0.7
+     "gain": 0.2,
+     "off": 0.055,
+     "j": 0.4
     }
-   ],
-   "todo": "the sand scuffs and gear rattle of a camel rising"
+   ]
   },
   "saddle": {
    "L": [
@@ -6194,27 +6336,66 @@
       "sfx_foot_sand_run_4"
      ],
      "pk": [
-      15,
-      6,
-      19,
-      75
-     ]
+      9,
+      7,
+      7,
+      10
+     ],
+     "gain": 0.96,
+     "rate": 0.87,
+     "j": 0.4,
+     "g": 0.5
     },
     {
-     "p": "sfx_dodge_1",
+     "p": "sfx_foot_soft",
      "ids": [
-      "sfx_dodge_1"
+      "sfx_foot_soft_1",
+      "sfx_foot_soft_2",
+      "sfx_foot_soft_3"
      ],
      "pk": [
-      7
+      7,
+      9,
+      23
      ],
-     "gain": 0.4
+     "gain": 0.34,
+     "off": 0.035,
+     "j": 0.5,
+     "g": 0.6
     }
    ]
   },
   "saddle.stride": {
-   "L": [],
-   "todo": "a leather / wood creak once a stride at the trunk's roll extreme (the saddle files are steady noise / 6 transients)"
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_saddle_2",
+      "sfx_saddle_2"
+     ],
+     "pk": [
+      13,
+      13
+     ],
+     "gk": [
+      1.972,
+      1.671
+     ],
+     "segs": [
+      [
+       0.2,
+       0.305
+      ],
+      [
+       0.528,
+       0.75
+      ]
+     ],
+     "gain": 0.34,
+     "j": 0.65,
+     "g": 1.4
+    }
+   ]
   },
   "gun.fire": {
    "L": [
@@ -6374,36 +6555,204 @@
    ]
   },
   "match.hiss": {
-   "L": [],
-   "todo": "a slow-match fizz loop through the aim hold (no file)"
+   "L": [
+    {
+     "p": "amb_wick",
+     "ids": [
+      "amb_wick"
+     ],
+     "pk": [
+      0
+     ],
+     "gain": 0.36
+    }
+   ]
   },
   "reload.step": {
-   "L": [],
-   "todo": "one sound per reload step on the clip's markers (one faded file today: sfx_reload still plays at the clip start)"
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_reload",
+      "sfx_reload",
+      "sfx_reload"
+     ],
+     "pk": [
+      78,
+      68,
+      18
+     ],
+     "gk": [
+      1.712,
+      1.654,
+      1.995
+     ],
+     "segs": [
+      [
+       0.04,
+       0.14
+      ],
+      [
+       0.15,
+       0.29
+      ],
+      [
+       0.3,
+       0.42
+      ]
+     ],
+     "gain": 0.84,
+     "j": 0.45
+    }
+   ]
   },
   "grapple.loop": {
-   "L": [],
-   "todo": "a growl / struggle loop from the pin to the release (the one-shot sfx_wolf_close plays)"
+   "L": [
+    {
+     "p": "sfx_wolf_close",
+     "ids": [
+      "sfx_wolf_close"
+     ],
+     "pk": [
+      127
+     ],
+     "seg": [
+      0.27184,
+      0.85379
+     ],
+     "gain": 0.82,
+     "j": 0.35
+    }
+   ]
   },
   "camel.breath": {
-   "L": [],
-   "todo": "an idle breathing / snort loop (no file)"
+   "L": [
+    {
+     "p": "sfx_nostril",
+     "ids": [
+      "sfx_nostril_1",
+      "sfx_nostril_2"
+     ],
+     "pk": [
+      138,
+      135
+     ],
+     "gain": 0.65,
+     "j": 0.8
+    }
+   ]
   },
   "bell.stride": {
-   "L": [],
-   "todo": "one bell strike a stride from the neck swing (amb_bell_run stays a free loop)"
+   "L": [
+    {
+     "p": "vars",
+     "ids": [
+      "sfx_bell_1",
+      "sfx_bell_2"
+     ],
+     "pk": [
+      11,
+      14
+     ],
+     "gk": [
+      1.017,
+      1.756
+     ],
+     "segs": [
+      [
+       0.013,
+       0.256
+      ],
+      [
+       0.265,
+       0.65
+      ]
+     ],
+     "gain": 0.86,
+     "j": 0.35,
+     "g": 0.8
+    }
+   ]
   },
   "effort.raider.blow": {
-   "L": [],
-   "todo": "the raider's grunt AT his blow with a separate breath-in at the telegraph: no breath-in file — the telegraph grunt (sfx_effort_raider) stays as the colour-blind cue (raiders.js: sound carries the telegraph)"
+   "L": [
+    {
+     "p": "sfx_effort_raider",
+     "ids": [
+      "sfx_effort_raider_1",
+      "sfx_effort_raider_2",
+      "sfx_effort_raider_3"
+     ],
+     "pk": [
+      195,
+      66,
+      68
+     ],
+     "gain": 0.64,
+     "j": 0.5
+    }
+   ]
   },
   "drink.swallow": {
-   "L": [],
-   "todo": "swallows on a drinking clip (no drinking clip plays: sfx_drink stays on survival:drink)"
+   "L": [
+    {
+     "p": "sfx_drink",
+     "ids": [
+      "sfx_drink"
+     ],
+     "pk": [
+      18
+     ],
+     "gk": [
+      1.001
+     ],
+     "seg": [
+      0.008,
+      0.18
+     ],
+     "gain": 0.8,
+     "j": 0.25,
+     "g": 0.5
+    }
+   ]
+  },
+  "drink.sip": {
+   "L": [
+    {
+     "p": "sfx_drink",
+     "ids": [
+      "sfx_drink"
+     ],
+     "pk": [
+      14
+     ],
+     "gk": [
+      1.665
+     ],
+     "seg": [
+      0.052,
+      0.14
+     ],
+     "gain": 0.55,
+     "j": 0.25,
+     "g": 0.5
+    }
+   ]
   },
   "warcry.mouth": {
-   "L": [],
-   "todo": "a Bedouin war cry; the leader's mouth is not animated (the cry stays at the clip start, combat:shout)"
+   "L": [
+    {
+     "p": "sfx_warcry",
+     "ids": [
+      "sfx_warcry"
+     ],
+     "pk": [
+      288
+     ],
+     "j": 0.35,
+     "g": 0.45
+    }
+   ]
   }
  },
  "markers": {

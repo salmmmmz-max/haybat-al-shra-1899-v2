@@ -33,6 +33,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
+import { attachSword, makeStandInSword } from './sword.js';
 import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf, lerp } from '../core/math.js';
 import { ab } from './ab.js';
 
@@ -58,7 +59,7 @@ const EDGE_RELAX = 4, EDGE_SOFT = 0.6;              // F29 fence: overshoot rela
 const TOWARD_BACK = 120 * DEG;                       // limit {toward}: a stick within this of the line walks the line
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 /** p2_combat: real weapon models (tip up, grip end on y = 0) — grip centre height from the bottom, metres */
-const REAL = { sword: 0.11, jambiya: 0.05, rifle: 0.40 };
+const REAL = { jambiya: 0.05, rifle: 0.40 };
 /**
  * p6_motion: a knockdown outside the fight is a real fall and a real get-up (no more a held kneel frame tilted 77°): 'fall' (366
  * falling_down: on the back by ≈ 0.95 s), held, then 'getup' (344 Stand_Up1 from the back, 4.4 s at ×GETUP_SPEED, its hips' travel
@@ -108,7 +109,7 @@ export function createPlayer(G) {
 
   const tw = (d, fn) => (G.state.fastText ? G.scope.tween(0.05, fn) : G.scope.tween(d, fn));
   let realModel = false;     // the hero was built from the real model (false: capsule stand-in because the model had failed to load)
-  const ensure = () => { if (!actor) { realModel = !!G.assets.model('dhari'); actor = createHumanoid(G, 'dhari', { name: 'dhari', pinLod: true }); actor.root.rotation.order = 'YXZ'; } return actor; };
+  const ensure = () => { if (!actor) { realModel = !!G.assets.model(P.modelId); actor = createHumanoid(G, P.modelId, { pinLod: true, motion: P.motion, geometryFor: P.geometryFor }); actor.root.rotation.order = 'YXZ'; } return actor; };
 
   function aggregate() {
     lmSpeed = Infinity; lmMul = 1; lmRun = true; lmPace = Infinity; lmToward = null;
@@ -198,19 +199,22 @@ export function createPlayer(G) {
     return p;
   }
   /** P7-TIMING: one step = one contact of his foot (or of his camel's pad); `inS` = real s until it lands (one reused event object) */
-  // (P9: merged — the second pad of her couplet: its print and dust, the first pad's sound)
+  // P9 merges close pad sounds. Prints and dust follow the separate physical touchdown.
   const STEP = { x: 0, z: 0, yaw: 0, foot: 'L', surface: 'sand', run: false, camel: false, plant: false, in: 0, clip: '', merged: false };
   function stepEvent(f, run, camel, inS, plant, clip, merged) {
     const surface = G.world.terrain.surfaceAt(pos.x, pos.z);
     STEP.x = pos.x; STEP.z = pos.z; STEP.yaw = yaw; STEP.foot = f || 'L'; STEP.surface = surface; STEP.run = !!run; STEP.camel = !!camel; STEP.plant = !!plant; STEP.in = inS || 0; STEP.clip = clip || ''; STEP.merged = !!merged;
     G.events.emit('player:step', STEP);
-    // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's hind pads)
+    // p4_move M1-07: a small dust puff from his feet at the run
     // — not in A/B speedcam:off
-    if (run && surface !== 'gravel' && (!camel || f === 'LH' || f === 'RH') && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
+    if (!camel && run && surface !== 'gravel' && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
   }
+  G.events.on('player:pad-down', e => {
+    if (gs > 3.5 && (e.foot === 'LH' || e.foot === 'RH') && G.world.terrain.surfaceAt(e.x, e.z) !== 'gravel' && ab('speedcam', G) === 'on') G.sys.juice?.dust?.(e, 0);
+  });
   /** P7-TIMING: the mount / dismount moments as contacts of his actor (MC: one reused event object) */
   const MC = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'dhari' };
-  function moment(kind, inS, x, z) { MC.actor = actor; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }
+  function moment(kind, inS, x, z) { MC.actor = actor; MC.model = P.modelId; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }
   G.events.on('anim:contact', e => {
     if (!actor || !e) return;
     if (e.actor === actor && (e.kind === 'step' || e.kind === 'plant')) stepEvent(e.foot, e.clip === 'run', false, e.in, e.kind === 'plant', e.clip);
@@ -233,11 +237,14 @@ export function createPlayer(G) {
   const stand = {};
   function standIn(item) {
     if (stand[item]) return stand[item];
-    const len = item === 'jambiya' ? 0.33 : item === 'sword' ? 0.95 : 1.55;
+    if (item === 'sword') return (stand[item] = makeStandInSword(G));
+    const len = item === 'jambiya' ? 0.33 : 1.55;
     const m = new THREE.Mesh(new THREE.BoxGeometry(item === 'rifle' ? 0.05 : 0.03, len, item === 'rifle' ? 0.07 : 0.05), G.shade.patch(new THREE.MeshLambertMaterial({ color: item === 'rifle' ? 0x4a2f1b : 0xb8b4a8 })));
     m.position.y = len / 2; const g = new THREE.Group(); g.add(m); g.name = 'item:' + item; return (stand[item] = g);
   }
   const P = {
+    modelId: 'dhari',
+    motion: null,
     get actor() { return actor; },
     pos,
     get yaw() { return yaw; }, set yaw(v) { yaw = v; },
@@ -252,7 +259,7 @@ export function createPlayer(G) {
     get itemObject() { return itemObj; },
 
     spawn(x, z, y = 0) {
-      if (actor && !realModel && G.assets.model('dhari')) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
+      if (actor && !realModel && G.assets.model(P.modelId)) { actor.dispose(); actor = null; }   // the failed model arrived: swap the stand-in at the level (re)build
       ensure();
       P.onLevelUnload();
       G.scene.add(actor.root);
@@ -359,17 +366,20 @@ export function createPlayer(G) {
       if (!dn || mounted || !actor || dn.strike || dn.up >= 0) return;
       dn.strike = { kind, t: Math.max(dn.t, FALL.land), on: 0 };     // (fix: once the fall has landed — the update starts it)
     },
-    /** 'torch' | 'staff' (right hand) | 'rifle' (slung on the back) | null */
+    /** Equip a hand prop or blade, sling the rifle unless requested in hand, or put the item away. */
     equip(item, { lit = true, hand = false } = {}) {
       ensure();
       if (flameH) { flameH.remove(); flameH = null; } gutter = false;
       if (itemObj && itemObj.parent) itemObj.parent.remove(itemObj);
       itemObj = null; itemName = null; actor.overlay(null);
+      const sword = item === 'sword';
+      actor.setSwordHand(sword);
       if (!item) return;
-      const real = REAL[item] !== undefined ? (G.assets.instance(item) || standIn(item)) : null;
+      const real = sword || REAL[item] !== undefined ? (G.assets.instance(item) || standIn(item)) : null;
       const obj = real || G.world.props.make(item); if (!obj) return;
       itemObj = obj; itemName = item;
-      if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
+      if (sword) { attachSword(actor, P.modelId, obj); }
+      else if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
         actor.socket('gripR').add(obj); obj.rotation.set(0, Math.PI, 0); obj.position.set(0, -REAL[item], 0);
       } else if (real) { actor.socket('back').add(obj); obj.position.set(-0.18, -0.43, -0.17); obj.rotation.set(0.06, 0, -0.4); }   // slung: butt at the right hip, muzzle up behind the left shoulder
       else if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }

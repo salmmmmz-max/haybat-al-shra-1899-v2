@@ -109,7 +109,7 @@ test('tester line: the scan itself catches an identifier (broken case)', () => {
 });
 
 test('tester log: records beats, hints and help steps from the events, frame times without allocation', () => {
-  const handlers = {}, G = { time: { now: 100 }, opts: { test: true }, events: { on: (n, f) => { (handlers[n] = handlers[n] || []).push(f); } } };
+  const handlers = {}, G = { state: { mode: 'play' }, input: {}, time: { now: 100 }, opts: { test: true }, events: { on: (n, f) => { (handlers[n] = handlers[n] || []).push(f); } } };
   const log = createTesterLog(G);                                     // (?test=1: frame time from dt)
   const emit = (n, e) => (handlers[n] || []).forEach(f => f(e));
   G.time.now = 101.26; emit('beat:start', { chapter: 'w1', beat: 'w_free' });
@@ -122,16 +122,38 @@ test('tester log: records beats, hints and help steps from the events, frame tim
   const found = []; scan(line, 'line', found); assert.deepEqual(found, []);
 });
 
-test('tester log: frame time is the real interval between drawn frames — not clamped at the loop\'s 50 ms; gaps over 250 ms skipped', () => {
-  const G = { time: { now: 0 }, events: { on() {} } };
+test('tester log waits for gameplay input and keeps separate activity completions', () => {
+  let milestone;
+  const G = { time: { now: 0, scale: 1 }, state: { mode: 'play' }, opts: { test: true },
+    events: { on(name, fn) { if (name === 'world:milestone') milestone = fn; } },
+    input: { moveMag: 0, pressed: () => false } };
+  const log = createTesterLog(G), tick = t => { G.time.now = t; log.update(1 / 60); };
+  milestone({ id: 'firstControl' });
+  tick(1);
+  G.input.moveMag = 1; G.time.scale = 0; tick(2);
+  G.time.scale = 1; tick(3); tick(4);
+  milestone({ id: 'strayDone' }); tick(5); milestone({ id: 'strayDone' });
+  assert.deepEqual(log.line({}).bt, [['w_firstControl', 0], ['w_firstInput', 3],
+    ['w_strayDone', 4], ['w_strayDone', 5]]);
+});
+
+test('tester log counts long gameplay frames and excludes interruptions and inactive screens', () => {
+  const events = {}, G = { state: { mode: 'play' }, input: {}, time: { now: 0 }, save: { settings: { fps: 60 } }, events: { on(n, fn) { events[n] = fn; } } };
   let t = 1000; const clock = () => t;
   const log = createTesterLog(G, clock);
   log.update(1 / 60);                                                 // the first frame: no interval yet
   for (let i = 0; i < 80; i++) { t += 16.7; log.update(1 / 60); }    // 80 smooth frames
-  for (let i = 0; i < 20; i++) { t += 120; log.update(1 / 20); }     // 20 slow frames (the loop would hand 50 ms)
-  t += 4000; log.update(1 / 20);                                      // paused / hidden: not a frame
+  for (let i = 0; i < 20; i++) { t += 320; log.update(1 / 20); }     // foreground stalls last longer than the loop's clamped dt
+  events.pause({ paused: true }); t += 100; events.pause({ paused: false }); log.update(1 / 20);
+  log.interrupt(); t += 4000; log.update(1 / 20);                     // browser hid the page
+  G.state.mode = 'loading'; t += 20; log.update(1 / 60);
+  G.state.mode = 'play'; t += 20; log.update(1 / 60);
+  G.input.locked = true; t += 20; log.update(1 / 60);
+  G.input.locked = false; t += 20; log.update(1 / 60);
   const f = log.line({}).f;
-  assert.equal(f.n, 100); assert.equal(f.p50, 16.7); assert.equal(f.p95, 120);
+  assert.equal(f.n, 100); assert.equal(f.p50, 16.7); assert.equal(f.p95, 320);
+  events['settings:changed'](); assert.equal(log.line({}).f.n, 100);
+  G.save.settings.fps = 30; events['settings:changed'](); assert.equal(log.line({}).f.n, 0);
   const plain = createTesterLog(G, null); for (let i = 0; i < 10; i++) plain.update(1 / 30);   // ?test=1: the tick's dt
   assert.equal(plain.line({}).f.p95, 33.3);
 });

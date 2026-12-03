@@ -1,0 +1,83 @@
+{
+  "runtime": "Headless Chromium, SwiftShader available, 844x390, fixed-step simulation without rendering.",
+  "scene": "c1_trail",
+  "source": "add6f5e with local privacy storage fixes and fixture changes",
+  "contiguousWindows": {
+    "check": "T48 simulation",
+    "method": "ABBA fixed-step, render off, 64 means of 8 game ticks per window",
+    "rows": [
+      {
+        "enabled": false,
+        "beat": "c1_trail",
+        "tier": "low",
+        "ticks": 512,
+        "batchMeanP50ms": 0.2125,
+        "batchMeanP95ms": 1.25
+      },
+      {
+        "enabled": true,
+        "beat": "c1_trail",
+        "tier": "low",
+        "ticks": 512,
+        "batchMeanP50ms": 0.2625,
+        "batchMeanP95ms": 3.5625
+      },
+      {
+        "enabled": true,
+        "beat": "c1_trail",
+        "tier": "low",
+        "ticks": 512,
+        "batchMeanP50ms": 0.225,
+        "batchMeanP95ms": 3.0875
+      },
+      {
+        "enabled": false,
+        "beat": "c1_trail",
+        "tier": "low",
+        "ticks": 512,
+        "batchMeanP50ms": 0.15,
+        "batchMeanP95ms": 0.8625
+      }
+    ],
+    "medianP95DifferenceMs": 2.2688,
+    "maxWithinStateP95DifferenceMs": 0.475,
+    "withinRepeatSpread": false
+  },
+  "interleavedWindows": {
+    "check": "T48 simulation",
+    "method": "Interleaved ABBA / BAAB, fixed-step simulation, render off, 64 means of 8 ticks per window",
+    "scene": "c1_trail",
+    "tier": "low",
+    "samplerOnlyP95ms": 0.0092,
+    "rows": [
+      {
+        "enabled": false,
+        "ticks": 512,
+        "batchMeanP50ms": 0.1875,
+        "batchMeanP95ms": 1.325
+      },
+      {
+        "enabled": true,
+        "ticks": 512,
+        "batchMeanP50ms": 0.325,
+        "batchMeanP95ms": 3.0625
+      },
+      {
+        "enabled": true,
+        "ticks": 512,
+        "batchMeanP50ms": 0.2625,
+        "batchMeanP95ms": 1.0625
+      },
+      {
+        "enabled": false,
+        "ticks": 512,
+        "batchMeanP50ms": 0.225,
+        "batchMeanP95ms": 2.6
+      }
+    ],
+    "medianP95DifferenceMs": 0.1,
+    "maxWithinStateP95DifferenceMs": 2,
+    "withinRepeatSpread": true
+  },
+  "presentedFrameMeasurement": "128 eligible actual frames were not captured within the original 120-second window; no presented-frame p95 claimed."
+}

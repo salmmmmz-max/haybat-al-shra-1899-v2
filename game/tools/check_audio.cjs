@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * P6-SOUND audio checks. Exit 0 = pass. One JSON line { gate:'audio', pass, items } on stdout (verify_checks style), details on stderr.
- *   node tools/check_audio.cjs            files + static + events + fight (needs the dev harness: node tools/build.mjs --dev --harness)
+ *   node tools/check_audio.cjs            files + static + events + first touch + fight (needs the dev harness: node tools/build.mjs --dev --harness)
  *   node tools/check_audio.cjs --files    per file (manifest audio): one-shots — onset ≤ 10 ms, ONE event (every one-shot; a sound that is
  *                                         several events by nature says so with `multi: "<why>"` in its source entry), the main event
  *                                         early (10 ms RMS within 6 dB of its max by 30 ms for impacts, gun, cues, UI, steps and camel
@@ -21,6 +21,7 @@
  *   node tools/check_audio.cjs --fight    the real game at the raid's wave 3 (harness play scene, ch 7 / r_wadi / wave 3, bot «fencer»),
  *                                         30 game-seconds ticked in lockstep with an OfflineAudioContext: limiter gain reduction ≤ 1 dB,
  *                                         no dropped voice (the quietest / oldest one is stolen instead), peak voices
+ *   node tools/check_audio.cjs --gesture   trusted touch during loading in both game entries, with browser autoplay restrictions
  *   node tools/check_audio.cjs --review   the listening set: game/.cache/sound-review/ — per event OLD (base 6d3f729: its audio.js and
  *                                         files) and NEW mp3s rendered through each version's own graph + index.json (≤ 12 MB)
  */
@@ -29,7 +30,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const L = require('./audiolib.cjs');
 const GAME = path.resolve(__dirname, '..'), PUB = path.resolve(GAME, '../app/public'), MAN = JSON.parse(fs.readFileSync(path.join(PUB, 'assets/manifest.json'), 'utf8'));
 const SRC = JSON.parse(fs.readFileSync(path.join(GAME, 'assets.sources.json'), 'utf8'));
-const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'fight', 'review'].some(flag);
+const A = process.argv.slice(2), flag = k => A.includes('--' + k), all = !['files', 'static', 'events', 'routing', 'gesture', 'fight', 'review'].some(flag);
 const TARGET = { gun: -13, impact: -16, swing: -19, effort: -19, foot: -29, camel: -29, creature: -18, foley: -22, env: -21, body: -24, cue: -24, ui: -27, amb: -33, music: -26, sting: -23 };
 const BASE = '6d3f729';
 /** ms by which a one-shot's main event must have arrived (sync-critical categories; others build up by nature) */
@@ -132,7 +133,7 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['low_poise', 'نبض القلب عند ضعف الثبات', null, "G.sys.combat={active:true,player:{poise:20,state:'idle'}}", 4],
   ['enemy_down', 'سقوط الخصم', null, "E('combat:down',{foe:F(4)})"],
   ['enemy_yield', 'استسلام الخصم (وسقوط سيفه)', null, "E('combat:yield',{foe:F(4)});K('drop',{x:2.4,z:4,in:0.35})"],
-  ['enemy_flee', 'فرار الخصم', null, "E('combat:flee',{foe:F(5)})"],
+  ['_enemy_flee', 'قرار الفرار قبل أول وطأة', null, "E('combat:flee',{foe:F(5)})"],
   ['riposte', 'نافذة الضربة المضادة', null, "E('combat:riposte',{foe:F(2)})"],
   ['qte_glint', 'لمعة القتال القريب', null, "E('combat:qte',{glint:true})"],
   ['_qte_ok', 'نجاح القتال القريب (P7: الركلة / الطعنة على لحظتهما — kick / stab)', null, "E('combat:qte',{ok:true})"],
@@ -141,7 +142,7 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['jambiya', 'سلّ الجنبية', null, "G.state.flags.jambiya=true;E('wolf:grapple',{x:1,z:1})"],
   ['rifle_aim', 'التصويب بالبندق (الأخمص على الكتف)', null, "K('handle',{hero:1,in:0.53})"],
   ['rifle_fire', 'طلقة ضاري', 'gun', "E('rifle:fire',{hit:true,x:0,z:20})"],
-  ['reload', 'تعبئة البندق', null, "E('rifle:reload',{})", 3],
+  ['reload', 'تعبئة البندق', null, "K('reload',{hero:true,clip:'reload'})", 3],
   ['raider_fire', 'طلقة غازٍ وصفير الرصاصة', null, "E('raider:fire',{x:25,z:30,tx:0,tz:0})"],
   ['shot_impact', 'رصاصة في الرمل', null, "E('shot:impact',{x:2,z:4})"],
   ['ch5_shot', 'طلقة الفصل الخامس', null, "A.sfx('sfx_shot',{at:{x:20,z:30}})"],
@@ -174,7 +175,10 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['drink', 'الشرب من القربة', null, "E('survival:drink',{})"],
   ['firasa_pad', 'نغمة الفراسة', null, "G.sys.firasa.amount=1", 5],
   ['firasa_ping', 'نقرة الفراسة', null, "E('firasa:ping',{bearing:90})"],
-  ['firasa_seen', 'رؤية أثر', null, "E('firasa:seen',{id:'t'})"],
+  ['firasa_seen', 'اكتشاف جرّة', null, "E('beat:start',{});E('firasa:seen',{id:'camel#0',group:'camel'})"],
+  ['_same_trail', 'طبعات أخرى من الجرّة نفسها', null, "E('firasa:seen',{id:'camel#1',group:'camel'});E('firasa:seen',{id:'camel#2',group:'camel'})"],
+  ['new_trail', 'اكتشاف جرّة ثانية', null, "E('firasa:seen',{id:'wolf#0',group:'wolf'})"],
+  ['next_beat_trail', 'نفس الجرّة في مهمة جديدة', null, "E('beat:start',{});E('firasa:seen',{id:'camel#0',group:'camel'})"],
   ['star_found', 'العثور على نجم', null, "E('stars:found',{})"],
   ['objective_done', 'إنجاز هدف', null, "E('objective:done',{})"],
   ['steady', 'الثبات (نبض ودرجات)', null, "E('steady:start',{});E('steady:progress',{p:0.6});E('steady:stage',{})", 4],
@@ -191,7 +195,8 @@ const EVENTS = [   // (P7-TIMING: motion sounds are triggered by the contacts th
   ['ui_tap', 'لمس زر القائمة', 'ui', "A.ui('tap')"],
   ['ui_confirm', 'تأكيد الاختيار', 'ui', "E('choice:made',{})"],
   ['ui_hint', 'تلميح', 'ui', "E('hint:show',{})"],
-  ['ui_blip', 'سطر حوار', 'ui', "E('dialogue:line',{})"],
+  ['ui_blip', 'بداية الحوار', 'ui', "E('dialogue:open',{})"],
+  ['_subtitle', 'تتابع السطور في الحوار', null, "E('dialogue:line',{i:1});E('dialogue:line',{i:2})"],
   ['ui_back', 'رجوع', 'ui', "A.ui('back')"],
   ['music_march', 'موسيقى المسير', 'music', "A.music('music_march',{fade:0.05})", MUSICW('music_march')],
   ['music_night', 'موسيقى الليل', 'music', "A.music('music_night',{fade:0.05})", MUSICW('music_night')],
@@ -231,6 +236,14 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
   const bytes = {}; for (const [id, b64] of Object.entries(files)) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); bytes[id] = u; }
   const total = evs.reduce((a, e) => a + (e[4] || gap), 0) + 1.5;
   const ctx = new OfflineAudioContext(2, Math.ceil(SR * total), SR);
+  // A gain measurement starts with its asset ready. The offline clock can otherwise run
+  // seconds ahead of an MP3 decode and measure missing samples as a quieter track.
+  const decoding = [], decode = ctx.decodeAudioData.bind(ctx);
+  ctx.decodeAudioData = (...args) => {
+    const promise = decode(...args);
+    decoding.push(promise);
+    return promise;
+  };
   Object.defineProperty(ctx, 'state', { get: () => 'running' });
   const resume = OfflineAudioContext.prototype.resume.bind(ctx); ctx.resume = () => Promise.resolve();
   let comp = null; const cc = ctx.createDynamicsCompressor.bind(ctx); ctx.createDynamicsCompressor = () => (comp = cc());
@@ -244,8 +257,8 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     world: { weather: { wind: { strength: 0.3 }, visibility: Infinity, rainLevel: 0, stormLevel: 0, gusting: false }, sky: { uniforms: { uNight: { value: 0 } } }, props: { fires: [] } },
     sys: { firasa: { amount: 0 }, survival: { thirst: 100 }, combat: null } };
   const Au = createAudio(G); G.audio = Au; Au.unlock(); Au.setVolumes(G.save.settings);
-  // decoding (async, before rendering): wait until it settles
-  let last = -1; for (let k = 0; k < 200; k++) { await new Promise(r => setTimeout(r, 50)); const b = Au.pcmBytes; if (b === last && b > 0) break; last = b; }
+  await Promise.allSettled(decoding.splice(0));
+  await Au.installMotion?.();
   if (!old) Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); else Au.ambience({ wind: 0, storm: 0, fire: 0, night: 0 });
   const E = (n, p) => events.emit(n, p), F = d => ({ pos: { x: d * 0.6, z: d } });
   // P7-TIMING: anim:contact as the actors announce it (hero = the player's actor; others an actor at x, z) — a walker steps on its stride
@@ -257,11 +270,12 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     Au.ambience(old ? { wind: 0, storm: 0, fire: 0, night: 0 } : { wind: 0, storm: 0, fire: 0, night: 0, rain: 0 }); Au.music(null, { fade: 0.05 }); Au.heartbeat(0); events.emit('state:mode', { mode: 'title' }); G.state.mode = 'play'; };
   const windows = []; let t = 0.5; for (const e of evs) { windows.push([t, e[4] || gap]); t += e[4] || gap; }   // 0.5 s lead-in
   let wi = -1, k = 0, grMin = 0; const grW = evs.map(() => 0);
-  const step = () => {
+  const step = async () => {
     const now = k * dt;
     const nwi = windows.findIndex(([s, d]) => now >= s && now < s + d);
     if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', evs[wi][3])(Au, G, E, F, W, R, K); } catch (err) { console.error('event', evs[wi][0], err.message); } } }
     if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; walk.acc += walk.v * dt; const sd = walk.kind === 'wolf' ? 0.25 : walk.v > 3.2 ? 1.16 : 0.42; if (walk.acc >= sd) { walk.acc -= sd; K(walk.kind === 'wolf' ? 'pad' : 'step', { actor: walk.a, x: walk.a.pos.x, z: walk.a.pos.z, model: walk.kind === 'wolf' ? 'wolf' : 'raider', clip: walk.v > 3.2 ? 'run' : 'walk' }); } }
+    if (decoding.length) await Promise.allSettled(decoding.splice(0));
     G.time.now = now; G.time.frame++; Au.update(dt);
     if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
     k++;
@@ -298,6 +312,8 @@ function measureEvent(r) {
 async function checkEvents(browser) {
   const res = await renderEvents(browser, 'new', EVENTS), rows = res.map(measureEvent), bad = [];
   for (const r of rows) if (!r.sound && r.key[0] !== '_') bad.push(r.key + ' silent');
+  for (const r of rows) if (r.sound && (r.key === '_same_trail' || r.key === '_subtitle')) bad.push(r.key + ' repeated cue');
+  for (const r of rows) if (r.key === '_enemy_flee' && r.sound) bad.push('footstep before fleeing raider makes contact');
   const table = {};
   for (const [k, [tg, tol]] of Object.entries(MIXT)) {
     const v = rows.filter((r, i) => EVENTS[i][2] === k).map(r => (k === 'amb' || k === 'music' ? r.Isteady : r.mmax));   // beds and music: integrated, after their 2 s fade-in
@@ -307,9 +323,74 @@ async function checkEvents(browser) {
     if (!ok) bad.push(`mix ${k}: ${lo.toFixed(1)}…${hi.toFixed(1)} (target ${tg} ±${tol})`);
   }
   items.events = { pass: bad.length === 0, n: rows.length, silent: rows.filter(r => !r.sound && r.key[0] !== '_').map(r => r.key), mix: table, bad };
+  fs.mkdirSync(path.join(GAME, '.cache/sound-review'), { recursive: true });
   fs.writeFileSync(path.join(GAME, '.cache/sound-review/events.json'), JSON.stringify(rows, null, 1));
   log(`events: ${rows.length}, silent: ${items.events.silent.length}`); for (const [k, v] of Object.entries(table)) log(`  mix ${k.padEnd(6)} ${v.min}…${v.max} LUFS (target ${v.target} ±${v.tol}) ${v.pass ? 'ok' : 'FAIL'}`);
   return res;
+}
+
+// Keep real buffers, contact dispatch and the whole graph. Isolating the gravel cue makes
+// a mistakenly selected sand cue observable as silence, independent of the recording's level.
+/** Also runnable on its own with --routing. */
+async function checkRouting(browser) {
+  const fireScene = fires => `A.setVolumes({sfx:1});G.camera.matrixWorld={elements:[1,0,0]};G.world.props.fires=${JSON.stringify(fires)};A.ambience({fire:null})`;
+  const flame = (x, lit = true) => ({ position: { x, z: 0 }, lit });
+  const cases = [
+    ['cut-right', '', null, "G.camera.matrixWorld={elements:[1,0,0]}; A.sfx('sfx_impact_sand',{at:{x:4,z:0}})"],
+    ['companion-gravel', '', null, "G.world.terrain={surfaceAt:()=>'gravel'}; G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']}; W('npc',4,1.4)"],
+    ['dodge-gravel', '', null, "G.assets.manifest.sounds={'step.gravel':G.assets.manifest.sounds['step.gravel']};E('player:step',{surface:'gravel',plant:true,clip:'dodge',foot:'L'})"],
+    ['effects-muted', '', null, "A.setVolumes({sfx:0}); A.sfx('sfx_impact_sand',{delay:.8})"],
+    ['fire-right', '', null, fireScene([flame(4)])],
+    ['fire-left', '', null, fireScene([flame(-4)])],
+    ['fire-centre', '', null, fireScene([flame(4), flame(-4)])],
+    ['fire-out', '', null, fireScene([flame(4, false), flame(21)]), 4],
+  ];
+  const [cut, companion, dodge, muted, fireRight, fireLeft, fireCentre, fireOut] = await renderEvents(browser, 'new', cases);
+  const energy = channel => channel.reduce((sum, sample) => sum + sample * sample, 0);
+  const [left, right] = cut.pcm.data.map(energy);
+  const usableRight = right > 0 && right > 4 * left;
+  const gravel = measureEvent(companion).sound;
+  const dodgeGravel = measureEvent(dodge).sound;
+  const silent = muted.pcm.data.every(channel => channel.subarray(Math.floor(.7 * muted.pcm.sr)).every(sample => Math.abs(sample) <= 1 / 32767));
+  const settledPower = take => take.pcm.data.map(channel => energy(channel.subarray(take.pcm.sr)));
+  const [rl, rr] = settledPower(fireRight), [ll, lr] = settledPower(fireLeft), [cl, cr] = settledPower(fireCentre);
+  const firePosition = rr > 4 * rl && ll > 4 * lr && cl > 0 && Math.abs(10 * Math.log10(cl / cr)) < 0.1;
+  const fireQuiet = fireOut.pcm.data.every(channel => channel.subarray(3 * fireOut.pcm.sr).every(sample => Math.abs(sample) <= 1 / 32767));
+  items.routing = { pass: usableRight && gravel && dodgeGravel && silent && firePosition && fireQuiet, cutPansRight: usableRight, companionGravel: gravel, dodgeGravel, mutedTail: silent, firePosition, fireQuiet };
+  log('routing:', JSON.stringify(items.routing));
+}
+
+// Exercising the first touch requires the browser's real autoplay policy, separate from the offline mix tests.
+async function checkGesture() {
+  const { chromium } = require('./perf/_ws.cjs').playwright();
+  const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=document-user-activation-required'] });
+  const server = createServer();
+  const entries = {};
+  let title;
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    for (const entry of ['index', 'world']) {
+      const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 844, height: 390 } });
+      const session = await page.context().newCDPSession(page);
+      await page.route('**/assets/manifest.json*', async route => {
+        // An app-generated key event cannot grant playback or consume the one physical gesture.
+        await session.send('Runtime.evaluate', { expression: "window.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyX'}))", userGesture: false });
+        await page.touchscreen.tap(400, 180);
+        await route.continue();
+      }, { times: 1 });
+      await page.goto(`http://127.0.0.1:${server.address().port}/${entry}.html?test=1&q=low`);
+      await page.waitForFunction(() => window.__hs?.G.audio, null, { timeout: 60000 });
+      entries[entry] = await page.evaluate(() => window.__hs.G.audio.state);
+      await page.close();
+    }
+    title = await require('./gesture-audio-probe.cjs')(browser, 'http://127.0.0.1:' + server.address().port);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  items.gesture = { pass: Object.values(entries).every(state => state === 'running') && title.pass, entries, title };
+  log('first touch:', JSON.stringify(items.gesture));
 }
 
 // ------------------------------------------------------------------------------------------------ the fight: raid wave 3 in lockstep
@@ -401,11 +482,13 @@ async function review(browser, newRes) {
   }
   if (all || flag('files')) checkFiles();
   if (all || flag('static')) checkStatic();
+  if (all || flag('gesture')) await checkGesture();
   let browser = null, ev = null;
-  const needB = all || flag('events') || flag('fight') || flag('review');
+  const needB = all || flag('events') || flag('routing') || flag('fight') || flag('review');
   if (needB) { const { chromium } = require('./perf/_ws.cjs').playwright(); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }); }
   try {
     if (all || flag('events') || flag('review')) ev = await checkEvents(browser);
+    if (all || flag('events') || flag('routing')) await checkRouting(browser);
     if (all || flag('fight')) await checkFight(browser, +(A[A.indexOf('--secs') + 1] || 30) || 30);
     if (flag('review')) await review(browser, ev);
   } finally { if (browser) await browser.close(); }

@@ -1,0 +1,358 @@
+{
+  "baseline": "9da9ec42f9af25d950925c3e8e6901e81d68a409",
+  "playable": "8765d8636ed44eb0a46e66d41b43c4be3943c176",
+  "matchedGameplay": "6ae24c75287d4b9eb2f17b8ceba0aa89bcb99926",
+  "scope": "The matched gameplay capture uses the integrated gameplay commit. The owner release then changed menu layout and focus navigation. Unit, menu, static and all scene budgets below ran on the frozen owner release. Playable source is unchanged by the subsequent documentation commit.",
+  "preview": {
+    "host": "https://haybat-al-shra-1899-v2-1wfn59xbx-no-team-21f8.vercel.app",
+    "status": "READY",
+    "anonymousGalleryHttp": 302,
+    "authenticatedHttp200": [
+      "/",
+      "/world.html",
+      "/?try=practice",
+      "/world.html?try=stray",
+      "/reviews/gameplay-review.html"
+    ],
+    "bothEntryReleaseStamps": "8765d8636ed44eb0a46e66d41b43c4be3943c176",
+    "gallerySource": {
+      "path": "/reviews/gameplay-review.html",
+      "bytes": 297070,
+      "sha256": "53b838c92eac348e7c3515c66cb51e4fd19732d8f4ad298582b3ccff77f12ed8"
+    },
+    "galleryAuthenticatedContent": [
+      "five gameplay comparisons",
+      "14 embedded images",
+      "inline audio"
+    ],
+    "galleryLocalMobile": "Chromium and WebKit each tested at 320x568, 568x320, 390x844, 844x390. Ten comparison toggles, four successful game links, no overflow or errors in each run.",
+    "audioComparisonBeginsAtSeconds": 1.2,
+    "authenticatedGalleryBody": "The first 297070 UTF-8 bytes through </html> match the committed SHA-256. Vercel appends a 163-byte toolbar loader."
+  },
+  "validation": {
+    "unit": {
+      "pass": 130,
+      "fail": 0,
+      "skipped": 0
+    },
+    "bootGzipBytes": {
+      "story": 325786,
+      "world": 325322,
+      "limitPerEntry": 335000
+    },
+    "renderBudget": {
+      "engine": "Playwright WebKit on Linux. Per-scene resource counts, independent of physical frame time.",
+      "passedScenes": 14,
+      "warnings": 0,
+      "measureColumns": [
+        "maxDrawCalls",
+        "maxTriangles",
+        "maxSkinned",
+        "maxTextureMiB",
+        "programs"
+      ],
+      "scenes": {
+        "c0_rifles": [
+          60,
+          101244,
+          9,
+          16.1,
+          29
+        ],
+        "c1_ridge": [
+          47,
+          119870,
+          6,
+          25.4,
+          32
+        ],
+        "c2_storm": [
+          45,
+          110451,
+          5,
+          21.4,
+          29
+        ],
+        "c3_wolves": [
+          42,
+          177088,
+          6,
+          24.1,
+          30
+        ],
+        "r_wave3": [
+          45,
+          175954,
+          8,
+          29.4,
+          32
+        ],
+        "r_duel": [
+          51,
+          160544,
+          5,
+          29.4,
+          32
+        ],
+        "c4_collapse": [
+          52,
+          214760,
+          7,
+          25.4,
+          31
+        ],
+        "c5_signal": [
+          65,
+          155320,
+          9,
+          26.7,
+          30
+        ],
+        "w1_free": [
+          57,
+          176283,
+          7,
+          32.1,
+          31
+        ],
+        "w1_night": [
+          48,
+          140052,
+          4,
+          32.1,
+          32
+        ],
+        "w1_ridge": [
+          52,
+          123285,
+          7,
+          32.1,
+          31
+        ],
+        "w1_well": [
+          43,
+          158885,
+          5,
+          32.1,
+          32
+        ],
+        "w1_stray": [
+          29,
+          62404,
+          1,
+          32.1,
+          31
+        ],
+        "w1_catch": [
+          36,
+          115754,
+          5,
+          32.1,
+          31
+        ]
+      },
+      "commandFromGame": "node tools/gate_budget.cjs --scenes --browser webkit --fresh"
+    }
+  },
+  "story": {
+    "details": "story/council-ridge.json",
+    "checksPassed": 16,
+    "completeAutomatedJourneys": 3,
+    "chaptersPerJourney": 7,
+    "beatsPerJourney": 38,
+    "heldTouchChoices": 15,
+    "endingScores": [
+      0,
+      2,
+      4
+    ],
+    "checkpointResumesOnHighPath": 7,
+    "singleNormalMarchSeconds": 130.02,
+    "largestObservedCueGapSeconds": 27.18,
+    "method": "Normal title followed by scripted input and staged traversal. Normal-speed march timed separately.",
+    "council": "Both rifle choices appear in the goal. Continue restores six acquired marks and the 1000 ms warning."
+  },
+  "world": {
+    "details": "WORLD-GUEST-SLICE.md",
+    "freshStartsToPromiseSimSeconds": [
+      207.48,
+      207.1,
+      207.43
+    ],
+    "medianSimSeconds": 207.43,
+    "firstRiskSimSeconds": 7.82,
+    "explicitHints": 0,
+    "journeyLifecycleAssertionsPassed": 38,
+    "searchSimSeconds": {
+      "oneWrongFork": 24.52,
+      "clean": 18.17
+    },
+    "change": "Returned camel visible by Fuhaid on handover, reload and following morning. New searches and deferred jobs preserve the correct pen state and reward."
+  },
+  "combat": {
+    "details": "duel-parry-20261202.json",
+    "nativeBladeContactAtDecision": "6 of 6 matched decisions",
+    "freezeSamples": 30,
+    "maxGapMmBefore": 223.1,
+    "maxGapMmAfter": 1.22,
+    "extraApproachMaxGapMm": 2.76,
+    "guardPose": "Existing hand grip retained. Changed the playback of the leader’s final approach to guard contact.",
+    "samplesPreserved": {
+      "combatEvents": 27,
+      "inputTransitions": 14,
+      "cameraTransforms": 1021
+    }
+  },
+  "view": {
+    "caravan": {
+      "seed": 71,
+      "viewport": [
+        844,
+        390
+      ],
+      "ticks": [
+        120,
+        360,
+        600,
+        840
+      ],
+      "occludedPercentBefore": [
+        37.93,
+        38.79,
+        28.3,
+        8.49
+      ],
+      "occludedPercentAfter": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "manualOrbitRadians": 0.55,
+      "nextBeat": "c2_ration",
+      "tool": "game/tools/check_caravan_camera.cjs"
+    },
+    "storm": {
+      "seed": 71,
+      "tick": 390,
+      "quality": "medium",
+      "viewport": [
+        844,
+        390
+      ],
+      "visibilityMetres": [
+        12,
+        12
+      ],
+      "draws": [
+        30,
+        30
+      ],
+      "triangles": [
+        107459,
+        107251
+      ],
+      "submittedLines": [
+        300,
+        200
+      ],
+      "heroContrastPixels": [
+        1596,
+        3125
+      ],
+      "meanHeroContrast": [
+        10.61,
+        16.36
+      ],
+      "measure": "Compare matched camera passes with the hero shown and hidden. Count silhouette pixels above a 12 luma difference. Clear day and night contrast controls unchanged.",
+      "tool": "game/tools/capture_weather_review.cjs"
+    }
+  },
+  "uiAndAudio": {
+    "menus": "mobile-menus-20261202.json",
+    "sound": "GAME-SOUND.md",
+    "firstTrustedTap": "Fresh title before was silent. Matched Chromium recording emits one existing sound 9 ms after tap. Muted saves and interruption recovery checked.",
+    "smallScreen": "568x320 landscape at 130% text. The 4 px clipped tab strip grew to 36 px and a real hit now targets Story."
+  },
+  "animalMotion": {
+    "modelAndGaitSources": "Identical in the integrated gameplay and playable commits.",
+    "existingQuadrupedGate": "8 of 8 passed (game/tools/check_quad.cjs).",
+    "wolf": {
+      "scene": "c1_ridge",
+      "seed": 71,
+      "initialPhase": 0.06029834132641554,
+      "sampleHz": 60,
+      "nearGroundRightHindTravelCm": 17.25,
+      "frames": [
+        131,
+        162
+      ],
+      "stanceWindowsOver3Cm": "3/28",
+      "maxThighEdgeStretchCm": 3.74,
+      "compareTargetsCm": {
+        "stanceTravel": 3,
+        "edgeStretch": 2
+      },
+      "reproduceFromGame": "node tools/measure_wolf_gait.mjs --ridge-scene --phase 0.06029834132641554"
+    },
+    "camel": {
+      "terrain": "Chapter one LEVELS.camp terrain. Start at (ledge.x+2, ledge.z-3); aim directly at crestHome. Track length 83.49 m, max grade 27.47 degrees.",
+      "method": "Ridden shipped camel, 120 settling frames then 60 Hz, walking target 2.4 m/s with native acceleration, incline and softness factors. Sample lowest 16 vertices per sole against terrain.heightAt during stance. Straight-line probe bypasses manual steering and props.",
+      "walkWorst": {
+        "frame": 1655,
+        "positionXZ": [
+          5.8583,
+          87.7513
+        ],
+        "actualSpeedMetresPerSecond": 2.062,
+        "fullyBuriedStanceFrames": 7,
+        "rightHindVertexDepthRangeCm": [
+          15.28,
+          25.35
+        ]
+      },
+      "gallopWorstLeftForeDepthRangeCm": [
+        23.51,
+        32.56
+      ],
+      "nextCheck": "Correct terrain contact on this confirmed uphill step, then repeat the native route plus flat-ground, rider and gait regression checks.",
+      "normalCameraConfirmation": {
+        "scene": "c1_ride cold checkpoint, native mounted controllers and camera in Chromium. Game tester stepped at 60 Hz with a 0.6 forward input, normal collisions; no yaw, teleport or pose overrides.",
+        "viewport": [
+          844,
+          390
+        ],
+        "startXZ": [
+          -1,
+          151
+        ],
+        "targetXZ": [
+          8,
+          68
+        ],
+        "elapsedSeconds": 28.43,
+        "frame": 1706,
+        "rootXZ": [
+          6.047,
+          86.011
+        ],
+        "rightHindSoleVertices": 16,
+        "belowSandDepthRangeCm": [
+          15.2,
+          25.27
+        ],
+        "projectedBoundsPx": [
+          432,
+          332,
+          441,
+          335
+        ],
+        "image": "story/camel-slope-8765d86.jpg"
+      }
+    }
+  },
+  "remaining": {
+    "physicalDevice": "iPhone 15 Pro Max Safari, 60 fps mode. Reach Mani’s promise in world.html?tester=1, then capture 1024 playing frames and compare p95 to 18 ms. Physical speaker, two-thumb feel, display legibility, assistive reader and first-time comprehension were not verified.",
+    "worldExpansion": "Guest opening and stray activity are playable. The rest of the three-night camp, pastures, horse systems and caravan economy remain design milestones. See ../briefs/GDD-P1.md and ../STUDY-GDD-1.1.ar.md."
+  }
+}

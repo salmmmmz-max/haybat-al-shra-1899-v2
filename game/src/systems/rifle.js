@@ -78,7 +78,12 @@ export function createRifle(G, { ui, RS, juice, assistOf, swallow, pl, ev, TIMIN
     // clip's own aimed stretch plays back and forth slowly (not a frozen frame)
     { const Am = TIMING.anim.aim; Pl.actor.overlay(null); Pl.actor.play('aim', { fade: 0.3, loop: false, from: Am.from }); Pl.actor.holdBetween(Am.hold[0], Am.hold[1], Am.rate); }
     ui.mode = 'rifle'; ui.hold = 'combat.rifle.steady';
+    const layer = G.assets.manifest.sounds?.['match.hiss']?.L[0];
+    const wick = layer && G.audio.loop(layer.ids[0], { volume: layer.gain, fade: 0.14 });
+    const offPause = G.events.on('pause', e => wick?.setVolume(e.paused ? 0 : layer.gain, 0.02));
+    const cool = () => { offPause(); wick?.stop(0.025); };
     const restore = () => {
+      cool();
       if (RS.state === R) RS.state = null;
       if (Pl.combat === rifleHook) Pl.combat = null;
       if (cam) { if (cam.setFov) cam.setFov(null, 0.5); if (cam.setDistance) cam.setDistance(null); if (cam.follow) cam.follow(); }
@@ -101,6 +106,7 @@ export function createRifle(G, { ui, RS, juice, assistOf, swallow, pl, ev, TIMIN
       await sc.until(() => !G.sys.interact.held || G.state.fastText);
       // fire
       const err = cam ? cam.aimError(target) : 0, hit = err <= tol;
+      cool();
       R.fired = true; R.kick = 1; R.rcT = 0;                               // p6_motion: the kick goes through his body (Side_Shot has none)
       const obj = Pl.itemObject; if (obj) { obj.updateWorldMatrix(true, false); _v.set(0, 1.5, 0).applyMatrix4(obj.matrixWorld); juice().flash(_v); juice().smoke(_v); }
       juice().shake(0.7); juice().haptic(50);

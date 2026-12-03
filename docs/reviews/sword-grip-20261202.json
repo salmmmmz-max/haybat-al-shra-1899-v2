@@ -1,0 +1,514 @@
+{
+  "runtime": "b771eeeaaede9aab89474ebc215957b8c2a75f98",
+  "baseline": "028479ea6994c5b44651ac4ef1c5c405b41c66ca",
+  "sword": {
+    "meshSha256": "3ad5c2dbed47a230c29258b46ff7dc996ec3a09c6a0f906392c030022e4891c8",
+    "lowerLodSha256": "8ff5808119deca652e6cd70005e2acb8603ab9761754d52b2ad6f65d95abbcaf",
+    "vertices": 2713,
+    "nearTriangles": 3268,
+    "farTriangles": 704,
+    "apexYmm": 950,
+    "sectionsMethod": "Intersect rendered prop triangles with planes perpendicular to local +Y after the manifest transform. Each pair gives width and thickness of the minimum-area rectangle around the section, in millimetres. Near and far use the actual indexed meshes.",
+    "sections": [
+      {
+        "heightMm": 90,
+        "previousNearMm": [
+          49.28,
+          48.44
+        ],
+        "previousFarMm": [
+          47.04,
+          46.73
+        ],
+        "fittedNearMm": [
+          33.05,
+          32.48
+        ],
+        "fittedFarMm": [
+          31.88,
+          29.31
+        ]
+      },
+      {
+        "heightMm": 110,
+        "previousNearMm": [
+          48.63,
+          48.61
+        ],
+        "previousFarMm": [
+          45.98,
+          41.54
+        ],
+        "fittedNearMm": [
+          32.57,
+          32.55
+        ],
+        "fittedFarMm": [
+          30.44,
+          27.87
+        ]
+      },
+      {
+        "heightMm": 140,
+        "previousNearMm": [
+          48.75,
+          48.69
+        ],
+        "previousFarMm": [
+          45.5,
+          42.36
+        ],
+        "fittedNearMm": [
+          32.68,
+          32.62
+        ],
+        "fittedFarMm": [
+          28.82,
+          26.68
+        ]
+      },
+      {
+        "heightMm": 190,
+        "previousNearMm": [
+          205.46,
+          70.38
+        ],
+        "previousFarMm": [
+          176.28,
+          69.79
+        ],
+        "fittedNearMm": [
+          205.46,
+          70.38
+        ],
+        "fittedFarMm": [
+          173.79,
+          70.13
+        ]
+      },
+      {
+        "heightMm": 230,
+        "previousNearMm": [
+          49.7,
+          32.12
+        ],
+        "previousFarMm": [
+          49.25,
+          38.22
+        ],
+        "fittedNearMm": [
+          49.7,
+          32.12
+        ],
+        "fittedFarMm": [
+          49.25,
+          38.22
+        ]
+      },
+      {
+        "heightMm": 500,
+        "previousNearMm": [
+          47.1,
+          33.25
+        ],
+        "previousFarMm": [
+          46.79,
+          33.21
+        ],
+        "fittedNearMm": [
+          47.1,
+          33.25
+        ],
+        "fittedFarMm": [
+          46.79,
+          33.21
+        ]
+      }
+    ],
+    "nearTopologyMatches": true,
+    "maxPairedVertexDisplacementAbove180mm": 0.0584,
+    "maxPairedVertexDisplacementUnit": "mm"
+  },
+  "hand": {
+    "stance": "Chromium, 844×390, low tier, normal duel and a basic raider. Each of 16 radial directions at prop y=110 mm records whether it meets right-hand skin within 40 mm of the handle axis. These counts describe the local skin coverage.",
+    "directionsMeetingSkin": [
+      {
+        "model": "dhari",
+        "previous": 10,
+        "fitted": 14
+      },
+      {
+        "model": "leader",
+        "previous": 7,
+        "fitted": 13
+      },
+      {
+        "model": "raider",
+        "previous": 10,
+        "fitted": 10
+      }
+    ],
+    "dhariPalmBeforeDigitClosure": {
+      "location": "Middle slice at y=110 mm. Intersect palm and handle along local X through their calibrated centre.",
+      "previousOverlapMm": 43.11,
+      "fittedOverlapMm": 0,
+      "fittedNearFaceGapMm": 2.92
+    },
+    "dhariDistalLandmarks": {
+      "sourceVertices": [
+        545,
+        68,
+        42,
+        112,
+        304
+      ],
+      "digits": [
+        "thumb",
+        "index",
+        "middle",
+        "ring",
+        "little"
+      ],
+      "distanceBeyondCalibrated16_5mmShaftRadiusMm": {
+        "open": [
+          50.8,
+          93.5,
+          98.9,
+          84.1,
+          53.4
+        ],
+        "closed": [
+          0.9,
+          11.5,
+          11.7,
+          11.2,
+          3.7
+        ]
+      },
+      "sampledClips": [
+        "counter",
+        "guard",
+        "parry",
+        "slash",
+        "slash2",
+        "stance",
+        "thrust",
+        "walk"
+      ],
+      "maximumDriftMm": 0.0,
+      "interpretation": "These outer landmarks describe the curl of named fingers. Skin elsewhere on each pad can be closer to the handle."
+    },
+    "shaftContactProfile": {
+      "method": "During the normal low-tier duel, cast 16 radial rays at each prop height of 75, 90, 110, 130 and 150 mm. Count rays whose first posed hand and actual hilt surfaces differ by 5 mm or less. Each model has 80 samples.",
+      "counts": [
+        {
+          "model": "dhari",
+          "previous": 16,
+          "fitted": 41
+        },
+        {
+          "model": "leader",
+          "previous": 2,
+          "fitted": 27
+        },
+        {
+          "model": "raider",
+          "previous": 10,
+          "fitted": 29
+        }
+      ]
+    }
+  },
+  "contacts": {
+    "scene": "Two approaches to the same r_duel fight, seed 71, 60 Hz, 844×390. Matching decision ticks and five end-of-tick poses during each contact hold.",
+    "method": "Clip both rendered near-LOD sword triangle surfaces at local y=225 mm for the blade and y=181 mm for the guard plus blade. Transform by each recorded weapon world matrix. Measure the minimum finite triangle-to-triangle distance. Zero is a mesh intersection to numerical precision.",
+    "pairs": [
+      {
+        "approach": "normal",
+        "tick": 162,
+        "previous": {
+          "bladeDecisionCm": 0,
+          "bladeHeldRangeCm": [
+            0,
+            0
+          ],
+          "guardAndBladeDecisionCm": 0,
+          "guardAndBladeHeldRangeCm": [
+            0,
+            0
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 5.2,
+          "bladeHeldRangeCm": [
+            4.57,
+            6.03
+          ],
+          "guardAndBladeDecisionCm": 2.39,
+          "guardAndBladeHeldRangeCm": [
+            2.39,
+            2.61
+          ]
+        }
+      },
+      {
+        "approach": "normal",
+        "tick": 320,
+        "previous": {
+          "bladeDecisionCm": 21.26,
+          "bladeHeldRangeCm": [
+            20.68,
+            21.76
+          ],
+          "guardAndBladeDecisionCm": 14.53,
+          "guardAndBladeHeldRangeCm": [
+            14.02,
+            15.0
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 27.01,
+          "bladeHeldRangeCm": [
+            26.39,
+            27.86
+          ],
+          "guardAndBladeDecisionCm": 21.51,
+          "guardAndBladeHeldRangeCm": [
+            20.93,
+            22.31
+          ]
+        }
+      },
+      {
+        "approach": "normal",
+        "tick": 500,
+        "previous": {
+          "bladeDecisionCm": 12.03,
+          "bladeHeldRangeCm": [
+            11.4,
+            12.85
+          ],
+          "guardAndBladeDecisionCm": 12.03,
+          "guardAndBladeHeldRangeCm": [
+            11.4,
+            12.85
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 0,
+          "bladeHeldRangeCm": [
+            0,
+            0
+          ],
+          "guardAndBladeDecisionCm": 0,
+          "guardAndBladeHeldRangeCm": [
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "approach": "offset",
+        "tick": 166,
+        "previous": {
+          "bladeDecisionCm": 8.32,
+          "bladeHeldRangeCm": [
+            7.71,
+            9.12
+          ],
+          "guardAndBladeDecisionCm": 8.32,
+          "guardAndBladeHeldRangeCm": [
+            7.71,
+            9.12
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 0,
+          "bladeHeldRangeCm": [
+            0,
+            0
+          ],
+          "guardAndBladeDecisionCm": 0,
+          "guardAndBladeHeldRangeCm": [
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "approach": "offset",
+        "tick": 328,
+        "previous": {
+          "bladeDecisionCm": 15.02,
+          "bladeHeldRangeCm": [
+            14.71,
+            15.3
+          ],
+          "guardAndBladeDecisionCm": 14.01,
+          "guardAndBladeHeldRangeCm": [
+            13.52,
+            14.71
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 19.47,
+          "bladeHeldRangeCm": [
+            18.91,
+            20.14
+          ],
+          "guardAndBladeDecisionCm": 16.85,
+          "guardAndBladeHeldRangeCm": [
+            16.85,
+            16.91
+          ]
+        }
+      },
+      {
+        "approach": "offset",
+        "tick": 514,
+        "previous": {
+          "bladeDecisionCm": 18.88,
+          "bladeHeldRangeCm": [
+            18.17,
+            19.82
+          ],
+          "guardAndBladeDecisionCm": 18.88,
+          "guardAndBladeHeldRangeCm": [
+            18.17,
+            19.82
+          ]
+        },
+        "fitted": {
+          "bladeDecisionCm": 6.51,
+          "bladeHeldRangeCm": [
+            5.6,
+            7.2
+          ],
+          "guardAndBladeDecisionCm": 6.51,
+          "guardAndBladeHeldRangeCm": [
+            5.6,
+            7.2
+          ]
+        }
+      }
+    ],
+    "surfacesIntersectingThroughFiveHeldFrames": {
+      "previous": 1,
+      "fitted": 2,
+      "total": 6
+    },
+    "limits": "The six authored guard poses include visibly separated blades. The largest guard-plus-blade separation during a hold is 19.82 cm in the previous build and 22.31 cm with the fitted grips. Broader guard-pose authoring would address contact accuracy across these approaches."
+  },
+  "reproduce": [
+    "From game/, run node tools/measure_sword_grip.mjs --baseline /path/to/028479e/game to compare the installed model assets. Install game dependencies in each checkout first.",
+    "Build each checkout with node tools/build.mjs --dev. Using the current tools/capture_duel.cjs, capture each checkout with node tools/capture_duel.cjs /path/to/target/game /tmp/review --contacts. Add --offset for the second approach and choose a distinct output directory.",
+    "For each capture, run node tools/measure_sword_grip.mjs --game /path/to/target/game --contacts /tmp/review/contacts.json. The output includes every decision and held sample."
+  ],
+  "gallery": {
+    "url": "/reviews/duel-grip.html",
+    "seed": 71,
+    "viewport": [
+      844,
+      390
+    ],
+    "detailScale": 4,
+    "sha256": "26e3b9e5660bb5d663ad1357d0701101b9e8bef6888e6346ee7cdac799da15cc",
+    "cases": [
+      {
+        "scene": "duel",
+        "tick": 90,
+        "actor": "dhari",
+        "pose": "walk",
+        "maxCameraMatrixDelta": 0.0
+      },
+      {
+        "scene": "duel",
+        "tick": 156,
+        "actor": "leader",
+        "pose": "slash",
+        "maxCameraMatrixDelta": 0.0
+      },
+      {
+        "scene": "duel",
+        "tick": 204,
+        "actor": "dhari",
+        "pose": "counter",
+        "maxCameraMatrixDelta": 0.0
+      },
+      {
+        "scene": "guard",
+        "tick": 139,
+        "actor": "dhari",
+        "pose": "guard",
+        "maxCameraMatrixDelta": 0.0
+      },
+      {
+        "scene": "wadi",
+        "tick": 510,
+        "actor": "w0",
+        "pose": "slash",
+        "maxCameraMatrixDelta": 0.0
+      }
+    ]
+  },
+  "runtimeChecks": {
+    "unitTestsPassed": 129,
+    "regressionTestsFailOnPreviousBuild": 3,
+    "nearScene": "r_duel, low tier, 844×390, Chromium and WPE WebKit",
+    "previousAndFitted": {
+      "drawCalls": 37,
+      "triangles": 101710,
+      "shaderPrograms": 32
+    },
+    "extraCachedGeometriesInFittedScene": 1,
+    "releaseBootGzip9": {
+      "storyBytes": 323888,
+      "worldBytes": 323800,
+      "maximumBytes": 335000
+    },
+    "device": "Desktop browser engines with mobile layouts. Physical iPhone not measured.",
+    "peakScenesWebKit": {
+      "r_wave3": {
+        "drawCalls": 45,
+        "triangles": 175954,
+        "skinned": 8
+      },
+      "r_duel": {
+        "drawCalls": 51,
+        "triangles": 160544,
+        "skinned": 5
+      },
+      "both": {
+        "programs": 32,
+        "textureMiB": 29.4,
+        "budgetWarnings": 0
+      }
+    }
+  },
+  "assetSource": "Existing project sword in game/assets.sources.json. Handle reshaped by game/tools/assets.mjs; original texture, character meshes, and animations retained.",
+  "release": {
+    "commit": "a32cf3bbef23b9bae2fc6ddbb42bcfe0052282a9",
+    "privateDeployment": "https://haybat-al-shra-1899-v2-oyztnftoy-no-team-21f8.vercel.app",
+    "authChecks": {
+      "signedInDuelStatus": 200,
+      "signedInPracticeStatus": 200,
+      "signedInGalleryStatus": 200,
+      "remoteGalleryImages": 20,
+      "storyBuildStampMatches": true,
+      "signedOutDuelStatus": 302,
+      "signedOutGalleryStatus": 302
+    },
+    "releaseBootGzip9": {
+      "storyBytes": 323889,
+      "worldBytes": 323802,
+      "maximumBytes": 335000
+    },
+    "productionPractice": {
+      "check": "production-duel-practice",
+      "pass": true,
+      "engine": "webkit",
+      "persistentSaveCopies": 4
+    },
+    "beforeAfterTapsAcrossTwoViewportsAndTwoBrowsers": 40
+  }
+}

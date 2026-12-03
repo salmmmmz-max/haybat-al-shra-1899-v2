@@ -3,8 +3,8 @@
  * entry never writes. Two copies (`hs1899.world.v1`, `hs1899.world.v1.b`), each sealed with a CRC-32 of its JSON; every save writes
  * both; a load takes the newest copy whose seal holds (a damaged copy falls back to the other, a missing or damaged pair starts fresh).
  * No wall clock and no identifier in it: copies are ordered by a save counter (`seq`).
- *   data = { v: 1, seq, profile: { settings }, character: { name, preset }, progress: { day, phase, skills, standing, tasks },
- *            world: { player: { x, z, yaw } | null, camel: { x, z, yaw } | null } }
+ *   data = { v: 1, seq, profile: { settings }, character: { name, preset }, progress: see world-progress.js,
+ *            world: { player, camel, wadha } }     (each place is { x, z, yaw } or null)
  *   createWorldSave({ store, events, defaults }) → { data, load() → { from: 'a'|'b'|'fresh', damaged: ['a'|'b'], newer }, save(reason) → bool,
  *     failing, last }
  *   A copy with a sound seal but a NEWER version (v > 1: written by a later build — an old page left open, a cached build) is not
@@ -16,6 +16,7 @@
  * Events: world:saved { reason, seq } · world:saveFailed { reason, error, first }.
  */
 import { crc32Text, hex8 } from './crc32.js';
+import { freshProgress, readSliceProgress } from './world-progress.js';
 
 export const WORLD_KEY = 'hs1899.world.v1';
 export const COPY_KEYS = [WORLD_KEY, WORLD_KEY + '.b'];
@@ -26,9 +27,9 @@ export function freshWorld() {
   return {
     v: 1, seq: 0,
     profile: { settings: null },                      // this entry's settings (null: start from the story's, read only)
-    character: { name: '', preset: 0 },               // stub — S2: the name list and the three looks
-    progress: { day: 0, phase: 'night', skills: {}, standing: 0, tasks: [] },   // placeholders for S2/S3 (skills, standing, tasks)
-    world: { player: null, camel: null },
+    character: { name: '', preset: 0 },
+    progress: freshProgress(),
+    world: { player: null, camel: null, wadha: null },
   };
 }
 
@@ -48,16 +49,18 @@ export function normalize(o, defaults = {}) {
     for (const k of ['camFollow', 'reduceMotion']) if (typeof src[k] === 'boolean') s[k] = src[k];
     w.profile.settings = s;
   }
-  if (plain(o.character)) { if (typeof o.character.name === 'string') w.character.name = o.character.name.slice(0, 24); w.character.preset = num(o.character.preset, 0, 99) || 0; }
+  if (plain(o.character)) {
+    if (typeof o.character.name === 'string') w.character.name = o.character.name.slice(0, 24);
+    if (Number.isInteger(o.character.preset) && o.character.preset >= 0 && o.character.preset <= 2) w.character.preset = o.character.preset;
+  }
   const p = o.progress;
   if (plain(p)) {
     const day = num(p.day, 0, MAX_DAY); if (day !== null) w.progress.day = Math.floor(day);
     if (PHASES.includes(p.phase)) w.progress.phase = p.phase;
-    if (plain(p.skills)) w.progress.skills = { ...p.skills };
     w.progress.standing = num(p.standing, -1000, 1000) || 0;
-    if (Array.isArray(p.tasks)) w.progress.tasks = p.tasks.slice(0, 32);
+    readSliceProgress(w.progress, p);
   }
-  if (plain(o.world)) { w.world.player = place(o.world.player); w.world.camel = place(o.world.camel); }
+  if (plain(o.world)) { w.world.player = place(o.world.player); w.world.camel = place(o.world.camel); w.world.wadha = place(o.world.wadha); }
   return w;
 }
 export const seal = o => { const j = JSON.stringify(o); return hex8(crc32Text(j)) + j; };
@@ -72,34 +75,47 @@ export function unseal(s, defaults) { const o = opened(s); return o ? normalize(
 /** a sealed copy of a later version than this build reads (v > 1) */
 export const isNewer = s => { const o = opened(s); return plain(o) && typeof o.v === 'number' && o.v > 1; };
 
-export function createWorldSave({ store = () => { try { return window.localStorage; } catch { return null; } }, events = null, defaults = {} } = {}) {
-  let data = freshWorld(), failing = false, newer = false;
+export function createWorldSave({ store = () => { try { return window.localStorage; } catch { return null; } }, events = null, defaults = {}, copyKeys = COPY_KEYS } = {}) {
+  let data = freshWorld(), failing = false, newer = false, lastSeq = 0;
   const ws = {
     get data() { return data; },
     get failing() { return failing; },
     last: null,                                      // what the last load found (tests, the tester line never sees it)
     load() {
       const st = store(), got = [], damaged = [];
-      COPY_KEYS.forEach((k, i) => {
+      copyKeys.forEach((k, i) => {
         let raw = null; try { raw = st ? st.getItem(k) : null; } catch { raw = null; }
         if (raw == null) return;
         const o = unseal(raw, defaults); if (o) got.push({ o, from: i ? 'b' : 'a' }); else if (isNewer(raw)) newer = true; else damaged.push(i ? 'b' : 'a');
       });
       got.sort((a, b) => b.o.seq - a.o.seq);
       data = got.length ? got[0].o : freshWorld();
+      lastSeq = data.seq;
       ws.last = { from: got.length ? got[0].from : 'fresh', damaged, seq: data.seq, newer };
       return ws.last;
     },
     /** write both copies (seq + 1) → true when at least one reached the store */
     save(reason = 'manual') {
       let ok = 0, err = null;
-      if (newer) err = 'newer';                      // a later build's save is on this device: never overwritten from here
-      else {
-        data.seq++;
-        const s = seal(data), st = store();
-        for (const k of COPY_KEYS) { try { if (!st) throw new Error('storage unavailable'); st.setItem(k, s); ok++; } catch (e) { err = e; } }
+      const st = store();
+      // Another tab may have saved since load(). A hide/menu write from a stale
+      // tab must not undo a reward, a finished activity or a newer save format.
+      if (!newer && st) {
+        try {
+          for (const key of copyKeys) {
+            const copy = opened(st.getItem(key));
+            if (copy?.v > 1) newer = true;
+            else if (copy?.v === 1 && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
+          }
+        } catch (e) { err = e; }
       }
-      if (ok) { failing = false; if (events) events.emit('world:saved', { reason, seq: data.seq }); return true; }
+      if (newer) err = 'newer';                      // a later build's save is on this device: never overwritten from here
+      else if (!err) {
+        data.seq = lastSeq + 1;
+        const s = seal(data);
+        for (const k of copyKeys) { try { if (!st) throw new Error('storage unavailable'); st.setItem(k, s); ok++; } catch (e) { err = e; } }
+      }
+      if (ok) { lastSeq = data.seq; failing = false; if (events) events.emit('world:saved', { reason, seq: data.seq }); return true; }
       const first = !failing; failing = true;
       if (events) events.emit('world:saveFailed', { reason, error: String((err && err.name) || err), first });
       return false;

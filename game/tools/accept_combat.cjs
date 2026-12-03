@@ -47,7 +47,7 @@ async function open(o, url) {
   return page;
 }
 const pump = page => page.evaluate(() => { const G = __hs.G; window.__pump = setInterval(() => { G.loop.render = false; G.loop.tick(1 / 60); }, 16); });
-const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
+const touch = (page, type, pts, timestamp) => page.cdp.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: pts.map((p, i) => ({ x: p.x, y: p.y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
 
 (async () => {
   const { createServer } = await import(path.join(__dirname, 'serve.mjs'));
@@ -57,7 +57,7 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
   try {
     // ---------------------------------------------------------------------------------------- the in-page checks
     if (!argv.includes('--skip-inpage')) {
-      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13', 'K-14', 'K-15', 'K-16', 'K-17'].filter(want);
+      const ids = ['K-01', 'K-02', 'K-03', 'K-04', 'K-05', 'K-06', 'K-07', 'K-08', 'K-09', 'K-10', 'K-11', 'K-12', 'K-13', 'K-14', 'K-15', 'K-16', 'K-17', 'K-Target'].filter(want);
       if (ids.length) {
         const page = await open({ viewport: { width: 844, height: 390 } }, `/harness/harness.html?m=accept_combat&test=1&q=medium&only=${ids.join(',')}`);
         const r = await page.evaluate(() => window.__harness.api.run());
@@ -88,10 +88,12 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         await touch(page, 'touchEnd', []); await sleep(120);
         const slow = await page.evaluate(() => ({ dodges: window.__d, looks: window.__look }));
         // flick: 70 stage px to the stage's left in ≈ 50 ms → a dodge to the left (stick space x ≈ −1)
-        await touch(page, 'touchStart', [C(sx, sy)]); await sleep(16);
-        await touch(page, 'touchMove', [C(sx - 25, sy - 4)]); await sleep(16);
-        await touch(page, 'touchMove', [C(sx - 70, sy - 8)]); await sleep(16);
-        await touch(page, 'touchEnd', []); await sleep(200);
+        // Stamp the gesture samples: host scheduling under software GL can otherwise stretch a flick past 180 ms.
+        const flickStart = Date.now() / 1000;
+        await touch(page, 'touchStart', [C(sx, sy)], flickStart);
+        await touch(page, 'touchMove', [C(sx - 25, sy - 4)], flickStart + 0.016);
+        await touch(page, 'touchMove', [C(sx - 70, sy - 8)], flickStart + 0.032);
+        await touch(page, 'touchEnd', [], flickStart + 0.050); await sleep(200);
         const flick = await page.evaluate(() => ({ dodges: window.__d, dir: { x: +__hs.G.input.dodgeDir.x.toFixed(2), y: +__hs.G.input.dodgeDir.y.toFixed(2) } }));
         await sleep(500);
         // a tap on «اضرب» (with a small finger roll): one strike, no look
@@ -99,9 +101,26 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         const sw0 = await page.evaluate(() => window.__sw);
         await touch(page, 'touchStart', [{ x: b.x, y: b.y }]); await sleep(60); await touch(page, 'touchMove', [{ x: b.x + 6, y: b.y + 5 }]); await sleep(40); await touch(page, 'touchEnd', []); await sleep(400);
         const tap = await page.evaluate(s0 => ({ swings: window.__sw - s0, looks: window.__look }), sw0);
-        const ok = slow.dodges === 0 && slow.looks >= 5 && flick.dodges === 1 && flick.dir.x < -0.9 && tap.swings === 1 && tap.looks === 0 && /اضرب/.test(b.label) && b.key === 'J';
+        // A mobile overlay can blur the window and consume the original pointerup.
+        // Keep that pointer open while checking the button latch, then lift and try a new trusted touch.
+        await touch(page, 'touchStart', [{ x: b.x, y: b.y }]);
+        const releasedOnBlur = await page.evaluate(() => {
+          const strike = document.querySelector('.tb.ctx');
+          const wasDown = strike.classList.contains('down');
+          window.dispatchEvent(new Event('blur'));
+          return wasDown && !strike.classList.contains('down');
+        });
+        await touch(page, 'touchEnd', []);
+        await sleep(850);
+        const priorSwings = await page.evaluate(() => window.__sw);
+        await touch(page, 'touchStart', [{ x: b.x, y: b.y }]);
+        await sleep(60);
+        await touch(page, 'touchEnd', []);
+        await sleep(400);
+        const recovered = await page.evaluate(n => window.__sw === n + 1, priorSwings);
+        const ok = releasedOnBlur && recovered && slow.dodges === 0 && slow.looks >= 5 && flick.dodges === 1 && flick.dir.x < -0.9 && tap.swings === 1 && tap.looks === 0 && /اضرب/.test(b.label) && b.key === 'J';
         if (!ok) allOk = false;
-        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, slowDrag: slow, flick: { dodges: flick.dodges - slow.dodges, dir: flick.dir }, strikeTap: tap, buttonLabel: b.label.trim(), keyHint: b.key, ok });
+        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, slowDrag: slow, flick: { dodges: flick.dodges - slow.dodges, dir: flick.dir }, strikeTap: tap, releasedOnBlur, recovered, buttonLabel: b.label.trim(), keyHint: b.key, ok });
         await page.ctx.close();
       }
       items['K-04_touch'] = { pass: allOk, detail: rows };
@@ -185,6 +204,13 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         const page = await open({ viewport: vp }, '/harness/harness.html?m=combat&foes=1&test=1&loop=0');
         await page.evaluate(() => {
           const G = __hs.G; window.__dg = []; window.__look = 0;
+          document.querySelector('.tb.dodge').addEventListener('pointerdown', e => {
+            window.__dodgeDown = { sample: e.timeStamp, delivered: performance.now() };
+          }, { capture: true, once: true });
+          const guard = document.querySelector('.tb.guard');
+          let downAt;
+          guard.addEventListener('pointerdown', e => { downAt = e.timeStamp; window.__swipeMs = null; }, true);
+          guard.addEventListener('pointermove', e => { window.__swipeMs = Math.round(e.timeStamp - downAt); }, true);
           G.events.on('combat:dodge', e => window.__dg.push({ t: performance.now(), x: +e.x.toFixed(2), z: +e.z.toFixed(2), dir: { x: +G.input.dodgeDir.x.toFixed(2), y: +G.input.dodgeDir.y.toFixed(2) } }));
           const add = G.input.addLook; G.input.addLook = (x, y) => { if (x || y) window.__look++; return add(x, y); };
           G.sys.combat.active.nextAttack = 1e9;
@@ -196,26 +222,42 @@ const touch = (page, type, pts) => page.cdp.send('Input.dispatchTouchEvent', { t
         const g = await ctr('.tb.guard'), d = await ctr('.tb.dodge');
         // «صدّ» held, then «تنحَّ» tapped with a second finger: the dodge starts within 150 ms, backwards with no stick
         await touch(page, 'touchStart', [g]); await sleep(120);
-        const t0 = await page.evaluate(() => performance.now());
         await touch(page, 'touchStart', [g, d]); await sleep(200);
-        const tap = await page.evaluate(t => { const e = window.__dg[0]; return e ? { ms: Math.round(e.t - t), dir: e.dir, guardHeld: __hs.G.input.held('guard') } : null; }, t0);
+        const tap = await page.evaluate(() => {
+          const e = window.__dg[0], down = window.__dodgeDown;
+          if (!e || !down) return null;
+          return { ms: Math.round(e.t - down.sample), dispatchMs: Math.round(down.delivered - down.sample),
+            gameMs: Math.round(e.t - down.delivered), dir: e.dir, guardHeld: __hs.G.input.held('guard') };
+        });
         await touch(page, 'touchEnd', []); await sleep(700);
         // a fast swipe off «صدّ» (70 stage px in ≈ 50 ms) dodges that way; a slow drag off it only looks
         const gs = await page.evaluate(() => { const r = document.querySelector('.tb.guard').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         const S = st.rotated ? { u: gs.y, v: st.h - gs.x } : { u: gs.x, v: gs.y };
-        await touch(page, 'touchStart', [C(S.u, S.v)]); await sleep(16);
-        await touch(page, 'touchMove', [C(S.u - 30, S.v)]); await sleep(16);
-        await touch(page, 'touchMove', [C(S.u - 70, S.v)]); await sleep(16);
-        await touch(page, 'touchEnd', []); await sleep(700);
-        const swipe = await page.evaluate(() => ({ dodges: window.__dg.length, last: window.__dg[window.__dg.length - 1] && window.__dg[window.__dg.length - 1].dir }));
+        // Match K-04's gesture sample timestamps. Waiting on the CDP acknowledgement can turn
+        // a requested fast swipe into a real slow drag on the shared software renderer.
+        const flickStart = Date.now() / 1000;
+        await touch(page, 'touchStart', [C(S.u, S.v)], flickStart);
+        await touch(page, 'touchMove', [C(S.u - 30, S.v)], flickStart + 0.016);
+        await touch(page, 'touchMove', [C(S.u - 70, S.v)], flickStart + 0.032);
+        await touch(page, 'touchEnd', [], flickStart + 0.050); await sleep(700);
+        const swipe = await page.evaluate(() => ({ sampleMs: window.__swipeMs, dodges: window.__dg.length, last: window.__dg[window.__dg.length - 1] && window.__dg[window.__dg.length - 1].dir }));
         await page.evaluate(() => { window.__look = 0; });
         await touch(page, 'touchStart', [C(S.u, S.v)]);
         for (let k = 1; k <= 12; k++) { await sleep(40); await touch(page, 'touchMove', [C(S.u - k * 8, S.v)]); }
         await touch(page, 'touchEnd', []); await sleep(300);
         const slow = await page.evaluate(() => ({ dodges: window.__dg.length, looks: window.__look }));
-        const ok = !!tap && tap.ms < 150 && tap.dir.y < -0.9 && tap.guardHeld && swipe.dodges === 2 && swipe.last && swipe.last.x < -0.9 && slow.dodges === 2 && slow.looks >= 3;
+        // A second finger on the same button cannot take over the original guard gesture.
+        const holder = C(S.u, S.v - 8);
+        await touch(page, 'touchStart', [holder]); await sleep(220);
+        await touch(page, 'touchStart', [holder, C(S.u, S.v + 8)]);
+        await touch(page, 'touchMove', [holder, C(S.u - 58, S.v + 8)]); await sleep(70);
+        const secondFinger = await page.evaluate(() => ({ dodges: window.__dg.length, guardHeld: __hs.G.input.held('guard') }));
+        await touch(page, 'touchEnd', []);
+        const fastLeft = Math.abs(swipe.sampleMs - 32) <= 1 && swipe.dodges === 2 && swipe.last?.x < -0.9;
+        const ok = !!tap && tap.ms >= 0 && tap.ms < 150 && tap.dir.y < -0.9 && tap.guardHeld && fastLeft
+          && slow.dodges === 2 && slow.looks >= 3 && secondFinger.dodges === slow.dodges && secondFinger.guardHeld;
         if (!ok) allOk = false;
-        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, guardThenDodge: tap, swipeOffGuard: swipe, slowDragOffGuard: slow, ok });
+        rows.push({ viewport: [vp.width, vp.height], rotated: st.rotated, guardThenDodge: tap, swipeOffGuard: swipe, slowDragOffGuard: slow, secondFinger, ok });
         await page.ctx.close();
       }
       items['K-18_touch'] = { pass: allOk, detail: rows };

@@ -65,17 +65,21 @@ uniform float uSize, uGrow; varying vec2 vUv; varying float vD;
 void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0,0.0,0.0,1.0); vD = -mv.z;
   float s = uSize + max(vD,0.0) * uGrow; mv.xy += (uv - 0.5) * 2.0 * s; gl_Position = projectionMatrix * mv; }`;
 const GLOW_FS = `
-uniform vec3 uColor; uniform float uA, uT, uPulse; varying vec2 vUv; varying float vD;
-void main(){ float r = length(vUv*2.0-1.0); float a = pow(max(1.0-r,0.0),2.2);
-  float pu = 1.0 - uPulse + uPulse*(0.65+0.35*sin(uT*6.2831));
-  vec3 c = mix(uColor, vec3(1.0), smoothstep(0.45,0.0,r)*0.45);
-  gl_FragColor = vec4(c, a*uA*pu); }`;
-const BEACON_FS = `
-uniform vec3 uColor; uniform float uA, uRange, uT; varying vec2 vUv; varying float vD;
-void main(){ float r = length(vUv*2.0-1.0); float a = pow(max(1.0-r,0.0),2.0);
-  float far = 1.0 - smoothstep(uRange*0.6, uRange, vD); float near = smoothstep(2.0, 12.0, vD);
-  float fl = 0.9 + 0.1*sin(uT*9.0);
-  gl_FragColor = vec4(mix(uColor, vec3(1.0,0.9,0.6), smoothstep(0.5,0.0,r)*0.6), a*uA*far*near*fl*0.9); }`;
+uniform vec3 uColor; uniform float uA, uT, uPulse, uRange; varying vec2 vUv; varying float vD;
+void main(){
+  float r = length(vUv*2.0-1.0);
+  if (uRange > 0.0) {
+    float a = pow(max(1.0-r,0.0),2.0);
+    float far = 1.0 - smoothstep(uRange*0.6, uRange, vD); float near = smoothstep(2.0, 12.0, vD);
+    float fl = 0.9 + 0.1*sin(uT*9.0);
+    gl_FragColor = vec4(mix(uColor, vec3(1.0,0.9,0.6), smoothstep(0.5,0.0,r)*0.6), a*uA*far*near*fl*0.9);
+  } else {
+    float a = pow(max(1.0-r,0.0),2.2);
+    float pu = 1.0 - uPulse + uPulse*(0.65+0.35*sin(uT*6.2831));
+    vec3 c = mix(uColor, vec3(1.0), smoothstep(0.45,0.0,r)*0.45);
+    gl_FragColor = vec4(c, a*uA*pu);
+  }
+}`;
 const FLAME_VS = `
 uniform float uT, uSeed; varying vec2 vUv;
 void main(){ vUv = uv; vec3 p = position; float h = uv.y;
@@ -95,22 +99,35 @@ const GROUND_FS = `
 uniform float uT, uLit, uSeed; varying vec2 vUv;
 void main(){ float r = length(vUv*2.0-1.0); float a = pow(max(1.0-r,0.0),2.0) * 0.55 * uLit * (0.88+0.12*sin(uT*11.0+uSeed));
   gl_FragColor = vec4(1.0,0.55,0.18, a); }`;
-const EMBER_VS = `
-attribute vec4 aS; uniform float uT, uPx, uLit; varying float vA;
-void main(){ float age = fract(uT*aS.y*0.32 + aS.x); float ang = aS.z;
-  vec3 p = vec3(cos(ang)*(0.12+age*0.55) + sin(uT*2.0+aS.x*20.0)*0.10*age, 0.2 + age*2.6, sin(ang)*(0.12+age*0.55));
-  vec4 mv = modelViewMatrix * vec4(p,1.0); vA = (1.0-age) * smoothstep(0.0,0.06,age) * uLit;
-  gl_PointSize = max(1.6, uPx * aS.w * (1.0-age*0.5) / max(-mv.z, 0.1)); gl_Position = projectionMatrix * mv; }`;
-const EMBER_FS = `varying float vA; void main(){ float r = length(gl_PointCoord-0.5)*2.0; float a = (1.0-smoothstep(0.3,1.0,r))*vA;
-  gl_FragColor = vec4(mix(vec3(1.0,0.8,0.3), vec3(1.0,0.4,0.1), 1.0-vA), a); }`;
-const SMOKE_VS = `
-attribute vec4 aS; uniform float uT, uPx, uLit; uniform vec3 uWind; varying float vA;
-void main(){ float age = fract(uT*aS.y*0.12 + aS.x); float ang = aS.z;
-  vec3 p = vec3(cos(ang)*0.2 + uWind.x*age*age*5.0*(0.3+uWind.z*2.0), 0.9 + age*3.4, sin(ang)*0.2 + uWind.y*age*age*5.0*(0.3+uWind.z*2.0));
-  vec4 mv = modelViewMatrix * vec4(p,1.0); vA = smoothstep(0.0,0.2,age) * (1.0-age) * uLit;
-  gl_PointSize = uPx * aS.w * (0.5+age*1.6) / max(-mv.z, 0.1); gl_Position = projectionMatrix * mv; }`;
-const SMOKE_FS = `uniform float uNight; varying float vA; void main(){ float r = length(gl_PointCoord-0.5)*2.0; float a = (1.0-smoothstep(0.0,1.0,r))*vA*0.16;
-  gl_FragColor = vec4(mix(vec3(0.42,0.37,0.33), vec3(0.08,0.08,0.1), uNight), a); }`;
+const FIRE_POINT_VS = `
+attribute vec4 aS; uniform float uT, uPx, uLit, uNight; uniform bool uSmoke; uniform vec3 uWind;
+varying float vA; varying vec3 vColor;
+void main(){
+  float age = fract(uT*aS.y*(uSmoke ? 0.12 : 0.32) + aS.x); float ang = aS.z;
+  vec3 p; float px;
+  if (uSmoke) {
+    p = vec3(cos(ang)*0.2 + uWind.x*age*age*5.0*(0.3+uWind.z*2.0), 0.9 + age*3.4, sin(ang)*0.2 + uWind.y*age*age*5.0*(0.3+uWind.z*2.0));
+    vA = smoothstep(0.0,0.2,age) * (1.0-age) * uLit;
+    vColor = mix(vec3(0.42,0.37,0.33), vec3(0.08,0.08,0.1), uNight);
+    px = uPx * aS.w * (0.5+age*1.6);
+  } else {
+    p = vec3(cos(ang)*(0.12+age*0.55) + sin(uT*2.0+aS.x*20.0)*0.10*age, 0.2 + age*2.6, sin(ang)*(0.12+age*0.55));
+    vA = (1.0-age) * smoothstep(0.0,0.06,age) * uLit;
+    vColor = mix(vec3(1.0,0.8,0.3), vec3(1.0,0.4,0.1), 1.0-vA);
+    px = uPx * aS.w * (1.0-age*0.5);
+  }
+  vec4 mv = modelViewMatrix * vec4(p,1.0);
+  gl_PointSize = px / max(-mv.z, 0.1);
+  if (!uSmoke) gl_PointSize = max(1.6, gl_PointSize);
+  gl_Position = projectionMatrix * mv;
+}`;
+const FIRE_POINT_FS = `
+uniform bool uSmoke; varying float vA; varying vec3 vColor;
+void main(){
+  float r = length(gl_PointCoord-0.5)*2.0;
+  float a = (1.0-smoothstep(uSmoke ? 0.0 : 0.3,1.0,r))*vA;
+  gl_FragColor = vec4(vColor, a*(uSmoke ? 0.16 : 1.0));
+}`;
 
 const SIZES = { tent: [6.5, 2.6, 4.2], well: [3, 3, 3], campfire: [1.9, 0.5, 1.9], acacia: [5.2, 5.2, 5.2], waterskins: [1.7, 1.7, 1.7], camelsit: [1.2, 1.6, 2.6] };
 const COLLIDER = { acacia: 0.12, tent: 0.36, well: 0.4, campfire: 0.37, waterskins: 0.3, camelsit: 0.4 };   // × max horizontal size × scale
@@ -235,13 +252,23 @@ export function createProps(G) {
 
   // ---------- scatter (one InstancedMesh per kind) ----------
   const SK = {
-    shrub: { cap: 1200, f: [0.45, 0.75, 1], sway: 0.22, geo: () => merged([
-      part(ico(0), 0x8a9660, 0, 0.32, 0, 0.9, 0.62, 0.9, 0, 0.4, 0, [0.75, 1.2]),
-      part(ico(0), 0x98a46a, 0.28, 0.24, 0.1, 0.7, 0.5, 0.7, 0.2, 1.1, 0, [0.75, 1.2]),
-      part(ico(0), 0x7c8856, -0.22, 0.26, -0.18, 0.75, 0.55, 0.75, 0, 2.0, 0.2, [0.75, 1.2]),
-      part(new THREE.ConeGeometry(0.05, 0.4, 3, 1), 0x6a5a40, 0.08, 0.12, 0.28, 1, 1, 1, 0.5, 0, 0.2, [0.9, 1]),
-      part(new THREE.ConeGeometry(0.05, 0.36, 3, 1), 0x6a5a40, -0.2, 0.12, 0.2, 1, 1, 1, 0.4, 1, -0.4, [0.9, 1]),
-    ]) },
+    shrub: { cap: 1200, f: [0.45, 0.75, 1], sway: 0.22, side: THREE.DoubleSide, geo: () => {
+      const stems = [], rand = rng32(37);
+      for (let i = 0; i < 16; i++) {
+        const angle = i * 2.4, reach = 0.12 + rand() * 0.36, h = 0.2 + rand() * 0.32;
+        const x = Math.cos(angle) * reach, z = Math.sin(angle) * reach;
+        const dx = -Math.sin(angle), dz = Math.cos(angle);
+        const blade = (from, tx, ty, tz, width, color) => stems.push(part(tri(
+          x * from - dx * width, h * from, z * from - dz * width,
+          x * from + dx * width, h * from, z * from + dz * width, tx, ty, tz), color));
+        blade(0, x, h, z, 0.019, 0x66523a);
+        for (const side of [-1, 1]) {
+          const fork = 0.32 + rand() * 0.36, spread = side * (0.05 + rand() * 0.12);
+          blade(fork, x + dx * spread, h + rand() * 0.09, z + dz * spread, 0.018, i % 3 ? 0x818263 : 0xa18e61);
+        }
+      }
+      return merged(stems, true);
+    } },
     grass: { cap: 3000, f: [0.4, 0.7, 1], sway: 0.7, side: THREE.DoubleSide, geo: () => {
       const ps = [];
       for (let i = 0; i < 7; i++) {
@@ -366,7 +393,7 @@ export function createProps(G) {
     return addStatic(merged(ps), x, z, R() * 6.28, -0.04);
   }
   function rockOutcrop(x, z, { r = 10, h = 5, seed = 1 } = {}) {
-    const R = rng32(seed * 101 + 17), ps = [], cols = [0xb48a5a, 0x9c7449, 0xc09a68, 0x8c6840], n = 5 + Math.floor(R() * 3);
+    const R = rng32(seed * 101 + 17), ps = [], cols = [0xad8d68, 0xa78966, 0xb29570, 0x998164], n = 5 + Math.floor(R() * 3);
     let y = 0; const dir = R() * 6.28;
     for (let i = 0; i < n; i++) {
       const hh = (h / n) * (0.8 + R() * 0.5), rad = r * (1 - i * 0.1) * (0.9 + R() * 0.2);
@@ -420,12 +447,16 @@ export function createProps(G) {
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2, 0), 5); ptGeo[key] = g; return g;
   }
   const sm = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, ...o });
+  const firePoints = (smoke) => sm({
+    vertexShader: FIRE_POINT_VS, fragmentShader: FIRE_POINT_FS,
+    blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+    uniforms: { uT: T, uPx: PX, uLit: { value: 0 }, uSmoke: { value: smoke }, uWind: WIND, uNight: { value: 0 } },
+  });
   const baseMat = {
     flame: sm({ vertexShader: FLAME_VS, fragmentShader: FLAME_FS, side: THREE.DoubleSide, uniforms: { uT: T, uSeed: { value: 0 }, uLit: { value: 0 } } }),
     ground: sm({ vertexShader: GROUND_VS, fragmentShader: GROUND_FS, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uT: T, uSeed: { value: 0 }, uLit: { value: 0 } } }),
-    ember: sm({ vertexShader: EMBER_VS, fragmentShader: EMBER_FS, uniforms: { uT: T, uPx: PX, uLit: { value: 0 } } }),
-    smoke: sm({ vertexShader: SMOKE_VS, fragmentShader: SMOKE_FS, blending: THREE.NormalBlending, uniforms: { uT: T, uPx: PX, uLit: { value: 0 }, uWind: WIND, uNight: { value: 0 } } }),
-    beacon: sm({ vertexShader: BILL_VS, fragmentShader: BEACON_FS, depthTest: true, uniforms: { uSize: { value: 3 }, uGrow: { value: 0.035 }, uColor: { value: new THREE.Color(1, 0.55, 0.2) }, uA: { value: 0 }, uRange: { value: 0 }, uT: T } }),
+    ember: firePoints(false), smoke: firePoints(true),
+    beacon: sm({ vertexShader: BILL_VS, fragmentShader: GLOW_FS, depthTest: true, uniforms: { uSize: { value: 3 }, uGrow: { value: 0.035 }, uColor: { value: new THREE.Color(1, 0.55, 0.2) }, uA: { value: 0 }, uRange: { value: 0 }, uPulse: { value: 0 }, uT: T } }),
   };
   const emitters = [];
   const emberN = () => pick(12, 24, 40), smokeN = () => pick(4, 6, 8);
@@ -514,7 +545,7 @@ export function createProps(G) {
   function glow(at, { color = 0xffd070, size = 0.8, pulse = false } = {}) {
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: BILL_VS, fragmentShader: GLOW_FS,
-      uniforms: { uSize: { value: size }, uGrow: { value: 0 }, uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: T, uPulse: { value: pulse ? 1 : 0 } },
+      uniforms: { uSize: { value: size }, uGrow: { value: 0 }, uColor: { value: new THREE.Color(color) }, uA: { value: 1 }, uT: T, uRange: { value: 0 }, uPulse: { value: pulse ? 1 : 0 } },
     });
     const m = new THREE.Mesh(quad, mat); m.renderOrder = 60; m.frustumCulled = false;
     if (at && at.isObject3D) at.add(m); else { m.position.set(at.x, at.y !== undefined ? at.y : hAt(at.x, at.z) + 0.3, at.z); lvl.add(m); }
@@ -565,12 +596,16 @@ export function createProps(G) {
     place(0);
     const h = {
       dir, position,
-      pass() {
+      pass(onApproach) {
         const total = G.state.fastText ? 0.08 : (len + 60) / speed; let t = 0;
         mesh.visible = true; place(-30 / len);
         return G.scope.task(dt => {
           if (dead) return true;
           t += dt; const k = Math.min(1, t / total); place((-30 + (len + 60) * k) / len);
+          if (k < 1 && onApproach && position.distanceToSquared(G.camera.position) <= 38 * 38) {
+            onApproach(position);
+            onApproach = null;
+          }
           if (k >= 1) { mesh.visible = false; return true; }
         });
       },

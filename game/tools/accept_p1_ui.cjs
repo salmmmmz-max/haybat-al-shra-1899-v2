@@ -388,11 +388,20 @@ const menuFit = (page, id) => ev(page, (G, P, id) => {
 }, id);
 
 // ================================================================================================ UX-03 · pause / ending / confirm fit short landscape screens
+// Mobile emulation changes the viewport before the game's next animation-frame layout.
+async function resizePhone(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await page.waitForFunction(([w, h]) => {
+    const s = window.__hs.G.stage;
+    return s.w === Math.max(w, h) && s.h === Math.min(w, h) && s.rotated === (h > w);
+  }, [width, height], { polling: 50, timeout: 10000 });
+}
+
 async function checkMenus(page) {
   const sizes = [[568, 320], [800, 340], [667, 375], [844, 390], [320, 568], [375, 667], [390, 844]];
   const res = {}; let ok = true;
   for (const [w, h] of sizes) for (const ts of [1, 1.3]) {
-    await page.setViewportSize({ width: w, height: h }); await setTs(page, ts); await sleep(250);
+    await resizePhone(page, w, h); await setTs(page, ts);
     const k = `${w}x${h}@${ts}`, r = {};
     await ev(page, G => { G.ui.menus.hideAll(); G.ui.menus.showPause(true); }); await sleep(380); r.pause = await menuFit(page, 'pause');
     await ev(page, G => { G.ui.menus.showPause(false); G.ui.menus.showEnding({ flags: { ration: 'child', gaveWater: true, sawWolfPrint: true, leftRifle: true, haybah: 4 } }); }); await sleep(380); r.ending = await menuFit(page, 'ending');

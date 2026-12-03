@@ -44,6 +44,7 @@ async function startPlay(page, toDialogue) {
   const r = await page.evaluate(async toDlg => {
     const G = __hs.G; G.state.fastText = false; G.loop.render = false; G.ui.menus.hideAll();
     await __hs.chapter(1, 'c1_scream');
+    G.loop.render = false; // chapter() draws its final setup tick and re-enables drawing
     let i = 0;
     for (; i < 8000; i++) {
       if (G.state.mode === 'loading') await new Promise(r => setTimeout(r, 25));
@@ -108,9 +109,18 @@ async function f11() {
   await startPlay(page);
   y0 = await yawOf(page); await mdrag(page, 640, 360, 840, 360); d.hybridMouseYaw = +Math.abs(angD(await yawOf(page), y0)).toFixed(3);
   y0 = await yawOf(page); await drag(page, 900, 360, 1100, 360); d.hybridTouchYaw = +Math.abs(angD(await yawOf(page), y0)).toFixed(3);
-  d.hybridStick = await drag(page, 200, 500, 200, 420, 8, () => G(page, g => +g.input.moveMag.toFixed(2)));
+  // A 50 px throw inside the stick rim must stop on release.
+  d.hybridStick = await drag(page, 200, 500, 200, 450, 8, () => G(page, g => +g.input.moveMag.toFixed(2)));
   await sleep(100); d.hybridStickAfter = await G(page, g => +g.input.moveMag.toFixed(2));
-  const ok2 = d.hybridMouseYaw > 0.3 && d.hybridTouchYaw > 0.2 && d.hybridStick > 0.5 && d.hybridStickAfter === 0;
+  // Holding beyond the rim until the run-lock cue appears gives release a different meaning.
+  await drag(page, 200, 500, 200, 416, 8, () => page.waitForSelector('.stick.arm', { timeout: 10000 }));
+  d.cruiseAfter = await G(page, g => ({ cruise: g.input.cruise, move: g.input.moveMag }));
+  await page.locator('.tb.cruise-stop').tap();
+  await sleep(100);
+  d.cruiseStopped = await G(page, g => !g.input.cruise && g.input.moveMag === 0);
+  const ordinaryRelease = d.hybridStick > 0.5 && d.hybridStickAfter === 0;
+  const cruiseRelease = d.cruiseAfter.cruise && d.cruiseAfter.move > 0.5 && d.cruiseStopped;
+  const ok2 = d.hybridMouseYaw > 0.3 && d.hybridTouchYaw > 0.2 && ordinaryRelease && cruiseRelease;
   await page.context().close();
   // 3) phone (touch only): look + stick unchanged
   page = await openPage('phone'); await startPlay(page);

@@ -1,0 +1,119 @@
+{
+  "baseline": "f7f7d221c148a7f9ca6ac0115a4282df6bb7656e",
+  "gameplayAndCameraSource": "3b71112e076b1e2b9cd76d18055931a25f362fcf",
+  "publishedOwnerBuild": "6957ebc4158acba901cd9845a64a671c84fab125",
+  "host": "https://haybat-al-shra-1899-v2-ngjyyhkme-no-team-21f8.vercel.app",
+  "changesAfterGameplayFreeze": [
+    "app/public/reviews/animal-motion.html",
+    "game/tools/render_animal_motion.py"
+  ],
+  "protectedPreview": {
+    "vercel": "READY",
+    "anonymousGalleryHttp": 302,
+    "authenticatedEntryStampMatches": {
+      "/": 200,
+      "/?try=ride": 200,
+      "/?try=wolf": 200,
+      "/world.html?tester=1": 200
+    },
+    "authenticatedGallery": {
+      "http": 200,
+      "hasBothCaptureCommitLabels": true,
+      "embeddedClips": 2,
+      "utf16UnitsThroughClosingHtml": 595962,
+      "fnv1aUtf16ThroughClosingHtml": "a2b6f089",
+      "matchesLocalFileThroughClosingHtml": true,
+      "mediaCommit": "6957ebc4158acba901cd9845a64a671c84fab125",
+      "path": "/reviews/animal-motion.html",
+      "bytes": 596686,
+      "sha256": "4a818935a18e22e5b2377bbb26fab150dcd0f69f62dba78a84647bffd8ada825"
+    },
+    "authenticatedManifest": {
+      "http": 200,
+      "wolfRevision": "c4061387f711"
+    }
+  },
+  "ownerBuildChecks": {
+    "isolatedUnitTestsPassed": 130,
+    "failures": 0,
+    "storyBootGzipBytes": 326540,
+    "worldBootGzipBytes": 326042,
+    "perEntryBudgetBytes": 335000,
+    "storyAndWorldStampsVerified": true
+  },
+  "gameplayChecks": {
+    "gameplaySource": "3b71112e076b1e2b9cd76d18055931a25f362fcf",
+    "webKitScenesPassed": 14,
+    "sceneWarnings": 0,
+    "quadrupedGroupsPassed": 9,
+    "humanAnimationGroupsPassed": 3,
+    "turnAndRideGatesPassed": [
+      "T6",
+      "T7",
+      "T8",
+      "T9"
+    ],
+    "storyChecksPassed": 16,
+    "guestWorldFreshOpeningsPassed": 3,
+    "fullResults": "animal-motion-qa-20261203.json",
+    "rideEntryChromium": {
+      "check": "production-story-ride",
+      "pass": true,
+      "engine": "chromium",
+      "persistentSaveCopies": 4,
+      "input": "touch",
+      "cameraTurnDegrees": 36,
+      "startCamera": {
+        "yaw": 2.9367812492073146,
+        "x": -2.4859636585221594,
+        "y": 8.873284756372982,
+        "z": 158.15354822206965
+      },
+      "slopeCamera": {
+        "yaw": 3.0335809276992607,
+        "x": 1.931868544049486,
+        "y": 7.860541309583027,
+        "z": 123.96165134233595
+      },
+      "checkpoint": "c1_ride",
+      "crestReached": true,
+      "returned": true
+    },
+    "rideEntryWpeWebKit": {
+      "check": "production-story-ride",
+      "pass": true,
+      "engine": "webkit",
+      "persistentSaveCopies": 4,
+      "input": "touchscreen taps, mouse look, keyboard ride",
+      "cameraTurnDegrees": 29,
+      "startCamera": {
+        "yaw": 2.927104013886982,
+        "x": -2.557097925451721,
+        "y": 8.824891471893807,
+        "z": 158.1479147693682
+      },
+      "slopeCamera": {
+        "yaw": 3.0335809235862508,
+        "x": 1.9297648872883038,
+        "y": 7.824964964595438,
+        "z": 123.9810471629772
+      },
+      "checkpoint": "c1_ride",
+      "crestReached": true,
+      "returned": true
+    }
+  },
+  "evidence": {
+    "sceneAndPlayback": "story/animal-camera-20261203.json",
+    "camelTerrain": "story/camel-ground-20261203.json",
+    "camelTracks": "story/camel-prints-20261203.json",
+    "wolfSupport": "story/wolf-ground-20261203.json",
+    "wolfThigh": "story/wolf-thigh-20261203.json",
+    "rideHud": "story/riding-hud-20261203.jpg"
+  },
+  "open": {
+    "wolf": "Whole-sole drift 1.80 cm in the matched camera opening. Worst of the seven-phase support sweep 5.46 cm; the most stretched thigh edge in nine extra phase checks reached 2.73 cm.",
+    "camel": "27/27 speed-ramped route/gait/rate cases passed. One of 126 separate immediate-acceleration stress cases exceeded 3 cm with 3.31 cm clearance.",
+    "device": "Safari on a physical iPhone 15 Pro Max, 60 fps mode. Collect 1024 playing frames after the guest reaches Mani’s promise, p95 target ≤18 ms. Touch and speaker feel still await that device."
+  }
+}

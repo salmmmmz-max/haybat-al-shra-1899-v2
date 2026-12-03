@@ -11,6 +11,7 @@
  *   clips     every requested clip exists, starts at t = 0; loops are seamless (first key = last key per channel)
  *   feet      the hero camel at walk 2.4 / pace 7 / gallop 10 m/s: a planted pad (body.feet(), the solver) drifts ≤ 10 mm inside its
  *             stance, and the skinned foot (the foot_end bone's sole) is where feet() says (≤ 2 mm) — the skeleton follows the solver
+ *   camelridge on chapter one’s ride home and its reverse, a planted 16-vertex pad surface must meet the sand within 3 cm
  *   pace      footfall order at the pace: same-side touchdowns within 0.07 of a stride, left and right half a stride apart (± 0.05)
  *   kneel     front carpi down before the hind stifles leave (kneel) / hind up before the front lifts (rise), on the hero body, at the
  *             durations the game passes (0.6 / 1.0 / 1.1 / 1.2 / 2.4 s); knee pin: from front-knees-down until the hind is folded the carpus
@@ -153,6 +154,15 @@ const log = (...a) => console.error(...a);
     if (!(iHu >= 0 && iFu >= 0 && iHu < iFu)) fail('kneel', rl + ' — order'); else ok('kneel', rl);
   }
 
+  // On the real camp terrain, check that a stance patch of 16 skinned vertices still reaches the dune.
+  const { camelRidgeContext, measureCamelRoute } = await imp('tools/camel_ridge_contact.mjs');
+  const ride = await camelRidgeContext(models.camel);
+  for (const speed of [2.4, 7, 10]) for (const route of ['home', 'back']) {
+    const r = measureCamelRoute(ride, route, speed);
+    const note = `${route} ${speed} m/s, ${r.samples} planted samples: whole pad under by ≤ ${r.wholePadBuriedCm} cm, clear by ≤ ${r.wholePadClearCm} cm`;
+    if (Math.max(r.wholePadBuriedCm, r.wholePadClearCm) > 3) fail('camelridge', note); else ok('camelridge', note);
+  }
+
   // ---- the hero wolf: stride-matched gaits (planted paws do not skate)
   const wolf = createAnimal(G, 'wolf', { name: 'wolf' });
   const wfe = LEGS.map(l => wolf.skin.skeleton.getBoneByName(l + '_foot_end'));
@@ -174,6 +184,26 @@ const log = (...a) => console.error(...a);
     const r = n ? sz / n / sp : 1, ra = n ? slip / n / sp : 1, wl = `wolf ${label} ${sp} m/s: stride vs ground speed ${(r * 100).toFixed(1)} % (mean |slip| ${(ra * 100).toFixed(1)} %, ${n} samples)`;
     if (Math.abs(r) > 0.10) fail('wolfgait', wl); else ok('wolfgait', wl);
   }
+
+  // On a planar dune the four resting pads should stay at their flat-ground height after the
+  // wolf turns uphill, downhill or across it. Sampling the visible skeleton catches a level rig.
+  const gradient = Math.tan(Math.PI / 9);
+  const slopeG = Q.makeG(models, { heightAt: (x, z) => gradient * z });
+  slopeG.world.terrain.normalAt = (_x, _z, out) => out.set(0, 1, -gradient).normalize();
+  const slopeWolf = createAnimal(slopeG, 'wolf', { name: 'slopeWolf' });
+  const slopePads = LEGS.map(l => slopeWolf.skin.skeleton.getBoneByName(l + '_foot_end'));
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    slopeWolf.place(2, 3, yaw);
+    for (let i = 0; i < 120; i++) { slopeG.step(dt); slopeWolf.update(dt); }
+    const heights = slopePads.map(pad => {
+      pad.getWorldPosition(v3);
+      return v3.y - slopeG.world.terrain.heightAt(v3.x, v3.z);
+    });
+    const note = 'wolf on 20 degree slope, yaw ' + yaw.toFixed(2) + ': ' + heights.map(h => h.toFixed(3)).join(', ') + ' m';
+    if (heights.some(h => h < -0.01 || h > 0.05)) fail('wolfslope', note);
+    else ok('wolfslope', note);
+  }
+  slopeWolf.dispose();
 
   // ---- phase 0 on the crowd bodies: a crouched / cowering wolf steps; the tail clock runs standing
   for (const [pose, sp] of [['crouch', 1.5], ['cower', 1.5]]) {

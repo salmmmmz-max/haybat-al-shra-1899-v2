@@ -27,7 +27,11 @@ const tag = argv.includes('--tag') ? argv[argv.indexOf('--tag') + 1] : '';
 const HDIR = path.join(GAME, '.cache', tag ? `harness-${tag}` : 'harness');
 const dev = args.has('--dev') || args.has('--watch');
 const version = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf8')).version || '0.0.0';
-const stamp = dev ? 'dev' : `${version}-${Date.now().toString(36)}`;
+// Git-backed previews identify their exact source in the existing world badge and tester line.
+// A local build without deployment metadata still needs its own cache key.
+const sourceCommit = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GIT_COMMIT_SHA]
+  .find(value => value && /^[a-f0-9]{40}$/i.test(value));
+const stamp = dev ? 'dev' : `${version}-${sourceCommit?.toLowerCase() || Date.now().toString(36)}`;
 
 if (!tag) fs.mkdirSync(path.join(PUB, 'fonts'), { recursive: true });
 const FONTS = [
@@ -43,12 +47,19 @@ for (const [src, dst] of tag ? [] : FONTS) {
   else console.warn('font missing:', src);
 }
 
+// The public preview stays static until its reviewed full notice, contact and counting host are supplied.
+const tm = JSON.parse(fs.readFileSync(path.join(PUB, 'tm.json'), 'utf8'));
+if (tm.enabled && (!tm.hosts?.length || !fs.existsSync(path.join(PUB, 'privacy.html')))) {
+  throw new Error('Counting requires the approved privacy page and a configured host.');
+}
+
 const common = {
   bundle: true,
   format: 'esm',
   target: ['es2020', 'safari15'],
   logLevel: 'info',
-  define: { __DEV__: JSON.stringify(dev), __BUILD__: JSON.stringify(stamp) },
+  define: { __DEV__: JSON.stringify(dev), __BUILD__: JSON.stringify(stamp), __COUNTS__: JSON.stringify(!dev && tm.enabled === true),
+    __COUNT_HOSTS__: JSON.stringify(tm.hosts || []) },
   loader: { '.glsl': 'text', '.css': 'css', '.woff2': 'file' },
   external: ['/fonts/*', 'fonts/*'],
   minify: !dev,
@@ -134,7 +145,13 @@ if (args.has('--watch')) {
     const html = path.join(PUB, e.page);
     if (!fs.existsSync(html)) continue;
     const re = new RegExp(`(${e.name}\\.(?:js|css))\\?v=[\\w.-]*`, 'g');
-    fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`));
+    const outputs = pending[ENTRIES.indexOf(e)].metafile.outputs;
+    const loader = Object.entries(outputs).find(([, out]) => out.entryPoint?.endsWith('src/core/model-loader.js'));
+    if (!loader) throw new Error('Missing model loader chunk for ' + e.name);
+    const attr = 'data-model-loader="' + path.posix.join('chunks', path.basename(loader[0])) + '"';
+    const page = fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`).replace(/<script type="module"(?: data-model-loader="[^"]*")? src=/,
+      '<script type="module" ' + attr + ' src=');
+    fs.writeFileSync(html, page);
   }
   console.log('build', stamp);
 }

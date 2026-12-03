@@ -1,0 +1,962 @@
+x,y,z,shares
+-937,5440,-2729,hips=50655 r_hind_upper=8052 spine_01=6554 r_hind_lower=274
+-935,4136,-3005,r_hind_upper=32125 hips=16448 r_hind_lower=12850 spine_01=4112
+-930,5330,-2672,hips=46710 r_hind_upper=10919 spine_01=7655 r_hind_lower=251
+-928,5918,-2843,hips=60688 r_hind_upper=718 spine_01=4121 r_hind_lower=8
+-926,4681,-2938,r_hind_upper=37779 hips=21331 spine_01=6168 spine_02=257
+-926,5959,-3031,hips=62479 spine_01=2807 r_hind_upper=246 r_hind_lower=3
+-924,3919,-3074,r_hind_lower=25957 r_hind_upper=23130 hips=13107 spine_01=3341
+-924,5044,-2714,hips=36751 r_hind_upper=20817 spine_01=7710 spine_02=257
+-922,4522,-2864,r_hind_upper=35209 hips=21074 spine_01=5911 r_hind_lower=3341
+-922,5182,-2795,hips=42910 r_hind_upper=15474 spine_01=6694 r_hind_lower=457
+-921,5360,-2857,hips=50557 r_hind_upper=9177 spine_01=5481 r_hind_lower=320
+-920,5709,-2736,hips=57647 r_hind_upper=2546 spine_01=5299 r_hind_lower=43
+-920,5784,-2859,hips=59602 r_hind_upper=1878 spine_01=4009 r_hind_lower=46
+-919,4413,-3028,hips=19858 r_hind_upper=35909 r_hind_lower=4699 spine_01=5069
+-917,2225,-3815,r_hind_lower=1807 r_hind_cannon=63702 r_hind_upper=1 hips=25
+-917,4183,-3072,hips=15355 r_hind_upper=33640 r_hind_lower=12230 spine_01=4310
+-916,3905,-3162,r_hind_lower=26214 r_hind_upper=22102 hips=13878 spine_01=3341
+-916,4126,-2846,r_hind_upper=31611 r_hind_lower=13878 hips=15420 spine_01=4626
+-914,6004,-2780,hips=61070 spine_01=4241 r_hind_upper=223 r_hind_lower=1
+-910,6123,-2819,hips=61774 spine_01=3723 r_hind_upper=38
+-907,3893,-2903,r_hind_lower=28013 r_hind_upper=22102 hips=12079 spine_01=3341
+-907,4838,-2826,hips=28527 r_hind_upper=29812 spine_01=6939 spine_02=257
+-907,5636,-2587,hips=54561 r_hind_upper=4219 spine_01=6686 r_hind_lower=69
+-906,5731,-2559,hips=56644 r_hind_upper=2414 spine_01=6456 r_hind_lower=21
+-905,5653,-2962,hips=58502 r_hind_upper=3310 spine_01=3655 r_hind_lower=68
+-904,5834,-3052,hips=61588 r_hind_upper=1208 spine_01=2727 r_hind_lower=12
+-903,2175,-3749,r_hind_cannon=64103 r_hind_lower=1413 hips=19
+-898,4910,-2900,hips=31354 r_hind_upper=27499 spine_01=6425 spine_02=257
+-896,2113,-3871,r_hind_cannon=65112 r_hind_lower=420 hips=3
+-892,5972,-3144,hips=63189 spine_01=2102 r_hind_upper=243 r_hind_lower=1
+-890,6222,-2840,hips=62202 spine_01=3320 r_hind_upper=13
+-887,3889,-3244,r_hind_lower=29298 r_hind_upper=21845 hips=11051 spine_01=3341
+-887,6161,-3057,hips=63216 spine_01=2282 r_hind_upper=37
+-886,5760,-2384,hips=55142 r_hind_upper=2881 spine_01=7490 r_hind_lower=22
+-879,3542,-3153,r_hind_lower=44461 r_hind_upper=7967 hips=7967 spine_01=5140
+-878,4374,-2717,r_hind_upper=36494 hips=18761 spine_01=6425 r_hind_lower=3855
+-877,6129,-2596,hips=60493 spine_01=5003 r_hind_upper=39
+-875,4512,-3076,r_hind_upper=34438 hips=20560 r_hind_lower=7710 spine_01=2827
+-872,5528,-2386,hips=48573 spine_01=7710 r_hind_upper=8995 spine_02=257
+-871,2255,-3900,r_hind_lower=2596 r_hind_cannon=62895 r_hind_upper=2 hips=42
+-868,4115,-3191,r_hind_upper=30840 r_hind_lower=17219 hips=14135 spine_01=3341
+-866,3284,-3369,r_hind_lower=52685 hips=6682 r_hind_upper=2313 spine_01=3855
+-866,4687,-2655,r_hind_upper=32382 hips=24929 spine_01=7967 spine_02=257
+-866,6068,-2420,hips=58626 spine_01=6590 r_hind_upper=318 r_hind_lower=1
+-864,5158,-2427,hips=33924 r_hind_upper=21331 spine_01=10023 spine_02=257
+-863,3267,-3271,r_hind_lower=54998 hips=7967 r_hind_upper=1799 spine_01=771
+-863,5504,-3129,hips=56194 r_hind_upper=6072 spine_01=3212 r_hind_lower=57
+-860,3571,-3306,r_hind_lower=41634 r_hind_upper=9766 hips=11051 spine_01=3084
+-852,3624,-2959,r_hind_lower=43947 r_hind_upper=9766 hips=9766 spine_01=2056
+-851,3910,-2728,r_hind_lower=29555 r_hind_upper=19532 hips=12850 spine_01=3598
+-848,6294,-2646,hips=61095 spine_01=4437 r_hind_upper=3
+-846,6275,-2569,hips=60381 spine_01=5148 r_hind_upper=6
+-843,2324,-3677,r_hind_lower=8768 r_hind_cannon=56642 r_hind_upper=2 hips=123
+-841,6011,-2289,hips=56985 spine_01=7783 r_hind_upper=759 r_hind_lower=8
+-839,2059,-3702,r_hind_cannon=64730 r_hind_lower=789 hips=16
+-839,5726,-3328,hips=61715 r_hind_upper=2057 spine_01=1758 r_hind_lower=5
+-835,3151,-3258,r_hind_lower=56026 hips=7453 r_hind_upper=1542 spine_01=514
+-835,4809,-3131,hips=27499 r_hind_upper=32896 spine_01=4883 spine_02=257
+-834,2516,-3585,r_hind_lower=33153 r_hind_cannon=30069 hips=2313
+-834,3496,-2963,r_hind_lower=49344 hips=10537 r_hind_upper=4626 spine_01=1028
+-834,5024,-3098,hips=40349 r_hind_upper=20303 spine_01=4626 spine_02=257
+-831,3835,-2613,r_hind_lower=34695 r_hind_upper=15677 hips=12336 spine_01=2827
+-831,6336,-2970,hips=63112 spine_01=2421 r_hind_upper=2
+-829,5903,-3347,hips=63794 spine_01=1352 r_hind_upper=389
+-828,5631,-2235,hips=50372 spine_01=7196 r_hind_upper=7967
+-826,5671,-3491,hips=61789 r_hind_upper=2363 spine_01=1382 r_hind_lower=1
+-823,4945,-3196,hips=38807 r_hind_upper=21845 spine_01=4369 r_hind_lower=514
+-822,4447,-2575,r_hind_upper=35980 hips=20560 spine_01=7196 r_hind_lower=1799
+-822,4964,-3283,hips=41717 r_hind_upper=19842 spine_01=3799 spine_02=177
+-820,6236,-2327,hips=58234 spine_01=7196 r_hind_upper=105
+-818,2277,-3608,r_hind_lower=6553 r_hind_cannon=58839 hips=143
+-817,5920,-2209,hips=55293 r_hind_upper=2510 spine_01=7678 r_hind_lower=54
+-816,4308,-2574,r_hind_upper=35209 hips=15677 r_hind_lower=7967 spine_01=6682
+-816,5259,-2255,hips=35466 r_hind_upper=19018 spine_01=11051
+-815,2934,-3261,r_hind_lower=58853 hips=6682
+-814,5721,-2200,hips=51893 r_hind_upper=5852 spine_01=7600 r_hind_lower=190
+-813,4915,-2344,hips=25957 r_hind_upper=28527 spine_01=10794 spine_02=257
+-812,5346,-3272,hips=53308 r_hind_upper=9511 spine_01=2703 r_hind_lower=13
+-811,3606,-3364,r_hind_lower=42148 r_hind_upper=11822 hips=7196 spine_01=4369
+-808,5355,-3525,hips=56183 r_hind_upper=7300 spine_01=2051 r_hind_lower=1
+-807,5723,-3576,hips=62646 r_hind_upper=1752 spine_01=1137
+-807,6063,-3335,hips=64327 spine_01=1142 r_hind_upper=66
+-806,5063,-3382,hips=46310 r_hind_upper=15970 spine_01=3089 spine_02=166
+-805,5190,-3286,hips=47748 r_hind_upper=14461 spine_01=3284 r_hind_lower=42
+-804,4367,-2426,r_hind_upper=33924 hips=19018 spine_01=7967 r_hind_lower=4626
+-803,3667,-2691,r_hind_lower=47288 r_hind_upper=7967 hips=8481 spine_01=1799
+-802,2231,-3980,r_hind_lower=3442 r_hind_cannon=61918 r_hind_upper=14 hips=161
+-800,2927,-3495,r_hind_lower=59110 hips=3341 r_hind_upper=514 spine_01=2570
+-799,4408,-3178,r_hind_upper=35466 hips=19532 r_hind_lower=6682 spine_01=3855
+-795,2395,-3792,r_hind_lower=16889 r_hind_cannon=48252 r_hind_upper=33 hips=361
+-795,3517,-2834,r_hind_lower=55769 hips=5140 r_hind_upper=3084 spine_01=1542
+-795,6439,-2774,hips=61960 spine_01=3575
+-790,2682,-3463,r_hind_lower=54484 r_hind_cannon=7710 hips=3341
+-789,2153,-4053,r_hind_cannon=63208 r_hind_upper=5 r_hind_lower=2198 hips=124
+-789,5951,-3529,hips=64345 spine_01=893 r_hind_upper=297
+-782,3365,-2936,r_hind_lower=58339 hips=5911 r_hind_upper=1028 spine_01=257
+-781,2779,-3573,r_hind_lower=58339 r_hind_cannon=3341 hips=3855
+-781,5002,-3462,hips=45888 r_hind_upper=16637 spine_01=3010
+-781,6276,-3196,hips=64157 spine_01=1374 r_hind_upper=4
+-780,4513,-3205,r_hind_upper=34438 hips=21331 r_hind_lower=6168 spine_01=3598
+-778,4316,-2378,r_hind_upper=35209 hips=18504 spine_01=7453 r_hind_lower=4369
+-776,4748,-3327,hips=34695 r_hind_upper=26985 spine_01=2056 r_hind_lower=1799
+-775,3202,-3492,r_hind_lower=53456 hips=6168 spine_01=3855 r_hind_upper=2056
+-775,6520,-2552,hips=60018 spine_01=5516 r_hind_upper=1
+-774,5018,-2212,hips=25700 r_hind_upper=23901 spine_01=11822 r_hind_lower=4112
+-771,4140,-3251,r_hind_upper=31868 hips=15163 r_hind_lower=15420 spine_01=3084
+-770,2074,-3615,r_hind_cannon=63222 r_hind_lower=2056 hips=257
+-770,3996,-2524,r_hind_upper=23644 r_hind_lower=23901 hips=13621 spine_01=4369
+-768,3795,-2587,r_hind_lower=38036 r_hind_upper=14906 hips=9766 spine_01=2827
+-768,3942,-3325,r_hind_upper=23387 r_hind_lower=27242 hips=13621 spine_01=1285
+-768,5416,-3650,hips=58627 r_hind_upper=5180 spine_01=1728
+-766,2356,-4039,r_hind_lower=13856 r_hind_cannon=51050 r_hind_upper=49 hips=580
+-765,2537,-4044,r_hind_lower=38036 r_hind_cannon=25700 hips=1799
+-764,4154,-2472,r_hind_upper=33153 hips=15163 r_hind_lower=11308 spine_01=5911
+-762,5612,-2098,hips=39835 r_hind_upper=13364 spine_01=9252 r_hind_lower=3084
+-760,3497,-3444,r_hind_lower=41891 r_hind_upper=12079 hips=8995 spine_01=2570
+-757,5139,-3594,hips=50995 r_hind_upper=12250 spine_01=2290
+-757,6219,-2099,hips=55208 spine_01=9180 r_hind_upper=1129 r_hind_lower=18
+-754,2985,-3150,r_hind_lower=61680 hips=3341 r_hind_upper=514
+-754,5961,-2077,hips=53970 spine_01=5911 r_hind_upper=5654
+-754,6381,-2153,hips=55690 spine_01=9567 r_hind_upper=276 r_hind_lower=2
+-751,5636,-3692,hips=62338 r_hind_upper=1967 spine_01=1230
+-749,2362,-3897,r_hind_lower=16986 r_hind_cannon=47701 r_hind_upper=125 hips=723
+-748,2449,-4124,r_hind_lower=24362 r_hind_cannon=40522 r_hind_upper=34 hips=617
+-747,2609,-3725,r_hind_lower=46774 r_hind_cannon=15163 hips=3084 r_hind_upper=514
+-747,4774,-3437,hips=37779 r_hind_upper=24158 spine_01=3341 r_hind_lower=257
+-743,2317,-4112,r_hind_lower=9091 r_hind_cannon=56169 r_hind_upper=13 hips=262
+-742,2902,-3588,r_hind_lower=58339 hips=6425 r_hind_upper=514 spine_01=257
+-741,4767,-2203,r_hind_upper=31354 hips=22873 spine_01=11051 spine_02=257
+-741,6560,-2735,hips=61703 spine_01=3832
+-740,6552,-2264,hips=56425 spine_01=9085 r_hind_upper=25
+-737,6113,-3522,hips=64749 spine_01=750 r_hind_upper=36
+-737,6240,-3338,hips=64733 spine_01=799 r_hind_upper=3
+-736,3384,-2887,hips=4041 r_hind_upper=1168 r_hind_lower=59963 spine_01=363
+-734,6389,-3175,hips=64218 spine_01=1317
+-733,2567,-3410,r_hind_lower=39578 r_hind_cannon=24415 hips=1542
+-733,6301,-2005,hips=53490 spine_01=11347 r_hind_upper=693 r_hind_lower=5
+-731,3072,-3619,r_hind_lower=51914 hips=4626 spine_01=3855 r_hind_upper=5140
+-731,4029,-3369,r_hind_upper=26471 r_hind_lower=22873 hips=13364 spine_01=2827
+-730,6595,-2055,hips=52308 spine_01=13148 r_hind_upper=79
+-729,4364,-2305,r_hind_upper=32382 hips=20560 spine_01=8224 r_hind_lower=4369
+-728,2774,-3285,r_hind_lower=59624 r_hind_cannon=3341 hips=2570
+-722,4438,-3310,r_hind_upper=34438 hips=19018 r_hind_lower=8738 spine_01=3341
+-722,6152,-894,hips=27430 spine_01=38076 r_hind_upper=29
+-720,3615,-3498,r_hind_lower=40092 r_hind_upper=13621 spine_01=9509 hips=2313
+-720,6750,-2156,hips=52266 spine_01=13262 r_hind_upper=7
+-719,5373,-3718,hips=57840 r_hind_upper=6083 spine_01=1612
+-717,5901,-3693,hips=64450 spine_01=783 r_hind_upper=302
+-715,3597,-2719,r_hind_lower=51143 r_hind_upper=6425 hips=6425 spine_01=1542
+-715,4648,-3385,hips=29041 r_hind_upper=30069 spine_01=3598 r_hind_lower=2827
+-714,2665,-3788,r_hind_lower=52685 r_hind_cannon=6682 hips=5654 r_hind_upper=514
+-714,6728,-2364,hips=56403 spine_01=9131 r_hind_upper=1
+-710,6563,-962,hips=28953 spine_01=36377 spine_02=202 r_hind_upper=3
+-709,2662,-3892,r_hind_lower=51657 r_hind_cannon=7967 hips=5397 r_hind_upper=514
+-706,3938,-3490,r_hind_upper=25443 r_hind_lower=26471 hips=13364 spine_01=257
+-705,4896,-3574,hips=43176 r_hind_upper=20046 spine_01=2056 r_hind_lower=257
+-705,6277,-1932,hips=52646 spine_01=11125 r_hind_upper=1740 r_hind_lower=24
+-704,6053,-1971,hips=51914 spine_01=7453 r_hind_upper=6168
+-703,2532,-4152,r_hind_lower=36243 r_hind_cannon=28073 r_hind_upper=105 hips=1114
+-703,2636,-4078,r_hind_lower=49087 r_hind_cannon=13878 hips=2313 r_hind_upper=257
+-702,5656,-3758,hips=62596 r_hind_upper=1884 spine_01=1055
+-701,5280,-2065,hips=31097 r_hind_upper=21074 spine_01=13107 r_hind_lower=257
+-699,6704,-1689,hips=40984 spine_01=24445 r_hind_upper=106
+-697,6706,-1861,hips=46501 spine_01=18938 r_hind_upper=96
+-695,2080,-3587,r_hind_cannon=62965 r_hind_lower=2313 hips=257
+-693,4194,-2369,r_hind_upper=31097 hips=16705 r_hind_lower=11051 spine_01=6682
+-690,2730,-3943,r_hind_lower=57311 r_hind_cannon=2313 hips=5397 r_hind_upper=514
+-690,6744,-2583,hips=59538 spine_01=5997
+-688,6505,-1802,hips=47125 spine_01=17749 r_hind_upper=656 r_hind_lower=5
+-685,3241,-3650,r_hind_lower=51143 hips=7453 r_hind_upper=3855 spine_01=3084
+-683,2576,-3383,r_hind_lower=41377 r_hind_cannon=21845 hips=2313
+-683,6702,-1096,hips=32087 spine_01=33438 r_hind_upper=10
+-681,3055,-3741,r_hind_lower=57054 hips=4626 r_hind_upper=2056 spine_01=1799
+-681,5003,-3647,hips=47802 r_hind_upper=16448 spine_01=1285
+-681,6579,-1152,hips=32530 spine_01=32980 r_hind_upper=25
+-680,4201,-3399,r_hind_upper=31354 hips=14649 r_hind_lower=16448 spine_01=3084
+-678,6760,-951,hips=29099 spine_01=36201 spine_02=234 r_hind_upper=1
+-676,2317,-3491,r_hind_cannon=52428 r_hind_lower=12336 hips=771
+-676,3596,-3559,r_hind_lower=39835 r_hind_upper=13364 hips=9766 spine_01=2570
+-676,6038,-964,hips=28484 spine_01=36929 r_hind_upper=121 r_hind_lower=1
+-675,3379,-2883,r_hind_lower=56540 hips=7196 r_hind_upper=1542 spine_01=257
+-672,6295,-3420,hips=64970 spine_01=564 r_hind_upper=1
+-671,6840,-1928,hips=45810 spine_01=19714 r_hind_upper=11
+-670,6305,-3410,hips=64980 spine_01=555
+-670,6313,-3400,hips=64961 spine_01=574
+-669,6643,-1527,hips=37332 spine_01=28035 r_hind_upper=167 r_hind_lower=1
+-667,3997,-2497,r_hind_upper=23130 r_hind_lower=24158 hips=13878 spine_01=4369
+-666,6412,-3272,hips=64708 spine_01=827
+-664,6752,-1498,hips=36143 spine_01=29359 r_hind_upper=33
+-661,6101,-3657,hips=64986 spine_01=522 r_hind_upper=27
+-661,6409,-1690,hips=44233 spine_01=20412 r_hind_upper=880 r_hind_lower=10
+-661,6860,-2291,hips=54235 spine_01=11300
+-660,5600,-1950,hips=42148 spine_01=10023 r_hind_upper=12850 r_hind_lower=514
+-660,6267,-1176,hips=32051 spine_01=33447 r_hind_upper=37
+-660,6852,-1728,hips=40718 spine_01=24807 r_hind_upper=10
+-658,2405,-4200,r_hind_lower=19146 r_hind_cannon=45823 r_hind_upper=51 hips=515
+-656,5279,-3754,hips=57439 r_hind_upper=6449 spine_01=1647
+-653,3783,-2611,r_hind_lower=38807 r_hind_upper=13878 hips=10280 spine_01=2570
+-648,5163,-3718,hips=53718 r_hind_upper=10045 spine_01=1772
+-646,2268,-4161,r_hind_lower=5339 r_hind_cannon=60036 r_hind_upper=11 hips=149
+-646,6833,-1467,hips=35160 spine_01=30207 spine_02=161 r_hind_upper=7
+-642,6539,-3187,hips=64275 spine_01=1260
+-639,3535,-3588,r_hind_lower=42662 r_hind_upper=8995 hips=9252 spine_01=4626
+-639,6862,-2421,hips=56528 spine_01=9007
+-638,2871,-3250,r_hind_lower=62451 hips=3084
+-638,4502,-3434,r_hind_upper=32896 hips=26471 spine_01=2827 r_hind_lower=3341
+-634,6308,-3487,hips=64987 spine_01=547 r_hind_upper=1
+-634,6920,-2221,hips=52271 spine_01=13264
+-632,2754,-3948,r_hind_lower=56797 r_hind_cannon=2313 hips=5654 r_hind_upper=771
+-632,6069,-3710,hips=64963 spine_01=517 r_hind_upper=55
+-632,6678,-3009,hips=63163 spine_01=2372
+-630,6357,-1339,hips=34574 spine_01=30788 r_hind_upper=172 r_hind_lower=1
+-628,3916,-3545,r_hind_lower=29555 r_hind_upper=19789 hips=14135 spine_01=2056
+-627,3217,-3027,r_hind_lower=56540 hips=5911 r_hind_upper=1285 spine_01=1799
+-627,6143,-1813,hips=50122 spine_01=12608 r_hind_upper=2751 r_hind_lower=54
+-627,6385,-1542,hips=39875 spine_01=24892 r_hind_upper=755 r_hind_lower=13
+-623,4941,-2107,hips=25700 r_hind_upper=27242 spine_01=12336 spine_02=257
+-620,5620,-3817,hips=62728 r_hind_upper=1821 spine_01=986
+-617,3051,-3743,r_hind_lower=52428 hips=4626 r_hind_upper=3855 spine_01=4626
+-617,4387,-2269,r_hind_upper=32639 hips=20303 spine_01=8481 r_hind_lower=4112
+-615,5870,-3799,hips=64599 r_hind_upper=378 spine_01=558
+-613,2457,-3438,r_hind_cannon=35209 r_hind_lower=26985 hips=3341
+-611,2660,-3373,r_hind_lower=51143 r_hind_cannon=9766 hips=4626
+-611,6861,-802,hips=25275 spine_01=39967 spine_02=293
+-610,2125,-3599,r_hind_cannon=63461 r_hind_lower=2029 hips=45
+-610,4279,-3453,r_hind_upper=32639 hips=20303 r_hind_lower=9509 spine_01=3084
+-607,2573,-4137,r_hind_lower=41120 r_hind_cannon=21588 hips=2570 r_hind_upper=257
+-606,6897,-1081,hips=31563 spine_01=33742 spine_02=230
+-605,6815,-2779,hips=61038 spine_01=4497
+-604,6901,-1359,hips=34427 spine_01=31107 r_hind_upper=1
+-604,6958,-1843,hips=42974 spine_01=22376 spine_02=184 r_hind_upper=1
+-601,3570,-2795,r_hind_lower=43433 r_hind_upper=9766 hips=8738 spine_01=3598
+-599,5514,-1899,hips=32639 spine_01=15420 r_hind_upper=16705 r_hind_lower=771
+-593,4687,-3568,hips=32382 r_hind_upper=31097 spine_01=1799 spine_02=257
+-592,2717,-3950,r_hind_lower=56283 r_hind_cannon=4883 hips=3855 r_hind_upper=514
+-588,6131,-1324,hips=33931 spine_01=31427 r_hind_upper=175 r_hind_lower=2
+-584,2897,-3763,r_hind_lower=54741 hips=3598 r_hind_upper=3855 spine_01=3341
+-581,3933,-2572,r_hind_lower=27499 r_hind_upper=20046 hips=14135 spine_01=3855
+-578,6976,-2213,hips=51596 spine_01=13751 spine_02=188
+-577,4169,-2371,r_hind_upper=29812 hips=17476 r_hind_lower=12336 spine_01=5911
+-574,3489,-3584,r_hind_lower=40349 r_hind_upper=10023 hips=10794 spine_01=4369
+-574,4971,-3706,hips=46003 r_hind_upper=18504 spine_01=1028
+-572,3182,-3644,r_hind_lower=47802 hips=6682 r_hind_upper=6939 spine_01=4112
+-571,4445,-3482,r_hind_upper=34438 hips=21588 r_hind_lower=6682 spine_01=2827
+-571,5121,-1994,hips=29555 r_hind_upper=20817 spine_01=15163
+-567,2814,-3613,r_hind_lower=54741 hips=3341 spine_01=5654 r_hind_upper=1799
+-567,5989,-1217,hips=32558 spine_01=32670 r_hind_upper=302 r_hind_lower=5
+-560,2556,-4103,r_hind_lower=38976 r_hind_cannon=25222 r_hind_upper=166 hips=1171
+-560,3947,-3533,r_hind_lower=26471 r_hind_upper=21074 hips=15420 spine_01=2570
+-560,5404,-3818,hips=60336 r_hind_upper=3993 spine_01=1206
+-560,6815,-2941,hips=62544 spine_01=2991
+-559,5775,-3848,hips=64243 r_hind_upper=715 spine_01=577
+-558,2562,-3796,r_hind_lower=39835 r_hind_cannon=20303 hips=5397
+-558,5807,-1817,hips=43433 spine_01=12336 r_hind_upper=9509 r_hind_lower=257
+-557,2047,-3676,r_hind_cannon=64507 hips=1028
+-557,2348,-3524,r_hind_cannon=48316 r_hind_lower=14135 hips=3084
+-557,4230,-3479,r_hind_upper=28527 hips=16705 r_hind_lower=16962 spine_01=3341
+-556,4783,-2143,r_hind_upper=28527 hips=24929 spine_01=11565 spine_02=514
+-556,6085,-1676,hips=46517 spine_01=15420 r_hind_upper=3598
+-553,5627,-1815,hips=37265 spine_01=17219 r_hind_upper=10794 r_hind_lower=257
+-552,2381,-4153,r_hind_lower=16454 r_hind_cannon=48576 r_hind_upper=51 hips=454
+-549,2643,-3945,r_hind_lower=47802 r_hind_cannon=13107 hips=4369 r_hind_upper=257
+-548,5823,-961,hips=27776 r_hind_upper=708 spine_01=37041 r_hind_lower=10
+-547,3461,-2948,r_hind_lower=51143 hips=8481 r_hind_upper=5140 spine_01=771
+-546,6473,-3474,hips=64947 spine_01=588
+-544,6901,-2682,hips=59584 spine_01=5951
+-543,5381,-1819,hips=33410 spine_01=18247 r_hind_upper=13878
+-538,2250,-4086,r_hind_lower=4739 r_hind_cannon=60647 r_hind_upper=9 hips=140
+-538,2868,-3336,r_hind_lower=57825 hips=5654 r_hind_upper=771 spine_01=1285
+-536,6160,-3724,hips=65201 spine_01=312 r_hind_upper=22
+-533,6004,-1404,hips=36208 spine_01=28609 r_hind_upper=693 r_hind_lower=25
+-528,3441,-3515,r_hind_lower=36237 r_hind_upper=16191 hips=11308 spine_01=1799
+-528,4435,-3491,r_hind_upper=31868 hips=24415 r_hind_lower=7967 spine_01=1285
+-528,5512,-1647,hips=34690 r_hind_upper=8765 spine_01=21942 r_hind_lower=138
+-526,5980,-1594,hips=42918 spine_01=20560 r_hind_upper=1958 r_hind_lower=99
+-525,2497,-3513,r_hind_lower=32896 r_hind_cannon=27756 hips=4883
+-525,5688,-3862,hips=63726 r_hind_upper=1211 spine_01=598
+-524,4402,-2282,r_hind_upper=32639 hips=21074 spine_01=8224 r_hind_lower=3598
+-524,6976,-1384,hips=33850 spine_01=31499 spine_02=186
+-522,2393,-3883,r_hind_cannon=46774 r_hind_lower=17990 hips=771
+-519,2084,-3783,r_hind_cannon=64507 r_hind_lower=257 hips=771
+-519,2099,-3968,r_hind_cannon=63145 r_hind_upper=3 r_hind_lower=2317 hips=70
+-518,3358,-3415,r_hind_lower=44461 hips=12593 r_hind_upper=8224 spine_01=257
+-515,7023,-1628,hips=37989 spine_01=27358 spine_02=188
+-514,2296,-3855,r_hind_lower=7619 r_hind_cannon=57661 r_hind_upper=15 hips=240
+-514,2715,-3585,r_hind_lower=55769 r_hind_cannon=3341 hips=6425
+-511,6660,-3305,hips=64566 spine_01=969
+-510,4193,-3469,r_hind_upper=28270 hips=18504 r_hind_lower=16191 spine_01=2570
+-508,7010,-2248,hips=51855 spine_01=13489 spine_02=191
+-506,2173,-3830,r_hind_cannon=63744 r_hind_upper=2 r_hind_lower=1734 hips=55
+-506,5687,-1379,hips=32459 r_hind_upper=4697 spine_01=28158 r_hind_lower=221
+-505,5607,-1328,hips=30069 spine_01=29555 r_hind_upper=5397 r_hind_lower=514
+-504,2955,-3352,r_hind_lower=55255 hips=6168 spine_01=1799 r_hind_upper=2313
+-504,3004,-3432,r_hind_lower=52942 hips=6682 spine_01=2313 r_hind_upper=3598
+-504,4567,-3534,hips=32125 r_hind_upper=29041 spine_01=1285 r_hind_lower=3084
+-503,3747,-3505,r_hind_lower=30069 r_hind_upper=19532 hips=10794 spine_01=5140
+-503,7046,-1837,hips=42884 spine_01=22455 spine_02=196
+-500,2585,-3552,r_hind_lower=52171 r_hind_cannon=6939 hips=5911 r_hind_upper=514
+-499,4967,-3721,hips=48573 r_hind_upper=16962
+-498,2388,-4074,r_hind_lower=17269 r_hind_cannon=47818 r_hind_upper=34 hips=414
+-497,5276,-1856,hips=33650 r_hind_upper=14597 spine_01=17129 spine_02=159
+-496,3228,-3128,r_hind_lower=47288 hips=5140 spine_01=5911 r_hind_upper=7196
+-494,2539,-3677,r_hind_lower=37008 r_hind_cannon=25443 hips=3084
+-493,2233,-3582,r_hind_cannon=56540 r_hind_lower=5397 hips=3598
+-492,2407,-3990,r_hind_lower=19019 r_hind_cannon=46091 r_hind_upper=30 hips=395
+-488,4145,-2446,r_hind_upper=31097 hips=17476 r_hind_lower=11051 spine_01=5911
+-487,5818,-1556,hips=38807 spine_01=21845 r_hind_upper=4626 r_hind_lower=257
+-486,3840,-2779,r_hind_lower=33667 r_hind_upper=17219 hips=12079 spine_01=2570
+-484,5437,-1678,hips=33153 spine_01=21074 r_hind_upper=11051 r_hind_lower=257
+-483,3953,-2679,r_hind_upper=25186 r_hind_lower=21588 hips=15163 spine_01=3598
+-483,6990,-1107,hips=31444 spine_01=33854 spine_02=237
+-479,3359,-3319,r_hind_lower=44718 hips=8224 spine_01=5140 r_hind_upper=7453
+-479,5859,-1182,hips=31930 r_hind_upper=1059 spine_01=32517 r_hind_lower=29
+-476,3213,-3256,r_hind_lower=48830 hips=5397 spine_01=7453 r_hind_upper=3855
+-468,3986,-3420,r_hind_upper=28527 r_hind_lower=19018 hips=7453 spine_01=10537
+-467,5115,-3776,hips=54741 r_hind_upper=9766 spine_01=1028
+-467,6965,-2586,hips=58124 spine_01=7411
+-464,5114,-1982,hips=30326 r_hind_upper=20560 spine_01=14392 spine_02=257
+-463,4316,-3424,r_hind_upper=33924 hips=15163 r_hind_lower=7710 spine_01=8738
+-461,3486,-3013,r_hind_lower=44461 r_hind_upper=7196 hips=10794 spine_01=3084
+-461,6397,-3651,hips=65240 spine_01=294 r_hind_upper=1
+-460,5733,-1038,hips=29278 r_hind_upper=1735 spine_01=34460 r_hind_lower=62
+-458,5837,-1299,hips=33017 r_hind_upper=2220 spine_01=30184 r_hind_lower=114
+-456,3674,-3275,r_hind_lower=29555 r_hind_upper=20560 spine_01=12336 hips=3084
+-456,6078,-3797,hips=65173 spine_01=303 r_hind_upper=59
+-453,2263,-3751,r_hind_lower=5504 r_hind_cannon=59818 r_hind_upper=11 hips=202
+-448,5528,-1355,hips=30781 r_hind_upper=5801 spine_01=28820 r_hind_lower=133
+-445,3945,-2821,r_hind_lower=23901 r_hind_upper=22616 hips=15934 spine_01=3084
+-444,4815,-2185,hips=26985 r_hind_upper=27499 spine_01=10794 spine_02=257
+-443,2249,-3665,r_hind_cannon=59881 r_hind_lower=3341 hips=2313
+-443,5479,-4574,hips=430 tail_01=58312 tail_02=6793
+-441,3844,-3384,r_hind_upper=29298 r_hind_lower=21074 hips=13107 spine_01=2056
+-441,5509,-977,hips=28950 r_hind_upper=2761 spine_01=33722 r_hind_lower=102
+-438,6914,-2876,hips=61850 spine_01=3685
+-436,4511,-2328,r_hind_upper=32639 hips=21588 spine_01=8995 r_hind_lower=2313
+-435,4043,-3278,r_hind_upper=35466 hips=18247 r_hind_lower=11822
+-432,4080,-3078,r_hind_upper=41634 hips=15677 r_hind_lower=7453 spine_01=771
+-431,5502,-3854,hips=62082 r_hind_upper=2667 spine_01=786
+-425,3546,-3101,r_hind_lower=34952 r_hind_upper=14392 hips=15163 spine_01=1028
+-424,3593,-3181,r_hind_lower=33667 r_hind_upper=15420 spine_01=14649 hips=1799
+-422,6668,-3443,hips=64927 spine_01=608
+-421,6296,-3731,hips=65267 spine_01=266 r_hind_upper=2
+-420,5441,-1681,hips=33667 spine_01=20560 r_hind_upper=11308
+-419,4028,-2928,r_hind_upper=38293 hips=18504 r_hind_lower=7710 spine_01=1028
+-417,4286,-3304,r_hind_upper=36494 hips=18247 r_hind_lower=7453 spine_01=3341
+-417,5328,-1850,hips=33410 spine_01=14906 r_hind_upper=16962 r_hind_lower=257
+-414,4163,-2562,r_hind_upper=32896 hips=18504 r_hind_lower=8738 spine_01=5397
+-414,4183,-3082,hips=15312 r_hind_upper=33924 r_hind_lower=12588 spine_01=3711
+-414,6746,-3319,hips=64467 spine_01=1068
+-414,7081,-1868,hips=43475 spine_01=22060
+-411,4568,-3484,hips=28013 r_hind_upper=34438 spine_01=2827 spine_02=257
+-404,5488,-1125,hips=30481 r_hind_upper=3103 spine_01=31904 r_hind_lower=47
+-399,5329,-4669,tail_01=53496 tail_02=11764 tail_03=220 hips=55
+-397,4923,-2201,hips=29041 r_hind_upper=25957 spine_01=10280 spine_02=257
+-397,5473,-4588,hips=264 tail_01=58592 tail_02=6679
+-394,6554,-3609,hips=65200 spine_01=335
+-392,4232,-3000,r_hind_upper=33924 hips=17476 r_hind_lower=8995 spine_01=5140
+-391,4945,-3696,hips=44204 r_hind_upper=20817 spine_01=257 r_hind_lower=257
+-390,5520,-1411,hips=32382 spine_01=27242 r_hind_upper=5911
+-386,5597,-4731,hips=178 tail_01=60865 tail_02=4492
+-381,6203,-3774,hips=65268 spine_01=262 r_hind_upper=5
+-377,5656,-4619,hips=262 tail_01=61853 tail_02=3419 spine_01=1
+-377,7055,-1476,hips=35152 spine_01=30383
+-373,5680,-4498,hips=511 tail_01=62152 tail_02=2872
+-371,5194,-2091,hips=36751 r_hind_upper=16962 spine_01=10794 r_hind_lower=1028
+-371,6819,-3219,hips=64061 spine_01=1474
+-370,5190,-4709,tail_01=45845 tail_02=19401 tail_03=289
+-368,5395,-840,hips=27623 r_hind_upper=945 spine_01=36963 r_hind_lower=4
+-367,6383,-3723,hips=65270 spine_01=265
+-364,4855,-2329,hips=31452 r_hind_upper=25337 spine_01=8557 spine_02=189
+-362,5411,-3829,hips=60880 r_hind_upper=3853 spine_01=802
+-354,5948,-3852,hips=65240 spine_01=295
+-352,5778,-4526,hips=491 tail_01=63195 tail_02=1848 spine_01=1
+-351,4431,-2619,r_hind_upper=33410 hips=20560 spine_01=6425 r_hind_lower=5140
+-351,4557,-2503,r_hind_upper=32896 hips=24158 spine_01=7967 r_hind_lower=514
+-348,5896,-4463,hips=632 tail_01=63819 tail_02=1081 spine_01=3
+-347,6721,-3526,hips=64941 spine_01=594
+-345,5003,-4738,tail_01=34766 tail_02=30365 tail_03=404
+-344,4448,-2848,r_hind_upper=31611 hips=23644 spine_01=4883 r_hind_lower=5397
+-344,5365,-1987,hips=42148 spine_01=12593 r_hind_upper=10280 r_hind_lower=514
+-335,5190,-3770,hips=56797 r_hind_upper=8224 spine_01=514
+-334,4568,-3369,hips=20046 r_hind_upper=34438 spine_01=6939 spine_02=4112
+-334,5056,-4644,tail_01=40038 tail_02=25254 tail_03=243
+-331,6027,-4384,hips=1534 tail_01=63264 tail_02=704 spine_01=33
+-329,7063,-2267,hips=53391 spine_01=12144
+-324,5468,-4544,hips=248 tail_01=58746 tail_02=6541
+-324,5528,-1698,hips=40536 r_hind_upper=6207 spine_01=18705 r_hind_lower=87
+-323,5675,-4364,hips=1192 tail_01=61965 tail_02=2378
+-314,6833,-3345,hips=64450 spine_01=1085
+-313,5266,-4593,tail_01=51310 tail_02=14009 tail_03=199 hips=17
+-313,5844,-4365,hips=1099 tail_01=63094 tail_02=1341 spine_01=1
+-311,4677,-2712,hips=29298 r_hind_upper=26985 spine_01=6682 r_hind_lower=2570
+-311,4978,-3670,hips=45489 r_hind_upper=20046
+-304,4757,-4775,tail_01=24090 tail_02=40533 tail_03=912
+-301,4986,-2517,hips=38550 r_hind_upper=17733 spine_01=6939 r_hind_lower=2313
+-301,6640,-3670,hips=65001 spine_01=534
+-301,7023,-2538,hips=58248 spine_01=7287
+-297,5714,-4406,hips=800 tail_01=62785 tail_02=1950
+-295,7056,-1111,hips=31132 spine_01=34167 spine_02=236
+-294,4587,-3099,hips=32382 r_hind_upper=24672 spine_01=4112 r_hind_lower=4369
+-294,5976,-4598,hips=442 tail_01=64423 tail_02=649 spine_01=21
+-292,6579,-3727,hips=65177 spine_01=358
+-291,6893,-3111,hips=63634 spine_01=1901
+-290,5868,-3860,hips=65250 spine_01=285
+-290,6952,-2888,hips=62202 spine_01=3333
+-289,5561,-1544,hips=38622 r_hind_upper=3293 spine_01=23603 r_hind_lower=17
+-285,5433,-1971,hips=46943 r_hind_upper=6353 spine_01=12030 r_hind_lower=209
+-284,6092,-4281,hips=5397 tail_01=59130 tail_02=949 spine_01=59
+-284,6466,-3743,hips=65256 spine_01=279
+-281,5872,-4312,hips=2072 tail_01=62277 tail_02=1181 spine_01=5
+-280,6406,-3956,hips=55505 spine_01=418 tail_01=8682 tail_02=930
+-278,5117,-2506,hips=46747 r_hind_upper=11022 spine_01=6043 r_hind_lower=1723
+-276,6227,-4332,hips=3320 tail_01=61264 tail_02=743 spine_01=208
+-267,6248,-4071,hips=26487 tail_01=37249 tail_02=1716 spine_01=83
+-264,6135,-3806,hips=65305 spine_01=229 r_hind_upper=1
+-263,4888,-2829,hips=43354 r_hind_upper=16908 spine_01=5105 spine_02=168
+-263,6386,-3878,hips=61454 spine_01=256 tail_01=3258 tail_02=567
+-259,4774,-3441,hips=42662 r_hind_upper=22616 r_hind_lower=257
+-259,4853,-3533,hips=43176 r_hind_upper=22359
+-259,6869,-3323,hips=64391 spine_01=1144
+-255,5296,-2382,hips=51636 r_hind_upper=6461 spine_01=6429 r_hind_lower=1009
+-254,6478,-4013,hips=34226 tail_01=29742 tail_02=1294 spine_01=273
+-253,6343,-4206,hips=11667 tail_01=52502 tail_02=1038 spine_01=328
+-252,4735,-4666,tail_01=29988 tail_02=35138 tail_03=409
+-252,5186,-4591,tail_01=48980 tail_02=16555
+-251,6244,-4385,hips=2004 tail_01=62780 tail_02=537 spine_01=214
+-250,5588,-4435,hips=429 tail_01=62499 tail_02=2607
+-250,6784,-3548,hips=64741 spine_01=794
+-242,6020,-4218,hips=7169 tail_01=57168 tail_02=1176 spine_01=22
+-240,5500,-1176,hips=32064 r_hind_upper=1427 spine_01=32032 r_hind_lower=12
+-238,5684,-4350,hips=1015 tail_01=62475 tail_02=2045
+-236,5632,-3824,hips=64245 r_hind_upper=946 spine_01=344
+-233,4757,-4722,tail_01=27307 tail_02=37868 tail_03=360
+-231,6720,-3727,hips=64746 spine_01=789
+-221,6358,-3761,hips=65291 spine_01=244
+-220,4918,-4636,tail_01=34980 tail_02=30555
+-208,5483,-1936,hips=50495 r_hind_upper=2910 spine_01=12068 r_hind_lower=62
+-207,7086,-1017,hips=30774 spine_01=34528 spine_02=233
+-206,4859,-3115,hips=44461 r_hind_upper=18504 r_hind_lower=2570
+-205,6393,-4303,hips=8490 tail_01=55751 tail_02=704 spine_01=590
+-203,5354,-4498,hips=263 tail_01=59212 tail_02=6060
+-202,4927,-4583,tail_01=35969 tail_02=29407 tail_03=159
+-199,5265,-4442,hips=234 r_hind_upper=147 tail_01=56250 tail_02=8904
+-198,4474,-4745,tail_01=10185 tail_02=54011 tail_03=1339
+-197,5388,-2389,hips=56341 r_hind_upper=3127 spine_01=5641 r_hind_lower=426
+-196,4909,-3318,hips=51657 r_hind_upper=12336 r_hind_lower=1542
+-196,5071,-2995,hips=54291 r_hind_upper=7004 spine_01=2880 r_hind_lower=1360
+-196,5583,-4364,hips=858 tail_01=62032 tail_02=2645
+-193,5290,-3665,hips=61423 r_hind_upper=3598 spine_01=514
+-193,6227,-3954,hips=56782 spine_01=219 tail_01=7707 tail_02=827
+-191,5396,-4422,hips=283 tail_01=59519 tail_02=5733
+-186,5560,-3775,hips=64034 r_hind_upper=1059 spine_01=441 r_hind_lower=1
+-185,5073,-4557,tail_01=45011 tail_02=20363 tail_03=161
+-178,7085,-2405,hips=56002 spine_01=9533
+-177,6292,-3846,hips=65304 spine_01=231
+-176,5220,-3573,hips=61128 r_hind_upper=3381 spine_01=782 r_hind_lower=244
+-176,6947,-3078,hips=63438 spine_01=2097
+-170,6078,-3797,hips=65461 r_hind_upper=4 spine_01=70
+-168,5839,-3814,hips=65240 spine_01=232 r_hind_upper=63
+-167,5097,-3340,hips=58232 r_hind_upper=4914 spine_01=1394 r_hind_lower=995
+-162,5362,-866,hips=28448 spine_01=36717 spine_02=233 r_hind_upper=137
+-159,4932,-4633,tail_01=34723 tail_02=30812
+-157,5300,-2803,hips=60188 r_hind_upper=2048 spine_01=2618 r_hind_lower=681
+-147,6623,-4015,hips=33610 tail_01=29330 tail_02=1487 spine_01=1108
+-146,5705,-3775,hips=65144 spine_01=257 r_hind_upper=134
+-144,5248,-3023,hips=61664 r_hind_upper=1495 spine_01=1812 r_hind_lower=564
+-139,7128,-2116,hips=50107 spine_01=15428
+-136,6262,-4536,tail_01=63459 tail_02=348 hips=1555 spine_01=173
+-134,5054,-4536,tail_01=45293 tail_02=20242
+-129,5320,-4483,tail_01=58750 tail_02=6705 hips=80
+-127,6923,-3287,hips=64160 spine_01=1375
+-125,5935,-4172,hips=9823 tail_01=54544 tail_02=1145 spine_01=23
+-120,7083,-2539,hips=57941 spine_01=7594
+-119,6989,-2970,hips=62817 spine_01=2718
+-116,5695,-3747,hips=65190 spine_01=249 r_hind_upper=96
+-116,5711,-3751,hips=65273 spine_01=235 r_hind_upper=27
+-110,5320,-3034,hips=63458 spine_01=1561 r_hind_upper=335 r_hind_lower=181
+-108,4680,-4686,tail_01=19774 tail_02=45342 tail_03=419
+-106,5859,-4209,hips=4524 tail_01=59677 tail_02=1328 spine_01=6
+-105,7136,-1754,hips=40751 spine_01=24784
+-104,5042,-4585,tail_01=43488 tail_02=22047
+-104,5365,-3425,hips=63932 spine_01=747 r_hind_upper=685 r_hind_lower=171
+-104,6501,-4273,hips=11499 tail_01=52555 tail_02=892 spine_01=589
+-102,6691,-3939,hips=54318 spine_01=1207 tail_01=9019 tail_02=991
+-101,6289,-3760,hips=65470 spine_01=65
+-100,5488,-1860,hips=50722 spine_01=14023 r_hind_upper=783 r_hind_lower=7
+-96,5505,-1529,hips=40702 spine_01=24239 r_hind_upper=593 r_hind_lower=1
+-91,6216,-3898,hips=59689 spine_01=213 tail_01=5271 tail_02=362
+-83,5469,-1146,hips=32880 spine_01=32264 r_hind_upper=389 r_hind_lower=2
+-80,6870,-3522,hips=64576 spine_01=959
+-78,5437,-2426,hips=60038 spine_01=4568 r_hind_upper=813 r_hind_lower=116
+-72,5358,-2929,hips=63224 spine_01=1853 r_hind_upper=320 r_hind_lower=138
+-71,5438,-3486,hips=64568 spine_01=516 r_hind_upper=413 r_hind_lower=38
+-70,5580,-3669,hips=65048 spine_01=272 r_hind_upper=213 r_hind_lower=2
+-69,5571,-4365,hips=523 tail_01=62644 tail_02=2368
+-67,5160,-4532,tail_01=52706 tail_02=12829
+-65,4690,-4649,tail_01=24496 tail_02=40734 tail_03=305
+-63,4571,-4727,tail_01=9747 tail_02=55113 tail_03=675
+-63,5768,-3718,hips=65415 r_hind_upper=26 spine_01=94
+-49,5970,-3757,hips=65486 r_hind_upper=4 spine_01=45
+-40,6256,-4584,tail_01=64591 hips=747 spine_01=48 tail_02=149
+-28,7134,-2170,hips=51552 spine_01=13983
+-22,5649,-4312,hips=838 tail_01=62869 tail_02=1828
+-19,6059,-4029,hips=21702 tail_01=42690 tail_02=1107 spine_01=36
+-18,5565,-4358,hips=355 tail_01=62752 tail_02=2428
+-16,7008,-2946,hips=62311 spine_01=3224
+-14,5622,-3667,hips=65262 spine_01=249 r_hind_upper=24
+-13,4326,-4792,tail_01=2864 tail_02=59917 tail_03=2754
+-12,5535,-3590,hips=65181 spine_01=311 r_hind_upper=41 r_hind_lower=2
+-9,5456,-3451,hips=64862 spine_01=566 r_hind_upper=88 r_hind_lower=19
+-8,6922,-3374,hips=64317 spine_01=1218
+-7,4436,-4683,tail_01=10813 tail_02=53415 tail_03=1307
+-7,7137,-1623,hips=37997 spine_01=27538
+-5,6497,-4312,hips=8548 tail_01=55834 tail_02=891 spine_01=262
+-4,6679,-4009,hips=36462 tail_01=26536 tail_02=1682 spine_01=855
+6,5314,-4471,tail_01=59367 tail_02=6127 hips=41
+6,6270,-3805,hips=65464 spine_01=71
+7,5372,-3064,hips=64168 spine_01=1231 l_hind_upper=114 l_hind_lower=22
+10,5850,-4198,hips=4116 tail_01=60210 tail_02=1205 spine_01=4
+13,4477,-4740,tail_01=7839 tail_02=56732 tail_03=964
+32,5946,-3748,hips=65416 l_hind_upper=52 spine_01=67
+33,5157,-4520,tail_01=51205 tail_02=14330
+38,5388,-2776,hips=62906 spine_01=2224 l_hind_upper=398 l_hind_lower=7
+45,5431,-3408,hips=64707 spine_01=610 l_hind_upper=165 l_hind_lower=53
+47,6192,-3911,hips=58841 spine_01=205 tail_01=6307 tail_02=182
+51,6058,-3759,hips=65478 l_hind_upper=9 spine_01=48
+52,5602,-3675,hips=65091 spine_01=294 l_hind_upper=148 l_hind_lower=2
+55,6980,-3049,hips=62801 spine_01=2734
+56,4957,-4599,tail_01=35943 tail_02=29592
+57,6862,-3552,hips=64594 spine_01=941
+58,7099,-2484,hips=57578 spine_01=7957
+62,5497,-1371,hips=36185 spine_01=28949 l_hind_upper=399 l_hind_lower=2
+70,6675,-3992,hips=54506 spine_01=887 tail_01=8870 tail_02=1272
+70,7141,-2056,hips=47832 spine_01=17703
+72,6261,-4574,hips=997 tail_01=64348 spine_01=19 tail_02=171
+74,5531,-4392,hips=293 tail_01=62493 tail_02=2749
+77,5351,-3126,hips=63599 spine_01=1221 l_hind_upper=595 l_hind_lower=120
+79,5477,-3603,hips=64571 spine_01=497 l_hind_upper=439 l_hind_lower=28
+83,4694,-4675,tail_01=22751 tail_02=42424 tail_03=360
+85,5493,-1828,hips=49462 spine_01=15095 l_hind_upper=968 l_hind_lower=10
+95,5342,-3389,hips=63556 spine_01=776 l_hind_upper=979 l_hind_lower=224
+97,5356,-2843,hips=62627 spine_01=2024 l_hind_upper=855 l_hind_lower=29
+98,5625,-4335,hips=709 tail_01=62744 tail_02=2082
+99,5456,-1095,hips=32040 spine_01=33254 l_hind_upper=240 l_hind_lower=1
+100,5354,-863,hips=28285 spine_01=37114 l_hind_upper=136
+101,5356,-4465,tail_01=60304 tail_02=5173 hips=58
+101,7095,-1123,hips=31691 spine_01=33649 spine_02=195
+105,5834,-4225,hips=3176 tail_01=61004 tail_02=1351 spine_01=4
+109,7054,-2672,hips=59988 spine_01=5547
+115,7098,-2454,hips=56399 spine_01=9136
+117,6203,-3928,hips=59265 spine_01=206 tail_01=5913 tail_02=151
+120,6437,-4333,hips=7224 tail_01=57331 tail_02=891 spine_01=89
+120,6923,-3285,hips=64103 spine_01=1432
+121,5941,-4166,hips=10190 tail_01=54323 tail_02=1000 spine_01=22
+124,6300,-3757,hips=65467 spine_01=68
+125,7054,-2656,hips=59577 spine_01=5958
+137,4939,-4624,tail_01=35184 tail_02=30351
+141,7122,-1608,hips=37771 spine_01=27608 spine_02=156
+149,5193,-3449,hips=58596 l_hind_upper=3598 spine_01=514 l_hind_lower=2827
+157,5106,-3296,hips=55512 l_hind_upper=6939 spine_01=771 l_hind_lower=2313
+157,5470,-2080,hips=55464 l_hind_upper=1388 spine_01=8664 l_hind_lower=19
+158,6120,-4654,tail_01=64877 hips=439 spine_01=4 tail_02=215
+167,5302,-3647,hips=61862 l_hind_upper=3016 spine_01=612 l_hind_lower=45
+169,6303,-3827,hips=65316 spine_01=219
+170,5306,-4501,tail_01=57851 tail_02=7649 hips=35
+175,5125,-3025,hips=57568 l_hind_upper=4883 spine_01=2570 l_hind_lower=514
+176,4929,-4602,tail_01=36967 tail_02=28568
+177,5244,-2780,hips=58238 l_hind_upper=4065 spine_01=3116 l_hind_lower=116
+178,5383,-4428,hips=250 tail_01=59879 tail_02=5406
+180,6182,-4004,hips=34129 tail_01=30411 tail_02=926 spine_01=69
+181,6973,-2949,hips=62666 spine_01=2869
+183,5343,-2570,hips=58440 l_hind_upper=3501 spine_01=3534 l_hind_lower=60
+184,4808,-4695,tail_01=30428 tail_02=34835 tail_03=272
+185,5266,-4447,hips=195 tail_01=56788 tail_02=8552
+186,6632,-3938,hips=56306 spine_01=482 tail_01=7747 tail_02=1000
+187,4631,-4721,tail_01=16792 tail_02=48041 tail_03=702
+188,4876,-3258,hips=41120 l_hind_upper=21588 spine_01=2056 l_hind_lower=771
+188,7025,-2718,hips=60306 spine_01=5229
+189,5560,-4381,hips=631 tail_01=62170 tail_02=2734
+190,6345,-3758,hips=65294 spine_01=241
+191,7088,-1056,hips=30563 spine_01=34972
+196,4881,-3105,hips=44204 l_hind_upper=21074 l_hind_lower=257
+197,5580,-3802,hips=64362 l_hind_upper=706 spine_01=466 l_hind_lower=1
+199,5401,-2321,hips=55769 spine_01=5140 l_hind_upper=4626
+201,5382,-4495,tail_01=59677 tail_02=5757 hips=101
+203,5432,-3755,hips=63337 l_hind_upper=1697 spine_01=493 l_hind_lower=8
+211,5530,-1750,hips=46379 l_hind_upper=2269 spine_01=16876 l_hind_lower=11
+211,6733,-3716,hips=64935 spine_01=600
+212,4993,-3557,hips=53970 l_hind_upper=10023 l_hind_lower=1542
+212,5740,-4325,hips=1322 tail_01=62515 tail_02=1697 spine_01=1
+216,4934,-4629,tail_01=35114 tail_02=30222 tail_03=199
+217,6332,-4344,hips=5612 tail_01=59169 tail_02=642 spine_01=112
+228,6139,-3802,hips=65305 spine_01=226 l_hind_upper=4
+232,5915,-3844,hips=65242 spine_01=238 l_hind_upper=55
+235,5459,-1991,hips=50766 l_hind_upper=3800 spine_01=10871 l_hind_lower=98
+236,4974,-2860,hips=49344 l_hind_upper=14135 spine_01=1799 spine_02=257
+236,6288,-3982,hips=56494 spine_01=228 tail_01=8449 tail_02=364
+237,5653,-4395,hips=644 tail_01=62838 tail_02=2053
+237,6367,-4198,hips=14890 tail_01=49423 tail_02=965 spine_01=257
+243,6216,-4416,hips=1707 tail_01=63389 tail_02=411 spine_01=28
+246,4731,-4655,tail_01=29640 tail_02=35472 tail_03=423
+246,5519,-1253,hips=32826 l_hind_upper=1745 spine_01=30948 l_hind_lower=16
+247,5149,-4600,tail_01=48366 tail_02=17169
+248,4768,-3444,hips=42662 l_hind_upper=22873
+250,4778,-4734,tail_01=27863 tail_02=37285 tail_03=387
+251,5990,-4258,hips=5438 tail_01=59176 tail_02=896 spine_01=25
+258,4682,-2945,hips=27756 l_hind_upper=34695 spine_01=3084
+263,6182,-4196,hips=12128 tail_01=52324 tail_02=950 spine_01=133
+267,4641,-3151,hips=32896 l_hind_upper=32639
+268,6456,-3758,hips=65261 spine_01=274
+271,6414,-3909,hips=59090 spine_01=288 tail_01=5621 tail_02=536
+272,5701,-3854,hips=64414 l_hind_upper=798 spine_01=323
+272,5991,-4608,tail_01=64909 tail_02=470 hips=155 spine_01=1
+273,6211,-4333,hips=3834 tail_01=61043 tail_02=579 spine_01=79
+279,5107,-3716,hips=54849 l_hind_upper=9611 spine_01=1006 l_hind_lower=69
+279,6827,-3398,hips=64559 spine_01=976
+280,6584,-3721,hips=65215 spine_01=320
+284,5046,-2513,hips=37008 l_hind_upper=17476 spine_01=6939 l_hind_lower=4112
+286,5561,-1532,hips=39405 l_hind_upper=2614 spine_01=23501 l_hind_lower=15
+289,6729,-3579,hips=64981 spine_01=554
+291,5855,-4724,tail_01=64318 tail_02=1132 hips=85
+293,5257,-2279,hips=47545 l_hind_upper=16191 spine_01=1542 l_hind_lower=257
+298,5770,-4401,hips=979 tail_01=63085 tail_02=1470 spine_01=1
+301,4674,-2705,hips=31611 l_hind_upper=33410 spine_02=514
+302,5679,-4362,hips=1156 tail_01=62178 tail_02=2200 spine_01=1
+303,5524,-1725,hips=42148 spine_01=17733 l_hind_upper=5654
+304,5242,-4602,tail_01=52001 tail_02=13309 tail_03=180 hips=45
+304,5407,-3813,hips=61583 l_hind_upper=3311 spine_01=633 l_hind_lower=8
+306,4765,-3543,hips=41891 l_hind_upper=22359 spine_01=771 l_hind_lower=514
+306,5941,-4552,tail_01=64702 tail_02=645 hips=187 spine_01=1
+307,6477,-3711,hips=65258 spine_01=277
+309,7071,-2227,hips=52863 spine_01=12672
+311,5015,-4648,tail_01=38393 tail_02=26901 tail_03=241
+313,4582,-3356,hips=28270 l_hind_upper=28270 spine_01=3598 l_hind_lower=5397
+317,5932,-3856,hips=65263 spine_01=272
+317,6037,-4371,hips=1732 tail_01=63138 tail_02=652 spine_01=13
+323,7018,-2534,hips=58379 spine_01=7156
+325,6860,-3171,hips=63396 spine_01=2139
+326,4818,-4771,tail_01=28626 tail_02=36316 tail_03=593
+326,5393,-851,hips=28116 l_hind_upper=1010 spine_01=36177 spine_02=232
+334,5894,-4470,hips=590 tail_01=63993 tail_02=951 spine_01=1
+335,4442,-2850,l_hind_upper=32382 hips=22102 spine_01=5911 l_hind_lower=5140
+336,4811,-2404,hips=27499 l_hind_upper=25700 spine_01=9252 l_hind_lower=3084
+337,7096,-1910,hips=45036 spine_01=20499
+338,5384,-1954,hips=40863 spine_01=12079 l_hind_upper=12079 l_hind_lower=514
+339,4552,-2512,l_hind_upper=32382 hips=19789 spine_01=8738 l_hind_lower=4626
+345,5357,-4628,hips=208 tail_01=55174 tail_02=10153
+346,5730,-4568,hips=283 tail_01=63487 tail_02=1765
+356,5683,-4495,hips=490 tail_01=62435 tail_02=2610
+359,5477,-4568,hips=411 tail_01=58919 tail_02=6205
+361,4290,-2664,l_hind_upper=33924 hips=15934 l_hind_lower=9766 spine_01=5911
+366,5125,-4734,tail_01=42045 tail_02=23179 tail_03=311
+372,5660,-4618,hips=276 tail_01=61885 tail_02=3374
+373,5471,-1064,hips=30670 l_hind_upper=2182 spine_01=32671 l_hind_lower=12
+377,4259,-2987,l_hind_upper=33667 hips=17476 l_hind_lower=10023 spine_01=4369
+377,4511,-3419,l_hind_upper=31611 hips=28013 spine_01=2570 l_hind_lower=3341
+381,5515,-1374,hips=33265 l_hind_upper=4243 spine_01=27958 l_hind_lower=69
+382,6585,-3586,hips=65049 spine_01=485 l_hind_upper=1
+388,4863,-3660,hips=41634 l_hind_upper=22102 spine_01=771 l_hind_lower=1028
+393,5286,-4692,tail_01=51152 tail_02=14094 tail_03=230 hips=59
+395,4858,-2226,hips=25186 l_hind_upper=29298 spine_01=10794 spine_02=257
+395,5123,-3775,hips=52990 l_hind_upper=11510 spine_01=980 l_hind_lower=55
+398,4570,-3489,l_hind_upper=32125 hips=29298 spine_01=1028 l_hind_lower=3084
+401,5254,-1940,hips=33667 spine_01=11308 l_hind_upper=17990 l_hind_lower=2570
+406,4284,-3302,l_hind_upper=34438 hips=22102 l_hind_lower=6682 spine_01=2313
+406,5383,-1790,hips=33667 spine_01=17476 l_hind_upper=13878 l_hind_lower=514
+406,7012,-1144,hips=31941 spine_01=33381 spine_02=213
+410,4043,-2946,l_hind_upper=24158 l_hind_lower=24415 hips=13364 spine_01=3598
+411,3633,-3160,l_hind_lower=45232 l_hind_upper=7196 hips=9252 spine_01=3855
+411,5464,-908,hips=28585 l_hind_upper=1360 spine_01=35379 spine_02=211
+412,5451,-1649,hips=36227 l_hind_upper=8319 spine_01=20862 l_hind_lower=127
+412,6350,-3709,hips=65252 spine_01=278 l_hind_upper=5
+413,5519,-1283,hips=31676 l_hind_upper=3591 spine_01=30211 l_hind_lower=57
+415,5450,-3847,hips=61056 l_hind_upper=3804 spine_01=669 l_hind_lower=6
+418,4145,-2550,l_hind_upper=32896 hips=15420 l_hind_lower=11565 spine_01=5654
+419,4107,-3116,l_hind_upper=18504 l_hind_lower=27756 hips=16191 spine_01=3084
+422,7051,-1648,hips=38588 spine_01=26947
+423,3887,-2887,l_hind_lower=30840 l_hind_upper=21588 hips=10280 spine_01=2827
+427,3793,-3184,l_hind_lower=37008 l_hind_upper=15677 hips=10280 spine_01=2570
+428,4089,-3322,l_hind_upper=31611 l_hind_lower=15677 hips=15420 spine_01=2827
+431,5473,-4575,hips=456 tail_01=58581 tail_02=6498
+432,3859,-3389,l_hind_lower=29812 l_hind_upper=20560 hips=11822 spine_01=3341
+434,2298,-3694,l_hind_cannon=54998 l_hind_lower=8738 hips=1799
+434,3465,-3075,l_hind_lower=51143 hips=8995 l_hind_upper=3341 spine_01=2056
+434,3951,-2793,l_hind_upper=24415 l_hind_lower=25186 hips=12593 spine_01=3341
+437,2218,-3690,l_hind_lower=1967 l_hind_cannon=62595 l_hind_upper=111 hips=862
+438,6695,-3379,hips=64572 spine_01=963
+439,4329,-2391,l_hind_upper=35209 hips=18504 spine_01=8224 l_hind_lower=3598
+440,6923,-2807,hips=60989 spine_01=4546
+443,6079,-3800,hips=65161 spine_01=299 l_hind_upper=75
+444,5624,-963,hips=29104 l_hind_upper=1300 spine_01=35124 l_hind_lower=7
+447,5832,-1287,hips=34123 l_hind_upper=731 spine_01=30680 l_hind_lower=1
+449,4357,-3433,l_hind_upper=33667 hips=22102 l_hind_lower=9252 spine_01=514
+450,3649,-3290,l_hind_lower=43690 l_hind_upper=7710 hips=12850 spine_01=1285
+453,5523,-1406,hips=30326 spine_01=27756 l_hind_upper=7453
+453,5722,-1107,hips=31593 l_hind_upper=1137 spine_01=32799 l_hind_lower=6
+454,7066,-1838,hips=42931 spine_01=22439 spine_02=165
+459,5563,-1161,hips=30917 l_hind_upper=2767 spine_01=31813 l_hind_lower=38
+460,5667,-833,hips=25789 l_hind_upper=569 spine_01=39176 l_hind_lower=1
+461,5846,-1181,hips=32334 l_hind_upper=389 spine_01=32812
+462,5432,-1690,hips=32639 spine_01=18761 l_hind_upper=13878 l_hind_lower=257
+467,5156,-1952,hips=30326 l_hind_upper=19532 spine_01=13364 l_hind_lower=2313
+469,5829,-1518,hips=40548 l_hind_upper=1450 spine_01=23535 l_hind_lower=2
+471,3890,-2755,l_hind_lower=29555 l_hind_upper=20303 hips=12336 spine_01=3341
+472,3308,-3325,l_hind_lower=52942 spine_01=7710 hips=2313 l_hind_upper=2570
+479,2411,-4015,l_hind_lower=20084 l_hind_cannon=45125 l_hind_upper=1 hips=325
+481,3340,-3067,l_hind_lower=52685 hips=9766 l_hind_upper=2313 spine_01=771
+481,4872,-3684,hips=41120 l_hind_upper=22616 spine_01=514 l_hind_lower=1285
+482,4819,-2149,l_hind_upper=26471 hips=23130 spine_01=12336 l_hind_lower=3598
+483,4661,-3578,hips=30840 l_hind_upper=30069 l_hind_lower=4626
+484,3098,-3289,l_hind_lower=57054 hips=5654 spine_01=2570 l_hind_upper=257
+486,5125,-3778,hips=50779 l_hind_upper=13751 spine_01=944 l_hind_lower=61
+488,3606,-3479,l_hind_lower=42148 l_hind_upper=11822 hips=8738 spine_01=2827
+490,3006,-3421,l_hind_lower=58853 spine_01=4883 hips=1542 l_hind_upper=257
+495,4153,-3466,l_hind_upper=29298 hips=16191 l_hind_lower=19018 spine_01=1028
+496,5626,-1298,hips=32059 l_hind_upper=3106 spine_01=30320 l_hind_lower=50
+498,2209,-3583,l_hind_cannon=58339 l_hind_lower=3598 hips=3598
+498,2601,-3531,l_hind_lower=44204 l_hind_cannon=15934 hips=5140 l_hind_upper=257
+498,4306,-2343,hips=15835 l_hind_upper=35983 l_hind_lower=5670 spine_01=8047
+501,2226,-4036,l_hind_lower=3670 l_hind_cannon=61826 hips=39
+502,2099,-3791,l_hind_cannon=64712 l_hind_upper=30 l_hind_lower=551 hips=242
+504,4405,-3484,l_hind_upper=33924 hips=21845 l_hind_lower=9766
+504,5684,-1456,hips=35706 l_hind_upper=3037 spine_01=26774 l_hind_lower=18
+506,3102,-3205,l_hind_lower=59110 hips=3084 spine_01=3084 l_hind_upper=257
+506,5555,-1533,hips=34881 l_hind_upper=4978 spine_01=25610 l_hind_lower=66
+507,2203,-3874,l_hind_cannon=61642 l_hind_upper=26 l_hind_lower=3437 hips=430
+510,2739,-3571,l_hind_lower=57311 l_hind_cannon=4626 hips=3598
+510,4103,-2454,l_hind_upper=31868 l_hind_lower=13621 hips=14392 spine_01=5654
+511,6274,-3680,hips=65209 spine_01=307 l_hind_upper=19
+513,3937,-3512,l_hind_lower=30326 l_hind_upper=21331 hips=11822 spine_01=2056
+514,6959,-1054,hips=30761 spine_01=34525 spine_02=249
+514,6978,-1402,hips=34325 spine_01=31030 spine_02=180
+516,3286,-3431,l_hind_lower=54741 spine_01=7710 hips=2313 l_hind_upper=771
+517,5707,-3867,hips=63678 l_hind_upper=1327 spine_01=528 l_hind_lower=2
+518,5484,-1698,hips=36494 spine_01=20560 l_hind_upper=8481
+520,2568,-4029,l_hind_lower=41361 l_hind_cannon=23502 l_hind_upper=1 hips=671
+522,7000,-2242,hips=52334 spine_01=13017 spine_02=184
+525,5377,-3823,hips=58588 l_hind_upper=6164 spine_01=769 l_hind_lower=14
+526,5152,-1957,hips=29812 l_hind_upper=21845 spine_01=13621 spine_02=257
+527,2373,-4136,l_hind_lower=14326 l_hind_cannon=51126 hips=83
+528,6031,-1470,hips=39050 spine_01=26251 l_hind_upper=234
+529,3636,-3546,l_hind_lower=42919 l_hind_upper=10280 hips=9509 spine_01=2827
+529,4433,-2265,l_hind_upper=34695 hips=18247 spine_01=9252 l_hind_lower=3341
+529,6866,-2867,hips=61500 spine_01=4035
+531,3559,-2887,l_hind_lower=44975 hips=10280 l_hind_upper=6939 spine_01=3341
+532,2053,-3706,l_hind_cannon=64394 l_hind_upper=80 l_hind_lower=539 hips=522
+533,5334,-1853,hips=33667 spine_01=17219 l_hind_upper=14649
+537,3301,-3534,l_hind_lower=51657 hips=4112 spine_01=4626 l_hind_upper=5140
+539,5619,-1819,hips=43176 spine_01=16191 l_hind_upper=6168
+540,2709,-3405,l_hind_lower=54484 l_hind_cannon=6168 hips=4883
+543,2507,-3817,l_hind_lower=32639 l_hind_cannon=31097 hips=1799
+543,4812,-2135,l_hind_upper=29812 hips=22873 spine_01=12850
+543,5872,-1783,hips=49114 l_hind_upper=1624 spine_01=14797
+543,6407,-3530,hips=65105 spine_01=417 l_hind_upper=13
+546,2368,-3520,l_hind_cannon=44975 l_hind_lower=16191 hips=4369
+548,4212,-3480,l_hind_upper=31868 hips=15934 l_hind_lower=17733
+550,6992,-2056,hips=47901 spine_01=17433 spine_02=201
+553,5821,-915,hips=27123 l_hind_upper=230 spine_01=38182
+554,2475,-4154,l_hind_lower=27546 l_hind_cannon=37734 hips=255
+554,6032,-1295,hips=33251 spine_01=32233 l_hind_upper=51
+556,4162,-2380,hips=14039 l_hind_upper=33772 l_hind_lower=10920 spine_01=6804
+558,6116,-1675,hips=47060 spine_01=18146 l_hind_upper=329
+559,5168,-1976,hips=28013 l_hind_upper=19275 spine_01=15420 l_hind_lower=2827
+566,2793,-3630,l_hind_lower=60138 hips=1542 spine_01=3855
+568,2982,-3682,l_hind_lower=59367 spine_01=4626 hips=1542
+568,5506,-1881,hips=38807 spine_01=13878 l_hind_upper=12079 l_hind_lower=771
+569,3337,-3611,l_hind_lower=53199 hips=9509 l_hind_upper=1799 spine_01=1028
+570,2711,-3882,l_hind_lower=56283 l_hind_cannon=5911 hips=3341
+570,4484,-3484,l_hind_upper=32896 hips=20046 l_hind_lower=9766 spine_01=2827
+571,6521,-3338,hips=64707 spine_01=827 l_hind_upper=1
+572,4960,-3701,hips=43176 l_hind_upper=20303 l_hind_lower=2056
+574,3930,-2571,l_hind_lower=25957 l_hind_upper=20303 hips=15163 spine_01=4112
+577,6884,-808,hips=24937 spine_01=40297 spine_02=301
+582,6583,-3246,hips=64431 spine_01=1103 l_hind_upper=1
+586,4724,-3583,hips=31611 l_hind_upper=29041 l_hind_lower=4883
+590,3514,-2835,l_hind_lower=47031 hips=10537 l_hind_upper=5397 spine_01=2570
+590,6938,-1582,hips=37737 spine_01=27798
+592,2257,-4151,l_hind_lower=4536 l_hind_cannon=60972 hips=27
+594,6871,-2562,hips=58238 spine_01=7297
+596,2107,-3606,l_hind_cannon=62665 l_hind_upper=92 l_hind_lower=1788 hips=990
+596,3015,-3743,l_hind_lower=58596 spine_01=4883 hips=1799 l_hind_upper=257
+596,3620,-3578,l_hind_lower=42148 l_hind_upper=12336 hips=6939 spine_01=4112
+598,4895,-2114,l_hind_upper=29812 hips=22359 spine_01=13107 spine_02=257
+602,5220,-3765,hips=53597 l_hind_upper=10829 spine_01=1042 l_hind_lower=67
+603,6877,-1041,hips=30435 spine_01=34857 spine_02=243
+604,6721,-2993,hips=63062 spine_01=2473
+605,5651,-3828,hips=62404 l_hind_upper=2399 spine_01=718 l_hind_lower=14
+608,5928,-964,hips=28423 spine_01=37067 l_hind_upper=45
+608,6290,-1365,hips=34858 spine_01=30658 l_hind_upper=19
+609,4245,-3447,l_hind_upper=32639 hips=15420 l_hind_lower=16962 spine_01=514
+611,6883,-1382,hips=34418 spine_01=31117
+612,3239,-3026,l_hind_lower=57054 hips=6939 spine_01=1028 l_hind_upper=514
+613,2461,-3433,l_hind_cannon=32125 l_hind_lower=29298 hips=4112
+615,6002,-3751,hips=64754 spine_01=527 l_hind_upper=253 l_hind_lower=1
+615,6361,-1550,hips=40501 spine_01=24996 l_hind_upper=38
+616,6932,-2214,hips=51122 spine_01=14234 spine_02=179
+617,3980,-3538,l_hind_lower=29555 l_hind_upper=23130 hips=11822 spine_01=1028
+627,4467,-3428,l_hind_upper=33667 hips=21331 l_hind_lower=8995 spine_01=1542
+628,2746,-3325,l_hind_lower=58339 l_hind_cannon=4369 hips=2827
+628,2753,-3942,l_hind_lower=58339 l_hind_cannon=4369 hips=2827
+631,3094,-3100,l_hind_lower=61423 hips=2827 spine_01=1028 l_hind_upper=257
+631,6250,-1230,hips=32160 spine_01=33369 l_hind_upper=6
+633,2604,-4137,l_hind_lower=43983 l_hind_cannon=20942 l_hind_upper=1 hips=609
+634,3348,-3640,l_hind_lower=51657 hips=4369 l_hind_upper=4883 spine_01=4626
+637,4237,-2326,l_hind_upper=31868 hips=16448 l_hind_lower=8224 spine_01=8995
+637,6769,-2738,hips=60998 spine_01=4537
+639,3458,-2837,l_hind_lower=53713 hips=6425 l_hind_upper=2313 spine_01=3084
+639,6201,-1821,hips=50437 spine_01=14635 l_hind_upper=463
+649,6803,-1057,hips=31331 spine_01=34006 spine_02=198
+649,6855,-1717,hips=40614 spine_01=24920 l_hind_upper=1
+650,5960,-1919,hips=51400 spine_01=11565 l_hind_upper=2570
+651,3069,-3746,l_hind_lower=58596 spine_01=5397 hips=1028 l_hind_upper=514
+653,6771,-1509,hips=36498 spine_01=29036 l_hind_upper=1
+655,5131,-3698,hips=50226 l_hind_upper=13926 spine_01=1120 l_hind_lower=263
+655,6401,-1697,hips=44444 spine_01=21023 l_hind_upper=68
+658,5661,-1949,hips=48316 spine_01=7196 l_hind_upper=10023
+659,6650,-1527,hips=37624 spine_01=27907 l_hind_upper=4
+662,2394,-4199,l_hind_lower=17686 l_hind_cannon=47695 hips=154
+665,6529,-1155,hips=33008 spine_01=32525 l_hind_upper=2
+672,6705,-1097,hips=31831 spine_01=33704
+672,6816,-1876,hips=45842 spine_01=19690 l_hind_upper=3
+673,2649,-3356,l_hind_lower=51093 l_hind_cannon=12770 l_hind_upper=6 hips=1666
+675,6026,-920,hips=27315 spine_01=38212 l_hind_upper=8
+679,2667,-4060,l_hind_lower=52536 l_hind_cannon=12323 l_hind_upper=1 hips=675
+679,4028,-2480,l_hind_upper=29298 l_hind_lower=16448 hips=14649 spine_01=5140
+681,2732,-3935,l_hind_lower=59181 l_hind_cannon=5346 l_hind_upper=9 hips=999
+683,2056,-3594,l_hind_cannon=63894 l_hind_upper=23 l_hind_lower=1087 hips=531
+684,2317,-3493,l_hind_cannon=52685 l_hind_lower=11051 hips=1799
+684,4200,-3379,l_hind_upper=31611 hips=14649 l_hind_lower=18247 spine_01=1028
+686,3210,-3650,l_hind_lower=53970 spine_01=7453 hips=1799 l_hind_upper=2313
+688,4927,-3608,hips=42405 l_hind_upper=21074 spine_01=771 l_hind_lower=1285
+689,3614,-3539,l_hind_lower=42405 l_hind_upper=12079 hips=7710 spine_01=3341
+689,6593,-1816,hips=47135 spine_01=18343 l_hind_upper=57
+690,6709,-1710,hips=41914 spine_01=23604 l_hind_upper=17
+692,6147,-3566,hips=64847 spine_01=600 l_hind_upper=88
+693,5680,-1995,hips=49577 l_hind_upper=4457 spine_01=11501
+693,6793,-2226,hips=53265 spine_01=12270
+694,5340,-2051,hips=38293 l_hind_upper=19018 spine_01=8224
+694,5690,-1995,hips=49722 l_hind_upper=4204 spine_01=11609
+694,5700,-1994,hips=50086 l_hind_upper=3906 spine_01=11543
+695,2763,-3890,l_hind_lower=59110 l_hind_cannon=2827 hips=3598
+695,4696,-2198,l_hind_upper=31097 hips=22873 spine_01=11565
+697,3210,-3001,l_hind_lower=60652 hips=3084 spine_01=1285 l_hind_upper=514
+697,6567,-2912,hips=62958 spine_01=2575 l_hind_upper=2
+702,2562,-3879,l_hind_lower=40606 l_hind_cannon=21588 hips=3341
+703,3898,-3485,l_hind_lower=30069 l_hind_upper=22873 hips=9766 spine_01=2827
+703,6725,-2451,hips=57605 spine_01=7929 l_hind_upper=1
+704,5862,-3713,hips=63912 l_hind_upper=810 spine_01=803 l_hind_lower=10
+705,6095,-892,hips=27129 spine_01=38403 l_hind_upper=3
+707,6222,-1967,hips=53224 spine_01=11728 l_hind_upper=583
+710,5025,-2134,hips=30840 l_hind_upper=21074 spine_01=12850 l_hind_lower=771
+710,5365,-3727,hips=57128 l_hind_upper=7060 spine_01=1187 l_hind_lower=160
+714,2635,-3943,l_hind_lower=51657 l_hind_cannon=12336 hips=1542
+714,3734,-2616,l_hind_lower=39835 l_hind_upper=12336 hips=9252 spine_01=4112
+718,6713,-2106,hips=52065 spine_01=13469 l_hind_upper=1
+719,6464,-886,hips=27310 spine_01=38225
+722,2627,-3391,l_hind_lower=49344 l_hind_cannon=14392 hips=1799
+723,2298,-4131,l_hind_lower=7295 l_hind_cannon=58169 hips=71
+724,6649,-2335,hips=56407 spine_01=9127 l_hind_upper=1
+725,6521,-2005,hips=51749 spine_01=13774 l_hind_upper=12
+726,4416,-3299,l_hind_upper=35209 hips=19789 l_hind_lower=8995 spine_01=1542
+730,3131,-3582,l_hind_lower=56797 spine_01=5911 l_hind_upper=1285 hips=1542
+731,2883,-3600,l_hind_lower=57054 spine_01=2056 hips=4883 l_hind_upper=1542
+733,6278,-3269,hips=64578 spine_01=935 l_hind_upper=22
+739,6399,-3130,hips=64046 spine_01=1485 l_hind_upper=4
+741,2403,-3849,l_hind_cannon=45232 l_hind_lower=18247 hips=2056
+741,3042,-3115,l_hind_lower=62290 l_hind_upper=119 hips=1881 spine_01=1245
+741,4010,-2509,hips=11499 l_hind_upper=28471 l_hind_lower=21065 spine_01=4500
+742,2486,-4126,l_hind_lower=29956 l_hind_cannon=35254 hips=325
+743,4725,-3390,hips=32896 l_hind_upper=28013 spine_01=257 l_hind_lower=4369
+745,4353,-2321,l_hind_upper=35723 hips=17990 spine_01=8481 l_hind_lower=3341
+746,6290,-2090,hips=54869 spine_01=10497 l_hind_upper=169
+747,6409,-2172,hips=55737 spine_01=9774 l_hind_upper=24
+750,4093,-3279,hips=12780 l_hind_upper=29685 l_hind_lower=19566 spine_01=3504
+750,4281,-2361,hips=15638 l_hind_upper=35649 l_hind_lower=6683 spine_01=7565
+751,5094,-3570,hips=48059 l_hind_upper=15163 spine_01=771 l_hind_lower=1542
+754,2371,-4018,l_hind_lower=15549 l_hind_cannon=49744 l_hind_upper=1 hips=241
+754,3903,-3343,l_hind_lower=30583 l_hind_upper=23130 hips=8481 spine_01=3341
+755,2135,-4097,l_hind_cannon=64426 l_hind_lower=1097 hips=12
+755,4135,-2473,l_hind_upper=32896 hips=13878 l_hind_lower=12336 spine_01=6425
+755,5624,-2093,hips=48573 spine_01=8224 l_hind_upper=8738
+756,2543,-4042,l_hind_lower=39929 l_hind_cannon=25085 l_hind_upper=2 hips=519
+756,4764,-2244,l_hind_upper=29812 hips=24415 spine_01=11308
+757,6036,-3524,hips=64539 spine_01=827 l_hind_upper=168 l_hind_lower=1
+760,3307,-3481,l_hind_lower=47545 hips=5140 spine_01=3855 l_hind_upper=8995
+761,2067,-3614,l_hind_cannon=64073 l_hind_upper=3 l_hind_lower=1116 hips=343
+762,4655,-3289,l_hind_upper=32382 hips=29812 spine_01=514 l_hind_lower=2827
+763,3405,-2896,l_hind_lower=56026 hips=5911 l_hind_upper=1542 spine_01=2056
+768,2797,-3569,l_hind_lower=59367 spine_01=4369 hips=1285 l_hind_upper=514
+777,2679,-3464,l_hind_lower=56797 l_hind_cannon=4883 hips=3855
+778,5599,-3629,hips=61125 l_hind_upper=3132 spine_01=1224 l_hind_lower=54
+779,2158,-4059,l_hind_cannon=63526 l_hind_lower=1965 hips=44
+780,2946,-3205,l_hind_lower=62194 spine_01=2313 hips=1028
+780,6107,-2145,hips=55271 spine_01=9191 l_hind_upper=1073
+781,2254,-3980,l_hind_lower=4842 l_hind_cannon=60477 l_hind_upper=2 hips=214
+781,2269,-3568,l_hind_cannon=57311 l_hind_lower=6939 hips=1285
+783,4555,-3178,l_hind_upper=36237 hips=23387 spine_01=3598 l_hind_lower=2313
+787,3645,-2710,l_hind_lower=45489 l_hind_upper=10537 hips=7196 spine_01=2313
+789,2877,-3481,l_hind_lower=59110 spine_01=5140 hips=1028 l_hind_upper=257
+794,4373,-2418,l_hind_upper=35980 hips=19275 spine_01=7967 l_hind_lower=2313
+794,5012,-3379,hips=43690 l_hind_upper=19789 spine_01=1542 l_hind_lower=514
+794,5806,-3562,hips=63239 l_hind_upper=1181 spine_01=1099 l_hind_lower=16
+796,2397,-3772,l_hind_cannon=48059 l_hind_lower=15934 hips=1542
+797,4449,-3170,l_hind_upper=35466 hips=18247 l_hind_lower=8995 spine_01=2827
+798,6420,-2719,hips=61639 spine_01=3888 l_hind_upper=8
+799,5163,-3265,hips=47482 l_hind_upper=15125 spine_01=2820 l_hind_lower=108
+800,5324,-3527,hips=55104 l_hind_upper=8520 spine_01=1682 l_hind_lower=229
+801,4755,-2390,l_hind_upper=34181 hips=21331 spine_01=10023
+802,5261,-2232,hips=39578 l_hind_upper=16705 spine_01=9252
+807,6050,-3312,hips=64056 spine_01=1234 l_hind_upper=244 l_hind_lower=1
+810,4339,-2570,l_hind_upper=35466 hips=16448 spine_01=6682 l_hind_lower=6939
+812,3034,-3211,l_hind_lower=59881 spine_01=3341 hips=2056 l_hind_upper=257
+817,3841,-2609,l_hind_lower=30326 l_hind_upper=20817 hips=10794 spine_01=3598
+819,4865,-3147,hips=34181 l_hind_upper=30840 spine_01=514
+822,3459,-2982,l_hind_lower=50372 l_hind_upper=4112 hips=5911 spine_01=5140
+822,5064,-3106,hips=42959 l_hind_upper=18157 spine_01=4243 spine_02=176
+825,2522,-3588,l_hind_lower=34952 l_hind_cannon=26728 hips=3855
+825,3597,-3349,l_hind_lower=43433 l_hind_upper=9252 spine_01=8995 hips=3855
+827,5771,-3372,hips=61341 l_hind_upper=2571 spine_01=1605 l_hind_lower=18
+827,6317,-2585,hips=60267 spine_01=5241 l_hind_upper=27
+832,2056,-3706,l_hind_cannon=64532 l_hind_lower=805 hips=198
+832,2331,-3671,l_hind_lower=10513 l_hind_cannon=54212 l_hind_upper=1 hips=809
+836,2290,-3899,l_hind_lower=5524 l_hind_cannon=59706 l_hind_upper=2 hips=303
+836,3332,-3175,l_hind_lower=54998 spine_01=7710 hips=1542 l_hind_upper=1285
+839,3254,-3396,l_hind_lower=53970 spine_01=8995 l_hind_upper=1542 hips=1028
+847,3922,-2725,l_hind_lower=26214 l_hind_upper=22873 hips=12593 spine_01=3855
+847,5978,-3236,hips=63578 spine_01=1606 l_hind_upper=350 l_hind_lower=1
+850,5694,-2296,hips=52171 spine_01=7967 l_hind_upper=5397
+852,5498,-3145,hips=55779 l_hind_upper=6402 spine_01=3334 l_hind_lower=20
+852,6145,-2451,hips=58886 spine_01=6361 l_hind_upper=288
+853,4536,-2661,l_hind_upper=38036 hips=20303 spine_01=7196
+855,4748,-2617,hips=28151 l_hind_upper=28584 spine_01=8561 spine_02=239
+858,3256,-3307,l_hind_lower=53713 spine_01=9509 l_hind_upper=1285 hips=1028
+858,3553,-3293,l_hind_lower=44204 l_hind_upper=7710 spine_01=10023 hips=3598
+861,2182,-3925,l_hind_cannon=64165 l_hind_lower=1279 hips=91
+861,5183,-2424,hips=37779 l_hind_upper=19532 spine_01=8224
+863,4547,-3076,l_hind_upper=33667 hips=18761 l_hind_lower=9509 spine_01=3598
+865,3891,-3256,l_hind_lower=28784 l_hind_upper=20303 hips=12850 spine_01=3598
+869,6211,-3027,hips=63170 spine_01=2312 l_hind_upper=53
+872,3539,-3168,l_hind_lower=46517 l_hind_upper=6682 spine_01=6939 hips=5397
+878,4952,-2928,hips=36788 l_hind_upper=22420 spine_01=6113 spine_02=214
+880,5812,-2406,hips=56005 l_hind_upper=2335 spine_01=7195
+890,4762,-2780,l_hind_upper=30583 hips=27499 spine_01=7453
+892,4855,-2918,hips=33410 l_hind_upper=27499 spine_01=4626
+892,6190,-2863,hips=62083 spine_01=3334 l_hind_upper=118
+897,4860,-2858,hips=30326 l_hind_upper=28527 spine_01=6682
+900,3886,-2923,l_hind_lower=26728 l_hind_upper=23644 hips=11308 spine_01=3855
+901,5694,-2567,hips=54154 l_hind_upper=4729 spine_01=6652
+902,6014,-3071,hips=62628 spine_01=2424 l_hind_upper=481 l_hind_lower=2
+906,4108,-2837,l_hind_upper=32382 hips=15677 l_hind_lower=12593 spine_01=4883
+908,4543,-2840,l_hind_upper=36237 hips=20817 spine_01=5397 l_hind_lower=3084
+908,5753,-2914,hips=59585 l_hind_upper=2248 spine_01=3699 l_hind_lower=3
+910,5093,-2635,hips=38550 l_hind_upper=18761 spine_01=8224
+914,2207,-3787,l_hind_cannon=62918 l_hind_lower=2317 hips=300
+914,4398,-3012,l_hind_upper=35723 hips=15420 l_hind_lower=9252 spine_01=5140
+914,4662,-2958,l_hind_upper=38807 hips=21331 spine_01=5140 spine_02=257
+915,5130,-2780,hips=41463 l_hind_upper=17134 spine_01=6873 l_hind_lower=65
+920,4003,-3100,l_hind_upper=26728 l_hind_lower=23901 hips=10794 spine_01=4112
+920,5910,-2905,hips=60682 l_hind_upper=1078 spine_01=3774 l_hind_lower=1
+928,4175,-2968,l_hind_upper=33667 hips=14906 l_hind_lower=12336 spine_01=4626
+930,5412,-2776,hips=51135 l_hind_upper=8304 spine_01=5944 spine_02=152

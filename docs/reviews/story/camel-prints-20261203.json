@@ -1,0 +1,75 @@
+{
+  "base": "f7f7d221c148a7f9ca6ac0115a4282df6bb7656e",
+  "route": "c1_ride, seed 71, medium, 844x390 Chromium. Start mounted at (-1,151), push straight at 0.6 or full power toward crestHome.",
+  "method": "Observe each actual write to the native footprint instance buffer. Compare its horizontal centre to the mean of 16 skinned sole vertices on the corresponding foot at contact. The previous marks were emitted with the audio announcement, so the foot is sampled at its announced landing time. New marks use the landing frame. Also measure the centre and lowest of five samples on the visible imprint against the real terrain triangles.",
+  "reproduce": "From game/, build each version with node tools/build.mjs --dev and run the current node tools/check_camel_prints.cjs /path/to/checkout/game. Append --baseline to measure the previous version without asserting the candidate thresholds.",
+  "before": [
+    {
+      "gait": "walk",
+      "prints": 144,
+      "feetSeen": [
+        "LF",
+        "LH",
+        "RF",
+        "RH"
+      ],
+      "medianCm": 90.18,
+      "p95Cm": 108.56,
+      "maxCm": 113.71,
+      "centreAboveSandCm": 5,
+      "lowestEdgeCm": 2.69,
+      "errors": []
+    },
+    {
+      "gait": "accelerating to gallop",
+      "prints": 67,
+      "feetSeen": [
+        "LF",
+        "LH",
+        "RF",
+        "RH"
+      ],
+      "medianCm": 81.36,
+      "p95Cm": 155.65,
+      "maxCm": 159.84,
+      "centreAboveSandCm": 5,
+      "lowestEdgeCm": 2.66,
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "gait": "walk",
+      "prints": 145,
+      "feetSeen": [
+        "LF",
+        "LH",
+        "RF",
+        "RH"
+      ],
+      "medianCm": 2.07,
+      "p95Cm": 3.04,
+      "maxCm": 3.44,
+      "centreAboveSandCm": 0.6,
+      "lowestEdgeCm": 0.49,
+      "errors": []
+    },
+    {
+      "gait": "accelerating to gallop",
+      "prints": 67,
+      "feetSeen": [
+        "LF",
+        "LH",
+        "RF",
+        "RH"
+      ],
+      "medianCm": 1.9,
+      "p95Cm": 2.95,
+      "maxCm": 3.33,
+      "centreAboveSandCm": 0.6,
+      "lowestEdgeCm": 0.56,
+      "errors": []
+    }
+  ],
+  "candidateSolverBlob": "5cfe328ece51c992fd8fe166a86393118b4ed2ad"
+}

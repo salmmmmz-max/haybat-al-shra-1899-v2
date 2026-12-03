@@ -34,8 +34,8 @@ const MAX_VOICES = 24;
 /** master trim: the mix targets were set against the limiter's own make-up gain at a −2 dB threshold (+0.6 dB) */
 const TRIM = 1.07;
 /** category → [gain, outdoor reverb send] */
-const MIX = { gun: [1, 0.2], impact: [0.94, 0.15], swing: [1, 0.08], effort: [1, 0.1], foot: [1, 0.05], camel: [1, 0.05], creature: [1, 0.22], foley: [1, 0.08],
-  env: [1, 0.18], body: [1, 0.03], cue: [1, 0.25], ui: [1, 0], amb: [1, 0.1], sting: [1, 0], music: [1, 0] };
+const MIX = { gun: [1, 0.13], impact: [0.94, 0.08], swing: [1, 0.04], effort: [1, 0.05], foot: [1, 0.02], camel: [1, 0.025], creature: [1, 0.10], foley: [1, 0.04],
+  env: [1, 0.09], body: [1, 0.02], cue: [1, 0.04], ui: [1, 0], amb: [1, 0], sting: [1, 0], music: [1, 0] };
 /** Hijaz on D — the plucked star / clue notes (one oud pluck pitched, ≤ 7 semitones) */
 const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 /** the story's rain (ch5) is weather.rain(0.5): that is the rain bed's normal (full) strength */
@@ -48,10 +48,12 @@ const BALL = 320, HEAR = 30;
 let SILENT = null;
 function silentWavUrl() {
   if (SILENT) return SILENT;
-  const n = 4000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+  // Prime the media elements in the score’s stereo format so WebKit keeps the same channels on first play.
+  const sampleRate = 44100, channels = 2, n = sampleRate * channels / 2; // half a second of 8-bit PCM
+  const b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
-  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, channels, true);
+  dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * channels, true); dv.setUint16(32, channels, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n, true);
   b.fill(128, 44);
   SILENT = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   return SILENT;
@@ -59,10 +61,22 @@ function silentWavUrl() {
 const isMusic = id => /^music_/.test(id);
 const MUSIC_MODE = (() => { try { return new URLSearchParams(location.search).get('music') === 'buffer' ? 'buffer' : 'stream'; } catch { return 'stream'; } })();
 
+// Touch and pen activate playback on release. Mouse and keyboard activate on press.
+export function listenForAudioGesture(audio) {
+  const events = ['pointerdown', 'pointerup', 'keydown'];
+  function unlock(event) {
+    if (!event.isTrusted || navigator.userActivation?.isActive === false) return;
+    if (event.type === 'pointerdown' && event.pointerType !== 'mouse') return;
+    audio.unlock();
+  }
+  for (const type of events) window.addEventListener(type, unlock, true);
+}
+
 export function createAudio(G) {
   /** @type {AudioContext|null} */
   let ctx = null;
   let unlocked = false, suspendedByApp = false, keepAlive = null;
+  let pendingUi = null, uiDeadline = 0;
   let master, limiter, musicBus, sfxBus, ambBus, ambDry, duckNode, analyser, analyserBuf, fadeIn, fadeOut;
   const send = {};                     // category → reverb send gain
   const vol = { master: 0.9, music: 0.7, sfx: 1, voice: 1 };
@@ -78,6 +92,7 @@ export function createAudio(G) {
   const beds = {};
   const manual = { wind: null, storm: null, fire: null, night: null, rain: null };
   let bedClock = 0, lfo = 0, rush = 0;
+  let firePanner = null, firePanTarget = 0;
   let bpm = 0, beatVol = 1, nextBeat = 0, duckUntil = Infinity, duckDb = 0, steadyOn = false, thirstBeat = false, lowBeat = false, hbReq = 0, hbReqVol = 1;
   let noteIx = 0, paused = false;
   let seed = 12345;
@@ -91,6 +106,7 @@ export function createAudio(G) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch { try { ctx = new AC(); } catch { ctx = null; return false; } }
+    ctx.addEventListener('statechange', flushUi);
     master = ctx.createGain(); master.gain.value = vol.master * TRIM;
     // a true limiter for the rare overs only (the mix sits under it): no pumping in normal play
     limiter = ctx.createDynamicsCompressor();
@@ -105,6 +121,10 @@ export function createAudio(G) {
     musicBus = ctx.createGain(); musicBus.connect(duckNode);
     ambBus = ctx.createGain(); ambBus.connect(duckNode);
     ambDry = ctx.createGain(); ambDry.connect(master);           // the fire: not ducked (ch3 "the fire crackles alone")
+    if (ctx.createStereoPanner) {
+      firePanner = ctx.createStereoPanner();
+      firePanner.connect(ambDry);
+    }
     sfxBus = ctx.createGain(); sfxBus.connect(master);
     // ONE shared outdoor reverb: a short, sparse desert tail (impulse response built here; it shapes sound, it is not heard alone)
     const conv = ctx.createConvolver(), sr = ctx.sampleRate, n = Math.floor(sr * 1.1), ir = ctx.createBuffer(2, n, sr);
@@ -114,27 +134,37 @@ export function createAudio(G) {
       e = 1 / Math.sqrt(e);
       for (let i = 0; i < n; i++) { const k = Math.min(0.9, 0.2 + (i / sr) * 0.9); lp += (1 - k) * (d[i] * e - lp); d[i] = lp; }   // … then darker as it decays (unity at DC)
     }
-    conv.buffer = ir; conv.normalize = false; conv.connect(master);
-    for (const k in MIX) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; s.connect(conv); send[k] = s; }
+    conv.buffer = ir; conv.normalize = false; conv.connect(sfxBus);
+    for (const k in MIX) if (MIX[k][1]) { const s = ctx.createGain(); s.gain.value = MIX[k][1]; s.connect(conv); send[k] = s; }
     fadeIn = new Float32Array(32); fadeOut = new Float32Array(32);
     for (let i = 0; i < 32; i++) { const k = i / 31; fadeIn[i] = Math.sin(k * Math.PI / 2); fadeOut[i] = Math.cos(k * Math.PI / 2); }
     return true;
   }
 
-  function decode(id) {
-    if (!ctx || buffers.has(id) || decoding.has(id)) return;
+  function decode(id, decoder = ctx) {
+    if (!decoder || buffers.has(id) || decoding.has(id)) return;
     const data = G.assets.audioData(id);
     if (!data || !data.byteLength) return;
     decoding.add(id);
     let fin = false;
-    const done = buf => { if (fin) return; fin = true; decoding.delete(id); buffers.set(id, buf || null); };
+    const done = buf => {
+      if (fin) return;
+      fin = true; decoding.delete(id);
+      if (buf || decoder === ctx) buffers.set(id, buf || null);
+      if (id === pendingUi) flushUi();
+      if (id === 'sfx_ui_tap') decodeAll();
+    };
     try {
       // PF-04: an effect decodes from the downloaded bytes themselves (detached: the encoded copy is freed); music from a copy
-      const p = ctx.decodeAudioData(isMusic(id) ? data.slice(0) : data, b => done(b), () => done(null));
+      const p = decoder.decodeAudioData(isMusic(id) || decoder !== ctx ? data.slice(0) : data, b => done(b), () => done(null));
       if (p && p.catch) p.catch(() => done(null));
     } catch { done(null); }
   }
-  function decodeAll() { const a = G.assets.manifest && G.assets.manifest.audio; if (a) for (const id in a) if (!isMusic(id)) decode(id); }
+  function decodeAll() {
+    if (!ctx || decoding.has('sfx_ui_tap')) return;
+    const a = G.assets.manifest && G.assets.manifest.audio;
+    if (a) for (const id in a) if (!isMusic(id)) decode(id);
+  }
   function releaseMusic(...keep) { for (const id of buffers.keys()) if (isMusic(id) && !keep.includes(id)) buffers.delete(id); }
   function buffer(id) { const b = buffers.get(id); if (b === undefined) decode(id); return b || null; }
   /** variant pools from the manifest: sfx_foo_1 … sfx_foo_n → 'sfx_foo' */
@@ -161,6 +191,7 @@ export function createAudio(G) {
   // ---------------------------------------------------------------------------------------------------- PF-04 streamed music
   let musicMode = MUSIC_MODE;
   const mvoices = [], urls = new Map();
+  const pausedVoice = v => v.playing && v.el.paused && !v.el.ended;
   function makeVoices() {
     if (musicMode !== 'stream' || mvoices.length || !ctx || !ctx.createMediaElementSource) { if (!ctx || !ctx.createMediaElementSource) musicMode = 'buffer'; return; }
     try {
@@ -256,12 +287,18 @@ export function createAudio(G) {
 
   // ---------------------------------------------------------------------------------------------------- one-shots
   const sp = { gain: 1, pan: 0 };
+  function cameraPan(dx, dz, distance) {
+    // A cinematic cut can face away from the orbit camera's stored yaw.
+    const right = G.camera.matrixWorld?.elements;
+    const yaw = G.actors?.cam?.yaw || 0;
+    const lateral = right ? dx * right[0] + dz * right[2] : -dx * Math.cos(yaw) + dz * Math.sin(yaw);
+    return clamp(lateral / Math.max(distance, 1) * 0.85, -1, 1);
+  }
   function spatial(at, pan, ref) {
     sp.gain = 1; sp.pan = pan || 0;
     if (!at) return sp;
     const c = G.camera.position, dx = at.x - c.x, dz = at.z - c.z, d = Math.hypot(dx, dz);
-    const yaw = (G.actors && G.actors.cam && G.actors.cam.yaw) || 0, rx = -Math.cos(yaw), rz = Math.sin(yaw);   // camera right
-    sp.pan = clamp(((dx * rx + dz * rz) / Math.max(d, 1)) * 0.85, -1, 1);
+    sp.pan = cameraPan(dx, dz, d);
     sp.gain = 1 / (1 + Math.pow(d / ref, 1.5));
     return sp;
   }
@@ -319,7 +356,7 @@ export function createAudio(G) {
     }
     const base = ALIAS[id] || id;
     if (K.pre && K.pre(base, o)) return;                                    // P7 (motion.js): a gun's report by distance, a bellow, a timed whiz
-    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = 14; O.t = o.delay ? now() + o.delay : 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
+    O.volume = o.volume; O.rate = o.rate; O.at = o.at || null; O.pan = o.pan || 0; O.ref = o.ref || 14; O.t = o.delay ? now() + o.delay : 0; O.j = undefined; O.bus = null; O.id = null; O.exact = 0; play(id, O);
     if (K.post) K.post(base, o, meta(pickedId));
   }
   function loop(id, o = {}) {
@@ -331,7 +368,6 @@ export function createAudio(G) {
     const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
     if (m.loopEnd) { src.loopStart = m.loopStart; src.loopEnd = m.loopEnd; }
     const g = ctx.createGain(); g.gain.value = 0; src.connect(g); g.connect(ambBus);
-    if (send.amb) g.connect(send.amb);
     g.gain.setTargetAtTime((o.volume === undefined ? 1 : o.volume) * Math.SQRT1_2, now(), (o.fade === undefined ? 0.4 : o.fade) / 3 + 0.01);
     src.start(now(), m.loopStart || 0);
     let stopped = false;
@@ -349,7 +385,7 @@ export function createAudio(G) {
   }
   function bedStart(b) {
     const buf = buffer(b.id), m = meta(b.id); if (!buf || !m) return;
-    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? ambDry : ambBus); if (send.amb) b.g.connect(send.amb);
+    b.g = ctx.createGain(); b.g.gain.value = 0; b.g.connect(b.dest === 'dry' ? (firePanner || ambDry) : ambBus);
     const n = b.wide ? 2 : 1, L = (m.loopEnd || buf.duration) - (m.loopStart || 0);
     for (let i = 0; i < n; i++) {
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = m.loopStart || 0; s.loopEnd = m.loopEnd || buf.duration;
@@ -363,7 +399,11 @@ export function createAudio(G) {
     if (!b) return;
     if (v > 0.002 && !b.on) bedStart(b);
     if (!b.on) return;
-    if (Math.abs(v - b.level) > 0.004) { b.level = v; b.g.gain.setTargetAtTime(v * Math.SQRT1_2, now(), tc); }   // two channels (or two copies): −3 dB keeps the file's power
+    if (Math.abs(v - b.level) > 0.004) {
+      b.level = v;
+      // The mono fire panner already splits power between the two output channels.
+      b.g.gain.setTargetAtTime(v * (b.dest === 'dry' && firePanner ? 1 : Math.SQRT1_2), now(), tc);
+    }
     if (v <= 0.002) { b.off += 0.15; if (b.off > 2.5) bedStop(b); } else b.off = 0;
   }
   function updateBeds() {
@@ -377,10 +417,24 @@ export function createAudio(G) {
     if (weather && weather.rainLevel) rain = clamp01(weather.rainLevel / RAIN_FULL);
     if (sky && sky.uniforms && sky.uniforms.uNight) night = clamp01(sky.uniforms.uNight.value);
     const fires = W.props && W.props.fires;
+    let firePower = 0, fireBalance = 0;
     if (fires && fires.length) {
-      const c = G.camera.position; let best = 1e9;
-      for (let i = 0; i < fires.length; i++) { const f = fires[i]; if (!f || !f.lit || !f.position) continue; const d = Math.hypot(f.position.x - c.x, f.position.z - c.z); if (d < best) best = d; }
-      fire = Math.pow(clamp01(1 - best / 20), 1.6);
+      const c = G.camera.position;
+      for (const f of fires) {
+        if (!f?.lit || !f.position) continue;
+        const dx = f.position.x - c.x, dz = f.position.z - c.z, distance = Math.hypot(dx, dz);
+        if (distance >= 20) continue;
+        const level = Math.pow(1 - distance / 20, 1.6);
+        fire = Math.max(fire, level);
+        firePower += level * level;
+        fireBalance += level * level * cameraPan(dx, dz, distance);
+      }
+    }
+    // Nearby fires share one crackle loop. Blend their bearings as the listener passes between them.
+    const pan = firePower ? fireBalance / firePower : 0;
+    if (firePanner && Math.abs(pan - firePanTarget) > 0.005) {
+      firePanTarget = pan;
+      firePanner.pan.setTargetAtTime(pan, now(), 0.10);
     }
     if (manual.wind !== null) wind = manual.wind;
     if (manual.storm !== null) storm = manual.storm;
@@ -434,7 +488,35 @@ export function createAudio(G) {
     O.volume = 0.9 * volume; O.rate = 1; O.at = null; O.pan = 0; O.t = 0; O.bus = null; O.j = 0; O.ref = 14; O.id = best; O.exact = bf;   // the nearest pluck, pitched exactly
     play('sfx_oud_pluck', O);
   }
-  function ui(kind) { fx(kind === 'confirm' ? 'sfx_ui_confirm' : kind === 'back' ? 'sfx_ui_back' : kind === 'tick' ? 'sfx_ui_hint' : kind === 'blip' ? 'sfx_ui_blip' : 'sfx_ui_tap', 1); }
+  function flushUi() {
+    if (!pendingUi || !live() || !buffers.get(pendingUi)) return;
+    const id = pendingUi;
+    pendingUi = null;
+    if (performance.now() <= uiDeadline) fx(id);
+  }
+  async function prepareTitleTap() {
+    const id = 'sfx_ui_tap', Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (buffers.has(id) || decoding.has(id) || !G.save.settings.master || !G.save.settings.sfx) return;
+    try {
+      await G.assets.loadAudio(id);
+      if (!buffers.has(id) && !decoding.has(id)) decode(id, ctx || (Offline && new Offline(1, 1, 44100)));
+    } catch { /* The button can retry when pressed. */ }
+  }
+  function ui(kind) {
+    const id = kind === 'confirm' ? 'sfx_ui_confirm' : kind === 'back' ? 'sfx_ui_back' : kind === 'tick' ? 'sfx_ui_hint' : kind === 'blip' ? 'sfx_ui_blip' : 'sfx_ui_tap';
+    if (kind === 'tap' || kind === 'confirm') {
+      pendingUi = null;
+      if (!ctx || suspendedByApp || !vol.master || !vol.sfx) return;
+      if (!live() || !buffers.get(id)) {
+        // The first button starts the decoder in this same gesture. Keep only this press while it is timely.
+        pendingUi = id; uiDeadline = performance.now() + 180;
+        if (G.assets.audioData(id)) decode(id);
+        else G.assets.loadAudio?.(id).then(() => decode(id), () => {});
+        return;
+      }
+    }
+    fx(id);
+  }
   function beatBpm() { return Math.max(steadyOn ? bpm : 0, hbReq, thirstBeat ? 72 : 0, lowBeat ? 96 : 0); }
 
   // ---------------------------------------------------------------------------------------------------- API
@@ -455,8 +537,13 @@ export function createAudio(G) {
     get stats() { return stats; },
     get voices() { return busy; },
     unlock() {
+      if (suspendedByApp) return;
+      if (unlocked) {
+        if (!live() || keepAlive?.paused || mvoices.some(pausedVoice)) this.resume();
+        return;
+      }
       if (!ctx && !build()) return;
-      if (ctx.state !== 'running' && !suspendedByApp) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+      if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (!keepAlive) {
         // iOS: a playing <audio> element moves the page to the "playback" session, so WebAudio is audible with the ring switch off
         try {
@@ -467,16 +554,15 @@ export function createAudio(G) {
         } catch { keepAlive = null; }
       }
       makeVoices(); installMotion();                                         // PF-04: inside the gesture · P7: (again, if its fetch failed)
-      if (!unlocked) {
-        unlocked = true;
-        for (const id of ['amb_wind_calm', 'amb_wind_strong', 'amb_sandstorm', 'amb_storm_whistle', 'amb_rain']) bed(id, true);
-        for (const id of ['amb_night', 'amb_rush', 'amb_firasa']) bed(id, false);
-        bed('amb_fire', false, 'dry');
-        decodeAll(); G.events.emit('audio:unlocked');
-      }
+      unlocked = true;
+      for (const id of ['amb_wind_calm', 'amb_wind_strong', 'amb_sandstorm', 'amb_storm_whistle', 'amb_rain']) bed(id, true);
+      for (const id of ['amb_night', 'amb_rush', 'amb_firasa']) bed(id, false);
+      bed('amb_fire', false, 'dry');
+      decode('sfx_ui_tap'); decode('sfx_ui_confirm'); decodeAll(); G.events.emit('audio:unlocked');
     },
     setVolumes(v = {}) {
       for (const k of ['master', 'music', 'sfx', 'voice']) if (typeof v[k] === 'number') vol[k] = clamp01(v[k]);
+      if (!vol.master || !vol.sfx) pendingUi = null;
       if (!ctx) return;
       const t = now();
       master.gain.setTargetAtTime(vol.master * TRIM * (paused ? 0.35 : 1), t, 0.05);
@@ -485,6 +571,7 @@ export function createAudio(G) {
       ambBus.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05); ambDry.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05);
     },
     suspend() {
+      pendingUi = null;
       suspendedByApp = true; if (ctx && ctx.state === 'running') { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } if (keepAlive) { try { keepAlive.pause(); } catch { /* ignore */ } }
       for (const v of mvoices) if (v.playing) { try { v.el.pause(); } catch { /* ignore */ } }
     },
@@ -492,8 +579,8 @@ export function createAudio(G) {
       suspendedByApp = false;
       if (!ctx || !unlocked) return;
       if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-      if (keepAlive) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
-      for (const v of mvoices) if (v.playing) { const p = v.el.play(); if (p && p.catch) p.catch(() => {}); }
+      if (keepAlive?.paused) { const p = keepAlive.play(); if (p && p.catch) p.catch(() => {}); }
+      for (const v of mvoices) if (pausedVoice(v)) { const p = v.el.play(); if (p && p.catch) p.catch(() => {}); }
     },
     get pcmBytes() { let b = 0; for (const x of buffers.values()) if (x) b += x.length * x.numberOfChannels * 4; return b; },
     get musicMode() { return musicMode; },
@@ -546,17 +633,26 @@ export function createAudio(G) {
   on('survival:changed', () => { const s = G.sys && G.sys.survival; if (thirstBeat && s && s.thirst > 15) thirstBeat = false; });
   // (survival:collapse: he falls — director.js — and the fall sounds at its hips impact)
   on('survival:breath', e => fx('sfx_breath_dry', e && e.thirst < 20 ? 1.1 : 0.9));
-  on('firasa:seen', () => note(noteIx++ % 8, 0.7));
-  on('firasa:ping', e => { const yaw = (G.actors.cam && G.actors.cam.yaw) || 0, b = ((e.bearing || 0) * Math.PI) / 180; fx('sfx_firasa_ping', 0.9, null, 1, clamp(Math.sin(b - (Math.PI - yaw)), -1, 1) * 0.8); });
+  const heardClues = new Set();
+  on('firasa:seen', e => {
+    if (e.group && heardClues.has(e.group)) return;
+    if (e.group) heardClues.add(e.group);
+    note(0, 0.7);
+  });
+  on('firasa:ping', e => {
+    const b = (e.bearing || 0) * Math.PI / 180, right = G.camera.matrixWorld?.elements;
+    const pan = right ? right[0] * Math.sin(b) - right[2] * Math.cos(b) : -Math.sin(b + (G.actors.cam?.yaw || 0));
+    fx('sfx_firasa_ping', 0.9, null, 1, pan * 0.8);
+  });
   on('stars:found', () => note(noteIx++, 1));
-  on('beat:start', () => { noteIx = 0; hbReq = 0; });
+  on('beat:start', () => { heardClues.clear(); noteIx = 0; hbReq = 0; });
   on('beat:fail', () => fx('sfx_drum', 0.7));
   on('card:show', () => fx('sfx_drum', 0.5));
   on('choice:made', () => ui('confirm'));
   on('hint:show', () => ui('tick'));
-  on('dialogue:line', () => ui('blip'));
+  on('dialogue:open', () => ui('blip'));
   on('objective:done', () => note(2, 0.45));
-  on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); } });
+  on('state:mode', e => { if (e.mode === 'title') { hbReq = 0; steadyOn = false; thirstBeat = false; A.duck(0, 0); prepareTitleTap(); } });
   // ---- the fight (sound mapping only: the fight emits, this listens)
   on('combat:start', () => {                                               // (no sword draw / sheathe: there is no draw motion)
     if (G.assets.audioData && G.assets.audioData('music_battle')) { fightMusic = { prev: wantedMusic }; A.music('music_battle', { fade: 1.2 }); }

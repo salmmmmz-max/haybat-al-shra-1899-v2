@@ -8,7 +8,7 @@
 import STRINGS from '../content/story/c4.ar.js';   // p5_smooth S4: this chapter's lines and text ride in its chunk
 import { LEVELS } from './levels.js';
 import { at, yawTo, cast, camel, toast, prompt, hud, goal, use, music, pause } from './kit.js';
-import { circler, ribbon, hookLines } from './ch4-fx.js';
+import { circler, ribbon, hookLines, supportRider } from './ch4-fx.js';
 import { yawOf, smoothstep, clamp } from '../core/math.js';
 import { wearJambiya } from './jambiya.js';
 
@@ -79,6 +79,11 @@ function stageCamp(G, L, mode) {
   const ring = i => { const a = 0.5 + i * 0.95; return { x: A.x + Math.sin(a) * 11, z: A.z + Math.cos(a) * 11 + 3 }; };
   members.forEach((c, i) => { const p = ring(i); c.place(p.x, p.z, yawOf(p.x - A.x, p.z - A.z) + (i % 2 ? 1.57 : -1.57)); });
   C.scatterTo(members.map((c, i) => ring(i)));
+  if (mode === 'arrive' && members[1]) {
+    // The men arrive side by side, within arm's reach before the fade lifts.
+    const lead = members[0], yaw = lead.yaw;
+    members[1].place(lead.pos.x - Math.cos(yaw) * 1.06, lead.pos.z + Math.sin(yaw) * 1.06, yaw);
+  }
   const spots = restSpots();
   if (mode === 'rest') {
     members.forEach(c => c.pose('kneel', { duration: 0.01 }));
@@ -221,11 +226,10 @@ async function flight(G, L, d, n, first) {
   d.own(fl);
   const rb = ribbon(G, from, to, 20); d.own(rb);
   const fa = G.sys.firasa;
-  let t = 0, snd = 0;
+  let t = 0;
   const watch = d.task(dt => {
-    t += dt; snd -= dt;
+    t += dt;
     rb.set(Math.min(0.55, (fa.amount || 0) * 0.55) * (t < 40 ? 1 : 0));
-    if (snd <= 0 && fl.position) { snd = 3.6; G.audio.sfx('sfx_qata', { at: fl.position }); }
     if (first) {
       const wantPrompt = t < 16 && !(fa.active || fa.amount > 0.3);
       if (wantPrompt && !watch.__p) { watch.__p = true; prompt(G, 'c4_search.prompt.qata'); }
@@ -235,7 +239,7 @@ async function flight(G, L, d, n, first) {
   });
   bg(watch);
   if (first) d.bark('c4_search.bark.1');
-  await fl.pass();
+  await fl.pass(position => G.audio.sfx('sfx_qata', { at: position }));
   if (first) prompt(G, null);
   await d.wait(G.state.fastText ? 0.05 : 6);               // the afterglow keeps the line lit a little longer
 }
@@ -348,10 +352,13 @@ export default {
         if (give) {
           hookLines(G, d, {
             'c4_stranger.give:1': () => {
-              pend.push(bg(pl.moveTo(...toXZ(spot(G, hand, c, -0.2, 1.3)), { speed: 2.4, stop: 0.5 }).then(() => { pl.setScripted(true); pl.actor.faceTo(hand.x, hand.z, 12); pl.actor.play('kneel'); })));
+              pend.push(bg(pl.moveTo(...toXZ(spot(G, hand, c, -0.2, 1.3)), { speed: 2.4, stop: 0.5 }).then(() => {
+                pl.setScripted(true); pl.actor.faceTo(hand.x, hand.z, 12); pl.actor.play('kneel');
+                G.audio.sfx('sfx_water', { at: man.actor.pos });
+              })));
               cut(G, shotAt(3.0, 2.2, 1.5), eye(-0.3));
             },
-            'c4_stranger.give:2': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.give:2': () => man.play('sit'),
           });
           await d.talk('c4_stranger.give');
           release(G);
@@ -366,11 +373,14 @@ export default {
             'c4_stranger.refuse:2': () => { c0.pose('kneel', { duration: 1.4 }); G.audio.sfx('sfx_camel', { at: c0.pos }); },
             'c4_stranger.refuse:3': () => {
               mani.unride(); misfer.unride();
-              pend.push(walkPose(G, mani, ...toXZ(spot(G, hand, c, -0.3, -1.3)), { speed: 1.4, stop: 0.5 }, () => { mani.actor.faceTo(hand.x, hand.z, 10); mani.play('kneel'); }));
+              pend.push(walkPose(G, mani, ...toXZ(spot(G, hand, c, -0.3, -1.3)), { speed: 1.4, stop: 0.5 }, () => {
+                mani.actor.faceTo(hand.x, hand.z, 10); mani.play('kneel');
+                G.audio.sfx('sfx_water', { at: man.actor.pos });
+              }));
               pend.push(walkPose(G, misfer, ...toXZ(spot(G, hand, c, -1.3, -2.8)), { speed: 1.9, stop: 0.7 }, () => { misfer.actor.faceTo(hand.x, hand.z, 10); misfer.play('idle'); }));
               cut(G, shotAt(4.4, 2.6, 1.7), eye(-0.2));
             },
-            'c4_stranger.refuse:4': () => { man.play('sit'); G.audio.sfx('sfx_water', { at: { x: hand.x, z: hand.z } }); },
+            'c4_stranger.refuse:4': () => man.play('sit'),
             'c4_stranger.refuse:5': () => release(G),                 // P1-01: his thanks — the dialogue camera films جابر
           });
           await d.talk('c4_stranger.refuse');
@@ -409,7 +419,7 @@ export default {
         thirstGuard(G, d, 'fail.thirst.self');
         const wad = cams.get('wadha'), gave = !!d.flags.gaveWater;
         const mani = N.get('mani'), spots = restSpots();
-        let settleBranch = null, getOff = null;
+        let settleBranch = null, getOff = null, releaseSupport, wideFov;
         // the rest stop: once he is down she lies back with the caravan (a standing camel's idle turns would move her left side —
         // where he mounts — away from him: a long scripted walk round her, dead time; P6-ANIMALS fix stage, C4-09)
         const offRest = () => bg(pl.dismount().then(() => { if (!pl.mounted && G.state.beat === 'c4_collapse') wad.pose('kneel', { duration: 1.4 }); }));
@@ -440,15 +450,12 @@ export default {
         const A = w.acacia, ms = spots.mani, gid = `c4_collapse.${gave ? 'gave' : 'refused'}`;
         hookLines(G, d, {
           [`${gid}:0`]: () => {
-            // Mounted pos is saddle-local. A world-space three-quarter shot keeps the camel's neck off the swaying torso.
-            const p = mani.actor.root.getWorldPosition(mani.actor.root.position.clone());
-            const yaw = mani.riding ? mani.riding.yaw : mani.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw);
-            cut(G, [p.x + fx * 2.4 - fz * 3.2, p.y + 1.1, p.z + fz * 2.4 + fx * 3.2], [p.x, p.y + 0.55, p.z]);
-            bg(d.tween(G.state.fastText ? 0.05 : 1.6, k => { if (mani.riding) mani.actor.root.rotation.z = 0.34 * k; }));
+            wideFov = G.camera.fov;
+            releaseSupport = supportRider(G, d, mani, N.get('misfer'));
             music(G, null, 1.2); pace(G, 'surprise', 'c4_fall');            // p2_pacing C4-21: the grandfather sways in the saddle — the music drops away
           },
           [`${gid}:1`]: () => {
-            mani.actor.root.rotation.z = 0; settle(); G.actors.cam.shake(0.06, 0.4); cut(G, [A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8]);
+            releaseSupport?.(); settle(); G.actors.cam.shake(0.06, 0.4); G.actors.cam.cut([A.x + 17, gy(G, A.x + 17, A.z + 5) + 2.6, A.z + 5], [A.x + 2, gy(G, A.x, A.z + 8) + 1.1, A.z + 8], wideFov);
             G.audio.sfx('sfx_camel', { at: { x: A.x + 8, z: A.z + 2 }, volume: 0.7, rate: 0.78 });   // a camel bellows as he goes down
           },
           [`${gid}:2`]: () => release(G),                              // P1-01: the family's words — the dialogue camera films each speaker

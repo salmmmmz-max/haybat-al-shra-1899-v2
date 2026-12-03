@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "cd game && npm ci",
+  "buildCommand": "cd game && node tools/build.mjs && node tools/gate_budget.cjs --static",
+  "outputDirectory": "app/public"
+}

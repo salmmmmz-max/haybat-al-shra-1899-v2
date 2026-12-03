@@ -15,6 +15,7 @@ tail is weighted apart from the hind legs) · per leg upper / lower / cannon / f
 import sys, os, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *          # noqa: F401,F403
+from wolf_hind_weights import apply_to_weights
 
 T0 = time.time()
 SHEETS = sys.argv[sys.argv.index('--sheets') + 1] if '--sheets' in sys.argv else None
@@ -132,6 +133,7 @@ for i in np.where(legv >= 0)[0]:
     for k, v in lw.items(): merged[k] = merged.get(k, 0) + v * w
     weights[i] = merged
 weights = [top4(wd) for wd in weights]
+apply_to_weights(P, weights)
 skin(mesh, arm, weights, DEFORM)
 leak = sum(1 for i in np.where(legv >= 0)[0] for k in weights[i] if any(k.startswith(SIDE[o]) for o in range(4) if o != legv[i]))
 tail_leg = sum(1 for i in np.where(tailM)[0] for k in weights[i] if k.split('_')[0] in ('l', 'r'))

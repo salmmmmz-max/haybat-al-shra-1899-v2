@@ -99,6 +99,23 @@ export default {
 
   },
   text: {
+    'practice.choose': 'وش تبي تتدرّب عليه؟',
+    'practice.counter': 'توقيت الردّ',
+    'practice.evade': 'المراوغة',
+    'practice.spar': 'منازلة حرّة',
+    'practice.exit': 'القائمة الرئيسية',
+    'practice.again': 'أعد الجولة',
+    'practice.counter.goal': 'صدّ ثم رُدّ · {count}/{target}',
+    'practice.evade.goal': 'تنحَّ عند الضربة · {count}/{target}',
+    'practice.spar.goal': 'نازل العقيد حتى يستسلم',
+    'practice.complete': 'اكتمل التدريب · {count} من {target}',
+    'practice.incomplete': 'انتهت الجولة · أتممت {count} من {target}',
+    'practice.won': 'كسبت المنازلة · إصاباتك {strikes}، منها {counters} بالردّ · إصابات العقيد {hits}',
+    'practice.lost': 'غلبك العقيد · إصاباتك {strikes}، منها {counters} بالردّ · إصابات العقيد {hits}',
+    'recap.7.where': 'شعيب شرق الجال، مع أول الضو.',
+    'recap.7.stake': 'الغزو خذوا الحلال… والفزعة ما تنتظر.',
+    'recap.r_duel.where': 'وسط الشعيب، قدّام عقيد الغزو.',
+    'recap.r_duel.stake': 'اقرأ سيفه قبل لا تضرب… والحلال وراه.',
     // ════ «الفزعة» (p2_raid) — L2 «الجال», first light → morning. ════
     // ── r_alarm
     'r_pursuit.bounds': 'العجاج من المشرق… والحلال قدّامك لا وراك.',

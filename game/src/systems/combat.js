@@ -29,9 +29,12 @@
  *     close quarters (wolves.js grapple): after a short delay a glint shows at `at`; a strike / context press within `window`
  *     wins; a press before the glint spends that try. Real-time timer (a slow-mo of the scene does not slow it).
  *   G.sys.combat.active (the fight | null) · G.sys.combat.player { poise, maxPoise, state, knockdowns, combo, counter }
- *   G.sys.combat.ui  { mode: null|'melee'|'rifle'|'qte', strike: labelKey|null, guard: bool, counter: bool, flick: bool, qte }
+ *   G.sys.combat.ui  { mode: null|'melee'|'rifle'|'qte', strike: labelKey|null, guard: bool, counter: bool, counterFraction: 0..1, flick: bool, qte }
  *     (touch.js / combat-hud.js read it) · ownsButton (interact.js yields the context button) · teach (tutorial key | null)
  *   G.sys.combat.helpOf(id) · G.sys.combat.TIMING
+ *   One follow-up is buffered during committed moves and hit-stop. A new strike, dodge or guard press replaces it. A dodge wins
+ *   simultaneous presses within one sample and keeps the direction of the flick. A strike pressed while the counter is displayed
+ *   spends that opening on its committed swing, even when contact comes later.
  *
  * The fight only runs in mode 'play' with Dhari not scripted (a dialogue, a cinematic or player.setScripted(true) freezes both sides). Dhari in a fight (player.combat hook — player.js
  * just calls hook.update): stick relative to the lock (up = toward the foe,
@@ -41,7 +44,7 @@
  * 0.2 s invulnerable. Poise «الثبات»: hit −30, block −8, +12/s after 3 s untouched; at 0 he is knocked down for 1.6 s.
  * Foes: one attack token (combat owns it); the holder closes to 1.9 m, winds up (telegraph), strikes (active 0.12 s: connects
  * within 2.4 m and the blade's 80°, not while dodging), recovers 0.7 s (+50 % poise damage). A foe hit while circling may come up
- * guarding (the leader also catches open blows on his blade, TIMING.catch); a blow on his guard is deflected (Dhari's combo breaks) and answered by a RIPOSTE when the token is free (TIMING.riposte:
+ * guarding. Leaders and feinters may raise their blades while circling. A blow on a raised guard is deflected (Dhari's combo breaks) and answered by a RIPOSTE when the token is free (TIMING.riposte:
  * a telegraphed attack 0.25 s later — the parry answers it). Two foes down → the rest wind up 0.2 s slower; three perfect parries in
  * a row → one basic raider may run.
  *
@@ -89,8 +92,8 @@ export const TIMING = {
   hangBack: 11,           // … at this distance
   gap: [0.9, 1.6],        // between two attacks (token hand-over); + 0.4 per help level
   yieldAfter: 1.7,        // a fallen foe sits up and yields this long after the fall
-  catch: { basic: 0, feinter: 0.15, leader: 0.5 },   // a foe circling ready (not winding up, recovering or staggered) catches an open blow
-                          // on his blade this often (→ deflect + riposte): the leader is a swordsman — find his openings, parry him
+  catch: { basic: 0, feinter: 0.15, leader: 0.5 },   // chance to raise guard on a circling decision within sword range
+  foeGuardRaise: 0.1,     // the blade must finish blending into guard before it can deflect
   riposte: { delay: 0.25, chance: { basic: 0.6, feinter: 0.7, leader: 1 } },   // a blow on his guard is answered: after the deflect beat he
                           // takes the token (when free) and attacks — telegraphed as usual (hammering a guard is punished, a parry answers it)
   patterns: {             // weights per style
@@ -103,7 +106,7 @@ export const TIMING = {
   slowmo: [0.3, 0.25],    // parry: scale, seconds
   counter: 0.6,           // counter window after a parry
   stagger: 0.6,           // a parried foe staggers this long
-  dodge: { time: 0.35, iframes: 0.2, dist: 1.5, cool: 0.15 },
+  dodge: { time: 0.35, iframes: 0.2, dist: 1.5, cool: 0.15, buffer: 0.25 },
   move: 1.6, moveGuard: 1.0,
   strike: {               // the combo: clip, start frame, speed (impact ≈ 0.18–0.2 s after the tap), chain window
     steps: [{ clip: 'slash', from: 0.3, hit: 0.53, speed: 1.3 }, { clip: 'slash2', from: 0.56, hit: 0.8, speed: 1.3 }, { clip: 'thrust', from: 0.51, hit: 0.75, speed: 1.2 }],
@@ -152,7 +155,7 @@ export function createCombat(G) {
   const ev = (n, p) => G.events.emit(n, p);
   const juice = () => G.sys.juice;
   const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false };
-  const ui = { mode: null, strike: null, guard: false, counter: false, flick: false, qte: null, hold: null, offer: null };
+  const ui = { mode: null, strike: null, guard: false, counter: false, counterFraction: 0, flick: false, qte: null, hold: null, offer: null };
   let fight = null, teach = null, offerFor = null, thirstX = 0;
   // ---- p4_combat E4-02 + C2-14: difficulty (save.settings.difficulty) and the help saved per fight (save.data.help: id → defeats;
   // a new journey starts a fresh save.data, «تحدٍّ» clears it and never adds to it)
@@ -171,8 +174,8 @@ export function createCombat(G) {
       return raw({ ...o, seconds: (o.seconds || 3) * A.steady, tolerance: tol * A.steadyTol }); }; } }
 
   // ---- Dhari's fight state (combat clock ct = Σ juice-scaled dt)
-  const D = { st: 'ready', t: 0, combo: 0, step: null, hitDone: false, queued: -99, guardPress: -99, guardHeld: false, counterUntil: -99,
-    iframeUntil: -99, dodgeX: 0, dodgeZ: 0, dodgeV: 0, nextDodge: -99, lastHit: -99, vx: 0, vz: 0, downT: 0, slideX: 0, slideZ: 0, slid: 0,
+  const D = { st: 'ready', t: 0, combo: 0, step: null, hitDone: false, command: null, commandUntil: 0, queuedPower: 0, guardPress: -99, counterUntil: -99, counterDuration: 1,
+    iframeUntil: -99, dodgeX: 0, dodgeZ: 0, queuedX: 0, queuedZ: 0, nextDodge: -99, lastHit: -99, vx: 0, vz: 0, downT: 0, slideX: 0, slideZ: 0, slid: 0,
     parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0,
     isCounter: false, rx: 0, rz: 0 };
   let ct = 0;
@@ -182,13 +185,21 @@ export function createCombat(G) {
   const active = F => !F.out && F.engaged && F.visible;
   function lockFoe() {
     if (!fight) return null;
-    for (const a of fight.attackers) if (active(a)) return a;
+    const opening = D.st === 'strike' && D.isCounter && !D.hitDone ? fight.swingFoe : ct < D.counterUntil ? fight.counterFoe : null;
+    if (opening && active(opening)) return (fight.focus = opening);
+    for (const a of fight.attackers) if (active(a)) return (fight.focus = a);
     let best = null, bd = 1e9; const p = pl().pos;
-    for (const F of fight.foes) { if (!active(F)) continue; const d = Math.hypot(F.pos.x - p.x, F.pos.z - p.z); if (d < bd) { bd = d; best = F; } }
+    for (const F of fight.foes) {
+      if (!active(F)) continue;
+      // Small changes in orbit distance should not turn Dhari toward the other side of a melee.
+      const d = Math.hypot(F.pos.x - p.x, F.pos.z - p.z) - (F === fight.focus ? 0.4 : 0);
+      if (d < bd) { bd = d; best = F; }
+    }
+    fight.focus = best;
     return best;
   }
   function weapon() { return (fight && TIMING.weapons[fight.weapon]) || TIMING.weapons.sword; }
-  /** the foe Dhari's blade meets now: the locked one if in reach & cone, else the nearest in the cone */
+  /** Within reach and cone, a counter aims for the foe who gave the opening. Regular swings favour the lock. */
   function bladeTarget() {
     const p = pl().pos, yaw = pl().yaw, reach = weapon().reach, cone = TIMING.strike.cone * DEG / 2;
     let best = null, bd = 1e9; const L = lockFoe();
@@ -197,6 +208,7 @@ export function createCombat(G) {
       const dx = F.pos.x - p.x, dz = F.pos.z - p.z, d = Math.hypot(dx, dz);
       if (d > reach + 0.35) continue;
       if (Math.abs(wrapPi(yawOf(dx, dz) - yaw)) > cone) continue;
+      if (D.isCounter && F === fight.swingFoe) return F;
       const score = d - (F === L ? 0.6 : 0);
       if (score < bd) { bd = score; best = F; }
     }
@@ -206,9 +218,9 @@ export function createCombat(G) {
 
   // ------------------------------------------------------------------------------------------------ the fight
   function makeFight(o) {
-    const id = o.id || 'fight', help = helpOf(id);
+    const id = o.id || 'fight', adaptive = o.adaptive !== false, help = adaptive ? helpOf(id) : assistOf().help;
     const f = {
-      id, help, weapon: o.weapon || 'sword', arena: o.arena || null, tutorial: !!o.tutorial, onDown: o.onDown || null,
+      id, help, adaptive, patterns: o.patterns, weapon: o.weapon || 'sword', arena: o.arena || null, tutorial: !!o.tutorial, onDown: o.onDown || null,
       maxAttackers: help > 0 ? 1 : Math.max(1, o.maxAttackers || 1),
       foes: [], attackers: [], state: 'fighting', result: null, t0: G.time.now, nextAttack: 0, lastAttacker: null,
       stats: { downs: 0, knockdowns: 0, parries: 0, blocks: 0, hits: 0, strikes: 0 },
@@ -242,7 +254,7 @@ export function createCombat(G) {
     f.nextAttack = ct + (TIMING.gap[0] + G.rng.next() * (TIMING.gap[1] - TIMING.gap[0])) * press + TIMING.helpGap * f.help;
   }
   function pickPattern(F, riposte = false) {
-    const w = TIMING.patterns[F.style] || TIMING.patterns.basic;
+    const w = fight.patterns?.[F.style] || TIMING.patterns[F.style] || TIMING.patterns.basic;
     let n = 0; for (const o of fight.foes) if (active(o)) n++;
     const ok = k => !(k === 'thrust' && !F.actor.has('thrust')) && !(k === 'charge' && (n > 1 || riposte));   // the charge: only one on one, never as a riposte
     let sum = 0; for (const k in w) if (ok(k)) sum += w[k];
@@ -288,12 +300,18 @@ export function createCombat(G) {
     return d <= reach && Math.abs(wrapPi(yawOf(dx, dz) - F.yaw)) <= half;
   }
   /** C2-05 «التنحّي»: the blow would have caught Dhari where his dodge began, inside the i-frames (a back dodge earns it too) */
+  function offerCounter(F, duration, damage) {
+    fight.counterFoe = F;
+    D.counterUntil = ct + duration; D.counterDuration = duration; D.counterDmg = damage;
+    P.counter = ui.counter = true; ui.counterFraction = 1;
+  }
+  function counterOpen(at) { return !!(fight && fight.counterFoe && at < D.counterUntil && active(fight.counterFoe)); }
   function evade(F, perfect) {
     D.dodged = true;
     const ok = perfect && ct >= D.nextPerfect, J = juice();
     if (ok) {
       const Pf = TIMING.perfect;
-      D.nextPerfect = ct + Pf.every; D.counterUntil = ct + Pf.counter; D.counterDmg = Pf.dmg;
+      D.nextPerfect = ct + Pf.every; offerCounter(F, Pf.counter, Pf.dmg);
       J.slowmo(Pf.slowmo[0], Pf.slowmo[1]); J.haptic([8, 20, 8]);
       const p = pl().pos; J.dust({ x: p.x, z: p.z }, 0.6);
       if (fight) fight.stats.perfect = (fight.stats.perfect || 0) + 1;
@@ -325,9 +343,9 @@ export function createCombat(G) {
     if (D.st === 'guard' || D.st === 'parry') {
       if (ct - D.guardPress <= TIMING.parry + 1e-3) {                       // PARRY
         f.stats.parries++; D.parryStreak++;
-        F.tip(_v); J.sparks(_v, null, 18); J.hitStop(H.parry, F); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.shake(Tr.parry); J.haptic([12, 30, 12]);
+        J.bladeContact(F, pl(), 'parry'); J.hitStop(H.parry, F); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.shake(Tr.parry); J.haptic([12, 30, 12]);
         F.stagger(TIMING.stagger); release(F);
-        D.counterUntil = ct + TIMING.counter; D.counterDmg = TIMING.foe.counter; D.st = 'parry'; D.t = 0;
+        offerCounter(F, TIMING.counter, TIMING.foe.counter); D.st = 'parry'; D.t = 0;
         pl().actor.play('parry', { fade: 0.06, loop: false, from: TIMING.anim.parry.from, speed: TIMING.anim.parry.speed });   // p6_motion: the blade catch, not the guard
         ev('combat:parry', { foe: F });
         if (f.tutorial && teach === 'combat.teach.guard') { setTeach('combat.teach.dodge'); f.teachT = 5; }
@@ -342,7 +360,7 @@ export function createCombat(G) {
       // BLOCK
       f.stats.blocks++; D.parryStreak = 0;
       hurt(TIMING.poise.block);
-      F.tip(_v); J.sparks(_v, null, 7); J.hitStop(H.block); J.shake(Tr.block); J.haptic(14);
+      J.bladeContact(F, pl(), 'block'); J.hitStop(H.block); J.shake(Tr.block); J.haptic(14);
       pl().push(-dx / (d || 1) * 1.2, -dz / (d || 1) * 1.2);
       // p6_motion fix: the blow lands on his held guard and rocks him back — the guard clip stays (the blade between him and the blow) and
       // his spine bends away from the foe (humanoid.flinch, 14°); Block5 read as a boxer's cover-up and snapped back to the guard
@@ -357,6 +375,7 @@ export function createCombat(G) {
   function hurt(n) { P.poise = Math.max(0, P.poise - n); D.lastHit = ct; }
   function takeHit(F, dmg, isCharge) {
     const f = fight, J = juice(), p = pl().pos, dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz) || 1;
+    D.command = null; D.counterUntil = -99;
     f.stats.hits++; D.parryStreak = 0;
     hurt(dmg);
     J.hitStop(TIMING.hitStop.taken); J.shake(isCharge ? TIMING.trauma.charge : TIMING.trauma.taken); J.haptic(isCharge ? 70 : 40);
@@ -389,11 +408,13 @@ export function createCombat(G) {
 
   // ------------------------------------------------------------------------------------------------ Dhari's blows
   function startStrike(k) {
-    // p6_motion: inside the counter window the rising cut — fix: only when its impact lands inside the window (the damage is decided at
-    // the impact; a late tap played the cut and did normal damage)
-    const C = TIMING.strike.counter, counter = k === 1 && ct + (C.hit - C.from) / C.speed < D.counterUntil && C;
+    // The opening rewards the press. Its power belongs to this swing even if the blade lands after the opening closes.
+    const counter = k === 1 && D.queuedPower && TIMING.strike.counter;
     const S = counter || TIMING.strike.steps[k - 1], a = pl().actor;
-    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.queued = -99; D.tStart = ct; P.combo = k; D.isCounter = !!counter;
+    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.command = null; P.combo = k; D.isCounter = !!counter;
+    D.swingPower = counter ? D.queuedPower : 0;
+    fight.swingFoe = counter ? fight.queuedFoe : null;
+    if (counter && fight.swingFoe === fight.counterFoe) D.counterUntil = -99;
     a.overlay(null);
     a.play(S.clip, { fade: 0.06, loop: false, from: S.from, speed: S.speed });
     D.impact = (S.hit - S.from) / S.speed;
@@ -404,30 +425,33 @@ export function createCombat(G) {
   function playerBlow() {
     const f = fight, F = bladeTarget(), J = juice();
     if (!F) {                                                              // C2-02(e): a blow at the air — a dull whoosh and a little sand
-      const p = pl().pos, y = pl().yaw; J.dust({ x: p.x + Math.sin(y) * 1.4, z: p.z + Math.cos(y) * 1.4 }, 0.15);
+      J.scuff(pl().actor, pl().yaw);
       ev('combat:whiff', { foe: null, by: 'player' });
       return;
     }
-    const counter = ct < D.counterUntil, rec = F.state === 'recover';
+    const counter = D.isCounter && F === f.swingFoe, rec = F.state === 'recover';
     const committed = F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || (F.state === 'approach' && F.pattern);
-    const open = counter || rec || committed || F.state === 'stagger', cc = TIMING.catch[F.style] || 0;
-    if (F.state === 'guard' || (!open && cc > 0 && G.rng.next() < cc && F.guard(0.5))) {   // deflected: the combo breaks
-      F.deflect(); F.tip(_v); J.sparks(_v, null, 10); J.hitStop(TIMING.hitStop.deflect); J.shake(TIMING.trauma.deflect); J.haptic(12);
+    if (F.state === 'guard' && F.t >= TIMING.foeGuardRaise) {   // the player can see the blade in guard before a blow bounces
+      F.deflect(); J.bladeContact(F, pl(), 'deflect'); J.hitStop(TIMING.hitStop.deflect); J.shake(TIMING.trauma.deflect); J.haptic(12);
       ev('combat:hit', { on: F.id, kind: 'block', foe: F });
       if (!F.riposteAt && G.rng.next() < (TIMING.riposte.chance[F.style] ?? 0.6)) F.riposteAt = ct + TIMING.riposte.delay;
       D.st = 'recoil'; D.t = 0; D.step = null; D.combo = 0; P.combo = 0;
+      if (D.command === 'strike') D.command = null;  // a deflection breaks a follow-up already entered for this chain
       pl().actor.play('recoil', { fade: 0.08, loop: false, from: TIMING.anim.recoil.from, speed: TIMING.anim.recoil.speed });   // p6_motion: bounced off his blade (not the hit reaction)
       return;
     }
-    const base = counter ? (D.counterDmg || TIMING.foe.counter) : rec ? TIMING.foe.recover : TIMING.foe.strike, dmg = Math.round(base * weapon().dmg * (committed && !counter ? TIMING.foe.armor : 1));
+    const base = counter ? D.swingPower : rec ? TIMING.foe.recover : TIMING.foe.strike, dmg = Math.round(base * weapon().dmg * (committed && !counter ? TIMING.foe.armor : 1));
     f.stats.strikes++;
     const r = F.hurt(dmg);
     J.hitStop(counter ? TIMING.hitStop.counter : TIMING.hitStop.hit, F); J.shake(counter ? TIMING.trauma.counter : TIMING.trauma.hit); J.haptic(counter ? 30 : 15);
     // C2-02: every landed blow reads on the victim — an emissive flash (material cloned at spawn) and a puff of dust / cloth at his chest
     const p = pl().pos, bx = F.pos.x - p.x, bz = F.pos.z - p.z;
-    if (F.flash) F.flash(TIMING.flash);
-    J.dust({ x: F.pos.x - bx * 0.15, y: F.pos.y + 1.15, z: F.pos.z - bz * 0.15 }, 0.25);
-    if (counter) { D.counterUntil = -99; F.tip(_v); J.sparks(_v, null, 8); if (r !== 'down' && F.heavy) F.heavy(bx, bz); }   // (c) a heavy reaction
+    F.actor.socket('back').getWorldPosition(_v);
+    const reach = Math.hypot(bx, bz) || 1;
+    _v.x -= 0.12 * bx / reach; _v.z -= 0.12 * bz / reach;
+    if (F.flash && !G.save?.settings?.reduceMotion) F.flash(TIMING.flash, _v);
+    J.clothImpact(_v, p, F.pos, counter);
+    if (counter && r !== 'down' && F.heavy) F.heavy(bx, bz);
     else if (r === 'armor' && F.flinch) F.flinch(bx, bz);                // (b) the committed foe: an additive spine flinch away from the blow
     ev('combat:hit', { on: F.id, kind: counter ? 'counter' : 'hit', foe: F });
     if (r === 'down') foeDown(F);
@@ -443,24 +467,38 @@ export function createCombat(G) {
     update(dt) {
       const a = pl().actor;
       if (!fight) return false;
-      const cdt = G.state.mode !== 'play' ? 0 : juice() ? juice().dt(dt) : dt;   // a dialogue / cinematic freezes the fight
+      if (G.state.mode !== 'play') return true;  // dialogue and cinematics freeze the stance and its buffered decision
+      const cdt = juice() ? juice().dt(dt) : dt;
+      const lastSample = ct;
       ct += cdt;
-      stepPlayer(dt, cdt);
+      stepPlayer(dt, cdt, lastSample);
       a.update(cdt);
       return true;
     },
   };
 
-  function stepPlayer(dt, cdt) {
+  function stepPlayer(dt, cdt, lastSample) {
     const f = fight, I = G.input, Pl = pl(), a = Pl.actor, p = Pl.pos;
-    const play = G.state.mode === 'play';
     const L = lockFoe();
     const lockYaw = L ? yawOf(L.pos.x - p.x, L.pos.z - p.z) : Pl.yaw;
     // inputs (presses are buffered through a hit-stop)
-    const strikeP = play && I.pressed('strike'), guardH = play && I.held('guard'), guardP = play && I.pressed('guard'), dodgeP = play && I.pressed('dodge');
-    if (strikeP) D.queued = ct;
+    const strikeP = I.pressed('strike'), guardH = I.held('guard'), guardP = I.pressed('guard'), dodgeP = I.pressed('dodge');
+    // A single pending action survives hit-stop. A new press replaces an earlier decision; a held guard is still a stance.
+    if (D.commandUntil < ct || guardP) D.command = null;
     if (guardP) D.guardPress = ct;
-    if (dodgeP) D.dodgeReq = ct;
+    if (strikeP) {
+      D.command = 'strike'; D.commandUntil = ct + TIMING.strike.buffer;
+      // Input arrived since the previous sample. The last rendered slice of the opening is playable, even at 20 Hz.
+      D.queuedPower = counterOpen(lastSample) ? D.counterDmg : 0;
+      f.queuedFoe = D.queuedPower ? f.counterFoe : null;
+    }
+    if (dodgeP) {
+      D.command = 'dodge'; D.commandUntil = ct + TIMING.dodge.buffer;
+      const cy = G.actors.cam ? G.actors.cam.yaw : Pl.yaw, dd = I.dodgeDir;
+      fwd(cy, _f); right(cy, _r);
+      const length = Math.hypot(dd.x, dd.y) || 1;
+      D.queuedX = (_f.x * dd.y + _r.x * dd.x) / length; D.queuedZ = (_f.z * dd.y + _r.z * dd.x) / length;
+    }
     D.t += cdt;
     if (f.endResult === 'won' && D.st !== 'down' && D.st !== 'getup') {   // the last foe is falling: stand easy
       Pl.drive(0, 0, dampAngle(Pl.yaw, lockYaw, 4, cdt), cdt); if (D.st !== 'idle') { a.overlay(null); a.play('stance', { fade: 0.4 }); D.st = 'idle'; }
@@ -472,12 +510,10 @@ export function createCombat(G) {
     let vx = 0, vz = 0, faceYaw = lockYaw, faceRate = 12;
     // dodge (from ready / guard / a strike's follow-through / recoil)
     const followThrough = D.st === 'strike' && D.hitDone && D.t > D.impact + 0.08;
-    if (D.dodgeReq > ct - 0.25 && ct >= D.nextDodge && (canAct || followThrough || D.st === 'recoil' || D.st === 'parry')) {
-      D.dodgeReq = -99;
-      const cam = G.actors.cam, cy = cam ? cam.yaw : Pl.yaw, dd = I.dodgeDir;
-      fwd(cy, _f); right(cy, _r);
-      let wx = _f.x * dd.y + _r.x * dd.x, wz = _f.z * dd.y + _r.z * dd.x; const wl = Math.hypot(wx, wz) || 1; wx /= wl; wz /= wl;
-      D.st = 'dodge'; D.t = 0; D.dodgeX = wx; D.dodgeZ = wz; D.iframeUntil = ct + TIMING.dodge.iframes; D.step = null;
+    if (D.command === 'dodge' && ct >= D.nextDodge && (canAct || followThrough || D.st === 'recoil' || D.st === 'parry')) {
+      D.command = null;
+      const wx = D.queuedX, wz = D.queuedZ;
+      D.st = 'dodge'; D.t = cdt; D.dodgeX = wx; D.dodgeZ = wz; D.iframeUntil = ct + TIMING.dodge.iframes; D.step = null;
       D.dodgeAt = ct; D.fromX = p.x; D.fromZ = p.z;                       // C2-05: where the dodge began (the «التنحّي» test)
       // p6_motion: the clip by the dodge's direction against his facing — back (Stand_Dodge_2's back-step), his left (156 mirrored), his
       // right (156); straight ahead keeps the right lean
@@ -493,9 +529,9 @@ export function createCombat(G) {
         const guarding = guardH;
         if (guarding && D.st !== 'guard') { D.st = 'guard'; D.t = 0; }
         else if (!guarding && D.st === 'guard') { D.st = 'ready'; D.t = 0; }
-        if (D.queued > ct - TIMING.strike.buffer) { startStrike(1); break; }   // (a strike from the guard drops it)
+        if (D.command === 'strike') { startStrike(1); break; }   // (a strike from the guard drops it)
         // move relative to the lock: up = toward him, sideways = circle him
-        const mx = play ? I.move.x : 0, my = play ? I.move.y : 0, mag = Math.min(1, Math.hypot(mx, my));
+        const mx = I.move.x, my = I.move.y, mag = Math.min(1, Math.hypot(mx, my));
         const sp = (D.st === 'guard' ? TIMING.moveGuard : TIMING.move) * smoothstep(0.08, 0.5, mag);
         if (sp > 0.01) {
           fwd(lockYaw, _f); right(lockYaw, _r);
@@ -523,17 +559,18 @@ export function createCombat(G) {
         if (L && D.t < D.impact) { const ld = Math.hypot(L.pos.x - p.x, L.pos.z - p.z); if (ld > 1.45) { const k = TIMING.strike.lunge / D.impact; vx = Math.sin(lockYaw) * k; vz = Math.cos(lockYaw) * k; } }
         if (!D.hitDone && D.t >= D.impact) { D.hitDone = true; playerBlow(); if (D.st !== 'strike') break; if (D.isCounter) a.retime(S.follow); }
         const chainAt = D.impact + 0.15, endAt = D.impact + (D.isCounter ? S.settle : D.combo === 3 ? TIMING.strike.after3 : TIMING.strike.chain);
-        if (D.hitDone && D.combo < 3 && !D.isCounter && D.queued > D.tStart && D.t >= chainAt) { startStrike(D.combo + 1); break; }
+        const chaining = D.combo < 3 && !D.isCounter && D.command === 'strike';
+        if (D.hitDone && chaining && D.t >= chainAt) { startStrike(D.combo + 1); break; }
         // p6_motion fix: the counter's follow-through is slowed, then frozen as it fades out over 0.5 s: past ≈ 1.2 s its body spins round,
         // and a blend across that spin flipped the hips ≈ 120° in one frame (the cut alone turns them ≈ 120° from the stance)
-        if (D.hitDone && guardH && D.t > D.impact + 0.08) { D.st = 'guard'; D.t = 0; if (D.isCounter) a.retime(0); a.play('guard', { fade: D.isCounter ? 0.3 : 0.08 }); break; }
+        if (D.hitDone && guardH && !chaining && D.t > D.impact + 0.08) { D.st = 'guard'; D.t = 0; if (D.isCounter) a.retime(0); a.play('guard', { fade: D.isCounter ? 0.3 : 0.08 }); break; }
         if (D.t >= endAt) { D.st = 'ready'; D.t = 0; D.combo = 0; P.combo = 0; if (D.isCounter) a.retime(0); a.play('stance', { fade: D.isCounter ? 0.5 : 0.25 }); }
         void S;
         break;
       }
       case 'parry': {                                                   // the counter can be tapped at once (buffered through the slow-mo)
         faceRate = 10;
-        if (D.queued > ct - TIMING.strike.buffer && D.t > 0.06) { startStrike(1); break; }
+        if (D.command === 'strike' && D.t > 0.06) { startStrike(1); break; }
         if (D.t >= 0.28) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; a.play(guardH ? 'guard' : 'stance', { fade: 0.25 }); }   // (fix: the guard over 0.25 s — the parry's hand is 0.49 m from it)
         break;
       }
@@ -541,8 +578,10 @@ export function createCombat(G) {
       case 'hit': { faceRate = 3; if (D.t >= 0.45) { D.st = 'ready'; D.t = 0; a.play('stance', { fade: 0.2 }); } break; }
       case 'dodge': {
         faceRate = 8;
-        const T = TIMING.dodge.time, v0 = 2 * TIMING.dodge.dist / T, k = Math.max(0, 1 - D.t / T);
-        vx = D.dodgeX * v0 * k; vz = D.dodgeZ * v0 * k;
+        // Integrate the easing curve over the tick, including the partial last tick. Every rate travels the same 1.5 m.
+        const T = TIMING.dodge.time, from = Math.min(1, (D.t - cdt) / T), to = Math.min(1, D.t / T);
+        const speed = cdt > 0 ? TIMING.dodge.dist * (to - from) * (2 - from - to) / cdt : 0;
+        vx = D.dodgeX * speed; vz = D.dodgeZ * speed;
         if (D.t >= T) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; D.nextDodge = ct + TIMING.dodge.cool; a.play(guardH ? 'guard' : 'stance', { fade: 0.18 }); }
         break;
       }
@@ -566,7 +605,7 @@ export function createCombat(G) {
       }
       case 'idle': default: D.st = 'ready'; break;
     }
-    P.state = D.st; P.counter = ct < D.counterUntil;
+    P.state = D.st; P.combo = D.st === 'strike' ? D.combo : 0;
     // tutorial: guard on the first telegraph is set from the event; dodge prompt times out
     if (f.tutorial && (teach === 'combat.teach.dodge' || teach === 'combat.teach.guard') && f.teachT > 0) { f.teachT -= dt; if (f.teachT <= 0) setTeach(null); }
     // keep inside the arena (soft)
@@ -581,9 +620,9 @@ export function createCombat(G) {
   function start(o = {}) {
     if (fight) finish('ended', true);
     const f = fight = makeFight(o);
-    P.maxPoise = TIMING.poise.player; P.poise = P.maxPoise; P.knockdowns = 0; P.combo = 0; P.state = 'ready';
-    Object.assign(D, { st: 'ready', t: 0, combo: 0, step: null, queued: -99, guardPress: -99, counterUntil: -99, iframeUntil: -99, nextDodge: -99,
-      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeReq: -99, tStart: 0, dodgeAt: -99, nextPerfect: -99, counterDmg: 0,
+    P.maxPoise = TIMING.poise.player; P.poise = P.maxPoise; P.knockdowns = 0; P.combo = 0; P.state = 'ready'; P.counter = false;
+    Object.assign(D, { st: 'ready', t: 0, combo: 0, step: null, command: null, guardPress: -99, counterUntil: -99, iframeUntil: -99, nextDodge: -99,
+      lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeAt: -99, nextPerfect: -99, counterDmg: 0,
       isCounter: false, rx: 0, rz: 0 });
     ct = 0;
     const Pl = pl(); f.prevItem = Pl.item;
@@ -617,7 +656,7 @@ export function createCombat(G) {
   function finish(result, now) {
     const f = fight; if (!f) return;
     f.state = result === 'won' ? 'won' : result === 'defeat' ? 'defeat' : 'ended';
-    if (result === 'defeat' && mode() !== 'challenge') {                 // E4-02: the help is saved per fight (save.data.help)
+    if (result === 'defeat' && f.adaptive && mode() !== 'challenge') {   // E4-02: the help is saved per fight (save.data.help)
       const h = saved(); h[f.id] = (h[f.id] || 0) + 1;
       const sd = G.save && G.save.data;
       if (mode() === 'balanced' && h[f.id] >= TIMING.offerAfter && sd && !sd.storyOffered) offerFor = f.id;
@@ -637,7 +676,7 @@ export function createCombat(G) {
     }
     const cam = G.actors.cam; if (cam && cam.softLock) cam.softLock(null);
     G.sys.firasa.setAllowed(f.prevFirasa !== false); G.sys.interact.resume('combat');
-    ui.mode = null; ui.strike = null; ui.guard = false; ui.flick = false; ui.counter = false; ui.offer = null;
+    ui.mode = null; ui.strike = null; ui.guard = false; ui.flick = false; P.counter = ui.counter = false; ui.counterFraction = 0; ui.offer = null;
     setTeach(null); if (juice()) juice().reset();
     P.state = 'idle';
     ev('combat:end', { id: f.id, result, weapon: f.weapon });
@@ -716,7 +755,8 @@ export function createCombat(G) {
         void p;
         if (f.endT >= 0 && G.time.now >= f.endT) finish(f.endResult, false);
       }
-      ui.counter = P.counter;
+      P.counter = ui.counter = counterOpen(ct);
+      ui.counterFraction = P.counter ? Math.min(1, (D.counterUntil - ct) / D.counterDuration) : 0;
     },
   };
   // the tutorial's second prompt: the first telegraph of the first fight

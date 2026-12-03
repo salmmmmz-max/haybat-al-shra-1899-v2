@@ -159,7 +159,12 @@ export default {
         if (S.first) { S.first = false; await d.card('c2'); await d.talk('c2_march.lead'); }
         S.softTime = 0;
         C.follow(true);
-        if ('pitch' in G.actors.cam) G.actors.cam.pitch = 24 * DEG;          // look down over the string: the caravan must not hide the lead
+        // The first loaded camel follows only 4.5 m behind Wadha. Keep the follow lens
+        // ahead of its rider while the player steers the caravan or turns to look around.
+        const camera = G.actors.cam;
+        camera.pitch = 24 * DEG;
+        camera.setDistance(3.9);
+        d.onEnd(() => camera.setDistance(null));
         goal(d, 'c2_march.obj', { at: P.shade });
         prompt(G, 'c2_march.prompt.lead'); d.onEnd(() => prompt(G, null));
 
@@ -181,7 +186,13 @@ export default {
           await d2.near(P.fork, 46); toast(G, 'c2_march.toast.fork', 4);
           await d2.until(() => pl.pos.z > P.qata.z - 20);
           const f = G.world.props.flock({ from: { x: pl.pos.x + 8, z: pl.pos.z - 70 }, to: { x: pl.pos.x - 10, z: pl.pos.z + 160 }, count: 16, height: 17, speed: 15 });
-          if (f) { d.own(f); G.audio.sfx('sfx_qata', { at: { x: pl.pos.x, z: pl.pos.z - 20 } }); d.bark('c2_march.bark.3'); await f.pass(); }
+          if (f) {
+            d.own(f);
+            await f.pass(position => {
+              G.audio.sfx('sfx_qata', { at: position });
+              d.bark('c2_march.bark.3');
+            });
+          }
         });
         // p2_pacing C2-14: the ride is no longer a locked 2 minutes of three toasts — a road event every 40–60 s
         roadEvents(G, L, d, this.state);

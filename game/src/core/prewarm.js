@@ -6,13 +6,13 @@
  *   instance of every other model (rifle, sword, props: their materials get programs), a hand item (props.make: the torch / rifle
  *   material, first drawn when a beat equips it), and a keeper glow for the level (props.glow
  *   makes a ShaderMaterial per call: one kept alive keeps that program linked); frustum culling off.
- *   → the director runs compileAsync + its first tick (= ONE render of all of it, behind the cover) → finish():
+ *   → the director runs compileAsync + its first tick with the throwaways hidden → finish():
  *   renderer.initTexture() for every texture a scene material uses (beats show parked or hidden things later), then the throwaways
  *   go (their materials are the G.assets templates' own: programs and uploads stay; a quadruped makes its own material per body, so
  *   the first throwaway of each quadruped model keeps its material undisposed — rig B's camel no longer shares the wolf's program).
  *   await prewarm.stage(groups, stale?) → { finish() } (one model per macrotask; stale() → stop early) · prewarm.textures() → textures
  *   initialised · prewarm.stats → last run {models, textures, ms, hidden} + dms (all drawAll ms so far)
- * p5_smooth S6: finish() also draws the scene once more with everything shown — hidden objects (unlit fires and beacons, staged
+ * p5_smooth S6: finish() binds the scene once with everything shown — hidden objects (unlit fires and beacons, staged
  *   props, cinematic pieces) and objects outside the view, frustum culling off, lights never touched — so their geometry is
  *   uploaded and their program's first use (three's uniform / attribute queries, which wait for the link) happens behind the cover,
  *   then calls getUniforms() on every program (a program compiled for a material that is never drawn here). The first tick of a
@@ -21,12 +21,12 @@
  *   the loop's measured tick: the panel adds it to that frame's work, so a long frame it causes is filed as ours).
  * Cosmetic randomness is kept: the throwaways draw from a forked G.vrng.
  */
-import * as THREE from 'three';
 import { createHumanoid, humanoidMeasure } from '../actors/humanoid.js';
 import { createQuadruped } from '../actors/quadruped.js';
 import { makeRng } from './rng.js';
 
-const _f = new THREE.Vector3();
+// These actor factories already ship in both entries. Keep their bundle shared.
+const modelTools = { createHumanoid, humanoidMeasure, createQuadruped, makeRng };
 
 export function createPrewarm(G) {
   let keeper = null;                      // the level's glow (props.clear() removes it with the level)
@@ -36,14 +36,26 @@ export function createPrewarm(G) {
 
   /** S6: one render of the whole scene — hidden subtrees without a light shown, frustum culling off — then every program's first use */
   function drawAll() {
-    const t0 = performance.now(), shown = [], uncull = [], r = G.renderer;
-    G.scene.traverse(o => {
-      if (!o.visible && !o.isLight) { let light = false; o.traverse(c => { if (c.isLight) light = true; }); if (!light) { o.visible = true; shown.push(o); } }
-      if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; uncull.push(o); }
-    });
-    try { r.render(G.scene, G.camera); }
+    const t0 = performance.now(), shown = [], uncull = [], ranges = new Map(), r = G.renderer;
+    try {
+      G.scene.traverse(o => {
+        if (!o.visible && !o.isLight) { let light = false; o.traverse(c => { if (c.isLight) light = true; }); if (!light) { o.visible = true; shown.push(o); } }
+        if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; uncull.push(o); }
+        // One triangle uploads the full buffers and binds the program. Keep every group of multi-material meshes.
+        const g = o.geometry;
+        if (o.isMesh && !g.groups.length && g.drawRange.count > 3) {
+          ranges.set(g, g.drawRange.count);
+          g.drawRange.count = 3;
+        }
+      });
+      r.render(G.scene, G.camera);
+    }
     catch (e) { console.warn('[prewarm] draw', e); }
-    finally { for (let i = 0; i < shown.length; i++) shown[i].visible = false; for (let i = 0; i < uncull.length; i++) uncull[i].frustumCulled = true; }
+    finally {
+      for (const [g, count] of ranges) g.drawRange.count = count;
+      for (const o of shown) o.visible = false;
+      for (const o of uncull) o.frustumCulled = true;
+    }
     const progs = r.info.programs || [];
     for (let i = 0; i < progs.length; i++) { try { progs[i].getUniforms(); progs[i].getAttributes(); } catch (e) { /* a failed program: three reports it */ } }
     r.info.reset(); stats.dms += performance.now() - t0;
@@ -66,46 +78,24 @@ export function createPrewarm(G) {
 
   /** async: one model per macrotask, so a loading screen never freezes for the whole set (the hand-over cost 112 ms in one task) */
   async function stage(groups, stale = () => false) {
-    const t0 = performance.now(), A = G.assets, man = A.manifest || {}, ids = new Set();
-    const bad = new Set(A.failed.filter(f => f.kind === 'model').map(f => f.id));   // never ask for a failed model (it would count as a stand-in on screen)
-    for (const g of groups) for (const id of ((man.groups || {})[g] || {}).models || []) if (!bad.has(id)) ids.add(id);
-    const cam = G.camera, warm = [], vr = G.vrng;
-    G.vrng = makeRng('prewarm');
-    cam.updateMatrixWorld(true); cam.getWorldDirection(_f);
-    let k = 0;
-    const put = obj => {                  // in front of the camera, 5–9 m, side by side
-      const i = k++, d = 5 + (i % 3) * 2, s = ((i % 5) - 2) * 1.2;
-      obj.position.set(cam.position.x + _f.x * d - _f.z * s, cam.position.y - 1.2, cam.position.z + _f.z * d + _f.x * s);
-      obj.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite) o.frustumCulled = false; });
-    };
+    const t0 = performance.now();
+    let warm = [];
     try {
-      for (const id of ids) {
-        const meta = A.meta(id); if (!meta) continue;
-        if (k && !G.opts.test) { G.vrng = vr; await new Promise(r => setTimeout(r, 0)); G.vrng = makeRng('prewarm:' + k); }   // (tests: in one go, as before)
-        if (stale()) break;
-        try {
-          if (meta.kind === 'humanoid') {
-            humanoidMeasure(G, id);
-            const a = createHumanoid(G, id, { name: 'warm:' + id }); a.update(1 / 60); put(a.root); warm.push(() => a.dispose());
-          } else if (meta.kind === 'quadruped' || meta.kind === 'animal') {
-            // (P6-ANIMALS, critique M8: the skinned hero program needs no throwaway — the level's hero bodies are made before this, hidden
-            // in the scene, so finish()'s draw-all links it; a model with no hero in the level never draws skinned)
-            const b = createQuadruped(G, id, { name: 'warm:' + id }), keep = !keptQuad.has(id); keptQuad.add(id); put(b.root); warm.push(() => b.dispose(keep));
-          } else {
-            const o = A.instance(id); if (!o) continue;
-            G.scene.add(o); put(o); warm.push(() => { if (o.parent) o.parent.remove(o); });
-          }
-        } catch (e) { console.warn('[prewarm]', id, e); }
-      }
-      const P = G.world.props;
-      if (!keeper && P && P.glow) { keeper = P.glow({ x: 0, y: -500, z: 0 }, { size: 0.1 }); keeper.set(0); }
-      if (P && P.make) { const it = P.make('torch'); G.scene.add(it); put(it); warm.push(() => { if (it.parent) it.parent.remove(it); }); }   // hand items (torch, rifles): props' shared item material
-    } finally { G.vrng = vr; }
+      const { stageModels } = await import('./warm-models.js');
+      if (!stale()) warm = await stageModels(G, groups, stale, keptQuad, modelTools);
+    } catch (e) { console.warn('[prewarm] staging unavailable', e); }
+    const P = G.world.props;
+    if (!stale() && !keeper && P?.glow) {
+      keeper = P.glow({ x: 0, y: -500, z: 0 }, { size: 0.1 });
+      keeper.set(0);
+    }
     stats.models = warm.length;
     return {
       finish() {
-        stats.hidden = drawAll();
-        stats.textures = textures();
+        if (!stale()) {
+          stats.hidden = drawAll();
+          stats.textures = textures();
+        }
         for (const f of warm) { try { f(); } catch (e) { console.warn('[prewarm] dispose', e); } }
         warm.length = 0;
         stats.ms = Math.round(performance.now() - t0);

@@ -18,38 +18,11 @@
  *   event 'assets:recovered' { id, kind }  when an item that failed (and was served as a stand-in) finally loads
  */
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const BASE = 'assets/';
 
-/**
- * p4_stable PF-18: meshopt decoding in 2 workers (tools/esbuild-meshopt.mjs keeps their source intact through the bundler). GLBs
- * decode on the main thread until a probe job comes back from a worker (any answer — the probe buffer is malformed on purpose), so
- * a worker that never starts (CSP, no Worker, wasm refused) can never hang a load. `meshoptStats` = { workers, worker, main } jobs.
- */
 export const meshoptStats = { workers: false, worker: 0, main: 0 };
-function meshoptDecoder() {
-  const D = MeshoptDecoder;
-  if (!D.supported) return D;
-  try {
-    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined') {
-      D.useWorkers(2);
-      const ok = () => { meshoptStats.workers = true; };
-      D.ready.then(() => D.decodeGltfBufferAsync(1, 4, new Uint8Array(4), 'INDICES', 'NONE').then(ok, ok));
-    }
-  } catch (e) { console.warn('[assets] meshopt workers off', e); }
-  return {
-    supported: true, ready: D.ready,
-    decodeGltfBuffer: D.decodeGltfBuffer,
-    decodeGltfBufferAsync(count, size, source, mode, filter) {
-      if (meshoptStats.workers) { meshoptStats.worker++; return D.decodeGltfBufferAsync(count, size, source, mode, filter); }
-      meshoptStats.main++;
-      return D.ready.then(() => { const out = new Uint8Array(count * size); D.decodeGltfBuffer(out, count, size, source, mode, filter); return out; });
-    },
-  };
-}
 
 export function createAssets(G) {
   let manifest = { models: {}, textures: {}, audio: {}, images: {}, groups: {} };
@@ -60,7 +33,21 @@ export function createAssets(G) {
   const standIns = new Set();          // 'model:id' served as null (callers built a stand-in) while the real one is missing
   G.events.on('level:unload', () => standIns.clear());   // the next level re-registers only the stand-ins it really uses
   const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const gltfLoader = new GLTFLoader(); gltfLoader.setMeshoptDecoder(meshoptDecoder());
+  // The boot group has no models. Chapter prefetch and concurrent actor loads share one decoder.
+  let modelLoader, failures = 0;
+  function getModelLoader() {
+    if (!modelLoader) {
+      // Browsers cache rejected module URLs. On a retry, request this build's same chunk with a fresh key.
+      const retry = failures && document.querySelector('script[data-model-loader]')?.dataset.modelLoader;
+      const module = retry ? import(new URL(retry + '?retry=' + failures, document.baseURI).href) : import('./model-loader.js');
+      modelLoader = module.then(m => m.createModelLoader(meshoptStats)).catch(error => {
+        failures++;
+        modelLoader = null;
+        throw error;
+      });
+    }
+    return modelLoader;
+  }
   const texLoader = new THREE.TextureLoader();
   const v = () => (manifest.generated ? `?v=${manifest.generated}` : '');
 
@@ -116,8 +103,9 @@ export function createAssets(G) {
     const meta = manifest.models[id];
     if (!meta) { models.set(id, null); return Promise.resolve(); }
     return once('model', id, models, force, async () => {
-      const side = l => (l ? fetch(BASE + l.url + v()).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
-      const [gltf, lodBuf, lod2Buf] = await Promise.all([gltfLoader.loadAsync(BASE + meta.url + v()), side(meta.lod1), side(meta.lod2)]);
+      const revision = meta.rev ? '?v=' + meta.rev : v();
+      const side = l => (l ? fetch(BASE + l.url + revision).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
+      const [gltf, lodBuf, lod2Buf] = await Promise.all([getModelLoader().then(loader => loader.loadAsync(BASE + meta.url + revision)), side(meta.lod1), side(meta.lod2)]);
       simplifyMaterials(gltf.scene);
       let mesh = null;
       gltf.scene.traverse(o => {
@@ -156,7 +144,7 @@ export function createAssets(G) {
     const meta = manifest.audio[id];
     if (!meta) { audio.set(id, null); return Promise.resolve(); }
     return once('audio', id, audio, force, async () => {
-      const r = await fetch(BASE + meta.url + v());
+      const r = await fetch(BASE + meta.url + (meta.rev ? '?v=' + meta.rev : v()));
       if (!r.ok) throw new Error('http ' + r.status);
       return r.arrayBuffer();
     });

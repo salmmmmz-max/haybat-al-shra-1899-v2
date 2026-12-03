@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS c (
+  wk TEXT NOT NULL,
+  cohort TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  rel INTEGER NOT NULL,
+  os TEXT NOT NULL,
+  k TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  PRIMARY KEY (wk, cohort, mode, rel, os, k)
+) WITHOUT ROWID;

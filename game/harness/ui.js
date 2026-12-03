@@ -55,7 +55,7 @@ export async function run(G, p) {
     case 'choices': G.setMode('dialogue'); U.dialogue.choices('ماذا يفعل ضاري بآخر قطرات الماء؟', CHOICES); break;
     case 'card': G.setMode('cine'); U.cards.letterbox(true); U.cards.show({ num: 'الفصل الأول', title: 'الأثر', sub: 'الرمل لا ينسى من مرّ به.' }); break;
     case 'pause': U.menus.showPause(true); break;
-    case 'settings': U.menus.showPause(true); clickIn('.menu[data-id=pause] .opt', 2); break;
+    case 'settings': U.menus.showPause(true); [...document.querySelectorAll('.menu[data-id=pause] .opt')].find(b => b.textContent === G.t('ui.settings')).click(); break;
     case 'chapters': G.setMode('title'); G.save.data.unlocked = 3; U.menus.showTitle(); clickIn('.menu[data-id=title] .opt', 1 + (G.save.hasProgress ? 1 : 0)); break;
     case 'ending': G.setMode('end'); U.menus.showEnding({ flags: { ration: 'self' }, stats: { playSeconds: 1620, retries: 3 } }); break;
     case 'loading': U.loading.show(true); U.loading.set(0.62); break;

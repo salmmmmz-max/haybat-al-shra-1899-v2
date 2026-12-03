@@ -19,7 +19,7 @@ const RETRY_ALONG = 11;          // p1_flow C5-06: a walk retry starts here (m p
 const WELL_FRONT = { x: 6.8, z: 251.6 };
 
 // module state that outlives a beat (reset when the level loads)
-let seen = new Set();            // riflemen counted by الفراسة in c5_scout (outlined later, shots telegraph earlier)
+const seen = new Set();          // the current count on the ridge
 let staffGiven = false, camHoldFor = null;
 let pileH = null, hungRifle = null, groundRifle = null, staffProp = null, daggerObj = null, titleShown = false, scoutPhase = '';
 /** p2_pacing C5-10: ثامر is his own man (model 'thamer': grey beard, bisht; clips walk idle talk standup, synth sit ride) — the model he
@@ -251,7 +251,7 @@ export default {
   setup(G, L) {
     thamerModel = null;
     if (!G.assets.model('thamer') && G.assets.loadModel) G.assets.loadModel('thamer').catch(() => {});   // (also in the ch5 group of assets.sources.json)
-    BOT.at = null; staffGiven = false; camHoldFor = null; seen = new Set(); titleShown = false; scoutPhase = ''; daggerObj = null; hungRifle = groundRifle = staffProp = null;
+    BOT.at = null; staffGiven = false; camHoldFor = null; titleShown = false; scoutPhase = ''; daggerObj = null; hungRifle = groundRifle = staffProp = null;
     const pile = at(L, 'pile');
     pileH = G.world.props.signalPile(pile.x, pile.z); pileH.setLit(false);
     // (the level-edge line c5.bounds / c5_staff.bounds is the director's: C5-17 — it showed twice)
@@ -276,7 +276,7 @@ export default {
         d.flag('leftRifle', false);
         if (!titleShown) { titleShown = true; await d.card('c5'); }
         // ---- count the six with الفراسة (range lifted to 75 m: the men sit 45–70 m below the crest)
-        seen = new Set(); scoutPhase = 'count';
+        seen.clear(); scoutPhase = 'count';
         G.sys.firasa.setAllowed(true); G.sys.firasa.setRange(75);
         d.onEnd(() => { G.sys.firasa.setRange(45); scoutPhase = ''; });
         // p1_flow C5-01: he counts from the crest — no walking target on the fire (it led players down among the rifles and skipped
@@ -301,7 +301,7 @@ export default {
         G.ui.hud.count(null);
         // ---- hang the rifle on the saddle (hold 1 s) — or go down armed
         let hung = false;
-        g5(d, 'c5_scout.rifle.obj', wadha.root);
+        g5(d, 'c5_scout.rifle.obj', wadha.root, { mark: 'never' });  // Two valid approaches, so the hint must not point only to the saddle.
         const h = G.sys.interact.add({ id: 'hang', at: wadha.root, radius: 3.2, label: 'c5_scout.label.hang', hold: 1, once: true, height: 1.3,
           onUse: () => { hung = true; } });
         d.own(h);
@@ -314,9 +314,8 @@ export default {
           }
         });
         const how = await d.first({ hang: d.until(() => hung), down: d.until(() => pl.pos.z > foot.z - 4) });
-        prompt(G, null);
+        prompt(G, null); d.objectiveDone();
         if (how === 'hang') {
-          d.objectiveDone();
           d.flag('leftRifle', true);
           if (pl.equip) pl.equip(null);
           hangRifle(G, wadha);
@@ -348,10 +347,10 @@ export default {
         const pl = player(G), fire = fireP(L), foot = at(L, 'foot'), S = G.sys.steady;
         g5(d, 'c5_walk.obj', fire);
         const fails = S.fails ? S.fails('c5_walk') : 0;
-        // the men's shots are telegraphed (0.4 s earlier for those the hero counted; a little longer after every failure)
-        const leadOf = m => 0.6 + (seen.has(m.id) ? 0.4 : 0) + 0.25 * Math.min(fails, 3);
-        // found men stay faintly outlined
-        for (const m of MEN) if (seen.has(m.id)) {
+        // Reaching the descent means Dhari already counted all six. A checkpoint has the same
+        // outlines and warning time as a continuous walk, including saves from earlier versions.
+        const lead = 1 + 0.25 * Math.min(fails, 3);
+        for (const m of MEN) {
           const n = G.actors.npcs.get(m.id);
           if (n) { const g = G.world.props.glow({ x: m.x, y: hAt(G, m.x, m.z) + 1.0, z: m.z }, { color: 0xffc64a, size: 2.2 }); g.set(0.35); d.own(g); }
         }
@@ -375,13 +374,13 @@ export default {
           prompt(G, null);
           await d2.until(() => along() > 12); d2.bark('c5_walk.bark.2');
           // shot 1 — 20 m, 3 m ahead-left of the hero
-          await d2.until(() => along() > 20 - 1.5 * leadOf(MEN[0]));
-          await fireShot(G, d2, L, MEN[0], () => nearHero(pl, 2.4, -2.1), leadOf(MEN[0]), w);          // 3 m ahead-left of him
+          await d2.until(() => along() > 20 - 1.5 * lead);
+          await fireShot(G, d2, L, MEN[0], () => nearHero(pl, 2.4, -2.1), lead, w);          // 3 m ahead-left of him
           await d2.until(() => along() > 24); toast(G, 'c5_walk.toast.shot1', 3.6);
           await d2.until(() => along() > 30); d2.bark('c5_walk.bark.3');
           // shot 2 — 38 m, 0.6 m from his feet, with a shake
-          await d2.until(() => along() > 38 - 1.5 * leadOf(MEN[1]));
-          await fireShot(G, d2, L, MEN[1], () => nearHero(pl, 0.45, 0.4), leadOf(MEN[1]), w);           // 0.6 m from his feet
+          await d2.until(() => along() > 38 - 1.5 * lead);
+          await fireShot(G, d2, L, MEN[1], () => nearHero(pl, 0.45, 0.4), lead, w);           // 0.6 m from his feet
           await d2.until(() => along() > 39.8); toast(G, 'c5_walk.toast.shot2', 3.6);
           // the last 6 m: the men rise and nothing happens
           await d2.until(() => along() > 41.5);

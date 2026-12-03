@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { makeNoise } from '../core/noise.js';
-import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
+import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT, WEATHER_FOG_FRAGMENT } from '../core/shade.js';
 import { DEG } from '../core/math.js';
 
 const N = 161, SIZE = 1024, HALF = 512, CELL = SIZE / (N - 1);
@@ -104,6 +104,7 @@ export function createTerrain(G) {
       float tNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(tHash(i), tHash(i + vec2(1, 0)), f.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), f.x), f.y); }
     ` + sh.fragmentShader
+      .replace('#include <fog_fragment>', WEATHER_FOG_FRAGMENT)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float tDist = length(vViewPosition);
         float tBig = tNoise(vWPos.xz * 0.011) * 0.6 + tNoise(vWPos.xz * 0.047) * 0.4;
@@ -212,10 +213,10 @@ export function createTerrain(G) {
   return {
     size: SIZE, half: HALF, exactRadius: HALF, material: mat,
     build, heightAt,
-    normalAt(x, z, out) {
-      hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0];
-      const l = Math.sqrt(dx * dx + 4 * E * E + dz * dz);
-      out.x = -dx / l; out.y = (2 * E) / l; out.z = -dz / l; return out;
+    normalAt(x, z, out, radius = E) {
+      hs(x + radius, z); let dx = HS[0]; hs(x - radius, z); dx -= HS[0]; hs(x, z + radius); let dz = HS[0]; hs(x, z - radius); dz -= HS[0];
+      const l = Math.sqrt(dx * dx + 4 * radius * radius + dz * dz);
+      out.x = -dx / l; out.y = (2 * radius) / l; out.z = -dz / l; return out;
     },
     slopeAt(x, z) { hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0]; return Math.min(1, Math.sqrt(dx * dx + dz * dz) / (2 * E) / 0.65); },
     softAt(x, z) { return discs(def.soft, x, z, 7); },

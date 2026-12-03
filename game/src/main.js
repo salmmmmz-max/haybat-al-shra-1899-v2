@@ -3,10 +3,17 @@
  *   ?perf=1 (p4_base OSS-03: on-device frame-time panel, a lazy chunk — production too; nothing of it is in the boot bundle)
  */
 import { createGame } from './core/game.js';
+import { listenForAudioGesture } from './audio/audio.js';
 import { LEVELS } from './chapters/levels.js';
 import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/index.js';
 
 const q = new URLSearchParams(location.search);
+const trial = [
+  { name: 'duel', chapter: 7, beat: 'r_duel', sessionSave: true },
+  { name: 'wolf', chapter: 1, beat: 'c1_ridge', sessionSave: 'wolf', startLabel: 'ui.wolfTrial' },
+  { name: 'ride', chapter: 1, beat: 'c1_ride', sessionSave: 'ride', startLabel: 'ui.rideTrial' },
+  { name: 'practice', chapter: 7, beat: 'r_duel', sessionSave: 'practice' },
+].find(scene => scene.name === q.get('try'));
 // dev tools exist only in development builds (the production bundle contains no test API)
 const TEST = __DEV__ && q.get('test') === '1', DEV = __DEV__ && (q.get('dev') === '1' || TEST);
 
@@ -19,8 +26,10 @@ function fatal(msg) {
 async function boot() {
   const canvas = document.getElementById('game');
   let G;
-  try { G = createGame(canvas, { test: TEST, dev: DEV, seed: +(q.get('seed') || 1899) }); }
+  try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: trial?.sessionSave, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
+  listenForAudioGesture(G.audio);
+
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
   G.events.on('fatal', e => fatal(e.error));
   if (q.get('perf') > 0) import('./dev/perfpanel.js').then(m => m.default(G));   // p4_base OSS-03 (?perf=1; kept to ≈ 45 B of the boot)
@@ -31,15 +40,6 @@ async function boot() {
   await G.assets.loadManifest();
   await G.assets.loadGroup('boot', p => G.ui.loading.set(0.05 + p * 0.25));
 
-  // pause when the tab is hidden; resume audio/time when it returns
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { G.audio.suspend(); if (G.state.mode === 'play' && G.time.scale !== 0) { G.setPaused(true); G.ui.menus.showPause(true); } }
-    else if (!G.glLost) G.audio.resume();                 // p4_stable PF-17: a lost context resumes the sound itself, after its first frame
-  });
-  // first gesture unlocks audio
-  const unlock = () => { G.audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
-  window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
-
   // a write that did not reach the store: say so once per failure streak (non-blocking); the next checkpoint tries again
   G.events.on('save:failed', e => { if (e && e.first && G.ui && G.ui.hud) G.ui.hud.toast(G.t('ui.saveFailed'), 5, { sticky: true }); });
   // the player went on with stand-in characters: remind once the story is on screen
@@ -48,7 +48,7 @@ async function boot() {
   G.events.on('ui:start', e => {
     const sd = G.save.data;
     if (e.chapter) G.sys.director.startChapter(e.chapter, e.beat || null);
-    else if (e.continue && G.save.hasProgress) G.sys.director.startChapter(sd.chapter, sd.beat);
+    else if (e.continue && G.save.hasProgress) G.sys.director.resumeChapter();
     else { if (G.save.hasProgress || sd.done) G.save.reset(); G.state.flags = G.save.data.flags; G.sys.director.startChapter(FIRST_CHAPTER); }   // the cold open
   });
 
@@ -59,10 +59,21 @@ async function boot() {
     G.loop.tick(1 / 60);
     return;
   }
-  G.loop.start();
   G.ui.loading.set(1);
+  // Unlock sound with the tap that begins these scenes.
+  if (trial?.startLabel) await G.ui.loading.waitForStart(G.t(trial.startLabel));
+  G.loop.start();
   const ch = +(q.get('ch') || 0);
-  if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
+  if (trial) {
+    const backToStory = () => location.replace(location.pathname);
+    G.events.on('state:mode', ({ mode }) => { if (mode === 'title') backToStory(); });
+    do {
+      const result = await G.sys.director.runBeat(trial.beat, { chapter: trial.chapter });
+      if (result === 'error') { fatal(trial.name + ' trial'); return; }
+      if (result !== 'done') return;
+    } while (trial.name === 'practice' && G.state.practiceDrill !== 'exit');
+    backToStory();
+  } else if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
   else { titleScene(G); G.ui.loading.show(false); G.setMode('title'); G.ui.menus.showTitle(); }
 }
 

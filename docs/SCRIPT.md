@@ -1547,11 +1547,11 @@ Stage directions are in English italics; every Arabic string below is the exact 
 ◌ **bark `c5_scout.bark.1`** — **ضاري:** ستة… ست بنادق، وأنا واحد.  
 <sub>Bark when the sixth rifleman is numbered.</sub>
 
-- `c5_scout.rifle.obj` · objective — «علّق البندق على الشداد وانزل أعزل» <sub>— Objective, step 2.</sub>
+- `c5_scout.rifle.obj` · objective — «علّق البندق أو انزل به إلى النار» <sub>— Objective, step 2.</sub>
 - `c5_scout.label.hang` · label — «علّق البندق» <sub>— Context verb at الوضحا (hold 1 s) → leftRifle = true.</sub>
 - `c5_scout.prompt.hang` · prompt — «اضغط مطوّلًا لتعلّق البندق على الشداد» <sub>— Prompt when «علّق البندق» is in reach.</sub>
 - `c5_scout.rifle.hint1` · hint — «البندق يقول «قوم»… واليد الفاضية تقول «دخيل».» <sub>— Hint 1 (45 s) — Dhari's voice («القوم» = raiders).</sub>
-- `c5_scout.rifle.hint2` · hint — «اقترب من الوضحا واضغط مطوّلًا على «علّق البندق».» <sub>— Hint 2 (90 s).</sub>
+- `c5_scout.rifle.hint2` · hint — «علّقه على شداد الوضحا، أو انزل والبندق على كتفك صوب النار.» <sub>— Hint 2 (90 s).</sub>
 - `c5_scout.toast.hung` · toast — «البندق على الشداد… خلّيك هنا يا الوضحا.» <sub>— Toast (Dhari) when the rifle is hung.</sub>
 - `c5_scout.toast.armed` · toast — «بندقك على كتفك… ومن نزل مسلّحًا عُدَّ غازيًا.» <sub>— Warning toast if the player starts down the slope WITHOUT hanging the rifle (leftRifle stays false; not a fail).</sub>
 

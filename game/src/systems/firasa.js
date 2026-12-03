@@ -22,7 +22,7 @@
  *   - every non-track, non-star clue owns a gold `props.glow`: level = amount · range fade · 1 Hz pulse (a seen clue stays
  *     at a steady 45 %); an unseen one stays faintly visible within 8 m without the eye.
  *   - star clues: the one nearest the view centre is glowed through `sky.stars.highlight` (unless stars.find is running).
- * Events: 'firasa:on' · 'firasa:off' · 'firasa:seen' { id, type } · 'firasa:ping' { bearing, id, type }.
+ * Events: 'firasa:on' · 'firasa:off' · 'firasa:seen' { id, type, group } · 'firasa:ping' { bearing, id, type }.
  *
  * Extras beyond the contract:
  *   - `firasa.focus` 0..1: the eye-open level WITHOUT the afterglow (in 0.25 s, out 0.35 s) — the UI vignette should use it.
@@ -87,7 +87,7 @@ export function createFirasa(G) {
   /** @type {any[]} */
   const fired = [];
   const lvl = makeFirasaLevel();
-  const evSeen = { id: null, type: null }, evPing = { bearing: 0, id: null, type: null };
+  const evSeen = { id: null, type: null, group: null }, evPing = { bearing: 0, id: null, type: null };
   let allowed = true, active = false, toggled = false, range = RANGE;
   let limit = null, pingWait = 0, starLit = false;
 
@@ -232,7 +232,7 @@ export function createFirasa(G) {
       if (fired.length) {
         for (let i = 0; i < fired.length; i++) {
           const c = fired[i];
-          evSeen.id = c.id; evSeen.type = c.type;
+          evSeen.id = c.id; evSeen.type = c.type; evSeen.group = c.group;
           G.events.emit('firasa:seen', evSeen);
           if (c.onSeen) { try { c.onSeen(c); } catch (e) { console.error('[firasa] onSeen failed', c.id, e); } }
         }

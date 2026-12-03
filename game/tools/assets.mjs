@@ -38,6 +38,8 @@ import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import * as THREE from 'three';
 import { inspectGlb, pinProblems } from './glbcheck.mjs';
+import { renderAir } from './air-foley.mjs';
+import { shapeFootFoley } from './foot-foley.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(__dirname, '..');
@@ -261,6 +263,71 @@ function synthSeated(doc, idleName = 'idle') {
     for (const [i, arr] of keys) add(K.S[i].node, 'rotation', inN, arr, 'VEC4');
   }
   return true;
+}
+/** Fold the hem against the sand in the generated ground sit. Each helper follows its
+ * parent exactly outside that clip, so a walking, lying or mounted robe keeps its weights. */
+function fitSeatedHem(doc) {
+  const K = skelOf(doc), pose = restLocals(K);
+  const sit = doc.getRoot().listAnimations().find(a => a.getName() === 'sit');
+  for (const ch of channelsOf(sit, K)) sampleInto(ch, 0, pose);
+  const world = fkWorld(K, pose), skin = doc.getRoot().listSkins()[0];
+  const inverse = skin.getInverseBindMatrices(), joints = skin.listJoints().slice();
+  const transforms = joints.map((j, i) => world[K.by[j.getName()]].clone().multiply(new THREE.Matrix4().fromArray(inverse.getElement(i, []))));
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  const pos = prim.getAttribute('POSITION'), weight = prim.getAttribute('WEIGHTS_0'), index = prim.getAttribute('JOINTS_0');
+  const heights = [], weights = [], bones = [], v = new THREE.Vector3(), xyz = [];
+  function heightAt(i) {
+    pos.getElement(i, xyz); index.getElement(i, bones); weight.getElement(i, weights);
+    let y = 0;
+    for (let j = 0; j < 4; j++) y += v.fromArray(xyz).applyMatrix4(transforms[bones[j]]).y * weights[j];
+    return y;
+  }
+  for (let i = 0; i < pos.getCount(); i++) heights.push(heightAt(i));
+  const sorted = heights.slice().sort((a, b) => a - b);
+  // The lowest folds meet the broad support area of the seated garment. The helper
+  // travel is shared by vertex weight, so each fold moves only by its own deficit.
+  const floor = sorted[Math.floor(sorted.length * 0.015)], stroke = 0.18;
+  const helpers = new Map(), binds = Array.from(inverse.getArray());
+  const time = sit.listSamplers()[0].getInput();
+  for (let i = 0; i < heights.length; i++) {
+    const lift = floor - heights[i];
+    if (lift <= 0) continue;
+    weight.getElement(i, weights); index.getElement(i, bones);
+    const free = weights.indexOf(0);
+    let parent = -1, bestError = lift;
+    for (let slot = 0; slot < 4; slot++) {
+      if (!weights[slot] || !/^(Left|Right)(UpLeg|Leg|Foot)$/.test(joints[bones[slot]].getName())) continue;
+      if (free >= 0) {
+        if (parent < 0 || weights[slot] > weights[parent]) parent = slot;
+      } else {
+        // Four influences are already used. Moving an entire existing influence to
+        // its child keeps that vertex identical in all the other clips.
+        const error = Math.abs(weights[slot] * stroke - lift);
+        if (error < bestError) { bestError = error; parent = slot; }
+      }
+    }
+    if (parent < 0) continue;
+    const joint = bones[parent];
+    if (!helpers.has(joint)) {
+      const name = joints[joint].getName(), child = doc.createNode(name.replace(/Leg$/, '') + 'HemLeg');
+      joints[joint].addChild(child); skin.addJoint(child); helpers.set(joint, skin.listJoints().length - 1);
+      binds.push(...inverse.getElement(joint, []));
+      const inv = world[K.by[name]].clone().invert();
+      const step = new THREE.Vector3(0, stroke, 0).applyMatrix4(inv).sub(new THREE.Vector3().applyMatrix4(inv)).toArray();
+      const values = new Float32Array(time.getCount() * 3);
+      for (let k = 0; k < time.getCount(); k++) values.set(step, k * 3);
+      const out = doc.createAccessor().setBuffer(inverse.getBuffer()).setType('VEC3').setArray(values);
+      const sampler = doc.createAnimationSampler().setInput(time).setOutput(out);
+      sit.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(child).setTargetPath('translation').setSampler(sampler));
+    }
+    if (free < 0) bones[parent] = helpers.get(joint);
+    else {
+      const transfer = Math.min(weights[parent], lift / stroke);
+      weights[parent] -= transfer; weights[free] = transfer; bones[free] = helpers.get(joint);
+    }
+    weight.setElement(i, weights); index.setElement(i, bones);
+  }
+  inverse.setArray(new Float32Array(binds));
 }
 /** palm normal of each hand in the rest pose: the hand's vertices (skin weight > 0.5) are flattest across the palm; the
  *  sign is chosen to face down / toward the body (the A-pose palms face the thighs) */
@@ -513,6 +580,39 @@ function alignTipUp(doc) {
   return { axes: [ext(e1), ext(e2), ext(e3)], q: [q.x, q.y, q.z, q.w].map(r3) };
 }
 
+/** Resize the sword grip in the normalized prop frame. Keep the existing UVs, guard and blade. */
+function fitSwordHilt(doc, entry, gripScale) {
+  const p = new THREE.Vector3(), normal = new THREE.Vector3(), xyz = [];
+  const base = new THREE.Matrix4().makeScale(entry.scale, entry.scale, entry.scale);
+  base.setPosition(...entry.offset);
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const toProp = base.clone().multiply(new THREE.Matrix4().fromArray(node.getWorldMatrix()));
+    const fromProp = toProp.clone().invert();
+    const toNormal = new THREE.Matrix3().getNormalMatrix(toProp), fromNormal = toNormal.clone().invert();
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'), normals = prim.getAttribute('NORMAL');
+      for (let i = 0; i < pos.getCount(); i++) {
+        p.fromArray(pos.getElement(i, xyz)).applyMatrix4(toProp);
+        // The handle flares into the existing guard between the two measured cross-sections.
+        const t = THREE.MathUtils.clamp((p.y - 0.165) / 0.013, 0, 1);
+        if (t === 1) continue;
+        const scale = gripScale + (1 - gripScale) * t * t * (3 - 2 * t);
+        if (normals) {
+          normal.fromArray(normals.getElement(i, xyz)).applyMatrix3(toNormal).normalize();
+          const slope = (1 - gripScale) * 6 * t * (1 - t) / 0.013;
+          normal.y -= slope * (p.x * normal.x + p.z * normal.z) / scale;
+          normal.x /= scale; normal.z /= scale;
+          normals.setElement(i, normal.applyMatrix3(fromNormal).normalize().toArray(xyz));
+        }
+        p.x *= scale; p.z *= scale;
+        pos.setElement(i, p.applyMatrix4(fromProp).toArray(xyz));
+      }
+    }
+  }
+}
+
 /**
  * Remove scale tracks and horizontal root motion so every clip plays in place at the rig's own scale. Returns the horizontal
  * travel the generated clip had (first → last key, metres, actor space: +Z forward) for clips that moved ≥ 0.1 m — the game
@@ -722,6 +822,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     // ride for all six (أ٣/ج٤, P1-10), Dhari's kneel held kneeling (ج٣), the talk nod limited to 30° (أ١/أ٢)
     entry.synth = [];
     if (synthSeated(doc)) entry.synth.push('sit', 'ride');
+    if (m.fitSeatedHem) fitSeatedHem(doc);
     if (kneelDownAndHold(doc)) entry.synth.push('kneel');
     if (limitHeadTilt(doc, 'talk')) entry.synth.push('talk');
     for (const mat of doc.getRoot().listMaterials()) mat.setAlphaMode('OPAQUE').setDoubleSided(true).setMetallicFactor(0).setRoughnessFactor(1);
@@ -761,6 +862,7 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
     entry.offset = [r3(-(min[0] + max[0]) / 2 * scale), r3(-min[1] * scale + (m.sink || 0)), r3(-(min[2] + max[2]) / 2 * scale)];
     entry.size = size.map(v => r3(v * scale));    // before yaw
     if (m.spec) entry.spec = m.spec;
+    if (m.gripScale) fitSwordHilt(doc, entry, m.gripScale);
     await optimize(doc, { texSize: m.texSize || 1024, animated: false });
   }
   const glb = await io.writeBinary(m.__out || doc), pin = pinProblems(inspectGlb(glb)); delete m.__out;          // p4_base OSS-02: never write what r170 cannot decode
@@ -768,6 +870,9 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
   fs.writeFileSync(outFile, glb);
   entry.bytes = fs.statSync(outFile).size;
   Object.assign(entry, await writeLod(id, outFile, m.kind));
+  const revision = createHash('sha256').update(glb);
+  for (const side of [entry.lod1, entry.lod2]) if (side) revision.update(fs.readFileSync(path.join(OUT, side.url)));
+  entry.rev = revision.digest('hex').slice(0, 12);
   manifest.models[id] = entry;
   console.log(`  → ${(entry.bytes / 1024).toFixed(0)} KB`, entry.clips ? `clips: ${entry.clips.join(', ')}` : `size ${entry.size.join('×')} m`);
 }
@@ -829,11 +934,14 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
   const stamp = JSON.stringify(a);
   if (!FORCE && fs.existsSync(outFile) && manifest.audio[id]?.stamp === stamp) continue;
   console.log(`audio ${id}`);
-  const raw = fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
+  const raw = a.air ? null : fetchRaw(`p6/${a.take}${path.extname(a.src.split('?')[0]) || '.mp3'}`, a.src);
   const kind = a.type, stereo = kind === 'music' || kind === 'sting' || a.stereo;
-  const pcm = AL.decode(raw, { ch: stereo ? 2 : 1 }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
+  const pcm = a.air ? renderAir(a.air) : AL.decode(raw, { ch: stereo ? 2 : 1, af: a.af }), sr = pcm.sr, entry = { url: `audio/${id}.mp3`, type: kind, cat: a.cat, loop: kind === 'loop' || kind === 'music', stamp };
   let ch, info = {};
-  if (kind === 'sfx') { const r = AL.shapeOneShot(pcm.data[0], sr, a); ch = [r.x]; info = r.info; }
+  if (kind === 'sfx') {
+    const r = a.footFoley ? shapeFootFoley(pcm.data[0], sr, a.footFoley) : AL.shapeOneShot(pcm.data[0], sr, a);
+    ch = [r.x]; info = r.info;
+  }
   else if (kind === 'sting') ch = trimStereo(pcm.data.map(c => AL.hp4(c, sr, 30)), sr);
   else {
     let hp = (a.shuffle ? AL.shuffleBed(pcm.data, sr, a.shuffle) : pcm.data).map(c => AL.hp4(c, sr, a.hp ?? 25));   // `shuffle`: a longer bed from a short steady stretch
@@ -861,6 +969,7 @@ for (const [id, a] of Object.entries(SRC.audio || {})) {
     gain += dl;
   }
   entry.limit = +lim.toFixed(2);
+  entry.rev = createHash('sha256').update(fs.readFileSync(outFile)).digest('hex').slice(0, 12);
   Object.assign(entry, { lufs: +res.lu.toFixed(2), tp: +res.tp.toFixed(2), dur: +(ch[0].length / sr).toFixed(3), gain: +gain.toFixed(2), info, bytes: fs.statSync(outFile).size });
   manifest.audio[id] = entry;
   console.log(`  → ${a.cat} ${entry.lufs} LU (target ${tgt}) tp ${entry.tp} · ${entry.dur} s · ${(entry.bytes / 1024).toFixed(0)} KB`);

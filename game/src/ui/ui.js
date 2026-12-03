@@ -62,6 +62,12 @@ export function createUI(G) {
   // from beat checkpoints, which are written at every beat start, and a late write could overwrite a newer save from another tab.)
   let guard = false;
   const inJourney = () => { const m = G.state.mode; return m === 'play' || m === 'dialogue' || m === 'cine' || m === 'loading'; };
+  function pauseJourney() {
+    if (!inJourney() || G.state.mode === 'loading' || G.time.scale === 0) return;
+    const opener = document.activeElement;
+    G.setPaused(true);
+    menus.showPause(true, opener);
+  }
   const arm = () => { if (guard || typeof history === 'undefined' || !history.pushState) return; try { history.pushState({ hs1899: 1 }, ''); guard = true; } catch { /* */ } };
   if (typeof window !== 'undefined') {
     window.addEventListener('pointerdown', arm, true); window.addEventListener('keydown', arm, true);
@@ -69,25 +75,20 @@ export function createUI(G) {
       guard = false;
       if (menus.back()) { arm(); return; }
       if (!inJourney()) { try { history.back(); } catch { /* */ } return; }
-      if (G.state.mode !== 'loading' && !menus.pauseOpen) { G.setPaused(true); menus.showPause(true); }
+      pauseJourney();
       arm();
     });
   }
 
   const kb = flag(root, 'kb');
   const ui = {
-    hud, touch, dialogue, menus, cards, loading, root,
+    hud, touch, dialogue, menus, cards, loading, root, pauseJourney,
     runWhenPaused: true,
     /** p5_smooth S3: first in the tick (loop.js early): every layout read of the frame, then the class changes deferred from the last one */
     early() { hud.measure(); flushNext(); },
     update(dt) {
-      const mode = G.state.mode;
       // pause UX: the UI owns it
-      if (G.input.pressed('pause')) {
-        if (menus.settingsOpen) { /* back via the arrow button */ }
-        else if (menus.pauseOpen) menus.showPause(false);
-        else if (mode === 'play' || mode === 'dialogue' || mode === 'cine') { G.setPaused(true); menus.showPause(true); }
-      }
+      if (G.input.pressed('pause') && !menus.back()) pauseJourney();
       kb(G.input.device !== 'touch');
       if (!rotDone && rotShow(!G.stage.rotated) === false) { rotT -= dt; if (rotT <= 0) { rotT = 0.5; placeRot(); } }
       touch.update(); hud.update(dt); dialogue.update(dt); cards.update(dt); loading.update(dt);
