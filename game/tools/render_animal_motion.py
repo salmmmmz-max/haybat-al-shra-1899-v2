@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Build the owner comparison from capture_animal_motion.cjs and capture_wolf_ridge.cjs --motion.
-Usage: python tools/render_animal_motion.py BEFORE AFTER OUT.html (Pillow, FFmpeg).
+Usage: python tools/render_animal_motion.py BEFORE AFTER OUT.html [--before-commit SHA --after-commit SHA] (Pillow, FFmpeg).
 Each input directory must contain camel/ and wolf/ from the corresponding checkout.
 """
+import argparse
 import base64
 from html import escape
 from io import BytesIO
 import json
 from pathlib import Path
+import re
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 from PIL import Image
 
@@ -94,14 +95,18 @@ def section(species, before, after, heading, caption, route, button):
 <a href="{escape(route,quote=True)}">{button}</a></article>'''
 
 
-def build(before, after,out):
+def build(before, after, out, before_commit=None, after_commit=None):
+    credit = ""
+    if before_commit:
+        credit = (f'<footer><small>لقطات اللعب · قبل <bdi dir="ltr">{before_commit[:7]}</bdi>'
+                  f' · بعد <bdi dir="ltr">{after_commit[:7]}</bdi></small></footer>')
     cards = [
         section("camel",before, after,"الوضحا تصعد الطعس","كان الخفّ الخلفي الأيمن يغوص في الطعس عند صعود الوضحا. تُظهر اللقطة موضعه حين يلامس الرمل بعد التعديل.","../?try=ride","اركب الوضحا"),
         section("wolf",before, after,"الذئب يغيّر اتجاهه","كان الكفّ الخلفي الأيمن ينزلق على الرمل أثناء الاستدارة. راقب كيف يبقى أقرب إلى موضعه حتى يرفعه الذئب.","../?try=wolf","العب مشهد الذئب"),
     ]
     out.write_text('''<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خطوات الوضحا والذئب | هيبة الصحراء</title><style>
-@font-face{font-family:Tajawal;src:url(../fonts/tajawal-400.woff2)}@font-face{font-family:Tajawal;src:url(../fonts/tajawal-700.woff2);font-weight:700}*{box-sizing:border-box}body{background:#1b1916;color:#f7efdd;font-family:Tajawal,system-ui,sans-serif;margin:0}main{max-width:54rem;margin:auto;padding:clamp(1rem,3vw,2rem)}h1,h2,p,figure{margin:0}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.2}h2{font-size:clamp(1.4rem,4vw,2rem)}p{line-height:1.55;color:#ded4c3}header p{margin:.4rem 0}a{display:inline-flex;align-items:center;min-height:44px;color:#f4d8a1;font-weight:700;text-underline-offset:.22rem}article{border-block-start:1px solid #756850;margin-top:1rem;padding-top:1rem}fieldset{position:relative;min-inline-size:0;padding:0;border:0;margin:.5rem 0}.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}input{opacity:0;position:absolute}label{min-height:44px;display:inline-flex;align-items:center;color:#f5ecdb;font-weight:700;padding:.45rem .9rem;border:1px solid #8b7d68;border-radius:4px;margin-inline-end:.35rem;cursor:pointer}input:checked+label{background:#ead5a9;color:#291e15}a:focus-visible,input:focus-visible+label{outline:2px solid #feecbb;outline-offset:3px}fieldset figure{position:relative;margin-top:.45rem;display:none}input[value=after]:checked~.after,input[value=before]:checked~.before{display:block}fieldset i{position:absolute;outline:2px solid #fff4bf;box-shadow:0 0 0 3px #49391d}img,video{width:100%;height:auto;display:block}.detail{max-width:40rem;margin:.5rem auto 0}.detail figcaption{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;padding:.3rem 0}.detail video{background:#30291e}.play{margin-top:.3rem;min-height:44px;padding:.25rem .85rem;border:1px solid #8b7d68;border-radius:4px;color:#f5ecdb;background:#2c2720;font:700 1rem Tajawal,system-ui;cursor:pointer}.play:focus-visible{outline:2px solid #feecbb;outline-offset:3px}
-</style></head><body><main><header><h1>خطوات الوضحا والذئب</h1><p>بدّل لقطة اللعب بين قبل التعديل وبعده. شغّل المقطع لرؤية الحركة المكبّرة جنبًا إلى جنب بنصف سرعتها.</p><nav aria-label="اللعب"><a href="../">ادخل القصة</a></nav></header>''' + "".join(cards) + """</main><script>
+@font-face{font-family:Tajawal;src:url(../fonts/tajawal-400.woff2)}@font-face{font-family:Tajawal;src:url(../fonts/tajawal-700.woff2);font-weight:700}*{box-sizing:border-box}body{background:#1b1916;color:#f7efdd;font-family:Tajawal,system-ui,sans-serif;margin:0}main{max-width:54rem;margin:auto;padding:clamp(1rem,3vw,2rem)}h1,h2,p,figure{margin:0}h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.2}h2{font-size:clamp(1.4rem,4vw,2rem)}p{line-height:1.55;color:#ded4c3}header p{margin:.4rem 0}a{display:inline-flex;align-items:center;min-height:44px;color:#f4d8a1;font-weight:700;text-underline-offset:.22rem}article{border-block-start:1px solid #756850;margin-top:1rem;padding-top:1rem}fieldset{position:relative;min-inline-size:0;padding:0;border:0;margin:.5rem 0}.sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}input{opacity:0;position:absolute}label{min-height:44px;display:inline-flex;align-items:center;color:#f5ecdb;font-weight:700;padding:.45rem .9rem;border:1px solid #8b7d68;border-radius:4px;margin-inline-end:.35rem;cursor:pointer}input:checked+label{background:#ead5a9;color:#291e15}a:focus-visible,input:focus-visible+label{outline:2px solid #feecbb;outline-offset:3px}fieldset figure{position:relative;margin-top:.45rem;display:none}input[value=after]:checked~.after,input[value=before]:checked~.before{display:block}fieldset i{position:absolute;outline:2px solid #fff4bf;box-shadow:0 0 0 3px #49391d}img,video{width:100%;height:auto;display:block}.detail{max-width:40rem;margin:.5rem auto 0}.detail figcaption{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;padding:.3rem 0}.detail video{background:#30291e}.play{margin-top:.3rem;min-height:44px;padding:.25rem .85rem;border:1px solid #8b7d68;border-radius:4px;color:#f5ecdb;background:#2c2720;font:700 1rem Tajawal,system-ui;cursor:pointer}.play:focus-visible{outline:2px solid #feecbb;outline-offset:3px}footer{margin-top:1rem;color:#c1b9ac}
+</style></head><body><main><header><h1>خطوات الوضحا والذئب</h1><p>بدّل لقطة اللعب بين قبل التعديل وبعده. شغّل المقطع لرؤية الحركة المكبّرة جنبًا إلى جنب بنصف سرعتها.</p><nav aria-label="اللعب"><a href="../">ادخل القصة</a></nav></header>''' + "".join(cards) + credit + """</main><script>
 document.querySelectorAll(".detail").forEach(function (figure) {
   const video = figure.querySelector("video");
   const button = figure.querySelector("button");
@@ -125,6 +130,14 @@ document.querySelectorAll(".detail").forEach(function (figure) {
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit("render_animal_motion.py BEFORE AFTER OUT.html")
-    build(*map(Path,sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path)
+    parser.add_argument("after", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--before-commit")
+    parser.add_argument("--after-commit")
+    args = parser.parse_args()
+    if args.before_commit or args.after_commit:
+        if not all(re.fullmatch(r"[0-9a-f]{7,40}", ref or "") for ref in (args.before_commit, args.after_commit)):
+            parser.error("Supply both hexadecimal commit IDs (7–40 characters).")
+    build(args.before, args.after, args.out, args.before_commit, args.after_commit)
