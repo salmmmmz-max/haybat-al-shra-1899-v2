@@ -32,7 +32,7 @@ function bend(a, b, fraction, offset) {
   return point(a.x + fraction * dx - dz / length * offset, a.z + fraction * dz + dx / length * offset);
 }
 
-function trace(seed, rng) {
+function trace(seed, rng, tier = 1) {
   const side = seed & 1 ? 1 : -1;
   const offset = (x, z) => point(gate.x + side * x, gate.z + z);
   const anchors = [
@@ -53,10 +53,10 @@ function trace(seed, rng) {
     const approach = paths[i], fork = anchors[i], next = paths[i + 1][1];
     const heading = Math.atan2(next.z - fork.z, next.x - fork.x);
     const length = rng.range(13, 16);
-    const away = heading + (rng.chance(0.5) ? 1 : -1) * rng.range(1.22, 1.55);
+    const away = heading + (rng.chance(0.5) ? 1 : -1) * (tier === 2 ? rng.range(0.9, 1.16) : rng.range(1.22, 1.55));
     const good = point(fork.x + Math.cos(heading) * length, fork.z + Math.sin(heading) * length);
     const bad = point(fork.x + Math.cos(away) * length, fork.z + Math.sin(away) * length);
-    legs.push({ approach, fork, good, bad, old: (i + (seed >>> 3)) % 2 === 1 });
+    legs.push({ approach, fork, good, bad, old: tier === 2 || (i + (seed >>> 3)) % 2 === 1 });
     // The next approach starts precisely where the player confirmed these prints.
     paths[i + 1][0] = good;
   }
@@ -73,12 +73,18 @@ export function chooseStraySeed(previous, first) {
   return previous == null ? first >>> 0 : (previous + 0x9e3779b9) >>> 0;
 }
 
-export function makeStrayTrail(seed) {
-  const rng = makeRng(seed);
+export function makeStrayTrail(seed, tier = 1) {
+  tier = tier === 2 ? 2 : 1;
+  const routeSeed = tier === 2 ? (seed ^ 0x4f1bbcdc) >>> 0 : seed;
+  const rng = makeRng(routeSeed);
   for (let n = 0; n < 80; n++) {
-    const route = trace(seed, rng);
+    const route = trace(seed, rng, tier);
     if (playable(route)) return route;
   }
   // Independently checked safe layouts, one per starting side, for bounded generation.
-  return trace(seed, makeRng(seed & 1 ? 1 : 5));
+  // Keep the independently checked baseline geometry if the more acute decoys fail.
+  // The advanced clue still compares two camel prints, never an easy wolf decoy.
+  const fallback = trace(seed, makeRng(seed & 1 ? 1 : 5));
+  if (tier === 2) fallback.legs.forEach(leg => { leg.old = true; });
+  return fallback;
 }

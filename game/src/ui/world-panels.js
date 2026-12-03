@@ -2,19 +2,24 @@
 import './world-panels.css';
 import { enablePanelScroll } from './dom.js';
 import { GUEST_NAMES } from '../systems/world-progress.js';
+import { campStatus } from '../systems/camp-progress.js';
 import { applyGuestLook, guestArtUrl } from '../actors/guest-look.js';
 export { applyGuestLook, prepareGuest } from '../actors/guest-look.js';
 
 const LOOKS = ['رمل', 'صخر', 'سمر'];
 const SKILLS = [
-  ['firasa', 'الفراسة', 'قراءة جرّة الوضحا'],
-  ['combat', 'القتال', 'طرد الذيب عن الوضحا'],
-  ['riding', 'الفروسية', 'تهدئة الوضحا وركوبها'],
+  ['firasa', 'الفراسة', 'stray'],
+  ['combat', 'القتال', 'guard'],
+  ['riding', 'الفروسية', 'ride'],
 ];
 const TASKS = {
   lookout: ['زيارة مرقب المضرب', 'الرجم فوق الطعس جنوب غربي المضرب. تتمّ الزيارة إذا وصلته.'],
-  stray: ['الشارد', 'تتبّع الجرّة وهدّئ الشارد. ينحفظ وقتك وعدد أخطائك.'],
   sleep: ['المبيت عند النار', 'بالنوم يبدأ يوم جديد وتتجدد أعمال المضرب.'],
+};
+const ACTIVITIES = {
+  stray: { name: 'الشارد', host: 'فهيد', detail: 'اقرأ الجرّة، ميّز الأثر الصحيح، وردّ الشارد للمراح.', reward: 'ترتفع فراستك وينفتح لك أثر أصعب.' },
+  ride: { name: 'درب الراحلة', host: 'مسفر', detail: 'اركب ومرّ بالمعالم بالترتيب. اضبط سرعتك قبل المنعطف.', reward: 'تصير الراحلة لك، وعلى رحلها علامة سدو تميّزها.' },
+  guard: { name: 'حراسة المراح', host: 'فهيد', detail: 'راقب الذيب واحمِ المراح. انتبه لهجمته وردّها في وقتها.', reward: 'تكسب ثقة أهل المضرب، ومكانًا لك في مجلس مانع.' },
 };
 const arabicNumber = n => String(n).replace(/[0-9]/g, ch => '٠١٢٣٤٥٦٧٨٩'[ch]);
 const active = new WeakMap();
@@ -30,11 +35,11 @@ function element(tag, cls, parent, label) {
 function button(parent, label, action, cls = 'opt') {
   const b = element('button', cls, parent, label);
   b.type = 'button';
-  b.addEventListener('click', e => { e.stopPropagation(); action(); });
+  b.addEventListener('click', e => { e.stopPropagation(); if (!b.disabled) action(); });
   // The game's keyboard binding suppresses native Space/Enter activation on window.
   b.addEventListener('keydown', e => {
     if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') {
-      e.stopPropagation(); e.preventDefault(); if (!e.repeat) action();
+      e.stopPropagation(); e.preventDefault(); if (!e.repeat && !b.disabled) action();
     }
   });
   return b;
@@ -114,12 +119,55 @@ function listHeading(parent, label) { element('h3', 'w-heading', parent, label);
 function performanceText(last) {
   const t = Math.floor(last.elapsed);
   const time = arabicNumber(Math.floor(t / 60)) + ' د و' + arabicNumber(t % 60) + ' ث';
-  return 'الوقت ' + time + ' · الأخطاء ' + arabicNumber(last.errors);
+  return 'الوقت ' + time + ' · الأخطاء ' + arabicNumber(last.errors || 0) + (last.id === 'guard' ? ' · الإصابات ' + arabicNumber(last.damage || 0) : '');
 }
 
-export function openProgress(G, W, atFuhaid = false) {
+function nextActivity(status) {
+  const rows = status.activities;
+  if (status.active) return { row: rows.find(a => a.id === status.active.id), tier: status.active.tier, resume: true };
+  let row = rows.find(a => !a.achievements.basic);
+  if (row) return { row, tier: 1 };
+  row = rows.find(a => !a.achievements.advanced);
+  if (row) return { row, tier: 2 };
+  row = rows.find(a => !a.achievements.cleanBasic);
+  if (row) return { row, tier: 1, clean: true };
+  row = rows.find(a => !a.achievements.cleanAdvanced);
+  return row ? { row, tier: 2, clean: true } : null;
+}
+
+function rankMarks(parent, rank, label) {
+  const marks = element('span', 'w-rank-marks', parent);
+  marks.setAttribute('role', 'progressbar'); marks.setAttribute('aria-label', label);
+  marks.setAttribute('aria-valuemin', '0'); marks.setAttribute('aria-valuemax', '5'); marks.setAttribute('aria-valuenow', String(rank));
+  for (let n = 1; n <= 5; n++) element('i', n <= rank ? 'earned' : '', marks).setAttribute('aria-hidden', 'true');
+}
+
+function masteryRule(id, tier) {
+  if (id === 'ride') return 'خلال ' + arabicNumber(tier === 2 ? 110 : 120) + ' ثانية، بلا خروج عن الدرب';
+  if (id === 'guard') return 'بلا سقوط أو عضّة أو ضربة مبكرة';
+  return 'بلا غلطة في الأثر أو سهم مساعدة';
+}
+
+function showLastResult(parent, status, receipt) {
+  const last = receipt || status.activities.map(a => a.last).filter(Boolean).sort((a, b) => b.attemptId - a.attemptId)[0];
+  if (!last || !ACTIVITIES[last.id]) return;
+  const rank = status.activities.find(a => a.id === last.id).rank;
+  const journal = status.journal.find(row => row.attemptId === last.attemptId);
+  const rewards = last.rewards || journal?.rewards || [];
+  const box = element('section', 'w-result' + (last.completed ? ' completed' : ''), parent);
+  box.setAttribute('role', 'status'); box.dataset.attempt = String(last.attemptId);
+  element('strong', '', box, ACTIVITIES[last.id].name + ' · ' + (last.completed ? last.clean ? 'إنجاز متقن' : 'اكتملت المحاولة' : 'ما اكتملت المحاولة'));
+  if (last.completed) {
+    const earned = rewards.includes('companion') ? 'صرت خويًّا من ربع مانع.' : rewards.includes('camel') ? 'الراحلة وعلامة السدو صارت لك.' : rewards.includes('seat') ? 'صار لك مكان في مجلس مانع.' : '';
+    element('span', '', box, earned || (last.awarded ? 'وصلت للرتبة ' + arabicNumber(rank) + ' من ٥.' : 'نتيجتك محفوظة، وإنجازاتك السابقة باقية.'));
+    if (!last.clean) element('span', '', box, 'للإتقان: أكملها ' + masteryRule(last.id, last.tier) + '.');
+  } else element('span', '', box, last.reason === 'bites' ? 'انتبه لتوقيت الهجمة في المحاولة الجاية. إنجازاتك السابقة باقية.' : 'راجع توقيتك وجرّب مرة ثانية. إنجازاتك السابقة باقية.');
+}
+
+export function openProgress(G, W, focusActivity = false) {
   const p = W.progress;
   if (active.has(G) || !['free', 'legacy'].includes(p.stage) || G.time.scale === 0 || G.state.mode === 'title') return;
+  if (focusActivity === true) focusActivity = 'stray';
   const title = W.data.character.name ? W.data.character.name + ' · يومي في المضرب' : 'يومي في المضرب';
   const view = panel(G, 'w-progress', title);
   const removers = [];
@@ -132,17 +180,99 @@ export function openProgress(G, W, atFuhaid = false) {
     element('p', '', view.body, 'يومك ومكانك محفوظين. تقدر ترجع لليلة وصولك عند نار مانع.');
     button(view.body, 'بدء «ضيف الليل»', () => { close(); W.beginGuestOpening(); }, 'opt primary');
   } else {
+    const status = campStatus(p), byId = Object.fromEntries(status.activities.map(a => [a.id, a]));
+    const activeId = status.active?.id || (p.stray.active ? 'stray' : null);
+    const start = (id, tier, error) => {
+      const ok = id === 'stray' ? W.startStray({ tier }) : W.startCampActivity(id, { tier });
+      if (ok) close();
+      else { error.hidden = false; error.textContent = G.t('w.saveFailed'); }
+    };
+    const activityButton = (parent, id, tier, label, primary = false) => {
+      const error = element('span', 'w-error', parent); error.hidden = true; error.setAttribute('role', 'alert');
+      const b = button(parent, label, () => start(id, tier, error), 'opt' + (primary ? ' primary' : ''));
+      b.dataset.activity = id; b.dataset.tier = String(tier);
+      if (activeId && activeId !== id) { b.disabled = true; b.title = 'كمّل محاولتك المعلّقة أول'; }
+      return b;
+    };
+    showLastResult(view.body, status, W.lastReceipt);
     const standing = element('div', 'w-standing', view.body);
-    if (p.standing >= 1) element('strong', '', standing, 'ربع مانع: ضيف');
-    element('span', '', standing, 'الهدف البعيد · خويّ من ربع مانع');
+    element('strong', '', standing, status.rewards.companion ? 'خويّ من ربع مانع' : 'ربع مانع: ضيف');
+    element('span', '', standing, status.rewards.companion
+      ? 'لك اسم ومكان في المضرب. قدّامك التحديات المتقدمة.'
+      : 'طريقك للخُوّة: أنجز الشارد والركوب والحراسة · ' + arabicNumber(status.companionDone) + ' من ' + arabicNumber(status.activities.length));
+
+    let next = nextActivity(status);
+    if (!next && activeId) next = { row: byId[activeId], tier: 1, resume: true };
+    if (next?.row) {
+      const info = ACTIVITIES[next.row.id], box = element('section', 'w-next-goal', view.body);
+      element('span', 'w-eyebrow', box, next.resume ? 'محاولتك محفوظة' : 'خطوتك الجاية');
+      element('strong', 'w-goal-title', box, info.name + (next.resume ? ' · كمّل من مكانك' : next.clean ? ' · أتقن الدرب' : next.tier === 2 ? ' · التحدّي المتقدم' : ' · أول إنجاز'));
+      element('span', '', box, next.resume ? 'وقتك وتقدّمك باقين. ارجع وكمل المحاولة.' : !next.row.achievements.basic
+        ? info.reward : next.clean ? 'أكملها ' + masteryRule(next.row.id, next.tier) + ' عشان ترتفع مهارتك.' : 'درب أصعب يختبر مهارتك، وإنجازه يرفع رتبتك.');
+      activityButton(box, next.row.id, next.tier, next.resume ? 'كمّل ' + info.name : 'ابدأ ' + info.name, true);
+    } else {
+      const box = element('section', 'w-next-goal', view.body);
+      element('strong', 'w-goal-title', box, 'أتقنت دروب المضرب');
+      element('span', '', box, 'كل إنجازاتك باقية. تقدر تعيد أي نشاط وتحسّن أفضل نتيجة لك.');
+    }
+
+    listHeading(view.body, 'وش ودّك تسوي؟');
+    const choices = element('div', 'w-activities', view.body);
+    for (const id of ['stray', 'ride', 'guard']) {
+      const row = byId[id], info = ACTIVITIES[id], a = row.achievements;
+      const card = element('section', 'w-activity', choices); card.dataset.activity = id;
+      const heading = element('div', 'w-activity-heading', card);
+      element('strong', '', heading, info.name);
+      element('span', 'w-host', heading, 'عند ' + info.host);
+      element('span', '', card, info.detail);
+      element('span', 'w-activity-earned', card, a.advanced ? 'أنجزت الأساسي والمتقدم' : a.basic ? 'أنجزت الأساسي · المتقدم متاح' : info.reward);
+      const last = row.last || (id === 'stray' ? p.stray.last : null);
+      if (last) element('span', 'w-record', card, 'آخر محاولة · ' + (last.completed === false ? 'ما اكتملت · ' : '') + performanceText(last));
+      if (row.best && last && row.best.attemptId !== last.attemptId) element('span', 'w-record', card, 'أفضل نتيجة · ' + performanceText(row.best));
+      const actions = element('div', 'w-activity-actions', card);
+      let first;
+      if (activeId === id) first = activityButton(actions, id, status.active?.tier || 1, 'إكمال ' + info.name, true);
+      else {
+        const useAdvanced = a.basic && !a.advanced;
+        first = activityButton(actions, id, useAdvanced ? 2 : 1, useAdvanced ? 'جرّب المتقدم' : a.basic ? 'أعد الأساسي' : id === 'stray' ? 'تتبّع الشارد' : 'ابدأ الأساسي', !activeId);
+        if (a.basic) activityButton(actions, id, useAdvanced ? 1 : 2, useAdvanced ? 'أعد الأساسي' : 'أعد المتقدم');
+      }
+      if (id === focusActivity) { nearbyAction = first; card.dataset.focus = 'true'; }
+      element('span', 'w-mastery', card, 'إتقان الأساسي: ' + (a.cleanBasic ? 'تمّ' : masteryRule(id, 1)) + ' · المتقدم: ' + (a.cleanAdvanced ? 'تمّ' : masteryRule(id, 2)));
+    }
+    if (activeId) element('p', 'w-record', view.body, 'كمّل محاولتك المعلّقة قبل بداية نشاط ثاني.');
+
     listHeading(view.body, 'المهارات');
     const skills = element('ul', 'w-skills', view.body);
-    for (const [id, label, from] of SKILLS) {
+    for (const [id, label, activityId] of SKILLS) {
       const li = element('li', '', skills);
-      element('strong', '', li, label + (p.skills[id] === 1 ? ' ↑' : ''));
-      if (p.skills[id] === 1) element('small', '', li, from);
+      const rank = byId[activityId].rank;
+      element('strong', '', li, label);
+      rankMarks(li, rank, label);
+      element('small', '', li, 'الرتبة ' + arabicNumber(rank) + ' من ٥');
     }
-    listHeading(view.body, 'مهام اليوم ' + arabicNumber(p.day));
+
+    listHeading(view.body, 'وش صار لك في المضرب؟');
+    const possessions = element('ul', 'w-rewards', view.body);
+    for (const [key, label, earn] of [
+      ['camel', 'راحلتك وعلامة السدو', 'تنجز درب الراحلة'],
+      ['seat', 'مكانك في مجلس مانع', 'تحمي المراح'],
+      ['companion', 'خويّ من ربع مانع', 'تنجز الأنشطة الثلاثة'],
+    ]) {
+      const earned = !!status.rewards[key], li = element('li', earned ? 'earned' : '', possessions);
+      element('strong', '', li, label + (earned ? ' · لك' : ''));
+      element('span', '', li, earned ? key === 'camel' ? 'شوف علامة السدو على رحلك.' : key === 'seat' ? 'لك مكان عند نار مانع.' : 'أهل المضرب يعرفون اسمك.' : 'تكسبها يوم ' + earn + '.');
+    }
+    if (status.journal.length) {
+      listHeading(view.body, 'من رحلتك');
+      const journal = element('ol', 'w-journal', view.body);
+      for (const row of status.journal.slice(-3).reverse()) {
+        const info = ACTIVITIES[row.id]; if (!info) continue;
+        element('li', '', journal, 'اليوم ' + arabicNumber(row.day) + ' · ' + info.name + ' · الرتبة ' + arabicNumber(row.rank));
+      }
+    }
+
+    listHeading(view.body, 'حول المضرب · اليوم ' + arabicNumber(p.day));
     const tasks = element('ul', 'w-tasks', view.body);
     for (const task of p.tasks) {
       if (!TASKS[task.id]) continue;
@@ -159,25 +289,13 @@ export function openProgress(G, W, atFuhaid = false) {
         });
       }
     }
-    const stray = element('div', 'w-activity', view.body);
-    if (p.stray.active?.deferred) {
-      element('strong', '', stray, 'محاولتك المؤجّلة');
-      element('span', '', stray, performanceText(p.stray.active));
-    } else if (p.stray.last) {
-      element('strong', '', stray, 'آخر محاولة للشارد');
-      element('span', '', stray, G.t('w.stray.record'));
-      element('span', '', stray, performanceText(p.stray.last));
-    } else element('span', '', stray, G.t('w.stray.request'));
-    const label = p.stray.active ? 'إكمال الشارد' : p.stray.last ? 'أثر جديد للشارد' : 'تتبّع الشارد';
-    const error = element('span', '', stray); error.hidden = true;
-    nearbyAction = button(stray, label, () => {
-      if (W.startStray()) close();
-      else { error.hidden = false; error.textContent = G.t('w.saveFailed'); }
-    }, 'opt primary');
   }
   const back = button(view.footer, 'رجوع للمضرب', close);
-  if (atFuhaid) view.body.scrollTop = view.body.scrollHeight;
-  if (G.input.device === 'keyboard') (atFuhaid && nearbyAction || back).focus({ preventScroll: true });
+  if (nearbyAction) {
+    const card = nearbyAction.closest('.w-activity');
+    view.body.scrollTop = Math.max(0, card.offsetTop - view.body.offsetTop);
+  }
+  if (G.input.device === 'keyboard') (nearbyAction || back).focus({ preventScroll: true });
 }
 
 export function installProgressButton(G, W) {

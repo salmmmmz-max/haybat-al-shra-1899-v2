@@ -223,7 +223,9 @@ export function createMenus(G, root, ctx) {
     G.sys.director.restartBeat();
   });
   const deferB = btn(pCol, '', () => {
-    if (!G.sys.world.deferStray()) { deferError.textContent = t('w.saveFailed'); deferError.classList.remove('hidden'); }
+    const world = G.sys.world;
+    const ok = G.state.beat === 'w_stray' ? world.deferStray() : world.deferCampActivity();
+    if (!ok) { deferError.textContent = t('w.saveFailed'); deferError.classList.remove('hidden'); }
   });
   const deferError = h('p', 'hidden', pP.body);
   deferError.setAttribute('role', 'status');
@@ -314,8 +316,9 @@ export function createMenus(G, root, ctx) {
       if (!pauseOpen) resumeFocus = opener === document.body ? G.canvas : opener;
       restartB.style.display = G.sys.world ? 'none' : '';
       const onTrail = G.state.beat === 'w_stray' && !!G.sys.world?.progress.stray.active;
-      deferB.style.display = onTrail ? '' : 'none';
-      if (onTrail) deferB.textContent = t('w.stray.defer');
+      const onCampActivity = G.state.beat?.startsWith('w_camp_') && !!G.sys.world?.progress.camp.active;
+      deferB.style.display = onTrail || onCampActivity ? '' : 'none';
+      if (onTrail || onCampActivity) deferB.textContent = t(onTrail ? 'w.stray.defer' : 'w.camp.defer');
       deferError.classList.add('hidden');
       pauseOpen = true; for (const k in screens) if (k !== 'pause') close(k); open('pause');
     },

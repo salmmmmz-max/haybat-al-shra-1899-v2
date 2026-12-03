@@ -13,6 +13,8 @@
  *     (a bite) gives help: telegraph +0.2 s, feints −0.1. A passed body starts where it stands, facing as it was (no jump) and
  *     closes in at a lope (≤ 3.5 m/s); its first crouch waits until it is within ≈ 5.6 m. The swing auto-aims at it only within
  *     ±60° of the view: keep the camera on it (ch1 soft-locks the view on the wolf).
+ *     Optional maxBites / maxSeconds bound a world activity; defaults stay infinite for story fights. A bounded failed attempt
+ *     ends with result:'retreated', the same flee animation and cleanup, and no wolf:driven award event.
  * THE SWING RULE (C3-03): a lunge is repelled only by a swing in its last WINDOW = 0.6 s before it lands (toward it, within REACH of
  * the leap). A swing while a wolf crouches or feints and none is in its window is a WHIFF: in a feint the brand / staff is locked
  * for WHIFF = 0.8 s (player.lockSwing; presses meanwhile are dropped); too early in a real wolf's crouch it stays locked until that
@@ -487,7 +489,8 @@ export function createWolves(G) {
       return res;
     },
     /** ch1: the lone wolf on the ledge — two good swings drive it off; failures give help */
-    async duel({ wolf = null, swings: need = 2, feints = 0.4, grapple = 'kick', tele = 1.0 } = {}) {
+    async duel({ wolf = null, swings: need = 2, feints = 0.4, grapple = 'kick', tele = 1.0,
+      maxBites = Infinity, maxSeconds = Infinity } = {}) {
       const res = { result: null, swings: 0, whiffs: 0, feints: 0, grapples: 0, bites: 0, repelled: 0, missed: 0, driven: 0 };
       const pl = G.actors.player;
       let body = wolf && wolf.root ? wolf : null;
@@ -500,6 +503,12 @@ export function createWolves(G) {
       W.threat = true; W.next = w; duelW = w; duelB = body;
       let fails = 0, orbit = G.rng.next() < 0.5 ? 1 : -1;
       const HB = isHero(body);
+      // World defence is a bounded attempt; story duels retain their unbounded default.
+      // A paused game and a modal input lock never consume the optional time budget.
+      let playSeconds = 0;
+      const clock = Number.isFinite(maxSeconds) ? G.scope.task(dt => {
+        if (G.state.mode === 'play' && !G.input.locked) playSeconds += dt;
+      }) : null;
       running.add(res);
       const circle = sec => {                                           // trot round him at 4–5 m, facing him
         let t = 0; const r = 4.4;
@@ -515,8 +524,9 @@ export function createWolves(G) {
         });
       };
       try {
-        while (res.swings < need) {
+        while (res.swings < need && res.bites < maxBites && playSeconds < maxSeconds) {
           await circle(D(1.2 + G.rng.next() * 1.2)); if (G.rng.next() < 0.3) orbit = -orbit;
+          if (res.bites >= maxBites || playSeconds >= maxSeconds) break;
           const T = tele + 0.2 * Math.min(2, fails), fp = Math.max(0, feints - 0.1 * fails);
           const fe = res.swings + res.grapples > 0 && G.rng.next() < fp;     // the first attack is always real
           // telegraph: crouch, snarl, eyes flare
@@ -560,7 +570,9 @@ export function createWolves(G) {
         }
         // driven off: a yelp, it runs from the ledge
         const fleeTime = HB ? 2.55 : 1.4;
-        res.result = 'driven'; res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); poseH(body, 'flee', { duration: fleeTime });
+        res.result = res.swings >= need ? 'driven' : 'retreated';
+        if (res.result === 'driven') { res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); }
+        poseH(body, 'flee', { duration: fleeTime });
         const away = yawOf(w.x - pl.pos.x, w.z - pl.pos.z), fx = w.x, fz = w.z;
         // Plant the hind feet for the turn, then accelerate up to the gallop clip's 8 m/s.
         await stween(D(fleeTime), (k, raw, fd) => {
@@ -569,6 +581,7 @@ export function createWolves(G) {
           w.x = fx + Math.sin(away) * 14 * q; w.z = fz + Math.cos(away) * 14 * q;
         });
       } finally {
+        if (clock) clock.cancel();
         running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
         lunging.length = 0; feinting.length = 0; crouching.length = 0;
       }

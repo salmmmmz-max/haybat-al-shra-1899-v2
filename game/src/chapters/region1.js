@@ -22,6 +22,8 @@ import STRAY from '../content/stray.ar.js';
 import { guestOpeningBeats } from './guest-opening.js';
 import { guestWadhaBeats, setupGuestWadha, hideGuestWadha } from './guest-wadha.js';
 import { strayBeat, showReturnedStray } from './stray.js';
+import { CAMP_STRINGS, campActivityBeats, setupCampActivities } from './camp-activities.js';
+import { applyCampRewards, offerCouncilSeat, setupCampRewards } from './camp-rewards.js';
 
 export const CENTRE = { x: 45, z: 95 }, RADIUS = 330;   // study §3.1: 330 m without moving the centre (land blends at 432 m)
 export const CAMEL = 'rahila';                           // the guest's riding camel (a hero body, its own colour)
@@ -72,6 +74,7 @@ function stage(G, L, cold) {
   const cp = within(W.data.world.camel) || { ...L.poi('camelSpot'), yaw: 1.2 };
   const C = G.actors.camels, camel = C.get(CAMEL) || C.spawn(CAMEL, { x: cp.x, z: cp.z, yaw: cp.yaw });
   if (!camel.ridden) { camel.stop(); camel.place(cp.x, cp.z, cp.yaw); }
+  applyCampRewards(G);
   if (!cold) return;
   const at = within(W.data.world.player) || { ...L.poi('arrive'), yaw: yawTo(L.poi('arrive'), L.poi('fire')) };
   const place = () => {
@@ -95,12 +98,15 @@ const BEATS = {
       if (W.notice.key === 'w.stray.result') d.bark('w.stray.returned');
       W.notice = null;
     }
-    const mount = I.add({ id: 'w_mount', at: camel.root, label: 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
+    const mount = I.add({ id: 'w_mount', at: camel.root, label: W.progress.camp?.rewards.camel ? 'w.camp.mountOwn' : 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
     const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
     if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos,
       label: W.progress.stray.last && !W.progress.stray.active ? 'w.stray.anotherTrail' : 'w.stray.askFuhaid',
       radius: 3, onUse: () => W.openProgress(true) });
+    if (W.progress.stage === 'free') I.add({ id: 'w_misfer', at: G.actors.npcs.get('misfer').pos,
+      label: 'w.camp.askRide', radius: 3, onUse: () => W.openProgress('ride') });
+    const council = offerCouncilSeat(G, d);
     d.spawn(d2 => d2.task(() => {
       const near = Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6;
       if (near && !atLookout) W.visitLookout();
@@ -113,7 +119,7 @@ const BEATS = {
         G.ui.hud.show({ strip: !!guide });
       }
       const mounted = !!pl.mounted;
-      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(!mounted);
+      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(!mounted && !council?.seated);
     }));
     await d.until(() => W.want !== null);
     // he sits down by the fire and the night goes: a short fade to black (the sleep beat runs under it)
@@ -136,8 +142,8 @@ export function makeRegion(L1) {
     strings: {
       names: { guest: 'الضيف', ...OPENING.names, ...WADHA.names },
       cards: { ...OPENING.cards, ...WADHA.cards },
-      talk: { ...OPENING.talk, ...WADHA.talk, ...STRAY.talk },
-      text: { ...STRINGS.text, ...OPENING.text, ...WADHA.text, ...STRAY.text },
+      talk: { ...OPENING.talk, ...WADHA.talk, ...STRAY.talk, ...CAMP_STRINGS.talk },
+      text: { ...STRINGS.text, ...OPENING.text, ...WADHA.text, ...STRAY.text, ...CAMP_STRINGS.text },
     },
     id: 'w1', index: 'w1', assets: 'ch1',
     level: {
@@ -161,10 +167,12 @@ export function makeRegion(L1) {
       spawn: { at: 'arrive', yaw: 0 },
       bounds: { x: CENTRE.x, z: CENTRE.z, r: RADIUS },
     },
-    heroes: { camels: [CAMEL, 'wadha'] },
+    heroes: { camels: [CAMEL, 'wadha'], wolves: {} },
     survival: { thirst: 100, sips: 0, drain: false },
     setup(G, L) {
       setupGuestWadha(G, L);
+      setupCampActivities(G, L);
+      setupCampRewards(G, L);
       const P = G.world.props, p = n => L.poi(n);
       P.cairn(p('lookout').x, p('lookout').z, { h: 1.7 });
       P.rockOutcrop(p('ridgeStone').x, p('ridgeStone').z, { r: 2.2, h: 1.8, seed: 23 });
@@ -176,6 +184,10 @@ export function makeRegion(L1) {
         stage(G, L, false);  // Restore the camp cast and the guest's camel even when resuming directly onto a trail.
         strayBeat.enter(G, L);
       } },
+      ...campActivityBeats.map(beat => ({ ...beat, enter(G, L) {
+        hideGuestWadha(G); stage(G, L, false);
+        if (beat.enter) beat.enter(G, L);
+      } })),
       { id: 'w_free', enter(G, L, ctx) {
         G.sys.world.want = null; hideGuestWadha(G); stage(G, L, ctx.cold);
         showReturnedStray(G, L);

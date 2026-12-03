@@ -2,6 +2,8 @@
  * The caller saves a successful transition before showing its notice. Repeated or stale
  * events cannot advance a stage, grant a second skill, or finish a second activity.
  */
+import { freshCamp, readCamp, startCampActivity, finishCampActivity, syncCampSkills } from './camp-progress.js';
+export { cloneProgress } from './camp-progress.js';
 export const GUEST_NAMES = ['راكان', 'ناصر', 'عوّاد', 'سند'];
 export const OPENING_STAGES = ['night', 'fire', 'name', 'pen', 'chase', 'trail', 'ridge', 'calm', 'ride', 'well', 'free'];
 
@@ -13,7 +15,7 @@ export function freshProgress() {
   return {
     day: 0, phase: 'night', stage: 'night', sip: null, hints: 0, rideCrest: false,
     skills: {}, standing: 0, tasks: [], taskDay: -1,
-    stray: { active: null, last: null },
+    stray: { active: null, last: null }, camp: freshCamp(),
   };
 }
 
@@ -49,6 +51,8 @@ const OPENING_GOALS = {
 /** Read the next playable step from the normalized checkpoint, including an unfinished wrong turn. */
 export function resumeGoal(progress) {
   if (progress.stage !== 'free') return OPENING_GOALS[progress.stage];
+  const campRun = progress.camp?.active;
+  if (campRun && campRun.id !== 'stray') return campRun.deferred ? 'w.camp.deferred' : 'w.resume.' + campRun.id;
   const run = progress.stray.active;
   if (run && !run.deferred) {
     if (run.wrong) return 'w.resume.fork';
@@ -105,23 +109,31 @@ export function advanceOpening(data, expectedStage, choice) {
 /** After free play starts, each round is an independent, locally recorded performance.
  * The caller chooses a seed for a new path; an active attempt always resumes its own seed.
  */
-export function startStray(progress, seed) {
+export function startStray(progress, seed, option = {}) {
   if (progress.stage !== 'free') return null;
   const stray = progress.stray;
   if (stray.active) return stray.active;
   if (!between(seed, 0, 0xffffffff) || stray.last?.seed === seed) return null;
-  stray.active = { routeVersion: 2, seed, leg: 0, errors: 0, elapsed: 0, wrong: false };
+  const run = startCampActivity(progress, 'stray', seed, option);
+  if (!run) return null;
+  stray.active = Object.assign(run, { routeVersion: 2, leg: 0, wrong: false });
   return stray.active;
 }
 
-/** Called on reaching the stranded camel after both forks. No XP is minted per seed. */
+/** Called on reaching the stranded camel after both forks. Four one-time deeds replace
+ * repeatable XP; the original score fields remain on the returned result. */
 export function finishStray(progress) {
   const stray = progress.stray, a = stray.active;
   if (!a || a.deferred || a.leg !== 2 || a.wrong) return null;
+  if (progress.camp?.active?.attemptId !== a.attemptId || progress.camp.active.id !== 'stray') return null;
+  a.checkpoint = 2;
+  const receipt = finishCampActivity(progress, { id: 'stray', attemptId: a.attemptId, completed: true,
+    elapsed: a.elapsed, errors: a.errors, damage: a.damage || 0, assisted: !!a.assisted });
+  if (!receipt) return null;
   stray.last = { seed: a.seed, errors: a.errors, elapsed: a.elapsed };
   stray.active = null;
   completeTask(progress, 'stray');
-  return stray.last;
+  return { ...stray.last, receipt };
 }
 
 function readAttempt(o, active) {
@@ -147,8 +159,10 @@ export function readSliceProgress(progress, src) {
   progress.hints = between(src.hints, 0, 3) ? src.hints : 0;
   progress.rideCrest = progress.stage === 'ride' && src.rideCrest === true;
   for (const skill of Object.values(SKILLS)) {
-    if (src.skills?.[skill] === 1) progress.skills[skill] = 1;
+    if (between(src.skills?.[skill], 1, 5)) progress.skills[skill] = 1;
   }
+  progress.camp = readCamp(src.camp) || freshCamp();
+  syncCampSkills(progress);
   if (progress.stage !== 'free') return;
   // Regenerate the available rows. A prior day's completions or an unknown task cannot
   // make today's board read "done"; a save from the opening may have no board yet.
@@ -163,4 +177,24 @@ export function readSliceProgress(progress, src) {
   progress.stray.last = readAttempt(src.stray?.last, false);
   progress.stray.active = readAttempt(src.stray?.active, true);
   if (progress.stray.active && progress.stray.active.seed === progress.stray.last?.seed) progress.stray.active = null;
+  const pending = progress.camp.active;
+  if (pending?.id === 'stray') {
+    // The trail is the canonical location/score checkpoint. Camp supplies the attempt
+    // identity and tier; both references point at the same run again after JSON load.
+    const trail = progress.stray.active;
+    if (trail && trail.seed === pending.seed && (src.stray.active.attemptId == null || src.stray.active.attemptId === pending.attemptId)) {
+      Object.assign(pending, trail);
+      progress.stray.active = pending;
+    } else progress.stray.active = progress.camp.active = null;
+  } else if (progress.stray.active) {
+    if (pending) progress.stray.active = null;
+    else {
+      // A v1 trail started before camp progression existed. Resume it unchanged and
+      // award only when the player actually finishes this outstanding attempt.
+      const trail = progress.stray.active;
+      progress.stray.active = null;
+      const run = startCampActivity(progress, 'stray', trail.seed);
+      progress.stray.active = run && Object.assign(run, trail);
+    }
+  }
 }

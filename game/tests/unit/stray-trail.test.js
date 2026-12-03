@@ -14,10 +14,20 @@ const mainPath = route => [
   ...route.final,
 ];
 const routes = Array.from({length:512}, (_,s)=>makeStrayTrail((0xffffffff*s/511)>>>0));
+const advancedRoutes = Array.from({length:512}, (_,s)=>makeStrayTrail((0xffffffff*s/511)>>>0, 2));
 
 test('a saved seed recreates every bend and both clues at every fork', () => {
   for (const seed of [0,1,17,0x9e3779b9,0xffffffff])
     assert.deepEqual(makeStrayTrail(seed), makeStrayTrail(seed));
+});
+
+test('advanced trails resume from their saved seed and compare two camel tracks at both forks', () => {
+  for (const seed of [0,1,17,0x9e3779b9,0xffffffff]) {
+    const route = makeStrayTrail(seed, 2);
+    assert.deepEqual(route, makeStrayTrail(seed, 2));
+    assert.notDeepEqual(route, makeStrayTrail(seed, 1));
+    assert.ok(route.legs.every(leg => leg.old));
+  }
 });
 
 test('replay changes the approach, actual fork positions and tracks, including wraparound', () => {
@@ -40,16 +50,16 @@ test('both clue pairs give two distinct, reachable branches and a continuous rou
   });
   staticProps.push({x:60,z:52,r:2.2},{x:90,z:92,r:2},{x:95,z:101,r:2},{x:91,z:110,r:2},
     {x:-189,z:95,r:2},{x:226,z:30,r:2},{x:219,z:58,r:2},{x:231,z:84,r:2},{x:221,z:101,r:2});
-  for (const route of routes) {
+  for (const [index, route] of [...routes, ...advancedRoutes].entries()) {
     assert.equal(route.legs.length,2);
-    assert.deepEqual(new Set(route.legs.map(l=>l.old)),new Set([true,false]));
+    assert.deepEqual(new Set(route.legs.map(l=>l.old)),new Set(index < routes.length ? [true,false] : [true]));
     assert.ok(dist(route.legs[0].approach[0],route.legs[0].fork)<28);
     const paths=[route.final];
     let i=0;
     for (const leg of route.legs) {
       assert.deepEqual(leg.approach.at(-1),leg.fork);
       assert.deepEqual((route.legs[++i]?.approach || route.final)[0],leg.good);
-      assert.ok(dist(leg.fork,leg.good)>12 && dist(leg.good,leg.bad)>13);
+      assert.ok(dist(leg.fork,leg.good)>12 && dist(leg.good,leg.bad)>(index < routes.length ? 13 : 10));
       paths.push(leg.approach,[leg.fork,leg.good],[leg.fork,leg.bad]);
     }
     for (const path of paths) {

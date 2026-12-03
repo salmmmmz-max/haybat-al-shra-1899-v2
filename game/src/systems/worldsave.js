@@ -3,21 +3,24 @@
  * entry never writes. Two copies (`hs1899.world.v1`, `hs1899.world.v1.b`), each sealed with a CRC-32 of its JSON; every save writes
  * both; a load takes the newest copy whose seal holds (a damaged copy falls back to the other, a missing or damaged pair starts fresh).
  * No wall clock and no identifier in it: copies are ordered by a save counter (`seq`).
- *   data = { v: 1, seq, profile: { settings }, character: { name, preset }, progress: see world-progress.js,
+ *   data = { v: 2, seq, profile: { settings }, character: { name, preset }, progress: see world-progress.js,
  *            world: { player, camel, wadha } }     (each place is { x, z, yaw } or null)
  *   createWorldSave({ store, events, defaults }) → { data, load() → { from: 'a'|'b'|'fresh', damaged: ['a'|'b'], newer }, save(reason) → bool,
  *     failing, last }
- *   A copy with a sound seal but a NEWER version (v > 1: written by a later build — an old page left open, a cached build) is not
- *   damaged and is never overwritten: this page plays from the newest v1 copy (or fresh) without saving (save() → false,
+ *   A copy with a sound seal but a NEWER version (v > WORLD_VERSION: written by a later build) is not
+ *   damaged and is never overwritten: this page plays from the newest readable copy (or fresh) without saving (save() → false,
  *   world:saveFailed once), so going back to an older build cannot wipe a newer save.
- *   seal(obj) → string · unseal(string, defaults) → obj | null · normalize(obj, defaults) → a clean v1 object | null · freshWorld()
+ *   v1 migrates to v2 without changing the storage keys. Older v1 pages already refuse to overwrite v2.
+ *   seal(obj) → string · unseal(string, defaults) → obj | null · normalize(obj, defaults) → a clean v2 object | null · freshWorld()
  *   defaults: the settings object whose keys and value types a saved settings block may carry (core/save.js DEFAULT_SETTINGS or the
  *   live settings — passed in: this module imports nothing the boot bundle has)
  * Events: world:saved { reason, seq } · world:saveFailed { reason, error, first }.
  */
 import { crc32Text, hex8 } from './crc32.js';
 import { freshProgress, readSliceProgress } from './world-progress.js';
+import { readCamp } from './camp-progress.js';
 
+export const WORLD_VERSION = 2;
 export const WORLD_KEY = 'hs1899.world.v1';
 export const COPY_KEYS = [WORLD_KEY, WORLD_KEY + '.b'];
 export const PHASES = ['night', 'morning'];          // S1: the arrival night, then each morning after a sleep (S3 adds the rest)
@@ -25,7 +28,7 @@ export const MAX_DAY = 999;
 
 export function freshWorld() {
   return {
-    v: 1, seq: 0,
+    v: WORLD_VERSION, seq: 0,
     profile: { settings: null },                      // this entry's settings (null: start from the story's, read only)
     character: { name: '', preset: 0 },
     progress: freshProgress(),
@@ -37,9 +40,10 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 const place = p => { if (!p || typeof p !== 'object') return null; const x = num(p.x, -5000, 5000), z = num(p.z, -5000, 5000), yaw = num(p.yaw, -100, 100); return x === null || z === null ? null : { x, z, yaw: yaw || 0 }; };
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
-/** a v1 world save, every field checked and copied (unknown fields dropped) — null when it is not one */
+/** Read v1/v2, checking known fields and migrating to the current format. */
 export function normalize(o, defaults = {}) {
-  if (!plain(o) || o.v !== 1) return null;
+  if (!plain(o) || (o.v !== 1 && o.v !== WORLD_VERSION)) return null;
+  if (o.progress?.camp != null && !readCamp(o.progress.camp)) return null;
   const w = freshWorld();
   w.seq = num(o.seq, 0, 2 ** 52) || 0;
   if (plain(o.profile) && plain(o.profile.settings)) {
@@ -72,8 +76,8 @@ function opened(s) {
   try { return JSON.parse(j); } catch { return null; }
 }
 export function unseal(s, defaults) { const o = opened(s); return o ? normalize(o, defaults) : null; }
-/** a sealed copy of a later version than this build reads (v > 1) */
-export const isNewer = s => { const o = opened(s); return plain(o) && typeof o.v === 'number' && o.v > 1; };
+/** a sealed copy of a later version than this build reads */
+export const isNewer = s => { const o = opened(s); return plain(o) && typeof o.v === 'number' && o.v > WORLD_VERSION; };
 
 export function createWorldSave({ store = () => { try { return window.localStorage; } catch { return null; } }, events = null, defaults = {}, copyKeys = COPY_KEYS } = {}) {
   let data = freshWorld(), failing = false, newer = false, lastSeq = 0;
@@ -104,8 +108,8 @@ export function createWorldSave({ store = () => { try { return window.localStora
         try {
           for (const key of copyKeys) {
             const copy = opened(st.getItem(key));
-            if (copy?.v > 1) newer = true;
-            else if (copy?.v === 1 && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
+            if (copy?.v > WORLD_VERSION) newer = true;
+            else if ((copy?.v === 1 || copy?.v === WORLD_VERSION) && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
           }
         } catch (e) { err = e; }
       }
