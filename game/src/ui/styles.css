@@ -92,6 +92,14 @@
 .obj .o { display: flex; align-items: center; gap: 8px; background: linear-gradient(#f4e8cfee, #ead9b5ee); border: 1.5px solid var(--brown); border-radius: 3px; padding: 5px 10px; font-weight: 700; font-size: .95em; line-height: 1.45;
   box-shadow: 0 2px 8px #0006; transition: opacity .3s; }
 .obj .o .ic { flex: none; width: 18px; height: 18px; }
+.obj .o-copy { min-width: 0; }
+.obj .o.guard-active { align-items: flex-start; }
+.obj .o.guard-active .ic { margin-top: 3px; }
+.obj .guard-read { margin-top: 3px; padding-top: 3px; border-top: 1px solid #4a302033; font-size: .84em; font-weight: 500; line-height: 1.4; }
+.obj .guard-read span { display: block; }
+.obj .guard-hits:empty { display: none; }
+.obj .guard-mastery { color: #34513a; }
+.obj .guard-mastery.lost { color: #813526; }
 .obj .o.none { display: none; }
 .obj .o.pulse { animation: objPulse .9s ease; }
 @keyframes objPulse { 30% { transform: scale(1.06); box-shadow: 0 0 0 3px #e9b44caa, 0 2px 8px #0006; } }
@@ -208,6 +216,9 @@
 .tb.ctx { width: 76px; height: 76px; right: calc(var(--sa-r) + 28px); bottom: calc(var(--sa-b) + 28px); background: radial-gradient(circle at 35% 30%, #b83a2c, #8f2a1c); color: var(--ivory); font-size: calc(15px * var(--ts)); box-shadow: 0 3px 12px #0009, inset 0 0 0 3px #b83a2c, inset 0 0 0 4.5px #f1e4c8aa; }
 .tb.ctx span.l { padding: 0 6px; text-shadow: 0 1px 2px #0008; }
 .tb.ctx.none { opacity: .45; } .tb.ctx.none:not(.down) { display: none; } .tb.ctx .ring .bar { stroke: var(--gold); } .tb.ctx .ring .trk { stroke: #0b080666; }
+.tb.ctx.wolf-window { color: #291909; background: #f6d98c; border-color: #694a25; box-shadow: 0 0 0 2px #fff0c1, 0 3px 10px #231408aa; }
+.tb.ctx.wolf-window span.l { text-shadow: none; }
+#ui .tb.ctx.wolf-recover .ring .bar { stroke: #ead4a8; }
 .tb.eye { width: 64px; height: 64px; right: calc(var(--sa-r) + 130px); bottom: calc(var(--sa-b) + 72px); }
 .tb.eye.on { background: radial-gradient(circle at 35% 30%, #ffd77a, #e9b44c); box-shadow: 0 0 18px #e9b44ccc, 0 3px 12px #0009, inset 0 0 0 3px #ffe7a8; }
 .tb.skin { width: 56px; height: 56px; right: calc(var(--sa-r) + 36px); bottom: calc(var(--sa-b) + 128px); }

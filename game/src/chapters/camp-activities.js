@@ -207,11 +207,21 @@ async function guard(G, L, d) {
   const aim = { x: centre.x, y: G.world.terrain.heightAt(centre.x, centre.z) + 0.8, z: centre.z + 5 };
   G.actors.cam.softLock(aim);
   d.onEnd(() => { G.actors.cam.softLock(null); pl.equip(null); prompt(G, null); });
-  if (run.elapsed === 0) d.bark('w.camp.guard.start', 4.5);
-  G.ui.hud.toast(G.t('w.camp.guard.cleanGoal'), 5);
-  prompt(G, 'w.camp.guard.controls');
+  if (run.elapsed === 0) d.bark('w.camp.guard.start', 3.2);
   activityDebug(G, d, { id: 'guard', rules, centre, run });
+  // Read the stance and controls before a live threat starts, including after a resume.
+  // This is the normal context action; neither the activity clock nor a wolf runs yet.
+  d.objective('w.camp.guard.readyGoal', { at: centre, mark: 'never', hints: [] });
+  prompt(G, 'w.camp.guard.readyControls');
+  await d.wrap(use(G, d, { id: 'w_camp_guard_ready', at: pl.pos, label: 'w.camp.guard.readyButton', radius: 3 }));
+  prompt(G, 'w.camp.guard.controls');
   let clockOn = false;
+  let masteryLost = run.errors > 0 || run.damage > 0 || run.assisted;
+  function noteMasteryLoss(announce = false) {
+    if (masteryLost) return;
+    masteryLost = true;
+    if (announce) G.ui.hud.toast(G.t('w.camp.guard.cleanLost'), 3.6);
+  }
   const timer = d.spawn(c => c.task(dt => {
     if (clockOn && play(G)) run.elapsed += dt;
     const threat = wolves.next;
@@ -220,6 +230,8 @@ async function guard(G, L, d) {
   const offWhiff = G.events.on('wolf:whiff', e => {
     if (!clockOn) return;
     run.errors++;
+    W.save('camp:guard:whiff');
+    noteMasteryLoss();
     G.ui.hud.toast(G.t(e?.feint ? 'w.camp.guard.feint' : 'w.camp.guard.early'), 2.3);
   });
   const offGrapple = G.events.on('wolf:grapple', () => {
@@ -227,14 +239,19 @@ async function guard(G, L, d) {
     // Escaping with the kick keeps the attempt alive, but a missed defence is not mastery.
     run.errors++;
     W.save('camp:guard:grapple');
+    noteMasteryLoss(true);
   });
   const offBite = G.events.on('wolf:bite', () => {
     if (!clockOn) return;
     run.damage++;
     W.save('camp:guard:bite');
+    noteMasteryLoss();
     G.ui.hud.toast(G.t('w.camp.guard.bite', { n: run.damage, limit: rules.maxBites }), 2.5);
   });
-  d.onEnd(offWhiff); d.onEnd(offGrapple); d.onEnd(offBite);
+  const offHit = G.events.on('wolf:repelled', e => {
+    if (clockOn && e?.responsive && !e.kick) prompt(G, null);
+  });
+  d.onEnd(offWhiff); d.onEnd(offGrapple); d.onEnd(offBite); d.onEnd(offHit);
   while (run.checkpoint < rules.rounds) {
     if (run.damage >= rules.maxBites || run.elapsed >= rules.maxSeconds) break;
     const n = run.checkpoint;
@@ -244,7 +261,7 @@ async function guard(G, L, d) {
     const angle = n % 2 ? -0.85 : 0.6;
     const spawn = { x: centre.x + Math.sin(angle) * 7.5, z: centre.z + Math.cos(angle) * 7.5 };
     clockOn = true;
-    const result = await d.wrap(wolves.duel({ wolf: spawn, swings: rules.swings,
+    const result = await d.wrap(wolves.duel({ wolf: spawn, swings: rules.swings, responsive: true,
       feints: rules.feints, tele: rules.tele, grapple: 'kick',
       maxBites: Math.max(0, rules.maxBites - run.damage), maxSeconds: Math.max(0, rules.maxSeconds - run.elapsed) }));
     clockOn = false;
@@ -252,7 +269,7 @@ async function guard(G, L, d) {
     await checkpoint(G, d, run, n + 1);
     if (run.checkpoint < rules.rounds) await d.wait(G.state.fastText ? 0.05 : 1.3);
   }
-  clockOn = false; timer.cancel(); offWhiff(); offGrapple(); offBite();
+  clockOn = false; timer.cancel(); offWhiff(); offGrapple(); offBite(); offHit();
   const completed = run.checkpoint === rules.rounds;
   if (!completed) d.bark('w.camp.guard.help', 4);
   await finish(G, d, run, { completed, clean: completed && run.damage === 0 && run.errors === 0,

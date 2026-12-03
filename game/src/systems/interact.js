@@ -204,10 +204,10 @@ export function createInteract(G) {
       } else if (play && suspended.size === 0 && pl.mode !== 'scripted') {
         const wolves = G.actors.wolves;
         if ((pl.item === 'torch' || pl.item === 'staff' || pl.item === 'jambiya') && wolves && wolves.threat) {   // p2_combat: staff (ch1 duel) / jambiya too
-          kind = 'swing'; label = SWING_LABEL;
+          kind = 'swing'; label = pl.item === 'staff' ? 'verb.staffStrike' : SWING_LABEL;
           const nx = wolves.next;
           if (nx && resolvePoint(G, nx.root || nx.pos || nx, at, 0.6)) hasAt = true;
-          if (pressed) { consumed = true; const r = pl.swing(); if (r && r.catch) r.catch(noop); }
+          if (pressed || input.pressed('strike')) { consumed = true; const r = pl.swing(); if (r && r.catch) r.catch(noop); }
         } else {
           e = pick(pl);
           if (e) { kind = 'use'; label = e.label; hasAt = !!resolvePoint(G, e.at, at, e.height); }

@@ -15,6 +15,9 @@
  *     ±60° of the view: keep the camera on it (ch1 soft-locks the view on the wolf).
  *     Optional maxBites / maxSeconds bound a world activity; defaults stay infinite for story fights. A bounded failed attempt
  *     ends with result:'retreated', the same flee animation and cleanup, and no wolf:driven award event.
+ *     responsive:true is the world guard profile: local staff contact, a real side-step can evade the committed leap, and scoped
+ *     player movement stays under the stick while the swing faces its target. Story duels keep their original rules.
+ *   duelState {active,responsive,phase,hits,required,recovery} is reused for HUD reads; a feint is not revealed before its retreat.
  * THE SWING RULE (C3-03): a lunge is repelled only by a swing in its last WINDOW = 0.6 s before it lands (toward it, within REACH of
  * the leap). A swing while a wolf crouches or feints and none is in its window is a WHIFF: in a feint the brand / staff is locked
  * for WHIFF = 0.8 s (player.lockSwing; presses meanwhile are dropped); too early in a real wolf's crouch it stays locked until that
@@ -65,6 +68,7 @@ void main(){
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _h = new THREE.Vector3();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export const REACH = 8;          // F22: m from the swing to the wolf's leap path — anywhere around the fire; 10 m+ is out of the light
+const GUARD_REACH = 2.6, GUARD_CONTACT = 0.195, GUARD_ACTIVE = 0.255, GUARD_BODY = 1.3;
 const NSW = 4;                   // recent swings remembered (two lunges 0.6 s apart need two separate swings)
 // P8-WOLF: travel profiles (raw progress k → 0..1; the times — telegraph, impact, WINDOW — are unchanged, only the path inside them):
 // the lunge accelerates over the hinds' push-off (15 %) then flies at one speed into him (it strikes at full speed, no easing out);
@@ -143,8 +147,10 @@ export function createWolves(G) {
   const pack = []; let skin = null, skinOwner = null, skinWaiters = 0, alphaW = null, alphaBody = null, duelBody = null, heroSkin = null, heroAlpha = null;
   const rollK = b => (b.hero ? 0.15 : 1);                       // a hero's hit clip flinches: most of the old whole-body roll goes (P8 fix: 0.3 → 0.15, the clip's
                                                                  // dropped near hip — its buckling hind — reads instead of the root tipping it back up)
-  const swings = []; for (let i = 0; i < NSW; i++) swings.push({ t: -99, x: 0, z: 0, yaw: 0, used: true });
+  const swings = []; for (let i = 0; i < NSW; i++) swings.push({ t: -99, contact: -99, x: 0, z: 0, yaw: 0, used: true });
   let swHead = 0, wt = 0, alphaGen = 0, fleeP = null, fled = false;
+  const duelState = { active: false, responsive: false, phase: 'ready', hits: 0, required: 0, recovery: 0 };
+  let duelOwner = null, duelRelease = null;
   // the running waves / duels (tokens, not a counter: a wave aborted by a beat restart finishes its `finally` AFTER the next beat's
   // wave began — a stale decrement must never switch the next fight's swing rule off)
   const running = new Set();
@@ -161,12 +167,19 @@ export function createWolves(G) {
   const isHero = b => !!(b && b.hero);
   const poseH = (b, n, o) => { if (isHero(b)) pose(b, n, o); };
   const jdt = dt => (G.sys.juice ? G.sys.juice.dt(dt) : dt);
+  const fightDt = (dt, upcoming = false) => {
+    if (duelState.active && duelState.responsive) {
+      if (G.state.mode !== 'play' || G.input.locked) return 0;
+      if (upcoming && G.sys.juice?.previewDt) return G.sys.juice.previewDt(dt);
+    }
+    return jdt(dt);
+  };
   /** P7-TIMING: the fight bodies run on the juice clock — their contacts are predicted through it */
   const juiceReal = dc => (G.sys.juice ? G.sys.juice.realFor(dc) : dc);
   // P7-TIMING: a rim wolf's paws (the silhouette's diagonal pairs land at trot phase π/2 + kπ) — one reused contact event
   const WCT = { actor: null, kind: 'pad', foot: null, clip: 'trot', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'wolf' };
   /** a tween on the wolves' (juice) clock */
-  const stween = (sec, fn) => { let t = 0; const s = Math.max(1e-3, sec); return G.scope.task(dt => { const d = jdt(dt); t += d; const k = Math.min(1, t / s); fn(k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, k, d); return k >= 1 ? true : undefined; }); };
+  const stween = (sec, fn) => { let t = 0; const s = Math.max(1e-3, sec); return G.scope.task(dt => { const d = fightDt(dt, true); t += d; const k = Math.min(1, t / s); fn(k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, k, d); return k >= 1 ? true : undefined; }); };
   /** C3-09: turn w toward `to` (rad) — exponential at `rate`/s, never faster than TURN_MAX rad/s (a 180° wheel ≥ 0.3 s, never a snap) */
   const turn = (w, to, rate, d) => { const e = wrapPi(to - w.yaw), s = e * (1 - Math.exp(-rate * d)), m = TURN_MAX * d; w.yaw += s > m ? m : s < -m ? -m : s; };
   const ssleep = sec => { let t = 0; return G.scope.task(dt => { t += jdt(dt); return t >= sec ? true : undefined; }); };
@@ -177,7 +190,7 @@ export function createWolves(G) {
 
   // a swing while wolves press: good (inside a lunge's last WINDOW s) or a whiff (0.8 s lockout)
   G.events.on('player:swing', e => {
-    const s = swings[swHead]; swHead = (swHead + 1) % NSW; s.t = wt; s.x = e.x; s.z = e.z; s.yaw = e.yaw; s.used = false;
+    const s = swings[swHead]; swHead = (swHead + 1) % NSW; s.t = wt; s.contact = wt + D(GUARD_CONTACT); s.x = e.x; s.z = e.z; s.yaw = e.yaw; s.used = false;
     if (!running.size) return;
     let good = false;
     for (let i = 0; i < lunging.length; i++) { const L = lunging[i]; if (wt >= L.impact - win() - 1e-6 && wt <= L.impact + 1e-6) { good = true; break; } }
@@ -187,6 +200,23 @@ export function createWolves(G) {
     const pl = G.actors.player; if (pl && pl.lockSwing) pl.lockSwing(lock);
     const cur = curRes(); if (cur) cur.whiffs++;
     ev('wolf:whiff', { x: e.x, z: e.z, feint: feinting.length > 0 });
+  });
+  // The procedural staff announces its real hand-speed peak as it starts. Convert that prediction back to the shared combat
+  // clock, so a future hit-stop/paused menu cannot make the confirmation outrun the hand. Stand-ins use the authored 0.195 s.
+  G.events.on('anim:contact', e => {
+    if (!duelState.active || !duelState.responsive || e.actor !== G.actors.player.actor || e.kind !== 'swing') return;
+    const s = swings[(swHead + NSW - 1) % NSW];
+    if (s.used || Math.abs(s.t - wt) > 0.05) return;
+    const J = G.sys.juice; let delay = Math.max(0, e.in || 0);
+    if (J && J.realFor) {
+      let lo = 0, hi = delay;
+      for (let i = 0; i < 14; i++) { const mid = (lo + hi) * 0.5; if (J.realFor(mid) < delay) lo = mid; else hi = mid; }
+      delay = (lo + hi) * 0.5;
+    }
+    s.contact = wt + D(delay);
+  });
+  G.events.on('player:knockdown', () => {
+    if (duelState.active && duelState.responsive) for (const s of swings) s.used = true;
   });
 
   function mk(i, ang, r) {
@@ -289,6 +319,19 @@ export function createWolves(G) {
     }
     if (best) best.used = true;
     return !!best;
+  }
+  /** A committed guard press is live through its staff sweep, but only physical contact can confirm it. */
+  function guardSwing(w, L, now, ready = true) {
+    const p = G.actors.player.pos;
+    if (Math.hypot(w.x - p.x, w.z - p.z) > GUARD_REACH) return null;
+    let best = null;
+    for (const s of swings) {
+      if (s.used || s.t < L.impact - win() - 1e-6 || s.t > L.impact + 1e-6 || now > s.contact + D(GUARD_ACTIVE) + 1e-6) continue;
+      if (ready && now + 1e-6 < s.contact) continue;
+      if (Math.abs(wrapPi(yawOf(w.x - p.x, w.z - p.z) - s.yaw)) > 60 * DEG) continue;
+      if (!best || s.t < best.t) best = s;
+    }
+    return best;
   }
   /** P8: the blow's side in the wolf's frame — Dhari strikes from his right (the swing's wind-up, the kick, the jambiya): +1 it lands on
    *  the wolf's left, −1 on its right, 0 straight on */
@@ -408,6 +451,7 @@ export function createWolves(G) {
 
   const W = {
     threat: false, next: null,
+    duelState,
     get alpha() { return alphaBody; },
     get pack() { return pack; },
     /** live counters of the running fight (tests / HUD) */
@@ -490,7 +534,7 @@ export function createWolves(G) {
     },
     /** ch1: the lone wolf on the ledge — two good swings drive it off; failures give help */
     async duel({ wolf = null, swings: need = 2, feints = 0.4, grapple = 'kick', tele = 1.0,
-      maxBites = Infinity, maxSeconds = Infinity } = {}) {
+      maxBites = Infinity, maxSeconds = Infinity, responsive = false } = {}) {
       const res = { result: null, swings: 0, whiffs: 0, feints: 0, grapples: 0, bites: 0, repelled: 0, missed: 0, driven: 0 };
       const pl = G.actors.player;
       let body = wolf && wolf.root ? wolf : null;
@@ -501,6 +545,10 @@ export function createWolves(G) {
       w.yaw = body === wolf ? wolf.yaw : yawOf(pl.pos.x - w.x, pl.pos.z - w.z);
       body.setVisible(true); body.place(w.x, w.z, w.yaw); if (body.lookAt) body.lookAt(pl.pos);   // (its eyes stay on him)
       W.threat = true; W.next = w; duelW = w; duelB = body;
+      duelOwner = res;
+      duelState.active = true; duelState.responsive = responsive; duelState.phase = 'ready'; duelState.hits = 0; duelState.required = need; duelState.recovery = 0;
+      const control = responsive && pl.responsiveWolfDuel ? pl.responsiveWolfDuel() : null;
+      const phase = value => { if (duelOwner === res) duelState.phase = value; };
       let fails = 0, orbit = G.rng.next() < 0.5 ? 1 : -1;
       const HB = isHero(body);
       // World defence is a bounded attempt; story duels retain their unbounded default.
@@ -510,10 +558,23 @@ export function createWolves(G) {
         if (G.state.mode === 'play' && !G.input.locked) playSeconds += dt;
       }) : null;
       running.add(res);
+      const release = () => {
+        running.delete(res);
+        if (duelOwner !== res) return;
+        if (control) control.remove();
+        body.setVisible(false); if (body.lookAt) body.lookAt(null);
+        duelOwner = null; duelRelease = null; duelW = null; duelB = null;
+        W.threat = false; if (W.next === w) W.next = null;
+        duelState.active = false; duelState.responsive = false; duelState.phase = 'ready'; duelState.hits = 0; duelState.required = 0; duelState.recovery = 0;
+        lunging.length = 0; feinting.length = 0; crouching.length = 0;
+        if (responsive) for (const s of swings) s.used = true;
+      };
+      duelRelease = release; G.scope.onEnd(release);
       const circle = sec => {                                           // trot round him at 4–5 m, facing him
+        phase('circle');
         let t = 0; const r = 4.4;
         return G.scope.task(dt => {
-          const d = jdt(dt); t += d;
+          const d = responsive ? fightDt(dt, true) : jdt(dt); t += d;
           // from afar it closes in at a lope (≤ 3.5 m/s in, ≈ 2 m/s round: never a dash across the sand) and faces its way in;
           // the first crouch waits until it is in range (≤ r + 1.2 m, at most 6 s more)
           const p = pl.pos, dist = Math.hypot(w.x - p.x, w.z - p.z), k = Math.min(1, r / Math.max(dist, 1e-3));
@@ -530,14 +591,16 @@ export function createWolves(G) {
           const T = tele + 0.2 * Math.min(2, fails), fp = Math.max(0, feints - 0.1 * fails);
           const fe = res.swings + res.grapples > 0 && G.rng.next() < fp;     // the first attack is always real
           // telegraph: crouch, snarl, eyes flare
+          phase('crouch');
           w.flareT = 1; w.feint = fe; pose(body, 'crouch', { duration: Math.min(0.5, T) });
-          ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: D(T), feint: fe });
+          ev('wolf:telegraph', { wolf: w, x: w.x, z: w.z, in: D(T), ...(responsive ? {} : { feint: fe }) });
           const x0 = w.x, z0 = w.z, CR = { w, impact: wt + D(T) + D(0.6) };
           if (fe) feinting.push({ w }); else crouching.push(CR);
           let coiled = false; const TD = D(fe ? T - 0.1 : T), TC = D(T) - D(0.2);
           await stween(TD, (k, raw, fd) => { const p = pl.pos, dx = p.x - x0, dz = p.z - z0, d = Math.hypot(dx, dz) || 1; w.x = x0 + dx / d * k * 0.8; w.z = z0 + dz / d * k * 0.8; turn(w, yawOf(dx, dz), 16, fd);
             if (!coiled && raw * TD >= TC - 1e-6) { coiled = true; poseH(body, 'coil', { duration: D(0.2) }); } });   // P8: the coil, the telegraph's last 0.2 s (a feint too, until its hop)
           if (fe) {
+            phase('recoil');
             res.feints++; ev('wolf:feint', { wolf: w, x: w.x, z: w.z }); pose(body, 'cower', { duration: 0.3, hop: D(0.42) });
             const fx = w.x, fz = w.z;
             await stween(D(0.42), (k, raw) => { w.x = lerp(fx, x0, k); w.z = lerp(fz, z0, k); w.lift = Math.sin(raw * Math.PI) * 0.25; });
@@ -547,18 +610,51 @@ export function createWolves(G) {
           // the lunge at Dhari
           { const i = crouching.indexOf(CR); if (i >= 0) crouching.splice(i, 1); }
           const p = pl.pos, sx = w.x, sz = w.z; let dx = p.x - sx, dz = p.z - sz; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
-          const ex = p.x - dx * 0.9, ez = p.z - dz * 0.9, flight = D(0.6), L = { w, impact: wt + flight, sx, sz };
+          const ex = p.x - dx * 0.9, ez = p.z - dz * 0.9, flight = D(0.6), L = { w, start: wt, impact: wt + flight, sx, sz };
+          phase('lunge');
           lunging.push(L); ev('wolf:lunge', { wolf: w, x: sx, z: sz }); pose(body, 'lunge', { duration: 0.6 });
-          await stween(flight, (k, raw) => { const q = HB ? lungeP(raw) : k; w.x = lerp(sx, ex, q); w.z = lerp(sz, ez, q); w.lift = Math.sin(raw * Math.PI) * 0.7; w.yaw = yawOf(dx, dz); });
-          w.lift = 0; w.flareT = 0;
-          const hit = swingHits(w, sx, sz, L.impact); { const i = lunging.indexOf(L); if (i >= 0) lunging.splice(i, 1); }
+          let hit = false;
+          if (responsive) {
+            let elapsed = 0, landingSampled = false;
+            hit = await G.scope.task(dt => {
+              const d = fightDt(dt, true); if (d <= 0) return undefined; elapsed += d;
+              const raw = Math.min(1, elapsed / flight), k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+              const q = HB ? lungeP(raw) : k;
+              w.x = lerp(sx, ex, q); w.z = lerp(sz, ez, q); w.lift = Math.sin(raw * Math.PI) * 0.7; w.yaw = yawOf(dx, dz);
+              const now = L.start + elapsed, s = guardSwing(w, L, now);
+              if (s) { s.used = true; return true; }
+              if (raw < 1) return undefined;
+              // Scopes run before the input consumer. Let this landing tick's already-sampled press reach player:swing once;
+              // the fixed L.impact cutoff still rejects every press on a later tick.
+              if (!landingSampled) { landingSampled = true; phase('recoil'); return undefined; }
+              // A last-moment press finishes its actual sweep at the landing; it cannot be replaced by a later press.
+              const pending = guardSwing(w, L, now, false);
+              if (pending && now < pending.contact) { phase('recoil'); return undefined; }
+              return false;
+            });
+          } else {
+            await stween(flight, (k, raw) => { const q = HB ? lungeP(raw) : k; w.x = lerp(sx, ex, q); w.z = lerp(sz, ez, q); w.lift = Math.sin(raw * Math.PI) * 0.7; w.yaw = yawOf(dx, dz); });
+            hit = swingHits(w, sx, sz, L.impact);
+          }
+          const impactLift = responsive && hit ? w.lift : 0;
+          w.lift = impactLift; w.flareT = 0;
+          { const i = lunging.indexOf(L); if (i >= 0) lunging.splice(i, 1); }
           if (hit) {
-            res.swings++; res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z });
+            phase('recoil');
+            res.swings++; res.repelled++; duelState.hits = res.swings;
+            ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, ...(responsive ? { responsive: true, hits: res.swings, required: need, final: res.swings >= need } : {}) });
             const side = blowSide(w); pose(body, 'hit', { duration: 0.45, side, heavy: res.swings >= need });   // P8: the driving blow is the heavy one
             const fx = w.x, fz = w.z, bx = fx - dx * 3.2, bz = fz - dz * 3.2;
-            await stween(D(0.6), (k, raw) => { const q = HB ? throwP(raw) : k; w.x = lerp(fx, bx, q); w.z = lerp(fz, bz, q); w.roll = Math.sin(raw * Math.PI) * 1.0 * (HB && side < 0 ? -1 : 1); w.lift = Math.sin(raw * Math.PI) * 0.4; });
+            await stween(D(0.6), (k, raw) => { const q = HB ? throwP(raw) : k; w.x = lerp(fx, bx, q); w.z = lerp(fz, bz, q); w.roll = Math.sin(raw * Math.PI) * 1.0 * (HB && side < 0 ? -1 : 1); w.lift = impactLift * (1 - raw) + Math.sin(raw * Math.PI) * 0.4; });
             w.roll = 0; w.lift = 0;
+          } else if (responsive && (segDist(pl.pos.x, pl.pos.z, sx, sz, ex, ez) > GUARD_BODY || Math.hypot(w.x - pl.pos.x, w.z - pl.pos.z) > GUARD_BODY)) {
+            phase('recoil');
+            ev('wolf:evaded', { wolf: w, x: w.x, z: w.z, responsive: true });
+            // The leap was committed to the old position. Land there, then regroup; dodging earns breathing room, not a hit.
+            pose(body, 'cower', { duration: 0.3 });
+            await stween(D(0.35), () => {});
           } else {
+            phase('grapple');
             const won = await grappleWith(w, body, grapple);
             if (won) { res.repelled++; ev('wolf:repelled', { wolf: w, x: w.x, z: w.z, kick: true }); poseH(body, 'hit', { duration: 0.7, thrown: true, side: blowSide(w) }); }   // P8: shoved off: thrown
             else { res.bites++; res.missed++; fails++; ev('wolf:bite', { wolf: w, x: w.x, z: w.z, target: 'player' }); pose(body, 'bite', { duration: 0.5 }); }
@@ -570,6 +666,7 @@ export function createWolves(G) {
         }
         // driven off: a yelp, it runs from the ledge
         const fleeTime = HB ? 2.55 : 1.4;
+        phase('flee');
         res.result = res.swings >= need ? 'driven' : 'retreated';
         if (res.result === 'driven') { res.driven = 1; ev('wolf:driven', { wolf: w, x: w.x, z: w.z }); }
         poseH(body, 'flee', { duration: fleeTime });
@@ -582,8 +679,7 @@ export function createWolves(G) {
         });
       } finally {
         if (clock) clock.cancel();
-        running.delete(res); body.setVisible(false); if (body.lookAt) body.lookAt(null); duelW = null; duelB = null; W.threat = false; if (W.next === w) W.next = null;
-        lunging.length = 0; feinting.length = 0; crouching.length = 0;
+        release();
       }
       return res;
     },
@@ -659,6 +755,7 @@ export function createWolves(G) {
       return p;
     },
     clear() {
+      if (duelRelease) duelRelease();
       alphaGen++;
       for (const w of pack) { w.hidden = true; }
       pack.length = 0;
@@ -675,10 +772,12 @@ export function createWolves(G) {
       for (const b of [heroSkin, heroAlpha]) if (b) b.dispose(); heroSkin = heroAlpha = null;
     },
     update(dt) {
-      wt += jdt(dt);
+      const dd = fightDt(dt);
+      wt += dd;
+      if (duelState.active) duelState.recovery = G.actors.player.swingRecovery || 0;
       if (duelW && duelB) { const w = duelW; w.pos.x = w.x; w.pos.z = w.z; w.pos.y = G.world.terrain.heightAt(w.x, w.z) + w.lift;   // (the swing marker sits on it)
         const mv = Math.hypot(w.x - w.px, w.z - w.pz); w.px = w.x; w.pz = w.z; w.vel = damp(w.vel, dt > 0 ? mv / Math.max(1e-4, jdt(dt) || dt) : 0, 8, dt); w.flare = damp(w.flare, w.flareT || 0, 6, dt);
-        duelB.place(w.x, w.z, w.yaw); duelB.root.position.y += w.lift; duelB.root.rotation.z = w.roll * rollK(duelB); duelB.setSpeed(w.vel > 0.3 ? w.vel : 0); duelB.update(jdt(dt)); }
+        duelB.place(w.x, w.z, w.yaw); duelB.root.position.y += w.lift; duelB.root.rotation.z = w.roll * rollK(duelB); duelB.setSpeed(w.vel > 0.3 ? w.vel : 0); duelB.update(dd); }
       if (!pack.length && !alphaW) return;
       for (let i = 0; i < pack.length; i++) updateWolf(pack[i], dt);
       if (alphaW) {

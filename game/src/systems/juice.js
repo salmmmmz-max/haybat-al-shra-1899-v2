@@ -21,6 +21,7 @@
  *   juice.realFor(dc)  P7: real seconds until the combat clock has advanced dc (freeze left + slow-mo + 1:1)
  *   juice.dt(dt)    dt × scale — combat.js, raiders.js and wolves.js advance their fights with it (the world, the camera and the
  *                   UI keep real speed: a hit-stop freezes the two fighters, not the sky)
+ *   juice.previewDt(dt)  same clock advance for a scope running before this tick's juice.update; does not consume time
  *   juice.enabled   false under ?test=1 until a test sets it true: then hitStop / slowmo / shake / haptic are no-ops and the
  *                   scale stays 1, so the deterministic checks never depend on the feel layer (particles still spawn: harmless)
  *   juice.stats     counters for the checks { hitStops, stopTicks (ticks touched by a freeze), stopMs (frozen ms), slowmos, sparks, dust,
@@ -115,6 +116,7 @@ export function createJuice(G) {
   const android = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
   const reducedMotion = () => !!G.save?.settings?.reduceMotion;
+  const motionPreference = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const footPairs = new WeakMap(), left = new THREE.Vector3(), right = new THREE.Vector3();
   const heroBlade = new THREE.Ray(), foeBlade = new THREE.Line3();
   const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3();
@@ -154,6 +156,10 @@ export function createJuice(G) {
     enabled: !test,
     stats,
     dt(dt) { return dt * scale; },
+    previewDt(dt) {
+      const rem = Math.max(0, dt - stopLeft), slow = Math.min(rem, slowT);
+      return slow * slowScale + rem - slow;
+    },
     /** P7-TIMING: real (unscaled) seconds until the fight's clock has run `dc` seconds — the freeze left, then the slow motion, then 1:1
      *  (the actors' contact look-ahead predicts through a hit-stop with it) */
     realFor(dc) { let r = stopLeft; if (slowT > 0) { const c = slowT * slowScale; if (dc <= c) return r + dc / slowScale; r += slowT; dc -= c; } return r + Math.max(0, dc); },
@@ -308,5 +314,16 @@ export function createJuice(G) {
     /** live particle counts (checks) */
     get live() { return { sparks: S.live, dust: D.live }; },
   };
+  // Only confirmed staff contact in the responsive duel earns this small impact.
+  // The existing motion-audio listener owns the yelp and wood contact; do not layer another sound.
+  G.events.on('wolf:repelled', e => {
+    if (!J.enabled || !e?.responsive || e.kick || G.actors.player?.item !== 'staff') return;
+    const calm = reducedMotion() || !!motionPreference?.matches;
+    if (!calm) {
+      J.hitStop(e.final ? 70 : 45);
+      if (!G.save?.settings?.reduceShake) J.shake(e.final ? 0.28 : 0.18);
+    }
+    J.haptic(e.final ? 24 : 12);
+  });
   return J;
 }

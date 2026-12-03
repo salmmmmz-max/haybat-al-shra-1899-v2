@@ -45,7 +45,12 @@ export function createHud(G, root, ctx) {
 
   // ---- objective + hint
   const objW = h('div', 'obj', el), objBox = h('div', 'o none', objW);
-  icon(ICONS.diamond, '', objBox); const objTx = h('span', '', objBox);
+  icon(ICONS.diamond, '', objBox);
+  const objCopy = h('div', 'o-copy', objBox), objTx = h('span', '', objCopy);
+  const guardRead = h('div', 'guard-read hidden', objCopy), guardHits = h('span', 'guard-hits', guardRead);
+  const guardMastery = h('span', 'guard-mastery', guardRead), guardLost = flag(guardMastery, 'lost');
+  const guardHidden = flag(guardRead, 'hidden', true), guardBox = flag(objBox, 'guard-active');
+  guardRead.setAttribute('role', 'status'); guardRead.setAttribute('aria-atomic', 'true');
   const hintEl = h('div', 'hint', objW), hintOn = flag(hintEl, 'on'), hintL2 = flag(hintEl, 'l2');
   // S3: a text change moves what the prompt pill keeps clear of: the rects are read again (next frame) only then
   let objLast = null, hintLast = null, occDirty = true;
@@ -53,6 +58,50 @@ export function createHud(G, root, ctx) {
   const setHint = s => { if (s !== hintLast) { hintLast = s; hintEl.textContent = s; occDirty = true; } };
   objW.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); const O = G.sys.objectives; if (O && O.poke) O.poke(); });
   let lastObjKey = null, evHint = null, evHintT = 0;
+  let guardShown = false, guardHitCount = -1, guardNeed = -1, guardClean = null, guardCopy = '';
+  let guardNote = '', guardNoteUntil = 0, guardNoteAttempt = 0;
+  const guardRun = () => {
+    const run = G.sys.world?.progress?.camp?.active;
+    return G.state.beat === 'w_camp_guard' && run?.id === 'guard' && !run.deferred ? run : null;
+  };
+  const guardRemaining = left => t(left === 1 ? 'w.camp.guard.remainingOne' : left === 2 ? 'w.camp.guard.remainingTwo' : 'w.camp.guard.remainingMany', { n: left });
+  function guardFeedback(text) {
+    const run = guardRun(); if (!run) return;
+    guardNote = text; guardNoteUntil = G.time.now + 1.6; guardNoteAttempt = run.attemptId;
+  }
+  function resetGuardRead() {
+    guardNoteUntil = 0; guardCopy = null; guardHitCount = guardNeed = -1; guardClean = null;
+    guardShown = false; guardHidden(true); guardBox(false); occDirty = true;
+  }
+  G.events.on('wolf:repelled', e => {
+    if (!e?.responsive || e.kick || !guardRun()) return;
+    const left = Math.max(0, e.required - e.hits);
+    guardFeedback(e.final ? t('w.camp.guard.driven') : t('w.camp.guard.hitRemaining', { left: guardRemaining(left) }));
+  });
+  G.events.on('wolf:evaded', e => {
+    if (e?.responsive && guardRun()) guardFeedback(t('w.camp.guard.evaded'));
+  });
+  function updateGuardRead(objective) {
+    const run = guardRun(), saving = objective?.key === 'w.camp.saveGoal' || objective?.key === 'w.camp.checkpointGoal';
+    const show = !!run && !!objective && !saving;
+    if (show !== guardShown) { guardShown = show; guardHidden(!show); guardBox(show); occDirty = true; }
+    if (!show) { guardHitCount = guardNeed = -1; guardClean = null; guardCopy = null; if (!run) guardNoteUntil = 0; return; }
+    const duel = G.actors.wolves?.duelState;
+    const active = duel?.active && duel.responsive, hits = active ? duel.hits : -1, required = active ? duel.required : -1;
+    const notice = guardNoteAttempt === run.attemptId && G.time.now < guardNoteUntil ? guardNote : '';
+    if (hits !== guardHitCount || required !== guardNeed || notice !== guardCopy) {
+      guardHitCount = hits; guardNeed = required; guardCopy = notice;
+      const left = Math.max(0, required - hits);
+      guardHits.textContent = notice || (required > 0 ? left ? guardRemaining(left) : t('w.camp.guard.driven') : '');
+      occDirty = true;
+    }
+    const clean = !run.errors && !run.damage && !run.assisted;
+    if (clean !== guardClean) {
+      guardClean = clean; guardLost(!clean);
+      guardMastery.textContent = t(clean ? 'w.camp.guard.masteryLive' : 'w.camp.guard.masteryLost');
+      occDirty = true;
+    }
+  }
 
   // ---- horizon strip
   const strip = h('div', 'strip off', el), trk = h('div', 'trk', strip); h('div', 'mid', strip);
@@ -192,6 +241,12 @@ export function createHud(G, root, ctx) {
   G.events.on('firasa:ping', e => { if (e && e.bearing !== undefined) hud.glint(e.bearing); });
   G.events.on('wolf:telegraph', e => {
     const p = G.actors.player && G.actors.player.pos; if (!p || e.x === undefined) return;
+    // In the guard duel the body warns first, and the thumb cue belongs to the leap.
+    // Keep the old direction glint only when that warning is outside the view.
+    if (guardRun() && G.actors.wolves?.duelState?.responsive) {
+      _v.set(e.x, G.world.terrain.heightAt(e.x, e.z) + 0.7, e.z).project(G.camera);
+      if (_v.z <= 1 && Math.abs(_v.x) < 0.88 && Math.abs(_v.y) < 0.9) return;
+    }
     hud.glint(bearingDeg(Math.atan2(e.x - p.x, e.z - p.z)));
   });
   G.events.on('steady:stage', () => ctx.vib(12));
@@ -344,6 +399,7 @@ export function createHud(G, root, ctx) {
     const O = S.objectives, cur = O && O.current;
     const txt = cur ? (cur.text || t(cur.key)) : '';
     setObj(txt); objBox.classList.toggle('none', !txt);
+    updateGuardRead(cur);
     // the objective's own hint wins; a hint that arrived only as an event (e.g. the Suhail decoy) shows for 9 s otherwise
     if (evHintT > 0) evHintT -= dt;
     const own = O && O.hint, ev = evHintT > 0 ? evHint : null;
@@ -454,13 +510,13 @@ export function createHud(G, root, ctx) {
     const tv = clamp((55 - th) / 55, 0, 1); setVigT(tv * tv * 0.85 + (th < 25 ? 0.1 : 0)); pulseT(th < 25);
   };
   function ar_rot(rel) { const st = ripAr.style; const r = Math.round(rel / 3) * 3; if (ripAr._r !== r) { ripAr._r = r; st.transform = 'rotate(' + r + 'deg)'; } }
-  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; pWait = false; setCountOp(0); slots.forEach(s => { if (!(s.sticky && s.t > 0)) cutToast(s); }); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
+  hud.reset = () => { warnT = gustT = flashT = 0; ripFn = null; ripOn(false); pOn(false); pShown = false; pWait = false; setCountOp(0); resetGuardRead(); slots.forEach(s => { if (!(s.sticky && s.t > 0)) cutToast(s); }); subT = 0; subOn(false); chipKey = null; glints.forEach(g => { g.t = 0; g.op(0); }); };
   const cutBarks = () => { for (let i = 0; i < slots.length; i++) if (slots[i].bark && slots[i].t > 0) cutToast(slots[i]); };
   // the title / a chapter load: nothing from before may linger. A cold (re)start of a beat (a retry, a jump) is a new take:
   // every line of the old run goes — only a notice raised during the chapter load (e.g. stand-in characters) waits for the story.
   // A new beat or an opening dialogue drops the barks (narration finishes its own time).
   G.events.on('state:mode', e => { if (e && (e.mode === 'title' || e.mode === 'loading')) hud.reset(); });
-  G.events.on('beat:reset', () => { for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; pWait = false; subT = 0; subOn(false); chipKey = null; });
+  G.events.on('beat:reset', () => { resetGuardRead(); for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; pWait = false; subT = 0; subOn(false); chipKey = null; });
   G.events.on('beat:start', cutBarks);
   G.events.on('dialogue:open', cutBarks);
   G.events.on('resize', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; });
