@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>هيبة الصحراء — جرّب الصوت الجديد</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#18140f;color:#eee5d7;font:17px/1.8 Tahoma,Arial,sans-serif}main{max-width:920px;margin:auto;padding:36px 20px 60px}header{max-width:720px;margin-bottom:30px}.eyebrow{color:#c8a76b;font-size:14px;letter-spacing:.03em}h1{font-size:clamp(30px,6vw,48px);line-height:1.4;margin:8px 0 14px}h2{font-size:23px;margin:0 0 5px}p{color:#bfb4a4;margin:8px 0 20px}a{color:#dfc28b}.game{display:inline-block;text-decoration:none;background:#d2b278;color:#231b10;font-weight:bold;border-radius:8px;padding:11px 22px;margin:4px 0 10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}section{padding:22px;background:#241e17;border:1px solid #493b2a;border-radius:12px}section p{font-size:14px;min-height:26px;margin:0 0 18px}.label{display:block;font-size:14px;color:#d4bd91;margin-bottom:8px}audio{display:block;width:100%;height:44px}details{margin-top:18px;border-top:1px solid #44372a;padding-top:12px}summary{cursor:pointer;color:#a99b86;font-size:14px;min-height:32px}details audio{margin-top:8px}footer{margin-top:30px;color:#a99b86;font-size:14px}a:focus-visible,summary:focus-visible{outline:3px solid #e3c68d;outline-offset:5px}@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding-top:25px}section{padding:19px}}
+</style>
+<main>
+<header><span class="eyebrow">هيبة الصحراء · مراجعة الصوت</span>
+<h1>جرّب الصوت الجديد</h1>
+<p>الخطوات، الوضحا، والسلاح. هذي لقطات من محرّك اللعبة تقدر تسمعها قبل التجربة. خلك على نفس مستوى الصوت إذا قارنت بالقديم.</p>
+<a class="game" href="../world.html?try=camp">ادخل المضرب وجرّبها</a></header>
+<div class="grid">
+<section><h2>الخطوات</h2><p>مشي وركض على الرمل والأرض اللينة والحصى.</p><label class="label" for="walk">الصوت الجديد</label><audio id="walk" controls preload="none" src="audio-overhaul/after_walk.mp3"></audio><details><summary>قارن بالصوت السابق</summary><audio aria-label="الخطوات قبل التعديل" controls preload="none" src="audio-overhaul/before_walk.mp3"></audio></details></section>
+<section><h2>ركوب الوضحا</h2><p>ركوب ونهوض، مشي وعدو، ثم بروك ونزول.</p><label class="label" for="ride">الصوت الجديد</label><audio id="ride" controls preload="none" src="audio-overhaul/after_ride.mp3"></audio><details><summary>قارن بالصوت السابق</summary><audio aria-label="الركوب قبل التعديل" controls preload="none" src="audio-overhaul/before_ride.mp3"></audio></details></section>
+<section><h2>قتال السيف</h2><p>ضربة وصدّ وتنحّي، مع أصوات الجهد والإصابة.</p><label class="label" for="combat">الصوت الجديد</label><audio id="combat" controls preload="none" src="audio-overhaul/after_combat.mp3"></audio><details><summary>قارن بالصوت السابق</summary><audio aria-label="السيف قبل التعديل" controls preload="none" src="audio-overhaul/before_combat.mp3"></audio></details></section>
+<section><h2>العصا والذيب</h2><p>مرور العصا بالهواء، تماس الخشب، وردّة فعل الذيب.</p><label class="label" for="staff">الصوت الجديد</label><audio id="staff" controls preload="none" src="audio-overhaul/after_staff.mp3"></audio><details><summary>قارن بالصوت السابق</summary><audio aria-label="العصا قبل التعديل" controls preload="none" src="audio-overhaul/before_staff.mp3"></audio></details></section>
+<section><h2>الشعلة والذيب</h2><p>التلويح بالشعلة والوثبة والاشتباك القريب.</p><label class="label" for="torch">الصوت الجديد</label><audio id="torch" controls preload="none" src="audio-overhaul/after_torch.mp3"></audio><details><summary>قارن بالصوت السابق</summary><audio aria-label="الشعلة قبل التعديل" controls preload="none" src="audio-overhaul/before_torch.mp3"></audio></details></section>
+</div>
+<footer>لقطات مراجعة لحركات محددة؛ التجربة داخل العالم تسمعك الخلط الكامل مع البيئة والموسيقى. <a href="../assets/audio-credits.txt">مصادر التسجيلات</a></footer>
+</main>
+<script>for(const player of document.querySelectorAll('audio'))player.addEventListener('play',()=>{for(const other of document.querySelectorAll('audio'))if(other!==player)other.pause()});</script>
+</html>

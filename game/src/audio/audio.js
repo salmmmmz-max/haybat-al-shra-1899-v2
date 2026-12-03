@@ -1,6 +1,6 @@
 /**
- * Audio (ARCHITECTURE §9) — one WebAudio engine that only PLAYS SAMPLES: every sound is a Higgsfield generation from the
- * manifest (P6-SOUND); code only shapes them (gain, pan, distance, pitch, the shared outdoor reverb send, loop points).
+ * Audio (ARCHITECTURE §9) — one WebAudio engine that only PLAYS SAMPLES from the manifest. Code only shapes them
+ * (gain, pan, distance, restrained outdoor reflections, loop points). Close movement and voices stay dry.
  * EVENT-DRIVEN: gameplay only emits its documented events; chapters and the director may also call the API directly.
  *
  *   audio.unlock() · setVolumes({ master, music, sfx, voice }) · suspend() / resume() · unlocked
@@ -12,8 +12,8 @@
  *   audio.level (RMS of the master bus) · pcmBytes (decoded PCM held now, PF-04) · musicMode 'stream'|'buffer' · gr (limiter dB)
  *   audio.stats { played, stolen, dropped, peak } — voices: at MAX_VOICES the quietest / oldest voice is stolen (never the new sound)
  * Mix: files are loudness-matched per category in tools/assets.mjs (manifest `cat`); MIX below = per-category gain and reverb
- * send. Variety: pools with no immediate repeat (G.vrng), pitch jitter ±1 st (every caller rate is folded into that range), volume
- * jitter ±1.5 dB. Music streams (PF-04) through <audio> elements; `?music=buffer` decodes it instead. Every call is safe before
+ * send. Variety: pools with no immediate repeat (G.vrng), category-specific pitch / level variation; UI is stable and human
+ * voices keep their identity. Music streams (PF-04) through <audio> elements; `?music=buffer` decodes it instead. Every call is safe before
  * unlock and with missing buffers (silent no-op). Nothing allocates per frame; nodes are created per sound event only.
  * P7-TIMING — every motion sound fires on the frame of its own motion:
  *   - ./motion.js (a lazy chunk installed at the first unlock: the boot keeps its size) maps the contacts and the fight / wolf / gun events.
@@ -34,9 +34,13 @@ const MAX_VOICES = 24;
 /** master trim: the mix targets were set against the limiter's own make-up gain at a −2 dB threshold (+0.6 dB) */
 const TRIM = 1.07;
 /** category → [gain, outdoor reverb send] */
-const MIX = { gun: [1, 0.13], impact: [0.94, 0.08], swing: [1, 0.04], effort: [1, 0.05], foot: [1, 0.02], camel: [1, 0.025], creature: [1, 0.10], foley: [1, 0.04],
-  env: [1, 0.09], body: [1, 0.02], cue: [1, 0.04], ui: [1, 0], amb: [1, 0], sting: [1, 0], music: [1, 0] };
-/** Hijaz on D — the plucked star / clue notes (one oud pluck pitched, ≤ 7 semitones) */
+const MIX = { gun: [1, 0.045], impact: [0.94, 0.015], swing: [1, 0], effort: [0.88, 0], foot: [1, 0], camel: [1, 0], creature: [0.9, 0], foley: [1, 0],
+  env: [1, 0.02], body: [1, 0], cue: [0.85, 0], ui: [0.85, 0], amb: [1, 0], sting: [1, 0], music: [1, 0] };
+/** [maximum pitch variation in semitones, level variation in dB]. Sample variants supply the main variety. */
+const VARIATION = { ui: [0, 0], cue: [0, 0.3], effort: [0.18, 0.6], body: [0.15, 0.6], creature: [0.35, 0.8], gun: [0.15, 0.4] };
+const pitchJitter = (cat, value = 1) => Math.min(value, VARIATION[cat]?.[0] ?? 1);
+const gainJitter = (cat, value = 1.5) => Math.min(value, VARIATION[cat]?.[1] ?? 1.5);
+/** Hijaz on D — star / clue notes from the recording palette's plucked string (legacy sfx_oud_pluck asset id). */
 const SCALE = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 523.25, 587.33];
 /** the story's rain (ch5) is weather.rain(0.5): that is the rain bed's normal (full) strength */
 const RAIN_FULL = 0.5;
@@ -84,9 +88,11 @@ export function createAudio(G) {
   const decoding = new Set();
   const pools = new Map(), lastPick = new Map();
   let poolSrc = null;
-  const stats = { played: 0, stolen: 0, dropped: 0, peak: 0, missing: 0 };
-  const V = []; for (let i = 0; i < MAX_VOICES; i++) V.push({ src: null, g: null, lvl: 0, t0: 0 });
+  const stats = { played: 0, stolen: 0, dropped: 0, peak: 0, missing: 0, vocalSkipped: 0 };
+  const V = []; for (let i = 0; i < MAX_VOICES; i++) V.push({ src: null, g: null, lvl: 0, t0: 0, actor: null, rank: 0, utterance: 0 });
   let busy = 0;
+  const vocalClocks = new WeakMap(), heroVoice = {};
+  let vocalActor = null, vocalRank = 0, vocalId = 0, nextVocalId = 0, ambientFocus = 1;
 
   let track = null, wantedMusic = null, wantedFade = 2, fightMusic = null;
   const beds = {};
@@ -126,11 +132,11 @@ export function createAudio(G) {
       firePanner.connect(ambDry);
     }
     sfxBus = ctx.createGain(); sfxBus.connect(master);
-    // ONE shared outdoor reverb: a short, sparse desert tail (impulse response built here; it shapes sound, it is not heard alone)
-    const conv = ctx.createConvolver(), sr = ctx.sampleRate, n = Math.floor(sr * 1.1), ir = ctx.createBuffer(2, n, sr);
+    // A small reflection only for reports, hard impacts and environmental accents; no room tail on close foley or voices.
+    const conv = ctx.createConvolver(), sr = ctx.sampleRate, n = Math.floor(sr * 0.45), ir = ctx.createBuffer(2, n, sr);
     for (let c = 0; c < 2; c++) {                                   // decaying white noise, unit energy (a flat response) …
       const d = ir.getChannelData(c); let e = 0, lp = 0;
-      for (let i = Math.floor(sr * 0.012); i < n; i++) { const t = i / sr; d[i] = (lcg() * 2 - 1) * Math.exp(-t * 7.5) * (t < 0.06 ? 1.6 : 1); e += d[i] * d[i]; }
+      for (let i = Math.floor(sr * 0.018); i < n; i++) { const t = i / sr; d[i] = (lcg() * 2 - 1) * Math.exp(-t * 13) * (t < 0.06 ? 1.3 : 1); e += d[i] * d[i]; }
       e = 1 / Math.sqrt(e);
       for (let i = 0; i < n; i++) { const k = Math.min(0.9, 0.2 + (i / sr) * 0.9); lp += (1 - k) * (d[i] * e - lp); d[i] = lp; }   // … then darker as it decays (unity at DC)
     }
@@ -302,6 +308,26 @@ export function createAudio(G) {
     sp.gain = 1 / (1 + Math.pow(d / ref, 1.5));
     return sp;
   }
+  /** One voice per actor. Pain can replace an effort; an idle breath cannot replace pain. Never queue a stale vocal response. */
+  function vocal(actor, rank, gap, action) {
+    if (!live()) return false;
+    actor = actor || G.actors?.player?.actor || heroVoice;
+    const t = now(), clock = vocalClocks.get(actor);
+    if (clock && t < clock.until && rank <= clock.rank) { stats.vocalSkipped++; return false; }
+    for (const v of V) if (v.src && v.actor === actor && v.rank > rank) { stats.vocalSkipped++; return false; }
+    const prevActor = vocalActor, prevRank = vocalRank, prevId = vocalId, played = stats.played, id = ++nextVocalId;
+    vocalActor = actor; vocalRank = rank; vocalId = id;
+    try { action(); } finally { vocalActor = prevActor; vocalRank = prevRank; vocalId = prevId; }
+    if (stats.played === played) return false;
+    for (const v of V) {
+      if (!v.src || v.actor !== actor || v.utterance === id) continue;
+      try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, 0.006); v.src.stop(t + 0.025); } catch { /* already over */ }
+      v.actor = null;
+    }
+    if (clock) { clock.until = t + gap; clock.rank = rank; }
+    else vocalClocks.set(actor, { until: t + gap, rank });
+    return true;
+  }
   /** a free voice slot, or the quietest / oldest one stolen (a 15 ms fade) — the new sound is never dropped (unless every voice is
    *  scheduled ahead: stats.dropped) */
   function slot(t) {
@@ -323,9 +349,9 @@ export function createAudio(G) {
     if (!buf) { stats.missing++; return; }
     const m = meta(pickedId), cat = (m && m.cat) || 'foley', mx = MIX[cat] || MIX.foley;
     const s = spatial(o.at, o.pan, o.ref || 14);
-    const v = (o.volume === undefined ? 1 : o.volume) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * 1.5 / 20);   // ±1.5 dB (P7)
+    const v = (o.volume === undefined ? 1 : o.volume) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * gainJitter(cat) / 20);
     if (v < 0.003) return;
-    const J = o.j !== undefined ? o.j : 1;                                  // ±1 semitone (P7)
+    const J = pitchJitter(cat, o.j);
     const st = o.exact ? 12 * Math.log2(o.exact) : clamp(12 * Math.log2(o.rate || 1) + (rnd() * 2 - 1) * J, -J, J);
     const t = Math.max(now(), o.t || 0), vs = slot(t); if (!vs) { stats.dropped++; return; }
     const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = Math.pow(2, st / 12);
@@ -338,8 +364,9 @@ export function createAudio(G) {
     let out = g;                                                            // every voice through an equal-power panner: the same
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; } else g.gain.value = v * Math.SQRT1_2;   // power centred or not
     out.connect(bus || sfxBus); if (send[cat] && mx[1] > 0) out.connect(send[cat]);
-    vs.src = src; vs.g = g; vs.lvl = v; vs.t0 = t; busy++; stats.played++; if (busy > stats.peak) stats.peak = busy;
-    src.onended = () => { if (vs.src === src) { vs.src = null; busy--; } };
+    vs.src = src; vs.g = g; vs.lvl = v; vs.t0 = t; vs.actor = vocalActor; vs.rank = vocalRank; vs.utterance = vocalId;
+    busy++; stats.played++; if (busy > stats.peak) stats.peak = busy;
+    src.onended = () => { if (vs.src === src) { vs.src = null; vs.actor = null; busy--; } };
   }
   const O = { volume: 1, rate: 1, at: null, pan: 0, j: undefined, ref: 14, t: 0, bus: null, id: null, exact: 0 };
   /** play with a reused options object (event handlers: no per-event allocation besides the nodes) */
@@ -408,6 +435,15 @@ export function createAudio(G) {
   }
   function updateBeds() {
     lfo += 0.15;
+    // Give contact sounds space in a fight without overriding a chapter's music / ambience duck or fire-only scene.
+    const fighting = G.sys?.combat?.active || G.actors?.wolves?.fighting;
+    const focus = G.state.mode === 'play' && fighting ? 0.63 : 1;
+    if (focus !== ambientFocus) {
+      const tc = focus < ambientFocus ? 0.12 : 0.55;
+      ambientFocus = focus;
+      ambBus.gain.setTargetAtTime(vol.sfx * 0.9 * focus, now(), tc);
+      ambDry.gain.setTargetAtTime(vol.sfx * 0.9 * focus, now(), tc);
+    }
     const W = G.world || {}, weather = W.weather, sky = W.sky;
     let wind = 0.12, storm = 0, fire = 0, night = 0, rain = 0;
     if (weather && weather.wind) wind = 0.1 + 0.75 * clamp01(weather.wind.strength || 0);
@@ -463,7 +499,7 @@ export function createAudio(G) {
   /** P7: the motion part (./motion.js — the sound-map events of layers, contacts → sounds, the fight / wolf / gun events): a lazy chunk
    *  installed at the first unlock and retried until it loads (every ≈ 4 s while live: a failed fetch on a phone never leaves the
    *  session without its motion sounds); K = the voice internals it plays through */
-  const K = { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, live, stats, get ctx() { return ctx; }, budget: { n: 0 }, A: null, HEAR, BALL, pre: null, post: null };
+  const K = { fx, now, buffer, meta, MIX, spatial, slot, route, rnd, live, stats, vocal, pitchJitter, gainJitter, get ctx() { return ctx; }, budget: { n: 0 }, A: null, HEAR, BALL, pre: null, post: null };
   let motionP = null, motionN = 0;
   function installMotion() {
     if (!motionP) {
@@ -477,7 +513,8 @@ export function createAudio(G) {
 
   // ---------------------------------------------------------------------------------------------------- body, cues, UI
   function thump(volume = 1) { fx('sfx_thump', volume); }
-  function exhale(volume = 1) { fx('sfx_exhale', volume); }
+  function exhale(volume = 1) { vocal(null, 0, 1, () => fx('sfx_exhale', volume)); }
+  function dryBreath(volume = 1) { vocal(null, 0, 1.4, () => fx('sfx_breath_dry', volume)); }
   function note(i, volume = 1) {
     if (!live()) return;
     const p = pool('sfx_oud_pluck'); if (!p) return;
@@ -568,7 +605,7 @@ export function createAudio(G) {
       master.gain.setTargetAtTime(vol.master * TRIM * (paused ? 0.35 : 1), t, 0.05);
       musicBus.gain.setTargetAtTime(vol.music, t, 0.05);
       sfxBus.gain.setTargetAtTime(vol.sfx, t, 0.05);
-      ambBus.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05); ambDry.gain.setTargetAtTime(vol.sfx * 0.9, t, 0.05);
+      ambBus.gain.setTargetAtTime(vol.sfx * 0.9 * ambientFocus, t, 0.05); ambDry.gain.setTargetAtTime(vol.sfx * 0.9 * ambientFocus, t, 0.05);
     },
     suspend() {
       pendingUi = null;
@@ -629,10 +666,10 @@ export function createAudio(G) {
   on('steady:stage', () => fx('sfx_steady_hit', 1));
   on('steady:end', e => { steadyOn = false; A.duck(0, 0); if (e.ok) { fx('sfx_drum', 0.9); exhale(1); } else thump(0.8); });
   on('survival:drink', () => fx('sfx_drink', 1));
-  on('survival:level', e => { if (e.step === 40) exhale(0.8); else if (e.step === 30) fx('sfx_breath_dry', 0.9); else if (e.step === 15) thirstBeat = true; });
+  on('survival:level', e => { if (e.step === 40) exhale(0.8); else if (e.step === 30) dryBreath(0.8); else if (e.step === 15) thirstBeat = true; });
   on('survival:changed', () => { const s = G.sys && G.sys.survival; if (thirstBeat && s && s.thirst > 15) thirstBeat = false; });
   // (survival:collapse: he falls — director.js — and the fall sounds at its hips impact)
-  on('survival:breath', e => fx('sfx_breath_dry', e && e.thirst < 20 ? 1.1 : 0.9));
+  on('survival:breath', e => dryBreath(e && e.thirst < 20 ? 0.9 : 0.7));
   const heardClues = new Set();
   on('firasa:seen', e => {
     if (e.group && heardClues.has(e.group)) return;

@@ -46,9 +46,10 @@ export function installMotion(G, K) {
     if (!buf) { stats.missing++; return; }
     lastL.set(L, k);
     const m = meta(L.ids[k]), cat = (m && m.cat) || 'foley', mx = MIX[cat] || MIX.foley, s = spatial(at, pan, ref);
-    const v = vol * (L.gain === undefined ? 1 : L.gain) * (L.gk ? L.gk[k] : 1) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * (L.g === undefined ? 1.5 : L.g) / 20);
+    const walking = /^step\.(sand|soft|gravel)$/.test(curCue);
+    const v = (walking ? 0.7 : 1) * vol * (L.gain === undefined ? 1 : L.gain) * (L.gk ? L.gk[k] : 1) * mx[0] * s.gain * Math.pow(10, (rnd() * 2 - 1) * K.gainJitter(cat, L.g) / 20);
     if (v < 0.003) return;
-    const rate = Math.pow(2, ((L.rate ? 12 * Math.log2(L.rate) : 0) + (rnd() * 2 - 1) * (L.j === undefined ? 1 : L.j)) / 12);
+    const rate = Math.pow(2, ((L.rate ? 12 * Math.log2(L.rate) : 0) + (rnd() * 2 - 1) * K.pitchJitter(cat, L.j)) / 12);
     const seg = L.segs ? L.segs[k] : L.seg, a = seg ? seg[0] : 0, b = seg ? Math.min(seg[1], buf.duration) : buf.duration;
     const t0 = now(); let start = t0 + Math.max(0, inS) + (L.off || 0) - (L.pk ? L.pk[k] : 0) / 1000 / rate, skip = 0;
     // a contact announced ahead keeps its peak on time by skipping into the buffer; an impact decided this tick (inS 0) keeps its attack
@@ -60,7 +61,12 @@ export function installMotion(G, K) {
     if (a + skip >= b - 0.01) return;
     const vs = slot(start); if (!vs) { stats.dropped++; return; }
     const ctx = K.ctx, src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
-    const g = ctx.createGain(); src.connect(g);
+    const g = ctx.createGain();
+    if (walking) {
+      const tone = ctx.createBiquadFilter();
+      tone.type = 'highshelf'; tone.frequency.value = 2200; tone.gain.value = -6;
+      src.connect(tone); tone.connect(g);
+    } else src.connect(g);
     const end = start + (b - a - skip) / rate;
     if (skip > 0 || a > 0) { g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(v, start + 0.004); } else g.gain.value = v;
     if (seg) { g.gain.setValueAtTime(v, Math.max(start + 0.005, end - 0.015)); g.gain.linearRampToValueAtTime(0, end); }   // a window ends in 15 ms
@@ -110,6 +116,13 @@ export function installMotion(G, K) {
   G.events.on('anim:cancel', cancel);
   const on = (name, fn) => G.events.on(name, e => { try { fn(e || {}); } catch (err) { console.warn('[audio]', name, err); } });
   const foe = e => (e && e.foe && e.foe.pos ? e.foe.pos : null), atE = e => (e && e.x !== undefined ? e : null);
+  const foeActor = e => e.foe?.actor || e.foe || null;
+  function voiceCue(name, actor, inS = 0, at = null, volume = 1, rank = 1, gap = 0.85) {
+    return K.vocal(actor, rank, gap, () => cue(name, inS, at, volume));
+  }
+  function voiceFx(id, actor, volume = 1, at = null, rank = 1, gap = 0.85, delay = 0) {
+    return K.vocal(actor, rank, gap, () => fx(id, volume, at, 1, 0, 14, delay ? now() + delay : 0));
+  }
   const gunLag = at => { const c = G.camera.position; return Math.hypot(at.x - c.x, at.z - c.z) / 343; };   // the report reaches the camera
   let bellowCamel = null;
   K.pre = (base, o) => {
@@ -142,8 +155,8 @@ export function installMotion(G, K) {
     setWho('hero'); setCur(G.actors.player.actor, e.camel ? 'pad' : e.clip); try { heroStep0(e); } finally { setCur(null, ''); curK = ''; }
   }
   function groundStep(surface, run) {
-    if (surface === 'gravel') return 'step.gravel';
-    if (surface === 'soft') return 'step.soft';
+    if (surface === 'gravel') return run && SM()['step.gravel_run'] ? 'step.gravel_run' : 'step.gravel';
+    if (surface === 'soft') return run && SM()['step.soft_run'] ? 'step.soft_run' : 'step.soft';
     return run ? 'step.run' : 'step.sand';
   }
   function camelPad(run, surface, inS, at, volume, pan, ref) {
@@ -185,7 +198,7 @@ export function installMotion(G, K) {
           if (e.layer === 'overlay') { if (e.clip === 'thrust') cue('stab', inS); return; }                    // the jambiya from his back
           if (!(G.sys.combat && G.sys.combat.active)) return;
           cue(e.clip === 'counter' || (e.clip === 'thrust' && swingCombo >= 3) ? 'swing.heavy' : 'swing.sword', inS, null, 0.9);
-          if (swingCombo >= 2 || (combo++ & 1)) cue('effort.dhari', inS, null, 0.6);
+          if (swingCombo >= 2 || (combo++ & 1)) voiceCue('effort.dhari', a, inS, null, 0.6);
           return;
         }
         case 'fall': cue('fall.body', inS); return;
@@ -202,7 +215,11 @@ export function installMotion(G, K) {
     const c = G.camera.position; if (Math.hypot(e.x - c.x, e.z - c.z) > K.HEAR) return;
     _cp.x = e.x; _cp.z = e.z;
     switch (e.kind) {
-      case 'breath': if (Math.hypot(e.x - c.x, e.z - c.z) < 10) cue('camel.breath', inS, _cp, 0.77, 0, 2); return;
+      case 'breath':
+        if (!G.sys.combat?.active && Math.hypot(e.x - c.x, e.z - c.z) < 5) {
+          K.vocal(a, 0, 8, () => cue('camel.breath', inS, _cp, 0.5, 0, 2));
+        }
+        return;
       case 'step': {
         if (K.budget.n-- > 0) {
           const run = e.clip === 'run', surface = G.world.terrain?.surfaceAt?.(e.x, e.z);
@@ -223,7 +240,7 @@ export function installMotion(G, K) {
       case 'swing':
         if (G.sys.combat?.active && e.layer === 'base') {
           cue('swing.sword', inS, _cp);
-          cue('effort.raider.blow', inS, _cp);
+          voiceCue('effort.raider.blow', a, inS, _cp, 0.9, 1, 0.95);
         }
         return;
       case 'shove': {                                                     // the leader's shoulder lands (a charge still on course: not dodged)
@@ -233,9 +250,9 @@ export function installMotion(G, K) {
       }
       case 'fall': cue('fall.body', inS, _cp); return;
       case 'drop': cue('drop', inS, _cp, 0.9); return;
-      case 'bark': cue('bark', inS, _cp); return;
+      case 'bark': voiceCue('bark', a, inS, _cp, 0.9, 2, 0.4); return;
       case 'bite': cue('bite', inS, _cp); return;
-      case 'groan': case 'grunt': cue('camel.groan', inS, _cp, ridden ? 0.8 : 0.7); return;
+      case 'groan': case 'grunt': voiceCue('camel.groan', a, inS, _cp, ridden ? 0.8 : 0.7, 2, 0.8); return;
       case 'knee': case 'hind': cue('camel.knee', inS, _cp, 0.9); return;
       case 'push': cue('camel.push', inS, _cp, 0.8); return;
       default: return;
@@ -246,11 +263,11 @@ export function installMotion(G, K) {
   // and the cues. The torch's swing, the mount's saddle and grunt, the dismount's landing and every fall moved to their contacts.
   on('anim:contact', onContact);
   on('player:step', heroStep);
-  on('player:knockdown', () => { if (hurt()) fx('sfx_hurt_dhari', 0.6); });   // (the fall: its hips impact)
+  on('player:knockdown', () => { if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.6, null, 3, 0.28); });   // (the fall: its hips impact)
   // the snarl only over the hero wolf's snarl (its jaw opens while it plays: animal.js) — a feint cowers, the bark is the lunge's jaw
-  on('wolf:telegraph', e => { if (e.wolf && e.wolf.full) cue('snarl', 0, atE(e)); });
-  on('wolf:repelled', e => { cue('yelp', 0, atE(e), 0.8); if (!e.kick && G.actors.player && G.actors.player.item === 'staff') cue('staff.hit', 0, atE(e)); });   // (no torch: one whoosh a swing)
-  on('wolf:bite', e => { if (e.target !== 'player') fx('sfx_calf', 0.8, atE(e)); else if (hurt()) fx('sfx_hurt_dhari', 0.8); });   // (the snap: the jaw's closing)
+  on('wolf:telegraph', e => { if (e.wolf && e.wolf.full) voiceCue('snarl', e.wolf, 0, atE(e), 0.8, 1, 1.6); });
+  on('wolf:repelled', e => { voiceCue('yelp', e.wolf, 0, atE(e), 0.8, 3, 0.4); if (!e.kick && G.actors.player && G.actors.player.item === 'staff') cue('staff.hit', 0, atE(e)); });   // (no torch: one whoosh a swing)
+  on('wolf:bite', e => { if (e.target !== 'player') fx('sfx_calf', 0.8, atE(e)); else if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.8, null, 3, 0.28); });   // (the snap: the jaw's closing)
   let struggle = null;
   function endStruggle() {
     if (!struggle) return;
@@ -289,29 +306,29 @@ export function installMotion(G, K) {
     param.cancelScheduledValues(t);
     param.setTargetAtTime(e.paused ? 0 : struggle.level * 0.72, t, 0.008);
   });
-  on('wolf:driven', e => cue('yelp', 0, atE(e)));
-  on('combat:telegraph', e => { if (e.kind !== 'charge') fx('sfx_inhale', 0.96, foe(e)); });   // the charge: its war cry comes with combat:shout
-  on('combat:shout', e => { cue('warcry.mouth', 0, foe(e)); fx('sfx_drum', 0.5); });
-  on('combat:feint', e => fx('sfx_effort_raider', 0.5, foe(e)));
+  on('wolf:driven', e => voiceCue('yelp', e.wolf, 0, atE(e), 0.9, 3, 0.4));
+  // A normal wind-up / feint is read from its movement; reserve a vocal warning for the leader's charge.
+  on('combat:shout', e => voiceCue('warcry.mouth', foeActor(e), 0, foe(e), 1, 2, 1.4));
   // the whooshes ride the blows' hand-speed peaks (their contacts); combat:swing only says which blow of the combo it is
   on('combat:swing', e => { swingCombo = e.combo || 1; });
   on('combat:hit', e => {
     setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
     const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)
     if (e.kind === 'block') { cue('block', 0, e.on === 'player' ? null : foe(e)); return; }
-    if (e.on === 'player' && e.foe && e.foe.pattern === 'charge') { if (G.time.now - shoveAt > 0.25) cue('shove'); if (hurt()) fx('sfx_hurt_dhari', 0.9, null, 1, 0, 14, now() + 0.03); return; }   // the leader's shoulder (its contact): no blade
+    if (e.on === 'player' && e.foe && e.foe.pattern === 'charge') { if (G.time.now - shoveAt > 0.25) cue('shove'); if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.9, null, 3, 0.28, 0.03); return; }   // the leader's shoulder (its contact): no blade
     // Leave headroom for the hurt voice that follows the impact.
     cue(e.kind === 'counter' ? 'hit.counter' : 'hit.body', 0, e.on === 'player' ? null : foe(e), 0.82);
-    if (e.on === 'player') { if (hurt()) cue('hurt.dhari'); } else cue('hurt.raider', 0, foe(e));   // (just after the blow's transient)
+    if (e.on === 'player') { if (hurt()) voiceCue('hurt.dhari', null, 0, null, 1, 3, 0.28); }
+    else voiceCue('hurt.raider', foeActor(e), 0, foe(e), 1, 3, 0.28);   // (just after the blow's transient)
   });
   on('combat:parry', e => { soften(e.foe?.actor, 0.3); cue('clash', 0, foe(e)); });                        // the catch shows on this frame (combat TIMING.anim.parry)
   on('combat:riposte', () => fx('sfx_cue_counter', 0.9));
   on('combat:dodge', () => fx('sfx_dodge', 0.9));                          // the robe at the start; the foot at its plant (player:step)
   on('combat:evade', e => cue('evade', 0, null, e.perfect ? 1 : 0.7));
   on('combat:qte', e => { if (e.glint) fx('sfx_cue_glint', 1); });         // (the kick / the stab: their contacts)
-  on('combat:down', e => fx('sfx_groan', 0.9, foe(e)));                    // (the fall itself: the hips impact)
-  on('combat:yield', e => fx('sfx_groan', 0.7, foe(e)));                   // (the blade: its landing — raiders.js drops it)
-  on('combat:knockdown', () => { if (hurt()) fx('sfx_hurt_dhari', 0.6); });
+  on('combat:down', e => voiceFx('sfx_groan', foeActor(e), 0.9, foe(e), 2, 1));                    // (the fall itself: the hips impact)
+  on('combat:yield', e => voiceFx('sfx_groan', foeActor(e), 0.7, foe(e), 2, 1));                   // (the blade: its landing — raiders.js drops it)
+  on('combat:knockdown', () => { if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.6, null, 3, 0.28); });
   on('rifle:fire', () => cue('gun.fire'));
   on('raider:fire', e => {                                                 // the report lags the flash by d / 343, the ball whizzes as it arrives
     const at = atE(e); cue('gun.report', at ? gunLag(at) : 0, at);
