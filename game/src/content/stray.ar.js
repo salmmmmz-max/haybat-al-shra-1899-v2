@@ -3,6 +3,7 @@ const request = 'شردت لي ناقة. آخر ما شفت جرّتها عند 
 export default {
   talk: {
     'w.stray.missing': [['fuhaid', request]],
+    'w.stray.advanced': [['fuhaid', 'هالمرة الجرّة خالطها أثر قديم والسافي مرّ عليها. شف الطبعة الأوضح عند كل مفترق.']],
     'w.stray.returned': [['fuhaid', 'بيّض الله وجهك، هذي هي.']],
   },
   text: {
@@ -23,6 +24,7 @@ export default {
     'w.stray.badWolf': 'هذي أربع أصابع ذيب. ردّ للمفترق وشف شقّ الخفّ.',
     'w.stray.badOld': 'أثر قديم، طمسه السافي. ردّ للطبعة الطريّة.',
     'w.stray.recover': 'ردّ للعلامة وافتح العين تلقى الجرّة.',
+    'w.stray.helpUsed': 'السهم يساعدك تكمل. للإتقان، أعدها من دون سهم مساعدة.',
     'w.stray.findFork': 'ردّ للعلامة عند المفترق وشف الطبعتين.',
     'w.stray.back': 'الرجوع لآخر مفترق',
     'w.stray.sheltered': 'هذا خفّها… الجرّة مكملة من هنا.',

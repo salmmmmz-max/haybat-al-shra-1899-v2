@@ -32,17 +32,24 @@ function prints(G, id, points, kind = 'camel', fresh = 1) {
   return G.sys.tracks.add({ id, points, kind, fresh, spacing: kind === 'wolf' ? 0.65 : 1.25, reveal: 52 });
 }
 
-function lineToFork(G, i, leg) {
+function lineToFork(G, i, leg, advanced) {
   const track = G.sys.tracks.add({ id: 'stray-lead-' + i, points: leg.approach,
     kind: 'camel', fresh: 1, spacing: 1.25, reveal: 52, chunk: 10 });
   // A gust takes a short exposed stretch. Prints in its lee and at the fork survive.
   const crest = track.length * 0.56;
-  if (track.length > 32) track.erode({ from: crest, to: crest - 4, rate: 1.6, delay: 20 });
+  if (track.length > (advanced ? 15 : 32)) track.erode({ from: crest, to: crest - (advanced ? 7 : 4), rate: 1.6, delay: advanced ? 5 : 20 });
   return track;
 }
 
+function markAssisted(G, run) {
+  if (run.assisted) return;
+  run.assisted = true;
+  G.sys.world.save('stray:help');
+  G.ui.hud.toast(G.t('w.stray.helpUsed'), 5);
+}
+
 // A compass cue leads back to nearby prints only while the player needs it.
-function followTrail(G, d, track, goal, key) {
+function followTrail(G, d, track, goal, key, run) {
   const pos = G.actors.player.pos, cue = { x: 0, z: 0 };
   let best = 0, idle = 0, guiding = false, cueArc = 0;
   const first = key === 'w.stray.follow';
@@ -70,6 +77,7 @@ function followTrail(G, d, track, goal, key) {
       cueArc = Math.min(track.length, track.shelter + 12);
     track.pointAt(cueArc, cue);
     guiding = true;
+    markAssisted(G, run);
     d.objective('w.stray.recover', { at: cue, mark: 'always', hints: [] });
   }
   return d.spawn(child => {
@@ -80,14 +88,15 @@ function followTrail(G, d, track, goal, key) {
 
 async function readFork(G, d, W, a, leg) {
   const i = a.leg, pl = G.actors.player;
-  const lead = lineToFork(G, i, leg);
-  const fresh = prints(G, 'stray-true-' + i, [leg.fork,leg.good]);
-  const decoy = prints(G, 'stray-decoy-' + i, [leg.fork,leg.bad], leg.old ? 'camel' : 'wolf', leg.old ? 0.24 : 0.85);
+  const advanced = a.tier === 2;
+  const lead = lineToFork(G, i, leg, advanced);
+  const fresh = prints(G, 'stray-true-' + i, [leg.fork,leg.good], 'camel', advanced ? 0.82 : 1);
+  const decoy = prints(G, 'stray-decoy-' + i, [leg.fork,leg.bad], leg.old ? 'camel' : 'wolf', leg.old ? (advanced ? 0.38 : 0.24) : 0.85);
   // Off-screen beacons for the two branches would give competing directions before the player reads them.
   fresh.setPing(false);
   decoy.setPing(false);
   if (!a.wrong) {
-    const remember = followTrail(G, d, lead, leg.fork, i ? 'w.stray.next' : 'w.stray.follow');
+    const remember = followTrail(G, d, lead, leg.fork, i ? 'w.stray.next' : 'w.stray.follow', a);
     await d.near(leg.fork, 5.5);
     remember.cancel();
   }
@@ -118,6 +127,7 @@ async function readFork(G, d, W, a, leg) {
       const away = Math.min(fresh.distanceTo(pl.pos), decoy.distanceTo(pl.pos));
       if (away > 12) {
         offFork = true;
+        markAssisted(G, a);
         d.objective('w.stray.findFork', { at: leg.fork, mark: 'always', hints: [] });
       }
       return undefined;
@@ -128,6 +138,7 @@ async function readFork(G, d, W, a, leg) {
     W.save('stray:wrong');
   }
   a.leg++;
+  a.checkpoint = a.leg;
   W.save('stray:fork');
   G.ui.hud.toast(G.t('w.stray.sheltered'), 2.8);
   lead.remove(); fresh.remove(); decoy.remove();
@@ -148,7 +159,7 @@ export const strayBeat = {
   enter(G) {
     const W = G.sys.world, run = W.progress.stray.active;
     if (!run) return;
-    const route = makeStrayTrail(run.seed);
+    const route = makeStrayTrail(run.seed, run.tier);
     routes.set(G, route);
     if (!G.actors.player.mounted) placeAtCheckpoint(G, run, route);
     G.world.sky.setPreset(W.progress.phase === 'night' ? 'night' : 'morning', { duration: 0 });
@@ -173,7 +184,7 @@ export const strayBeat = {
       await pl.dismount();
       placeAtCheckpoint(G, a, route);
     }
-    if (a.leg === 0 && a.elapsed === 0) d.bark('w.stray.missing');
+    if (a.leg === 0 && a.elapsed === 0) d.bark(a.tier === 2 ? 'w.stray.advanced' : 'w.stray.missing');
     // This scope stops with the director. Pausing, the menu and the end screen do not add time.
     const timer = d.spawn(clock => clock.task(dt => {
       if (G.state.mode === 'play' && !G.input.locked && !a.deferred) a.elapsed += dt;
@@ -189,7 +200,7 @@ export const strayBeat = {
     G.audio.sfx('sfx_camel_grunt', { at: camel.pos, volume: 0.95 });
     camel.pose('raiseHead', { duration: 0.6 }).catch(() => {});
     d.onEnd(() => camels.remove(camelId));
-    const guide = followTrail(G, d, last, pos, 'w.stray.final');
+    const guide = followTrail(G, d, last, pos, 'w.stray.final', a);
     let caught = false;
     G.sys.interact.add({ id: 'w_stray_catch', at: camel.root, label: 'w.stray.catch', radius: 3, hold: 0.6,
       once: true, onUse() { caught = true; } });

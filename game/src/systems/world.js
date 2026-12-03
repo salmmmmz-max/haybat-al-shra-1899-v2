@@ -18,7 +18,8 @@
 import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
-import { advanceOpening, beginLegacyOpening, completeTask, finishStray, refreshTasks, resumeGoal, startStray } from './world-progress.js';
+import { advanceOpening, beginLegacyOpening, cloneProgress, completeTask, finishStray, refreshTasks, resumeGoal, startStray } from './world-progress.js';
+import { startCampActivity, finishCampActivity } from './camp-progress.js';
 import { chooseStraySeed } from './stray-trail.js';
 import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
 
@@ -89,6 +90,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
       showBoard = false;
       remindOnArrival = true;
       api.want = api.notice = null;
+      api.lastReceipt = null;
       G.story.names.guest = ws.data.character.name || REGION.strings.names.guest;
       return true;
     },
@@ -101,7 +103,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
       const goal = api.goal(p);
       return p.standing >= 1 ? G.t('w_ride.reward') + ' · ' + goal : goal;
     },
-    want: null, notice: null,
+    want: null, notice: null, lastReceipt: null,
     chooseGuest(d) { return chooseGuest(G, d); },
     openProgress(atFuhaid = false) { return openProgress(G, api, atFuhaid); },
     enteredFree() {
@@ -151,25 +153,27 @@ export function installWorld(G, { tester = false, flags, levels }) {
       }
       G.ui.hud.toast(G.t('w.task.lookout.done'), 3);
     },
-    startStray() {
-      const progress = api.progress;
+    startStray(option = {}) {
+      const previous = api.progress, progress = cloneProgress(previous);
       if (G.state.beat !== 'w_free' || progress.stage !== 'free' || api.want) return false;
-      const previous = progress.stray.active;
-      if (previous) delete previous.deferred;
+      if (progress.camp.active && progress.camp.active.id !== 'stray') return false;
+      const pending = progress.stray.active;
+      if (pending) pending.deferred = false;
       else {
         const seed = chooseStraySeed(progress.stray.last?.seed, (G.rng.next() * 4294967296) >>> 0);
-        if (!startStray(progress, seed)) return false;
+        if (!startStray(progress, seed, option)) return false;
       }
+      ws.data.progress = progress;
       if (!api.save('stray:start')) {
-        if (previous) previous.deferred = true;
-        else progress.stray.active = null;
+        ws.data.progress = previous;
         return false;
       }
+      api.lastReceipt = null;
       api.want = 'stray'; return true;
     },
     finishStray() {
       const previous = api.progress;
-      const next = { ...previous, stray: { ...previous.stray }, tasks: previous.tasks.map(task => ({ ...task })) };
+      const next = cloneProgress(previous);
       const result = finishStray(next);
       if (!result) return null;
       // The search can be requested from the daily board anywhere. Save the handover
@@ -179,9 +183,62 @@ export function installWorld(G, { tester = false, flags, levels }) {
       // Look across the pen so the guest's silhouette leaves Fuhaid in view.
       world.player = { x: r2(host.x + 1.5), z: r2(host.z + 1.5), yaw: -Math.PI / 2 };
       ws.data.progress = next;
-      if (ws.save('activity:stray')) return result;
+      if (ws.save('activity:stray')) {
+        api.lastReceipt = result.receipt;
+        showBoard = true;
+        return result;
+      }
       ws.data.progress = previous; world.player = departure;
       return null;
+    },
+    startCampActivity(id, option = {}) {
+      const previous = api.progress;
+      if (G.state.beat !== 'w_free' || previous.stage !== 'free' || api.want || (id !== 'ride' && id !== 'guard')) return false;
+      const next = cloneProgress(previous);
+      const run = startCampActivity(next, id, (G.rng.next() * 4294967296) >>> 0, option);
+      if (!run) return false;
+      run.deferred = false;
+      ws.data.progress = next;
+      if (!api.save('camp:start:' + id)) { ws.data.progress = previous; return false; }
+      api.lastReceipt = null;
+      api.want = 'camp';
+      return true;
+    },
+    finishCampActivity(result) {
+      const previous = api.progress, next = cloneProgress(previous);
+      const receipt = finishCampActivity(next, result);
+      if (!receipt) return null;
+      const previousWorld = ws.data.world;
+      const host = result.id === 'ride' ? REGION.level.pois.camelSpot : G.actors.npcs.get('fuhaid').pos;
+      const camel = G.actors.camels.get(CAMEL);
+      ws.data.progress = next;
+      ws.data.world = { ...previousWorld,
+        player: { x: host.x + 2.3, z: host.z + 1.3, yaw: -Math.PI / 2 },
+        camel: result.id === 'ride' && camel ? position(camel) : previousWorld.camel };
+      if (!ws.save('activity:' + result.id)) {
+        ws.data.progress = previous; ws.data.world = previousWorld;
+        return null;
+      }
+      api.lastReceipt = receipt;
+      api.notice = { key: receipt.completed ? 'w.camp.finished' : 'w.camp.retry', vars: { rank: receipt.rank } };
+      showBoard = true;
+      return receipt;
+    },
+    deferCampActivity() {
+      if (api.progress.camp.active?.id === 'stray') return api.deferStray();
+      const run = api.progress.camp.active;
+      if (!run || run.deferred || !G.state.beat.startsWith('w_camp_') || !G.ui.menus.pauseOpen) return false;
+      const previous = api.progress, previousWorld = ws.data.world;
+      const next = cloneProgress(previous);
+      next.camp.active.deferred = true;
+      const { arrive, fire } = REGION.level.pois;
+      ws.data.progress = next;
+      ws.data.world = { ...previousWorld, player: { x: arrive.x, z: arrive.z, yaw: Math.atan2(fire.x - arrive.x, fire.z - arrive.z) } };
+      if (!ws.save('camp:defer')) { ws.data.progress = previous; ws.data.world = previousWorld; return false; }
+      api.notice = { key: 'w.camp.deferred' };
+      G.ui.menus.hideAll();
+      api.start();
+      return true;
     },
     deferStray() {
       const run = api.progress.stray.active;
@@ -239,6 +296,8 @@ export function installWorld(G, { tester = false, flags, levels }) {
       G.setPaused(false);
       const my = ++running;
       const nextStage = () => {
+        const campRun = api.progress.camp.active;
+        if (campRun && campRun.id !== 'stray' && !campRun.deferred) return 'w_camp_' + campRun.id;
         const run = api.progress.stray.active;
         return run && !run.deferred ? 'w_stray' : stageBeat(api.progress.stage);
       };

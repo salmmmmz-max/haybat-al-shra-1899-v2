@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encode, decode, clean, TYPES, PREFIX, MAX } from '../../src/systems/codec.js';
 import { testerLine, createTesterLog } from '../../src/systems/tester.js';
-import { createWorldSave, seal, unseal, normalize, freshWorld, isNewer, COPY_KEYS, WORLD_KEY } from '../../src/systems/worldsave.js';
+import { createWorldSave, seal, unseal, normalize, freshWorld, isNewer, COPY_KEYS, WORLD_KEY, WORLD_VERSION } from '../../src/systems/worldsave.js';
 import { crc32, crc32Text } from '../../src/systems/crc32.js';
 import { DEFAULT_SETTINGS } from '../../src/core/save.js';
 
@@ -201,8 +201,8 @@ test('world save: a store that refuses writes reports once per streak; a missing
 });
 
 test('world save: a sealed copy of a NEWER version is not damaged and is never overwritten (going back a build keeps it)', () => {
-  const later = seal({ v: 2, seq: 40, progress: { day: 9 } }), st = memStore({ [COPY_KEYS[0]]: later, [COPY_KEYS[1]]: later }), ev = [];
-  assert.equal(isNewer(later), true); assert.equal(isNewer(seal({ v: 1 })), false); assert.equal(isNewer('00000000{"v":2}'), false);   // (a bad seal is damage)
+  const later = seal({ v: WORLD_VERSION + 1, seq: 40, progress: { day: 9 } }), st = memStore({ [COPY_KEYS[0]]: later, [COPY_KEYS[1]]: later }), ev = [];
+  assert.equal(isNewer(later), true); assert.equal(isNewer(seal({ v: WORLD_VERSION })), false); assert.equal(isNewer('00000000{"v":3}'), false);   // (a bad seal is damage)
   const ws = createWorldSave({ store: () => st, events: { emit: (n, e) => ev.push([n, e.error, e.first]) }, defaults: DEFAULT_SETTINGS });
   assert.deepEqual(ws.load(), { from: 'fresh', damaged: [], seq: 0, newer: true }); assert.equal(ws.data.progress.day, 0);
   ws.data.progress.day = 1; assert.equal(ws.save('sleep'), false); assert.equal(ws.save('hidden'), false);
@@ -215,13 +215,13 @@ test('world save: a sealed copy of a NEWER version is not damaged and is never o
   assert.equal(ws2.save('x'), false); assert.equal(st2.m.get(COPY_KEYS[0]), later); assert.equal(st2.m.get(COPY_KEYS[1]), v1);
 });
 
-test('world save: normalize drops what is not a v1 world save and every bad field', () => {
-  assert.equal(normalize(null), null); assert.equal(normalize({ v: 2 }), null); assert.equal(normalize([]), null);
+test('world save: normalize migrates readable worlds and drops every bad field', () => {
+  assert.equal(normalize(null), null); assert.equal(normalize({ v: WORLD_VERSION + 1 }), null); assert.equal(normalize([]), null);
   const w = normalize({ v: 1, seq: 'x', progress: { day: -4, phase: 'noon', standing: 'a' }, world: { player: { x: 'a', z: 1 }, camel: { x: 1, z: 2, yaw: 9e9 } },
     character: { name: 'x'.repeat(80), preset: 500 }, profile: { settings: { master: '1', sfx: 0.5, evil: true } }, extra: 1 }, DEFAULT_SETTINGS);
   assert.equal(w.seq, 0); assert.equal(w.progress.day, 0); assert.equal(w.progress.phase, 'night'); assert.equal(w.progress.standing, 0);
   assert.equal(w.world.player, null); assert.deepEqual(w.world.camel, { x: 1, z: 2, yaw: 0 });
   assert.equal(w.character.name.length, 24); assert.equal(w.character.preset, 0);
   assert.deepEqual(w.profile.settings, { sfx: 0.5 }); assert.equal('extra' in w, false);
-  assert.equal(unseal('00000000{}'), null); assert.equal(unseal(seal({ v: 1 })).v, 1);
+  assert.equal(unseal('00000000{}'), null); assert.equal(unseal(seal({ v: 1 })).v, WORLD_VERSION);
 });

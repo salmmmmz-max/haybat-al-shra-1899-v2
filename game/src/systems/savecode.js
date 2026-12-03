@@ -1,6 +1,6 @@
 /** Portable progress. The codec, schema checks and replacement screen load only from Settings. */
 import { encode, decode, TYPES } from './codec.js';
-import { normalize, WORLD_KEY, PHASES, MAX_DAY } from './worldsave.js';
+import { normalize, WORLD_VERSION, WORLD_KEY, PHASES, MAX_DAY } from './worldsave.js';
 import { OPENING_STAGES } from './world-progress.js';
 
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -78,6 +78,7 @@ function worldSnapshot(value) {
   const data = normalize(worldPayload(value));
   if (!data) return null;
   for (const key of ['active', 'last']) if (p.stray?.[key] && !data.progress.stray[key]) return null;
+  if (p.camp?.active && !data.progress.camp.active) return null;
   for (const key of ['player', 'camel', 'wadha']) if (value.world[key] && !data.world[key]) return null;
   return data;
 }
@@ -85,7 +86,7 @@ function worldSnapshot(value) {
 function inspectProgress(G, value) {
   const world = G.sys.world;
   if (!plain(value) || !Number.isInteger(value.v)) return { error: 'damaged' };
-  if (value.v > (world ? 1 : 2)) return { error: 'newer' };
+  if (value.v > (world ? WORLD_VERSION : 2)) return { error: 'newer' };
   const data = world ? worldSnapshot(value) : storySnapshot(value, G.save.readStory);
   return data ? { data } : { error: 'damaged' };
 }

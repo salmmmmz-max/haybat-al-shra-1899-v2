@@ -74,7 +74,11 @@ test('a world code preserves an old tracking checkpoint and excludes profile and
   assert.equal('seq' in raw || 'profile' in raw, false);
   const { data } = await readCode(worldGame, code);
   assert.equal(data.progress.day, 2);
-  assert.deepEqual(data.progress.stray.active, { seed: 349, leg: 1, wrong: true, elapsed: 33, errors: 2, routeVersion: 2 });
+  const run = data.progress.stray.active;
+  assert.deepEqual({ seed:run.seed, leg:run.leg, wrong:run.wrong, elapsed:run.elapsed, errors:run.errors, routeVersion:run.routeVersion },
+    { seed: 349, leg: 1, wrong: true, elapsed: 33, errors: 2, routeVersion: 2 });
+  assert.strictEqual(data.progress.camp.active, run);
+  assert.equal(run.tier, 1);
   assert.deepEqual(data.world.player, local.world.player);
   const early = await encode(TYPES.world, { v: 1, progress: { phase: 'morning', day: 2 }, world: {} });
   const legacy = (await readCode(worldGame, early)).data;

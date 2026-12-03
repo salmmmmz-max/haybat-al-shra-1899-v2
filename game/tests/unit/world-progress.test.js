@@ -164,7 +164,9 @@ test('a deferred trail survives save and reload without completing the activity'
   assert.equal(progress.stray.last, null);
   delete progress.stray.active.deferred;
   assert.equal(resumeGoal(progress), 'w.stray.final');
-  assert.deepEqual(finishStray(progress), { seed: 17, errors: 1, elapsed: 53.25 });
+  const { receipt, ...score } = finishStray(progress);
+  assert.deepEqual(score, { seed: 17, errors: 1, elapsed: 53.25 });
+  assert.equal(receipt.rank, 2);
 });
 
 test('stray: pending decoy and timing resume, duplicate completion/reload do not grant, new attempt records another score', () => {
@@ -180,14 +182,18 @@ test('stray: pending decoy and timing resume, duplicate completion/reload do not
   assert.deepEqual(resumed.stray.active, first);
   Object.assign(resumed.stray.active, { leg:2, elapsed:201.75, wrong:false });
   const ready = unseal(seal({ ...data, progress:resumed })).progress;
-  assert.deepEqual(finishStray(ready), { seed:0, errors:1, elapsed:201.75 });
+  const { receipt: firstReceipt, ...firstScore } = finishStray(ready);
+  assert.deepEqual(firstScore, { seed:0, errors:1, elapsed:201.75 });
+  assert.equal(firstReceipt.awarded, true);
   assert.deepEqual(ready.tasks[0], { id:'stray', done:true });
   const finished = unseal(seal({ ...data, progress:ready })).progress;
   assert.equal(finishStray(finished), null);
   assert.equal(startStray(finished, 0), null);
   Object.assign(startStray(finished, 45), { leg:2, errors:2, elapsed:214.5 });
-  assert.deepEqual(finishStray(finished), { seed:45, errors:2, elapsed:214.5 });
-  assert.deepEqual(finished.skills, originalSkills);
+  const { receipt: replayReceipt, ...replayScore } = finishStray(finished);
+  assert.deepEqual(replayScore, { seed:45, errors:2, elapsed:214.5 });
+  assert.equal(replayReceipt.awarded, false);
+  assert.deepEqual(finished.skills, { ...originalSkills, firasa: 2 });
   assert.equal(finished.standing, 1);
 });
 
@@ -211,7 +217,7 @@ test('a stale menu/hide capture cannot overwrite a completed checkpoint or a fut
   assert.ok(play.save('arrival'));
   assert.equal(stale.save('hidden'), false);
   assert.equal(open().data.progress.stage, 'fire');
-  const later = seal({v:2, seq:15});
+  const later = seal({v:3, seq:15});
   bytes.set(COPY_KEYS[1], later);
   assert.equal(play.save('menu'), false);
   assert.equal(bytes.get(COPY_KEYS[1]), later);
@@ -221,7 +227,9 @@ test('a four-fork checkpoint keeps its pending wrong turn and score on the short
   const data = openedWorld();
   data.progress.stray.active = {seed:42,leg:3,wrong:true,elapsed:144,errors:2};
   const active = unseal(seal(data)).progress.stray.active;
-  assert.deepEqual(active,{seed:42,leg:1,wrong:true,elapsed:144,errors:2,routeVersion:2});
+  assert.deepEqual({ seed:active.seed, leg:active.leg, wrong:active.wrong, elapsed:active.elapsed,
+    errors:active.errors, routeVersion:active.routeVersion }, {seed:42,leg:1,wrong:true,elapsed:144,errors:2,routeVersion:2});
+  assert.equal(active.id, 'stray'); assert.equal(active.tier, 1);
 });
 
 test('camp guidance follows an unfinished task of this day across reloads and yields to an active stray', () => {
