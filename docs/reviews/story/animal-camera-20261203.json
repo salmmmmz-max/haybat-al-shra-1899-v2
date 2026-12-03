@@ -1,0 +1,177 @@
+{
+  "baseline": "f7f7d221c148a7f9ca6ac0115a4282df6bb7656e",
+  "intermediateCandidate": "52d81f87e1539e8d9073753ea8dcc64b5f92aa2f",
+  "capturedRelease": "3b71112e076b1e2b9cd76d18055931a25f362fcf",
+  "gallery": {
+    "mediaCommit": "6957ebc4158acba901cd9845a64a671c84fab125",
+    "path": "/reviews/animal-motion.html",
+    "bytes": 596686,
+    "sha256": "4a818935a18e22e5b2377bbb26fab150dcd0f69f62dba78a84647bffd8ada825"
+  },
+  "method": "Fixed 60 Hz game simulation, native landscape camera at 844×390. The detail is a fixed crop from a 3× render of that same camera. Each clip shows the 15 fps paired samples at half speed three times per playback.",
+  "pairedFrames": 19,
+  "cases": {
+    "camel": {
+      "objective": "c1_ride mounted checkpoint; ride Wadha toward the chapter ridge with constant 0.6 forward stick, no steering.",
+      "sampleTicks": [
+        1690,
+        1694,
+        1698,
+        1702,
+        1706,
+        1710,
+        1714,
+        1718,
+        1722
+      ],
+      "cropXYWH": [
+        399,
+        290,
+        74,
+        59
+      ],
+      "wideFrameTick": 1714,
+      "baselineToCapturedReleaseMaximumDelta": {
+        "position": 0.0,
+        "yaw": 0.0,
+        "camera": 0.0,
+        "orientation": 0.0,
+        "fov": 0,
+        "phase": 0.0
+      },
+      "wideSha256": {
+        "baseline": "a1f4ccc7d2b44c9bbb2da94a6d4c2f7b14906944a1db53339c527a07f277f756",
+        "intermediate": "0c9d462b76d84b6388356f3662c2839aeca0765ebe7ed5ea31effa95503271c7",
+        "release": "82f96e7722c6743292a1ab2477bcb39a87d962addcdce67f8af20c535bbf878c"
+      },
+      "intermediateToCapturedRelease": {
+        "matchedMeasurementFrames": 9,
+        "byteIdenticalDetailPNGs": 0,
+        "nativeWidePixelComparison": {
+          "changedPixels": 173115,
+          "maxRGBDifference": 24
+        },
+        "sha256OfConcatenatedDetailPNGsInTickOrder": [
+          "1bd277a02af89df68686a0720ebe1d0a20ee694159d044ca8529a17e9e46d973",
+          "165add4bce6c1cf8e98ca91334b97832a0588c07ec27523435533049c5777671"
+        ],
+        "maxRGBDifferenceAcrossAllDetailPixels": 2,
+        "rightHindSolePixelMaxDelta": 0.0,
+        "rightHindSoleHeightBoundsMaxDeltaCm": 0.0
+      },
+      "rightHindPlantedSoleRangeCm": {
+        "baseline": [
+          -25.255811608356904,
+          -15.185216780697797
+        ],
+        "capturedRelease": [
+          -0.40338199657936613,
+          2.936323610443825
+        ]
+      },
+      "allFourStanceFlagsMatch": true
+    },
+    "wolf": {
+      "objective": "Continue at c1_ridge for the story wolf reversal; replay initial decoration-stream phase 0.06029834132641554.",
+      "sampleTicks": [
+        126,
+        130,
+        134,
+        138,
+        142,
+        146,
+        150,
+        154,
+        158,
+        162
+      ],
+      "cropXYWH": [
+        280,
+        207,
+        151,
+        77
+      ],
+      "wideFrameTick": 146,
+      "baselineToCapturedReleaseMaximumDelta": {
+        "position": 0.0,
+        "yaw": 0.0,
+        "camera": 0.0,
+        "orientation": 0.0,
+        "fov": 0,
+        "phase": 0.0
+      },
+      "wideSha256": {
+        "baseline": "58c8cf3b916404758e06d2b38cca02b00c09f7d4fa28c6053e890759d575e7e8",
+        "intermediate": "af86ede4827915fa497fb6e784bbfe88bf49025562511a7a0ad67f0d29c46138",
+        "release": "9a787b9f6192a218ef223267f5b593e4f0f647a475d252b626beea120fb26f65"
+      },
+      "intermediateToCapturedRelease": {
+        "matchedMeasurementFrames": 10,
+        "byteIdenticalDetailPNGs": 0,
+        "nativeWidePixelComparison": {
+          "changedPixels": 5015,
+          "maxRGBDifference": 84
+        },
+        "sha256OfConcatenatedDetailPNGsInTickOrder": [
+          "9a7f28cec1a3f1e3b090547163c99476276a5cd38b65a7a9197c491b635548a2",
+          "ec401439014be6997cf92f1af5160874955be1534ca619aa96091aad72cea092"
+        ],
+        "maxRGBDifferenceAcrossAllDetailPixels": 178,
+        "maxRGBDifferenceAroundHindPaw": 1,
+        "hindPawBox": "73×73 saved-detail pixels centered on the projected toe; approximately 24×24 native screen pixels.",
+        "visualDifference": "Visible differences between independent renders are concentrated around the head near the top of the close-up."
+      },
+      "minimumRightHindToeClearanceInsideCropPx": 17.336035025984074,
+      "wolfAsset": {
+        "manifestRev": "c4061387f711",
+        "sha256": "4c7556e5d8828eb01e69330e6b66231102309ead601509acb117064e738cb9aa"
+      }
+    }
+  },
+  "interactionQA": {
+    "engines": [
+      "webkit",
+      "chromium"
+    ],
+    "viewports": [
+      [
+        320,
+        568
+      ],
+      [
+        568,
+        320
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        844,
+        390
+      ]
+    ],
+    "beforeAfterToggles": 32,
+    "successfulPlayPausePairs": 16,
+    "clipSizeAndDuration": [
+      [
+        448,
+        178,
+        3.6
+      ],
+      [
+        910,
+        232,
+        4
+      ]
+    ],
+    "allRelativeRoutesReturned200": [
+      "/",
+      "/?try=ride",
+      "/?try=wolf"
+    ],
+    "pageErrors": 0,
+    "maxHorizontalOverflow": 0,
+    "platform": "Linux desktop browsers with touch/mobile viewports. Physical phone playback was not measured."
+  }
+}

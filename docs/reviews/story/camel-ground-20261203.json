@@ -1,0 +1,159 @@
+{
+  "baseline": "f7f7d22",
+  "corrected": "3b71112",
+  "source": "game/tools/camel_ridge_contact.mjs",
+  "repeat": {
+    "normal": "From game/, run node tools/camel_ridge_contact.mjs. For comparison against f7f7d22, place the same probe in its game/tools directory. Both use the shipped camel GLB.",
+    "stress": "node tools/camel_ridge_contact.mjs --phases",
+    "suite": "node tools/check_quad.cjs --print",
+    "camera": "game/tools/capture_animal_motion.cjs, native c1_ride mounted checkpoint, seed 71, forward walking stick at 0.6, no steering, 844 × 390. Read tick 1714, the first sampled right-hind stance in the film."
+  },
+  "routesXZmetres": {
+    "home": [
+      [
+        -1,
+        151
+      ],
+      [
+        8,
+        68
+      ]
+    ],
+    "back": [
+      [
+        8,
+        68
+      ],
+      [
+        -1,
+        151
+      ]
+    ],
+    "across": [
+      [
+        -35,
+        93
+      ],
+      [
+        35,
+        93
+      ]
+    ]
+  },
+  "measurement": {
+    "sample": "Each stance frame samples the 16 lowest distinct skin vertices within 10 cm of that pad in neutral stance. Each is compared to its own ground position. A positive clearance above ground and a negative clearance below it are signed.",
+    "wholePadBuriedCm": "Greatest burial of the highest point of the 16. Zero if at least one point lies at or above the sand in every stance frame.",
+    "wholePadClearCm": "Greatest elevation of the lowest point of the 16. Zero if every stance has a point touching or penetrating sand.",
+    "deepestVertexCm": "Largest penetration of any single vertex.",
+    "anchorDriftCm": "Greatest horizontal displacement of the FK pad centre since the beginning of a continuous stance.",
+    "rowFormat": "beforeCm and afterCm give maximum whole-patch burial or clearance ordered 30, 60, 120 Hz. The 60 Hz details are before/after pairs."
+  },
+  "gameSpeedRamp": {
+    "before": {
+      "runs": 27,
+      "within3cm": 0,
+      "medianCm": 17.54,
+      "p95Cm": 57.51,
+      "maxCm": 58.56
+    },
+    "after": {
+      "runs": 27,
+      "within3cm": 27,
+      "medianCm": 1.16,
+      "p95Cm": 1.49,
+      "maxCm": 1.57
+    },
+    "rows": [
+      {"route":"home","speedMps":2.4,"beforeCm":[16.25,15.28,15.41],"afterCm":[1.06,1.04,1.02],"sixtyHzDetails":{"deepestVertexCm":[25.352,2.673],"wholePadBuriedCm":[15.281,0],"wholePadClearCm":[12.009,1.036],"anchorDriftCm":[14.842,0.392]}},
+      {"route":"home","speedMps":7,"beforeCm":[5.94,8.28,7.67],"afterCm":[1.18,1.16,1.32],"sixtyHzDetails":{"deepestVertexCm":[17.626,1.08],"wholePadBuriedCm":[8.275,0],"wholePadClearCm":[4.652,1.161],"anchorDriftCm":[12.159,1.067]}},
+      {"route":"home","speedMps":10,"beforeCm":[26.34,23.51,24.88],"afterCm":[1.18,1.16,1.31],"sixtyHzDetails":{"deepestVertexCm":[32.562,0.804],"wholePadBuriedCm":[23.509,0],"wholePadClearCm":[9.345,1.161],"anchorDriftCm":[17.636,0.878]}},
+      {"route":"back","speedMps":2.4,"beforeCm":[22.65,22.95,23.13],"afterCm":[1.05,1.28,1.32],"sixtyHzDetails":{"deepestVertexCm":[30.718,2.114],"wholePadBuriedCm":[22.946,0],"wholePadClearCm":[9.285,1.284],"anchorDriftCm":[20.854,0.395]}},
+      {"route":"back","speedMps":7,"beforeCm":[53.33,53.22,55.48],"afterCm":[1.04,1.45,1.57],"sixtyHzDetails":{"deepestVertexCm":[60.615,2.183],"wholePadBuriedCm":[53.22,0],"wholePadClearCm":[11.011,1.45],"anchorDriftCm":[62.924,1.216]}},
+      {"route":"back","speedMps":10,"beforeCm":[57.51,56.66,58.56],"afterCm":[0.6,0.61,0.61],"sixtyHzDetails":{"deepestVertexCm":[64.465,2.183],"wholePadBuriedCm":[56.665,0],"wholePadClearCm":[7.536,0.607],"anchorDriftCm":[72.158,1.216]}},
+      {"route":"across","speedMps":2.4,"beforeCm":[6.67,8.38,7.3],"afterCm":[0.99,1.15,1.18],"sixtyHzDetails":{"deepestVertexCm":[6.504,4.02],"wholePadBuriedCm":[0,0],"wholePadClearCm":[8.381,1.146],"anchorDriftCm":[6.095,0.336]}},
+      {"route":"across","speedMps":7,"beforeCm":[18.76,16.96,17.54],"afterCm":[1.3,1.32,1.49],"sixtyHzDetails":{"deepestVertexCm":[22.653,4.025],"wholePadBuriedCm":[16.959,0],"wholePadClearCm":[5.433,1.321],"anchorDriftCm":[9.17,0.739]}},
+      {"route":"across","speedMps":10,"beforeCm":[16.43,14.04,14.85],"afterCm":[0.9,0.9,0.91],"sixtyHzDetails":{"deepestVertexCm":[19.428,4.022],"wholePadBuriedCm":[14.042,0],"wholePadClearCm":[4.825,0.898],"anchorDriftCm":[5.898,0.561]}}
+    ]
+  },
+  "accelerationStress": {
+    "setup": "Direct acceleration to each speed on the home and reverse routes, including gait transitions faster than the mounted player can command. Phases 0.01, 0.15, 0.30, 0.48, 0.65, 0.82, 0.98.",
+    "before": {
+      "runs": 126,
+      "within3cm": 0,
+      "medianCm": 23.88,
+      "p95Cm": 63.34,
+      "maxCm": 67.64
+    },
+    "after": {
+      "runs": 126,
+      "within3cm": 125,
+      "medianCm": 1.3,
+      "p95Cm": 2.59,
+      "maxCm": 3.31
+    },
+    "remainingOver3cm": [
+      {
+        "phase": 0.98,
+        "route": "home",
+        "speed": 10,
+        "hz": 30,
+        "samples": 298,
+        "deepestVertexCm": 5.209,
+        "wholePadBuriedCm": 1.444,
+        "wholePadClearCm": 3.311,
+        "anchorDriftCm": 34.904
+      }
+    ]
+  },
+  "flatTurnCheck": {
+    "test": "accept_move T6, outside right fore at a 2.4 m/s, 50 degree/s walking turn, level arena. Maximum stance sole height limit 2 cm.",
+    "beforeSteeringBankCm": 2.00885017,
+    "afterSteeringBankCm": 1.08356757,
+    "afterMaxStanceSlipCm": 1.25389086,
+    "afterMaxSaddleVerticalChangePerTickCm": 1.78546909,
+    "checksPassed": ["T6", "T7", "T8", "T9"]
+  },
+  "nativeCamera": {
+    "hud": "Normal follow camera. The nine shot samples cover ticks 1690–1722, four ticks apart at 60 Hz.",
+    "foot": "right hind",
+    "tick": 1714,
+    "before": {
+      "stance": true,
+      "soleMinCm": -25.255811608356904,
+      "soleMeanCm": -18.953860671349705,
+      "soleMaxCm": -15.185216780697797,
+      "position": [
+        6.076595244984918,
+        7.225611102428389,
+        85.73806607402697
+      ],
+      "yaw": 3.033580928889747,
+      "camera": [
+        5.257724081535226,
+        10.258871890319195,
+        93.28987791472971
+      ],
+      "fov": 55
+    },
+    "after": {
+      "stance": true,
+      "soleMinCm": -0.40338199657936613,
+      "soleMeanCm": 1.4845052619361143,
+      "soleMaxCm": 2.936323610443825,
+      "position": [
+        6.076595244984918,
+        7.225611102428389,
+        85.73806607402697
+      ],
+      "yaw": 3.033580928889747,
+      "camera": [
+        5.257724081535226,
+        10.258871890319195,
+        93.28987791472971
+      ],
+      "fov": 55
+    },
+    "pixels": "In the 844 × 390 view, the close-up displays the 74 × 59 pixel region starting at (399,290).",
+    "review": "/reviews/animal-motion.html"
+  }
+}
