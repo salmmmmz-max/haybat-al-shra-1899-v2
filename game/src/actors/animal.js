@@ -451,7 +451,9 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   // A crouched wolf can reverse its clip before a trailing hind gets a swing. Give that paw one step
   // onto the sand ahead of the haunch, then hold it there until the gait's ordinary lift-off.
   const recovery = { leg: -1, ready: true, start: 0, announced: false, sx: 0, sy: 0, sz: 0, x: 0, y: 0, z: 0 };
-  const plants = toes.map(() => ({ x: 0, z: 0, down: false }));
+  const plants = toes.map(() => ({ x: 0, y: 0, z: 0, down: false }));
+  const rigRotation = new THREE.Quaternion(), groundToRig = new THREE.Quaternion();
+  const soleOffset = new THREE.Vector3();
   const ox = [0, 0, 0, 0], oz = [0, 0, 0, 0], o0x = [0, 0, 0, 0], o0z = [0, 0, 0, 0], spr = [0, 0, 0, 0], inSw = [false, false, false, false], tgx = [0, 0, 0, 0], tgz = [0, 0, 0, 0];
   let yaw = 0, yawTarget = null, yawRate = 6, speed = 0, speedCur = 0, phase = G.vrng.next(), frozen = false, visible = true, t = 0;
   let gi = 0; const gx = [1, 0, 0], gxN = [0, 0, 0];                     // the picked gait (walk / trot / run) and its cross-fade (gxN: next frame's)
@@ -492,6 +494,19 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   };
   /** P8: the body thrown a little off the sand by a blow (a short arc over d s): its paws leave the sand while it is carried back */
   const arc = (d, a) => { arcT0 = t; arcD = d; arcA = G.state.fastText ? 0 : a; legsEnd = t + d + 0.05; };   // (the legs go back to the gait once it has landed)
+  // Clearance of the actual sole vertices used to time a pad sound. During IK the
+  // offset estimates the new location before the bones have been rotated.
+  function soleClearance(k, toe, offset) {
+    toe.updateWorldMatrix(true, false);
+    let clearance = Infinity;
+    for (const sample of WOLF_SOLE[k]) {
+      _p.fromArray(sample).applyMatrix4(toe.matrixWorld);
+      if (offset) _p.add(offset);
+      clearance = Math.min(clearance, _p.y - G.world.terrain.heightAt(_p.x, _p.z));
+    }
+    return clearance;
+  }
+
   function startHindStep(k, foot, weight, sn, cs) {
     foot.getWorldPosition(_p);
     const r = recovery, length = 0.45 * gaits[3].len * scale;   // just under half of a stalking stride
@@ -716,6 +731,8 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
         const tab = gaits[gdm].tab, gwt = sw * lo, Tst = tab.duty / Math.max(Math.abs(dph), 0.8), OM = OMAX + 0.11 * gaits[2].w, w = Math.min(1, gwt);
         if (sw > 0.9 && vF < -0.3) recovery.ready = true;
         if (lo < 0.9) recovery.leg = -1;
+        const crouchedGait = crouchT > 0.9 && lo > 0.99 && !shot;
+        if (crouchedGait) groundToRig.copy(rig.getWorldQuaternion(rigRotation)).invert();
         chainQ(legP[0], inst, _gq0); chainQ(legP[2], inst, _gq1);           // (the girdles as the clips pitch / flex them)
         for (let k = 0; k < 4; k++) {
           const ux = vL / scale + wYaw * PADZ[k], uz = vF / scale - wYaw * PADX[k] - dph * (L / Math.max(sw, 1e-3));
@@ -724,7 +741,11 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
           // At a crouched stop the stalking forepad still supports the body while the gait fades.
           // Store the position actually reached by its weighted IK, then solve back to that point.
           const foreSupport = k < 2 && gdm === 3 && lo > 0.99 && crouch > 0.9;
-          const pinThreshold = foreSupport ? 0.55 : 0.85, contactWeight = foreSupport ? w : 1;
+          // The body blends toward a crouched stand while reversing. The paw opposite
+          // the recovery step still supports its weight during this blend.
+          const pinThreshold = crouchedGait ? 0.22 : foreSupport ? 0.55 : 0.85;
+          const contactWeight = foreSupport || crouchedGait ? w : 1;
+          let lift = 0;
           // A hind already trailing by a fifth of its offset limit would exhaust its reach during
           // the remaining half of its support. Its mate is half a cycle away and supports the body.
           if (k >= 2 && foot && recovery.ready && dir < 0 && vF > 0.01 && crouch > 0.9 && lo > 0.99 &&
@@ -748,13 +769,23 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
               foot.getWorldPosition(_p);
               const sn = snYaw, cs = csYaw;
               if (!pin.down) {
+                pin.y = _p.y;
                 pin.x = _p.x + scale * contactWeight * (cs * ox[k] + sn * oz[k]);
                 pin.z = _p.z + scale * contactWeight * (cs * oz[k] - sn * ox[k]);
                 pin.down = true;
               }
               const dx = (pin.x - _p.x) / scale, dz = (pin.z - _p.z) / scale;
-              ox[k] = clamp((cs * dx - sn * dz) / contactWeight, -OM, OM);
-              oz[k] = clamp((sn * dx + cs * dz) / contactWeight, -OM, OM);
+              if (crouchedGait) {
+                // Hold the world height as the tilted trunk travels across the slope.
+                _v.set(dx, (pin.y - _p.y) / scale, dz).applyQuaternion(groundToRig);
+                // The two-bone IK limits reach. Clipping the target here would drag the support on the sand.
+                ox[k] = _v.x / w;
+                oz[k] = _v.z / w;
+                lift = _v.y;
+              } else {
+                ox[k] = clamp((cs * dx - sn * dz) / contactWeight, -OM, OM);
+                oz[k] = clamp((sn * dx + cs * dz) / contactWeight, -OM, OM);
+              }
             } else {
               ox[k] = clamp(ox[k] - ux * dt, -OM, OM); oz[k] = clamp(oz[k] - uz * dt, -OM, OM);
             }
@@ -769,20 +800,20 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
             const mv = SWV * dt;
             ox[k] += clamp(o0x[k] + (tgx[k] - o0x[k]) * e - ox[k], -mv, mv); oz[k] += clamp(o0z[k] + (tgz[k] - o0z[k]) * e - oz[k], -mv, mv);
           }
-          if (w > 1e-3 && (ox[k] || oz[k])) legIK(legC[k], k < 2 ? _gq0 : _gq1, ox[k] * w, oz[k] * w, k < 2);
+          if (crouchedGait && w > 1e-3 && foot) {
+            soleOffset.set(ox[k] * w, lift, oz[k] * w).applyQuaternion(rigRotation).multiplyScalar(scale);
+            const gap = soleClearance(k, foot, soleOffset);
+            const swing = lp < tab.duty ? 0 : Math.sin(Math.PI * (lp - tab.duty) / (1 - tab.duty));
+            lift += Math.max(0, 0.03 * swing - gap / scale);
+          }
+          if (w > 1e-3 && (ox[k] || oz[k] || lift)) legIK(legC[k], k < 2 ? _gq0 : _gq1, ox[k] * w, oz[k] * w, k < 2, lift);
         }
       }
       // Reversing the clip swaps lift-off and touchdown. Read the toe after leg IK so
       // an unloaded foot or a small shuffle at the change of direction stays quiet.
       for (let k = 0; k < toes.length; k++) {
         if (dph >= -0.001 || lo < 0.9 || !toes[k] || recovery.leg === k) { reversePads[k] = false; continue; }
-        const toe = toes[k], terrain = G.world.terrain;
-        toe.updateWorldMatrix(true, false);
-        let height = Infinity;
-        for (const offset of WOLF_SOLE[k]) {
-          const p = _p.fromArray(offset).applyMatrix4(toe.matrixWorld);
-          height = Math.min(height, p.y - terrain.heightAt(p.x, p.z));
-        }
+        const height = soleClearance(k, toes[k]);
         if (height > 0.032 * scale) reversePads[k] = true;
         else if (reversePads[k] && height <= 0.015 * scale) {
           reversePads[k] = false;

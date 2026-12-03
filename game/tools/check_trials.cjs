@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Browser acceptance for the production practice links. Run after a release build.
- * node tools/check_trials.cjs [--browser webkit] [--practice-only] */
+ * node tools/check_trials.cjs [--browser webkit] [--practice-only|--ride-only] */
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
@@ -95,6 +95,14 @@ async function check() {
       await exit();
       assert.equal(await raw(wolfKey), oldWolf);
       assert.equal(await raw(STORY_KEY), oldDuel);
+    }
+
+    if (args.includes('--ride-only')) {
+      const ride = require('./trial-ride.cjs');
+      const result = await ride({ page, origin, engine, raw, atTitle, exit, checkpoint, isolation, picture, storyKey: STORY_KEY });
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ check: 'production-story-ride', pass: true, engine, persistentSaveCopies: Object.keys(seeds).length, ...result }));
+      return;
     }
 
     if (args.includes('--practice-only')) {

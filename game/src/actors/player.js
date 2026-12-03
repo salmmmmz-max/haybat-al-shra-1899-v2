@@ -199,16 +199,19 @@ export function createPlayer(G) {
     return p;
   }
   /** P7-TIMING: one step = one contact of his foot (or of his camel's pad); `inS` = real s until it lands (one reused event object) */
-  // (P9: merged — the second pad of her couplet: its print and dust, the first pad's sound)
+  // P9 merges close pad sounds. Prints and dust follow the separate physical touchdown.
   const STEP = { x: 0, z: 0, yaw: 0, foot: 'L', surface: 'sand', run: false, camel: false, plant: false, in: 0, clip: '', merged: false };
   function stepEvent(f, run, camel, inS, plant, clip, merged) {
     const surface = G.world.terrain.surfaceAt(pos.x, pos.z);
     STEP.x = pos.x; STEP.z = pos.z; STEP.yaw = yaw; STEP.foot = f || 'L'; STEP.surface = surface; STEP.run = !!run; STEP.camel = !!camel; STEP.plant = !!plant; STEP.in = inS || 0; STEP.clip = clip || ''; STEP.merged = !!merged;
     G.events.emit('player:step', STEP);
-    // p4_move M1-07: a small dust puff from the feet at the run / pace / gallop on sand (the existing pooled dust; a camel's hind pads)
+    // p4_move M1-07: a small dust puff from his feet at the run
     // — not in A/B speedcam:off
-    if (run && surface !== 'gravel' && (!camel || f === 'LH' || f === 'RH') && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
+    if (!camel && run && surface !== 'gravel' && G.sys.juice && G.sys.juice.dust && ab('speedcam', G) === 'on') { _dp.x = pos.x - Math.sin(yaw) * 0.6; _dp.z = pos.z - Math.cos(yaw) * 0.6; G.sys.juice.dust(_dp, 0); }
   }
+  G.events.on('player:pad-down', e => {
+    if (gs > 3.5 && (e.foot === 'LH' || e.foot === 'RH') && G.world.terrain.surfaceAt(e.x, e.z) !== 'gravel' && ab('speedcam', G) === 'on') G.sys.juice?.dust?.(e, 0);
+  });
   /** P7-TIMING: the mount / dismount moments as contacts of his actor (MC: one reused event object) */
   const MC = { actor: null, kind: '', foot: null, clip: '', layer: 'base', in: 0, at: 0, x: 0, z: 0, model: 'dhari' };
   function moment(kind, inS, x, z) { MC.actor = actor; MC.model = P.modelId; MC.kind = kind; MC.clip = kind; MC.in = inS; MC.at = G.time.now + inS; MC.x = x; MC.z = z; G.events.emit('anim:contact', MC); }

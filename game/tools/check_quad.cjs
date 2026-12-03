@@ -11,6 +11,7 @@
  *   clips     every requested clip exists, starts at t = 0; loops are seamless (first key = last key per channel)
  *   feet      the hero camel at walk 2.4 / pace 7 / gallop 10 m/s: a planted pad (body.feet(), the solver) drifts ≤ 10 mm inside its
  *             stance, and the skinned foot (the foot_end bone's sole) is where feet() says (≤ 2 mm) — the skeleton follows the solver
+ *   camelridge on chapter one’s ride home and its reverse, a planted 16-vertex pad surface must meet the sand within 3 cm
  *   pace      footfall order at the pace: same-side touchdowns within 0.07 of a stride, left and right half a stride apart (± 0.05)
  *   kneel     front carpi down before the hind stifles leave (kneel) / hind up before the front lifts (rise), on the hero body, at the
  *             durations the game passes (0.6 / 1.0 / 1.1 / 1.2 / 2.4 s); knee pin: from front-knees-down until the hind is folded the carpus
@@ -151,6 +152,15 @@ const log = (...a) => console.error(...a);
     const iHu = rr.findIndex(r => r.h > rr[0].h + 0.05), iFu = rr.findIndex(r => r.f > rr[0].f + 0.05), pre = rr.slice(0, Math.max(1, iFu));
     const rl = `rise ${dur}s: hind up ${(iHu * dt).toFixed(2)} s, front up ${(iFu * dt).toFixed(2)} s; carpus before the front lifts ${Math.min(...pre.map(r => r.cf)).toFixed(3)}–${Math.max(...pre.map(r => r.cf)).toFixed(3)} m`;
     if (!(iHu >= 0 && iFu >= 0 && iHu < iFu)) fail('kneel', rl + ' — order'); else ok('kneel', rl);
+  }
+
+  // On the real camp terrain, check that a stance patch of 16 skinned vertices still reaches the dune.
+  const { camelRidgeContext, measureCamelRoute } = await imp('tools/camel_ridge_contact.mjs');
+  const ride = await camelRidgeContext(models.camel);
+  for (const speed of [2.4, 7, 10]) for (const route of ['home', 'back']) {
+    const r = measureCamelRoute(ride, route, speed);
+    const note = `${route} ${speed} m/s, ${r.samples} planted samples: whole pad under by ≤ ${r.wholePadBuriedCm} cm, clear by ≤ ${r.wholePadClearCm} cm`;
+    if (Math.max(r.wholePadBuriedCm, r.wholePadClearCm) > 3) fail('camelridge', note); else ok('camelridge', note);
   }
 
   // ---- the hero wolf: stride-matched gaits (planted paws do not skate)

@@ -4,6 +4,7 @@ export const UI_STRINGS = {
   'ui.subtitle': 'الربع الخالي — ١٨٩٩م',
   'ui.start': 'ابدأ الرحلة',
   'ui.wolfTrial': 'واجه ذيب الحزم',
+  'ui.rideTrial': 'اركب الوضحا',
   'ui.duelPractice': 'تدريب المبارزة',
   'ui.changeDrill': 'غيّر التدريب',
   'ui.continue': 'أكمل الرحلة',

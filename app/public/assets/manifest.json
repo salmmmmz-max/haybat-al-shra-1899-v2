@@ -542,7 +542,7 @@
   "wolf": {
    "url": "models/wolf.glb",
    "kind": "animal",
-   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"31b4ed7263b8919bf3a965f7b0b39b51197749fa\"}",
+   "stamp": "{\"src\":\"hf_20261115_060117_74ddf2f8-e613-4ac5-9e4b-89724af2a493.glb\",\"kind\":\"animal\",\"pipe\":\"p6a\",\"rig\":\"assets-src/animals/wolf_rigged.glb\",\"spec\":\"wolf\",\"fit\":{\"axis\":\"x\",\"meters\":1.2},\"yaw\":-1.5707963,\"texSize\":512,\"rigSha1\":\"e6ac21bd300dfa2b69e6eac6bc0ac1438df09583\"}",
    "size": [
     0.264,
     1.011,
@@ -601,14 +601,15 @@
     "tail_04"
    ],
    "pruned": 993,
-   "bytes": 299244,
+   "bytes": 299492,
    "tris": 8536,
    "lod1": {
     "url": "models/wolf.lod1.bin",
     "tris": 1706,
     "u16": true,
     "bytes": 10236
-   }
+   },
+   "rev": "c4061387f711"
   },
   "camelsit": {
    "url": "models/camelsit.glb",

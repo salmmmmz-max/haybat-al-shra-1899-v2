@@ -103,8 +103,9 @@ export function createAssets(G) {
     const meta = manifest.models[id];
     if (!meta) { models.set(id, null); return Promise.resolve(); }
     return once('model', id, models, force, async () => {
-      const side = l => (l ? fetch(BASE + l.url + v()).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
-      const [gltf, lodBuf, lod2Buf] = await Promise.all([getModelLoader().then(loader => loader.loadAsync(BASE + meta.url + v())), side(meta.lod1), side(meta.lod2)]);
+      const revision = meta.rev ? '?v=' + meta.rev : v();
+      const side = l => (l ? fetch(BASE + l.url + revision).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
+      const [gltf, lodBuf, lod2Buf] = await Promise.all([getModelLoader().then(loader => loader.loadAsync(BASE + meta.url + revision)), side(meta.lod1), side(meta.lod2)]);
       simplifyMaterials(gltf.scene);
       let mesh = null;
       gltf.scene.traverse(o => {

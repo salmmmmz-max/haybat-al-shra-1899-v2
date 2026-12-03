@@ -10,7 +10,8 @@ import { FIRST_CHAPTER, CHAPTERS, nextChapter, loadChapter } from './chapters/in
 const q = new URLSearchParams(location.search);
 const trial = [
   { name: 'duel', chapter: 7, beat: 'r_duel', sessionSave: true },
-  { name: 'wolf', chapter: 1, beat: 'c1_ridge', sessionSave: 'wolf' },
+  { name: 'wolf', chapter: 1, beat: 'c1_ridge', sessionSave: 'wolf', startLabel: 'ui.wolfTrial' },
+  { name: 'ride', chapter: 1, beat: 'c1_ride', sessionSave: 'ride', startLabel: 'ui.rideTrial' },
   { name: 'practice', chapter: 7, beat: 'r_duel', sessionSave: 'practice' },
 ].find(scene => scene.name === q.get('try'));
 // dev tools exist only in development builds (the production bundle contains no test API)
@@ -59,8 +60,8 @@ async function boot() {
     return;
   }
   G.ui.loading.set(1);
-  // Safari needs a gesture on this page before the wolf's opening footfalls can be heard.
-  if (trial?.name === 'wolf') await G.ui.loading.waitForStart(G.t('ui.wolfTrial'));
+  // Unlock sound with the tap that begins these scenes.
+  if (trial?.startLabel) await G.ui.loading.waitForStart(G.t(trial.startLabel));
   G.loop.start();
   const ch = +(q.get('ch') || 0);
   if (trial) {

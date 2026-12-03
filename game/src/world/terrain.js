@@ -213,10 +213,10 @@ export function createTerrain(G) {
   return {
     size: SIZE, half: HALF, exactRadius: HALF, material: mat,
     build, heightAt,
-    normalAt(x, z, out) {
-      hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0];
-      const l = Math.sqrt(dx * dx + 4 * E * E + dz * dz);
-      out.x = -dx / l; out.y = (2 * E) / l; out.z = -dz / l; return out;
+    normalAt(x, z, out, radius = E) {
+      hs(x + radius, z); let dx = HS[0]; hs(x - radius, z); dx -= HS[0]; hs(x, z + radius); let dz = HS[0]; hs(x, z - radius); dz -= HS[0];
+      const l = Math.sqrt(dx * dx + 4 * radius * radius + dz * dz);
+      out.x = -dx / l; out.y = (2 * radius) / l; out.z = -dz / l; return out;
     },
     slopeAt(x, z) { hs(x + E, z); let dx = HS[0]; hs(x - E, z); dx -= HS[0]; hs(x, z + E); let dz = HS[0]; hs(x, z - E); dz -= HS[0]; return Math.min(1, Math.sqrt(dx * dx + dz * dz) / (2 * E) / 0.65); },
     softAt(x, z) { return discs(def.soft, x, z, 7); },

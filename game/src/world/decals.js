@@ -9,6 +9,7 @@ import { yawOf } from '../core/math.js';
 const KIND = { hero: 0, child: 1, camel: 2, wolf: 3 };
 const QUAD = [0.42, 0.3, 0.34, 0.2];          // quad edge (m) per kind
 const SPACING = [0.7, 0.5, 1.1, 0.6];
+const HALF_TRACK_WIDTH = [0.08, 0.05, 0.28, 0.04];
 const RING = { low: 256, medium: 512, high: 768 };
 const TRAIL_MAX = 640;
 const BLOB_MAX = 32;
@@ -153,29 +154,29 @@ export function createDecals(G) {
   const _m = new THREE.Matrix4(), _s = new THREE.Matrix4();
   let ringPos = 0, side = 0;
 
-  function place(i, x, z, yaw, kind, fresh, birth, vis, sd) {
+  function place(i, x, z, yaw, kind, fresh, birth, vis, sd, atFoot = false) {
     const t = G.world.terrain;
-    t.normalAt(x, z, _n);
+    const q = QUAD[kind];
+    t.normalAt(x, z, _n, atFoot ? q * 0.25 : undefined);
     _f.set(Math.sin(yaw), 0, Math.cos(yaw));
     _f.addScaledVector(_n, -_f.dot(_n)).normalize();
     _r.crossVectors(_n, _f);
     _m.makeBasis(_r, _n, _f);
-    const q = QUAD[kind];
     _s.makeScale(q, 1, q); _m.multiply(_s);
-    _m.setPosition(x, t.heightAt(x, z) + 0.05, z);
+    _m.setPosition(x, t.heightAt(x, z) + (atFoot ? 0.006 : 0.05), z);
     prints.setMatrixAt(i, _m);
     const o = i * 4; aA[o] = kind; aA[o + 1] = fresh; aA[o + 2] = birth; aA[o + 3] = vis; aS[i] = sd;
     prints.instanceMatrix.needsUpdate = true;
     pGeo.attributes.aA.needsUpdate = true; pGeo.attributes.aS.needsUpdate = true;
   }
 
-  function print(x, z, yaw, kind, { fresh = 1, vis = 1, sd } = {}) {
+  function print(x, z, yaw, kind, { fresh = 1, vis = 1, sd, atFoot = false } = {}) {
     const k = typeof kind === 'number' ? kind : (KIND[kind] ?? 0);
     if (sd === undefined) sd = (side ^= 1);
     if (ringPos >= ringCap) ringPos = 0;
-    const off = k === 0 ? 0.08 : k === 1 ? 0.05 : k === 2 ? 0.28 : 0.04;
+    const off = atFoot ? 0 : HALF_TRACK_WIDTH[k] ?? 0.04;
     const sg = sd ? 1 : -1;
-    place(ringPos++, x + Math.cos(yaw) * off * sg, z - Math.sin(yaw) * off * sg, yaw, k, fresh, G.time.now, vis, sd);
+    place(ringPos++, x + Math.cos(yaw) * off * sg, z - Math.sin(yaw) * off * sg, yaw, k, fresh, G.time.now, vis, sd, atFoot);
   }
 
   // ---------- trails ----------
@@ -187,7 +188,7 @@ export function createDecals(G) {
     const slots = [], px = [], pz = [];
     let carry = 0, sd = 0, seed = 7 + ((points.length * 131 + Math.round((points[0].x || 0) * 3)) & 1023);
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const off = k === 0 ? 0.08 : k === 1 ? 0.05 : k === 2 ? 0.28 : 0.04;
+    const off = HALF_TRACK_WIDTH[k];
     for (let i = 1; i < points.length && free.length; i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
       if (L < 1e-4) continue;
@@ -275,11 +276,16 @@ export function createDecals(G) {
   }
 
   // ---------- events ----------
+  const visibilityOn = surface => surface === 'gravel' ? 0.3 : surface === 'soft' ? 1.15 : 1;
   G.events.on('player:step', e => {
-    if (!e) return;
-    const sf = e.surface;
-    const vis = sf === 'gravel' ? 0.3 : sf === 'soft' ? 1.15 : 1;
-    print(e.x, e.z, e.yaw, e.camel ? 'camel' : 'hero', { fresh: 1, vis, sd: e.foot === 'R' || e.foot === 'RF' || e.foot === 'RH' ? 1 : 0 });   // (P7: a camel's pad names its side)
+    if (!e || e.camel) return;
+    const vis = visibilityOn(e.surface);
+    print(e.x, e.z, e.yaw, 'hero', { fresh: 1, vis, sd: e.foot === 'R' ? 1 : 0 });
+  });
+  G.events.on('player:pad-down', e => {
+    const surface = G.world.terrain.surfaceAt(e.x, e.z);
+    const vis = visibilityOn(surface);
+    print(e.x, e.z, e.yaw, 'camel', { vis, sd: e.foot === 'RF' || e.foot === 'RH' ? 1 : 0, atFoot: true });
   });
   G.events.on('quality:changed', e => { if (e && e.tier && RING[e.tier]) { tier = e.tier; ringCap = RING[tier]; if (ringPos >= ringCap) ringPos = 0; } });
 

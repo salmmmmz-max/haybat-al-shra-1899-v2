@@ -870,6 +870,9 @@ for (const [id, m] of Object.entries(SRC.models || {})) {
   fs.writeFileSync(outFile, glb);
   entry.bytes = fs.statSync(outFile).size;
   Object.assign(entry, await writeLod(id, outFile, m.kind));
+  const revision = createHash('sha256').update(glb);
+  for (const side of [entry.lod1, entry.lod2]) if (side) revision.update(fs.readFileSync(path.join(OUT, side.url)));
+  entry.rev = revision.digest('hex').slice(0, 12);
   manifest.models[id] = entry;
   console.log(`  → ${(entry.bytes / 1024).toFixed(0)} KB`, entry.clips ? `clips: ${entry.clips.join(', ')}` : `size ${entry.size.join('×')} m`);
 }

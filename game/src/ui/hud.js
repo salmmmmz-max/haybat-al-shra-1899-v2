@@ -125,7 +125,7 @@ export function createHud(G, root, ctx) {
   const subOnT = () => { if (subT > 0 && G.state.mode === 'cine') subOn(true); }, pulseOn = () => objBox.classList.add('pulse');
   const promptEl = h('div', 'prompt-w', el), glyphEl = h('span', 'gl', promptEl), promptTx = h('span', 'tx', promptEl), pOn = flag(promptEl, 'on');
   const pNoGlyph = flag(promptEl, 'nogl');
-  let pKind = 'C', pDirty = false, pT = 0, pNew = false, pAge = 0, pG = '', pTx = '';   // pG / pTx: the text the pill shows once placed
+  let pKind = 'C', rideLesson = false, pDirty = false, pT = 0, pNew = false, pAge = 0, pG = '', pTx = '';   // pG / pTx: the text the pill shows once placed
   const countEl = h('div', 'count', el), setCountOp = fader(countEl), setCountTx = texter(countEl);
   const dlgUp = () => G.state.mode === 'dialogue' || !!ctx.dlgOn;
   const words = s => (String(s || '').trim().match(/\S+/g) || []).length;
@@ -158,6 +158,7 @@ export function createHud(G, root, ctx) {
       if (key && /(^|\.)skip$/.test(key)) { chipKey = key; chipTx.textContent = t(key); return; }   // the cinematic's skip label
       if (!key) { pOn(false); pShown = false; pWait = false; chipKey = null; return; }
       const g = glyph !== undefined ? glyph : glyphOf(key), tx = t(key);
+      rideLesson = key === 'c1_ride.prompt.ride' || key === 'c1_ride.prompt.trot';
       pG = g; pTx = tx;                                     // fix (review 2): the pill takes the new text when it is placed for it
       pKind = g === 'thumb' ? 'L' : g === 'swipe' ? 'R' : 'C'; pDirty = true; pNew = true; pShown = true;
       measFill(!g, tx); pWait = true;                       // S3: shown once placed (next frame, from the copies' measured sizes)
@@ -211,7 +212,7 @@ export function createHud(G, root, ctx) {
   for (let i = 0; i < 24; i++) occ.push({ l: 0, t: 0, r: 0, b: 0, w: 1 });
   const cand = { l: 0, t: 0, r: 0, b: 0 }, best = { x: 0, y: 0, w: 0, s: 0, wi: 0 };
   const setPL = numAttr(promptEl, 'left', 2, true, 'px'), setPT = numAttr(promptEl, 'top', 2, true, 'px'), setPW = numAttr(promptEl, 'max-width', 1, true, 'px');
-  let tbs = null, stk = null;
+  let tbs = null, stk = null, objectiveBounds = null;
   const meas = [0, 1].map(() => { const e = h('div', 'prompt-w', el); e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'visibility:hidden;pointer-events:none;transition:none'; h('span', 'gl', e); h('span', 'tx', e); return { e, nogl: flag(e, 'nogl'), mw: numAttr(e, 'max-width', 1, true, 'px'), w: 0, h: 0 }; });
   const widths = [0, 0]; let measAt = -1, measW = -1, measK = '', pWait = false, fresh = false, wantPlace = false, measV = 0, measRead = -1, nD = 0, occS = -1;
   /** what is on screen for the pill to avoid, from class flags only (no layout): the DOM rects are read again only when it changes */
@@ -233,11 +234,12 @@ export function createHud(G, root, ctx) {
     for (let i = 0; i < 2; i++) { const m = meas[i]; m.nogl(nogl); m.e.lastChild.textContent = tx; m.mw(widths[i]); }
   }
   // weights: what must never be covered first (buttons 3, HUD text and the target 2, toasts 1, the faint resting stick ring ¼)
-  function occAdd(l, t, r, b, pad, w = 2) { if (nOcc >= occ.length) return; const o = occ[nOcc++]; o.l = l - pad; o.t = t - pad; o.r = r + pad; o.b = b + pad; o.w = w; }
+  function occAdd(l, t, r, b, pad, w = 2) { if (nOcc >= occ.length) return; const o = occ[nOcc++]; o.l = l - pad; o.t = t - pad; o.r = r + pad; o.b = b + pad; o.w = w; return o; }
   function occEl(e, pad = 6, w = 2) {
     if (!e || !e.getClientRects().length) return;
     const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) return;
-    if (G.stage.rotated) { const H = G.stage.h; occAdd(q.top, H - q.right, q.bottom, H - q.left, pad, w); } else occAdd(q.left, q.top, q.right, q.bottom, pad, w);
+    if (G.stage.rotated) { const H = G.stage.h; return occAdd(q.top, H - q.right, q.bottom, H - q.left, pad, w); }
+    return occAdd(q.left, q.top, q.right, q.bottom, pad, w);
   }
   /**
    * S3: every layout read of the frame — called first in the tick (G.ui.early), before scopes, systems and the UI write anything, so
@@ -257,7 +259,7 @@ export function createHud(G, root, ctx) {
     const sg = occSig();
     if (occDirty || sg !== occS) {                                   // the rects of the HUD things on screen (only after a change)
       occDirty = false; occS = sg; nOcc = 0;
-      if (!objBox.classList.contains('none')) occEl(objBox);
+      objectiveBounds = objBox.classList.contains('none') ? null : occEl(objBox);
       if (hintEl.classList.contains('on')) occEl(hintEl);
       if (vis.strip) occEl(strip);
       for (let i = 0; i < slots.length; i++) if (slots[i].t > 0) occEl(slots[i].el, 6, 1);
@@ -280,26 +282,30 @@ export function createHud(G, root, ctx) {
   function placePill() {
     const W = G.stage.w, H = G.stage.h;
     const m = 12;
+    // The riding lesson points toward a distant crest. On a small phone, keep the instructions in the sky
+    // beside the written goal so Dhari, his mount and both thumb areas remain visible.
+    const besideGoal = rideLesson && W <= 700 && H <= 350 && objectiveBounds;
+    const obstacles = besideGoal ? nD : nOcc;
     // the spot it holds stays while it is free; once a second a clearly better free spot (nearer its thumb) may take over
     let keepS = Infinity;
     if (!pNew && best.w) {
       const sz = meas[best.wi];
       cand.l = best.x; cand.t = best.y; cand.r = best.x + sz.w; cand.b = best.y + sz.h;
-      let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]);
+      let a = 0; for (let i = 0; i < obstacles; i++) a += ovArea(cand, occ[i]);
       if (a < 1 && cand.r <= W - 4 && cand.b <= H - 4) { if (pAge < 1) return; keepS = best.s; }
     }
     pNew = false; pAge = 0;
     let bs = Infinity, bx = 0, by = 0, bw = 0, bi = 0;
     for (let wi = 0; wi < 2; wi++) {
       const pw = meas[wi].w, ph = meas[wi].h;
-      const xp = pKind === 'L' ? m + 4 : pKind === 'R' ? W - pw - m - 4 : (W - pw) / 2;
-      const yp = pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
+      const xp = besideGoal ? objectiveBounds.l - pw : pKind === 'L' ? m + 4 : pKind === 'R' ? W - pw - m - 4 : (W - pw) / 2;
+      const yp = besideGoal ? m : pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
       for (let k = 0; k <= 40; k++) {
         const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8, y = clamp(yp + dy, m, H - ph - m);
         for (let j = 0; j < 4; j++) {
           const x = clamp(j === 0 ? xp : j === 1 ? (W - pw) / 2 : j === 2 ? m + 4 : W - pw - m - 4, m, W - pw - m);
           cand.l = x; cand.t = y; cand.r = x + pw; cand.b = y + ph;
-          let a = 0; for (let i = 0; i < nOcc; i++) a += ovArea(cand, occ[i]) * occ[i].w;
+          let a = 0; for (let i = 0; i < obstacles; i++) a += ovArea(cand, occ[i]) * occ[i].w;
           const sc = a * 50 + Math.abs(y - yp) + Math.abs(x - xp) * 0.6 + wi * 30;
           if (sc < bs) { bs = sc; bx = x; by = y; bw = widths[wi]; bi = wi; }
         }
@@ -436,7 +442,8 @@ export function createHud(G, root, ctx) {
     // S3: the spot is computed from what measure() read at the start of this frame; a need that arose this frame waits for the next
     if (pShown) {
       pT -= dt; pAge += dt; if (pDirty || pT <= 0 || pWait) wantPlace = true;
-      if (wantPlace && fresh) {
+      // A new objective or bark can arrive after this frame's geometry read.
+      if (wantPlace && fresh && !occDirty) {
         placePill(); pDirty = false; wantPlace = false; pT = 0.25; fresh = false;
         if (pWait) { pWait = false; glyphEl.innerHTML = pG ? ICONS[pG] || '' : ''; pNoGlyph(!pG); promptTx.textContent = pTx; pOn(true); }
       }
