@@ -36,7 +36,9 @@ module.exports = async function rideTrial({ page, origin, engine, raw, atTitle, 
   await start.tap();
   const first = await checkpoint(rideKey, 'c1_ride', 1);
   await objective.waitFor({ timeout: 240000 });       // c1_ride sets this only after Dhari is seated on Wadha
-  const lesson = page.locator('.prompt-w.on').filter({ hasText: 'وجّه الوضحا بإبهامك الأيسر' });
+  // Linux WPE accepts touchscreen taps but reports zero hardware touch points and shows the keyboard wording.
+  const touchScreen = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const lesson = page.locator('.prompt-w.on').filter({ hasText: touchScreen ? 'وجّه الوضحا بإبهامك الأيسر' : 'وجّه الوضحا بمفاتيح الأسهم' });
   await lesson.waitFor();
   const clear = await lesson.evaluate(el => {
     const pill = el.getBoundingClientRect();

@@ -2,6 +2,7 @@
 /** Normal story title → Continue, from an isolated c1_ridge checkpoint. One 60 Hz trace includes
  * the opening shot, the reversal and the duel handover. --mix records the final stereo mix at real speed.
  * --movie saves 4.6 s at 844×390, 30 rendered frames/s, from the director and a side camera.
+ * --motion saves the native phone frame and a fixed-detail series for the animal-motion review.
  * --photos saves smaller 10 fps stills; --soles measures 16 neutral material vertices/foot.
  * Build the checkout under test with node tools/build.mjs --dev. To repeat the release film,
  * run once with --movie --soles and again with --movie --mix, using the same output directory,
@@ -18,7 +19,8 @@ const fixedStride = args.includes('--reference-stride');
 const phaseIdx = args.indexOf('--phase');
 const requestedPhase = phaseIdx < 0 ? null : Number(args[phaseIdx + 1]);
 const movie = args.includes('--movie'), photos = movie || args.includes('--photos'), mix = args.includes('--mix');
-const viewport = movie ? { width: 844, height: 390 } : { width: 640, height: 360 };
+const motion = args.includes('--motion');
+const viewport = movie || motion ? { width: 844, height: 390 } : { width: 640, height: 360 };
 async function soleIndices() {
   const i = args.indexOf('--soles');
   if (i < 0) return null;
@@ -71,7 +73,7 @@ async function capture() {
     })));
     await page.goto('http://127.0.0.1:' + server.address().port + '/?dev=1&seed=71&q=medium');
     await page.waitForFunction(() => window.__G?.state.mode === 'title');
-    if (movie) await page.addStyleTag({ content: 'body > pre { display: none !important }' });
+    if (movie || motion) await page.addStyleTag({ content: 'body > pre { display: none !important }' });
     const title = await page.evaluate(async ({ fixedStride, requestedPhase }) => {
       const G = window.__G;
       G.loop.stop(); G.loop.render = false; G.quality.freeze(true);
@@ -178,6 +180,7 @@ async function capture() {
       throw Error('Ridge checkpoint did not resume from ' + G.state.mode + ' ' + G.state.beat);
     }, soles);
     fs.mkdirSync(out, { recursive: true });
+    if (motion) { await require('./capture_animal_motion.cjs').frames(page, out, 'wolf'); return; }
     const stride = movie ? 2 : 6;
     for (let frame = 0; frame < 720; frame += stride) {
       const sample = frame / stride;

@@ -376,7 +376,7 @@ export function createQuadruped(G, modelId, opts = {}) {
 
   // p5_smooth S2: updateB's per-pad loops as small functions (inline, a big mid-tier function boxed their numbers every frame);
   // QB carries this tick's values (fields, written in place)
-  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, slope: 0, sinSlope: 0, cosSlope: 1, sinPitch: 0, cosPitch: 1, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity, hmin: -Infinity, vn: 0, dv: 0, ph: 0, gi: 0, vg: 0, sc: 1, tc: 0, tj: 0 };
+  const QB = { v: 0, duty: 0, f: 0, sweep: 0, td: 0, sw: 1, sy: 0, cy: 1, slope: 0, sinSlope: 0, cosSlope: 1, sinPitch: 0, cosPitch: 1, turnBank: 0, dt: 0, wasIdle: false, kneelK: 0, hmax: Infinity, hmin: -Infinity, vn: 0, dv: 0, ph: 0, gi: 0, vg: 0, sc: 1, tc: 0, tj: 0 };
   /** pad i: planted / swinging / stepping this tick */
   function padFoot(i) {
     const p = root.position, T = G.world.terrain, dt = QB.dt, kneelK = QB.kneelK, wasIdle = QB.wasIdle, duty = QB.duty, sweep = QB.sweep, f = QB.f;
@@ -444,8 +444,11 @@ export function createQuadruped(G, modelId, opts = {}) {
     const lx = land ? lg.px * scale : (pd.x - p.x) * cy - (pd.z - p.z) * sy, lz = land ? (lg.pz + td * sweep) * scale : (pd.x - p.x) * sy + (pd.z - p.z) * cy;   // pad in the heading frame (lx = body +x)
     // The girdle follows the trunk around its belly pivot. Project it into the heading frame before
     // testing the leg's reach; on a crest, treating it as level can put the downhill pad inside the dune.
-    const girdleY = S.roll + (lg.gy - S.roll) * QB.cosPitch - (lg.gz + 0.15) * QB.sinPitch;
-    const girdleZ = -0.15 + (lg.gy - S.roll) * QB.sinPitch + (lg.gz + 0.15) * QB.cosPitch;
+    // A banked turn also raises the outer girdle and lowers the inner one about the belly.
+    // The turn bank is at most 6 degrees, so its first-order vertical offset is sufficient.
+    const height = lg.gy - S.roll + lg.x * QB.turnBank;
+    const girdleY = S.roll + height * QB.cosPitch - (lg.gz + 0.15) * QB.sinPitch;
+    const girdleZ = -0.15 + height * QB.sinPitch + (lg.gz + 0.15) * QB.cosPitch;
     const hz0 = lz / scale - girdleZ, tl = Math.min(TILT, 0.8 * Math.abs(Math.atan2(hz0, lg.gy))), Lp = lg.fy - PADJ;
     const hz = Math.max(0, Math.abs(hz0) - Lp * Math.sin(tl)), hx = lx / scale - lg.px;
     // Reserve part of the pad length for the heel-to-toe roll on an incline.
@@ -546,7 +549,8 @@ export function createQuadruped(G, modelId, opts = {}) {
     // (a small shift toward the stance side: most of the roll still shows at the saddle — the pace's side-to-side rocking)
     const sway = amt * ((gw[0] / sw) * -0.01 * Math.cos(TAU * (ph - 0.875)) + (gw[1] / sw) * -0.015 * Math.cos(TAU * (ph - 0.7)));
     let pitch = amt * ((gw[0] / sw) * 0.026 * Math.sin(2 * TAU * ph) + (gw[1] / sw) * 0.017 * Math.sin(2 * TAU * (ph - 0.1)) + (gw[2] / sw) * 0.087 * Math.cos(TAU * (ph - 0.5)));
-    roll += -clamp(0.035 * v * wS, -0.105, 0.105) + shake;                 // lean into the turn (≤ 6°)
+    QB.turnBank = -clamp(0.035 * v * wS, -0.105, 0.105);
+    roll += QB.turnBank + shake;                 // lean into the turn (≤ 6°)
     // One loaded side per stride. Ignore turning in place, teleports and the settling spring after a stop.
     const dir = !idle && !jump && vNow > 0.25 ? Math.sign(roll - trunkRoll) : 0;
     if (dir && rollDir === -dir) {
