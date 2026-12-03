@@ -1,0 +1,1336 @@
+{
+  "date": "2026-12-01",
+  "repository": "salmmmmz-max/haybat-al-shra-1899-v2",
+  "branch": "review/player-experience-20261201",
+  "base_commit": "51f2812ff54b8a269a06f4a64abce565e38bddca",
+  "base_game_tree": "8fe6052330196025b918aa1d47875bfb31461024",
+  "build_stamp": "0.0.0-mx4wfx73",
+  "source_files": [
+    {
+      "path": "game/src/chapters/ch4.js",
+      "size": 42654,
+      "sha": "7f8c01b5fd5eb212e709a24c40ac75fdae4fb585"
+    },
+    {
+      "path": "game/src/chapters/ch5.js",
+      "size": 45871,
+      "sha": "0c16e63e426ffb10656fa9271112b3fc03763f8d"
+    },
+    {
+      "path": "game/src/content/story/c5.ar.js",
+      "size": 24082,
+      "sha": "f7eaf10ca78757d69e5b848e4576c22cfd9bd4fc"
+    },
+    {
+      "path": "game/src/content/world.ar.js",
+      "size": 1579,
+      "sha": "9f4f7472a79bd24c743885459480b6211a0227d6"
+    },
+    {
+      "path": "game/src/systems/world.js",
+      "size": 9999,
+      "sha": "4c974c6601baa9c85a84b9b7a268ed297d1969e2"
+    },
+    {
+      "path": "game/src/ui/menus.js",
+      "size": 21915,
+      "sha": "27a8788d68043c99aee95852c8b1de546f597be5"
+    },
+    {
+      "path": "game/src/ui/strings.ui.ar.js",
+      "size": 8706,
+      "sha": "f76750d12ac8505d1e5aafc82c3290272b979dfa"
+    },
+    {
+      "path": "game/src/ui/styles.css",
+      "size": 33702,
+      "sha": "60120aa91d3a93be1787d3d62bc8550d1e5be20b"
+    },
+    {
+      "path": "game/src/ui/touch.js",
+      "size": 15575,
+      "sha": "d1d864f9c2c69087b8af4f236406255e55f6a025"
+    },
+    {
+      "path": "game/tools/check_world.cjs",
+      "size": 37138,
+      "sha": "f8ab23bf865ff4f924a34cc77d8c0938cbe33c8f"
+    }
+  ],
+  "unit": {
+    "command": "npm test",
+    "tests": 57,
+    "pass": 57,
+    "fail": 0,
+    "skipped": 0
+  },
+  "controls_ui": {
+    "errors": [],
+    "checks": [
+      {
+        "name": "first activation and teaching toast",
+        "pass": true,
+        "detail": {
+          "cruise": true,
+          "move": {
+            "x": 0,
+            "y": 1
+          },
+          "run": true,
+          "shown": true,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 2.57,
+            "player": {
+              "x": -15.15,
+              "y": 1.48,
+              "z": 8.26,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 5.95
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 42,
+              "tris": 154040,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "tap stop clears movement/run",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 2.6,
+            "player": {
+              "x": -15.04,
+              "y": 1.48,
+              "z": 8.15,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 3.73
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 42,
+              "tris": 154040,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "second activation does not repeat toast",
+        "pass": true,
+        "detail": {
+          "cruise": true,
+          "move": {
+            "x": 0,
+            "y": 1
+          },
+          "run": true,
+          "shown": true,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 3.13,
+            "player": {
+              "x": -12.89,
+              "y": 1.48,
+              "z": 6.13,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 5.98
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 42,
+              "tris": 154040,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "second finger stops captured steering",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 3.17,
+            "player": {
+              "x": -12.77,
+              "y": 1.48,
+              "z": 6.02,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 3.75
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 42,
+              "tris": 154040,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "old steering pointer cannot rearm",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 3.7,
+            "player": {
+              "x": -12.58,
+              "y": 1.48,
+              "z": 5.84,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 0
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 42,
+              "tris": 154040,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "keyboard stop Enter",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 4.27,
+            "player": {
+              "x": -10.61,
+              "y": 1.48,
+              "z": 3.99,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 3.73
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 41,
+              "tris": 145608,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "keyboard stop Space",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 4.83,
+            "player": {
+              "x": -8.35,
+              "y": 1.48,
+              "z": 1.86,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 3.75
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 40,
+              "tris": 135429,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "pullback stop retained",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 5.43,
+            "player": {
+              "x": -5.93,
+              "y": 1.48,
+              "z": -0.32,
+              "yaw": 2.01,
+              "mode": "foot",
+              "speed": 3.05
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 40,
+              "tris": 148220,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "pause cancels cruise",
+        "pass": true,
+        "detail": {
+          "cruise": false,
+          "move": {
+            "x": 0,
+            "y": 0
+          },
+          "run": false,
+          "shown": false,
+          "toasts": [
+            "السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف."
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": "w1",
+            "beat": "w_free",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 5.98,
+            "player": {
+              "x": -3.76,
+              "y": 1.48,
+              "z": -2.35,
+              "yaw": 2.33,
+              "mode": "foot",
+              "speed": 5.98
+            },
+            "objective": null,
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 39,
+              "tris": 145060,
+              "textures": 22,
+              "geometries": 73
+            },
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "cruise-small-large-text fits viewport",
+        "pass": true,
+        "detail": {
+          "rotated": false,
+          "width": 568,
+          "height": 320,
+          "bounds": {
+            ".cruise-stop": {
+              "x": 24,
+              "y": 106,
+              "w": 125,
+              "h": 44,
+              "display": "flex"
+            },
+            ".tb.pause": {
+              "x": 24,
+              "y": 12,
+              "w": 48,
+              "h": 48,
+              "display": "flex"
+            },
+            ".stick": {
+              "x": 74,
+              "y": 164,
+              "w": 112,
+              "h": 112,
+              "display": "block"
+            }
+          }
+        }
+      },
+      {
+        "name": "cruise-portrait fits viewport",
+        "pass": true,
+        "detail": {
+          "rotated": true,
+          "width": 390,
+          "height": 844,
+          "bounds": {
+            ".cruise-stop": {
+              "x": 240,
+              "y": 24,
+              "w": 44,
+              "h": 102,
+              "display": "flex"
+            },
+            ".tb.pause": {
+              "x": 330,
+              "y": 24,
+              "w": 48,
+              "h": 48,
+              "display": "flex"
+            },
+            ".stick": {
+              "x": 44,
+              "y": 74,
+              "w": 112,
+              "h": 112,
+              "display": "block"
+            }
+          }
+        }
+      },
+      {
+        "name": "world menu stays paused",
+        "pass": true,
+        "detail": {
+          "mode": "title",
+          "paused": true,
+          "text": "العالم\n\nالربع الخالي — ١٨٩٩م\n\nأكمل العالم\nالإعدادات"
+        }
+      },
+      {
+        "name": "ending recap null",
+        "pass": true,
+        "detail": "تمّت\nفي ظلّ الجال شربتَ نصيبك لتُبصر الطريق.\nمضيتَ عن الغريب… فسقاه الشيخ، وتعلّمتَ.\nواجهتَ كبير الذئاب ولم تعرف اسمه.\nنزلتَ إلى البئر وبندقك على كتفك.\nهيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة.\nصُنعت بـ Higgsfield\nالرخص\nالعب من جديد\nالفصول"
+      },
+      {
+        "name": "ending recap spare",
+        "pass": true,
+        "detail": "تمّت\nفي ظلّ الجال شربتَ نصيبك لتُبصر الطريق.\nمضيتَ عن الغريب… فسقاه الشيخ، وتعلّمتَ.\nواجهتَ كبير الذئاب ولم تعرف اسمه.\nرددتَ الحلال وعفوتَ عن العقيد بعدما دخل في وجهك.\nنزلتَ إلى البئر وبندقك على كتفك.\nهيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة.\nصُنعت بـ Higgsfield\nالرخص\nالعب من جديد\nالفصول"
+      },
+      {
+        "name": "ending recap ransom",
+        "pass": true,
+        "detail": "تمّت\nفي ظلّ الجال شربتَ نصيبك لتُبصر الطريق.\nمضيتَ عن الغريب… فسقاه الشيخ، وتعلّمتَ.\nواجهتَ كبير الذئاب ولم تعرف اسمه.\nرددتَ الحلال وأخذتَ ذلول العقيد بسلوم العرب… وحفظتَ وجهه.\nنزلتَ إلى البئر وبندقك على كتفك.\nهيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة.\nصُنعت بـ Higgsfield\nالرخص\nالعب من جديد\nالفصول"
+      },
+      {
+        "name": "no page errors",
+        "pass": true,
+        "detail": []
+      }
+    ]
+  },
+  "world": {
+    "check": "world",
+    "pass": true,
+    "items": {
+      "W3.desktop": {
+        "pass": true,
+        "detail": {
+          "foot": 17.8,
+          "verb": "w_mount",
+          "mounted": true,
+          "vmax": 9.95,
+          "ride": 57.6,
+          "verb2": "w_dismount",
+          "dismounted": true,
+          "gait": null,
+          "inCircle": true
+        }
+      },
+      "W5.desktop": {
+        "pass": true,
+        "detail": {
+          "verb": "w_sleep",
+          "day0": 0,
+          "day": 1,
+          "phase": "morning",
+          "sky": "morning",
+          "beats": [
+            "w_sleep",
+            "w_free"
+          ],
+          "saves": [
+            "sleep"
+          ],
+          "fadeMax": 1,
+          "line": "صباح اليوم الأول",
+          "toast": [
+            "ليلة الوصول — المضرب نايم والنار باقية",
+            "صباح اليوم الأول"
+          ],
+          "at": {
+            "x": 0.6,
+            "z": -2.4
+          },
+          "camelLeft": {
+            "x": 35.81,
+            "z": 35.34
+          },
+          "camelMorning": {
+            "x": 35.81,
+            "z": 35.34
+          },
+          "camelMoved": 0.003,
+          "camelSaved": {
+            "x": 35.81,
+            "z": 35.34,
+            "yaw": 1.2
+          },
+          "camelOff": 0.003
+        }
+      },
+      "W6.desktop": {
+        "pass": true,
+        "detail": {
+          "saved": {
+            "p": {
+              "x": 120.5,
+              "z": 64.25,
+              "yaw": 0.75
+            },
+            "c": {
+              "x": 116,
+              "z": 70
+            },
+            "day": 1,
+            "reasons": [
+              "sleep",
+              "hidden"
+            ],
+            "copyBytes": [
+              505,
+              505
+            ]
+          },
+          "restored": {
+            "ch": "w1",
+            "beat": "w_free",
+            "mode": "play",
+            "sky": "morning",
+            "day": 1,
+            "phase": "morning",
+            "p": {
+              "x": 120.5,
+              "z": 64.25,
+              "yaw": 0.75,
+              "mounted": false
+            },
+            "c": {
+              "x": 116,
+              "z": 70
+            },
+            "bounds": {
+              "x": 45,
+              "z": 95,
+              "r": 330
+            },
+            "loaded": {
+              "from": "a",
+              "damaged": [],
+              "seq": 4,
+              "newer": false
+            }
+          },
+          "dPlayer": 0,
+          "dCamel": 0
+        }
+      },
+      "W7.desktop": {
+        "pass": true,
+        "detail": {
+          "oneDamaged": {
+            "loaded": {
+              "from": "b",
+              "damaged": [
+                "a"
+              ],
+              "seq": 5,
+              "newer": false
+            },
+            "p": {
+              "x": 120.5,
+              "z": 64.25,
+              "yaw": 0.75,
+              "mounted": false
+            },
+            "day": 1
+          },
+          "bothDamaged": {
+            "loaded": {
+              "from": "fresh",
+              "damaged": [
+                "a",
+                "b"
+              ],
+              "seq": 0,
+              "newer": false
+            },
+            "p": {
+              "x": -17,
+              "z": 10,
+              "yaw": 2.33,
+              "mounted": false
+            },
+            "day": 0
+          }
+        }
+      },
+      "W8.desktop": {
+        "pass": true,
+        "detail": {
+          "storyUnchanged": true,
+          "keys": [
+            "hs1899.save.v1",
+            "hs1899.world.v1",
+            "hs1899.world.v1.b"
+          ],
+          "worldMaster": 0.37,
+          "session": [],
+          "lastSaves": [
+            "settings",
+            "activity:shard"
+          ]
+        }
+      },
+      "W9.desktop": {
+        "pass": true,
+        "detail": {
+          "label": "العالم · نسخة dev",
+          "stampLTR": "dev",
+          "overSettings": {
+            "button": true,
+            "settings": true,
+            "onSettings": false,
+            "hitIsLabel": false,
+            "backOnPause": true
+          },
+          "codeLen": 134,
+          "type": 3,
+          "line": {
+            "v": 1,
+            "e": "world",
+            "b": "dev",
+            "d": 0,
+            "s": 0.6,
+            "bt": [
+              [
+                "w_free",
+                0
+              ]
+            ],
+            "h": [],
+            "hp": [],
+            "f": {
+              "p50": 16.7,
+              "p95": 16.7,
+              "n": 35
+            }
+          },
+          "identifiers": [],
+          "copiedNote": "انتسخ ✓",
+          "clipboardMatches": true,
+          "hiddenInPlay": true,
+          "shownInPlay": true
+        }
+      },
+      "W13.desktop": {
+        "pass": true,
+        "detail": {
+          "ready": true,
+          "mounted": true,
+          "mountVerb": "w_mount",
+          "restartHidden": true,
+          "main": true,
+          "expected": {
+            "day": 1,
+            "phase": "morning",
+            "p": {
+              "x": -29.216561656491198,
+              "z": 38.77986707202855,
+              "yaw": 1
+            },
+            "c": {
+              "x": -30,
+              "z": 40,
+              "yaw": 1
+            }
+          },
+          "captured": {
+            "world": {
+              "player": {
+                "x": -29.22,
+                "z": 38.78,
+                "yaw": 1
+              },
+              "camel": {
+                "x": -30,
+                "z": 40,
+                "yaw": 1
+              }
+            },
+            "day": 1,
+            "phase": "morning"
+          },
+          "afterMain": {
+            "mode": "title",
+            "paused": true,
+            "title": true,
+            "options": [
+              "أكمل العالم",
+              "الإعدادات"
+            ],
+            "heading": "العالم",
+            "beats": []
+          },
+          "expectedOptions": [
+            "أكمل العالم",
+            "الإعدادات"
+          ],
+          "worldHeading": "العالم",
+          "settings": true,
+          "inSettings": true,
+          "afterSettings": {
+            "preserved": true,
+            "master": 0.35
+          },
+          "afterHidden": {
+            "preserved": true,
+            "settings": true,
+            "paused": true,
+            "mode": "title"
+          },
+          "backVisible": true,
+          "afterBack": {
+            "mode": "title",
+            "paused": true,
+            "title": true,
+            "options": [
+              "أكمل العالم",
+              "الإعدادات"
+            ],
+            "heading": "العالم",
+            "beats": []
+          },
+          "backPreserved": true,
+          "copiesPreserved": true,
+          "continued": true,
+          "resumed": true,
+          "afterContinue": {
+            "mode": "play",
+            "beat": "w_free",
+            "paused": false,
+            "menuOpen": false,
+            "day": 1,
+            "phase": "morning",
+            "sky": "morning",
+            "mounted": false,
+            "p": {
+              "x": -29.22,
+              "z": 38.78
+            },
+            "c": {
+              "x": -30,
+              "z": 40
+            },
+            "beats": [
+              "w_free"
+            ]
+          },
+          "saves": [
+            "menu",
+            "settings",
+            "hidden"
+          ],
+          "story": [
+            "{\"v\":2,\"id\":\"plantedSave\",\"chapter\":3,\"beat\":\"c3_fire\",\"flags\":{\"ration\":\"giver\"},\"settings\":{\"quality\":\"low\",\"master\":0.5},\"unlocked\":4}",
+            "{\"v\":2,\"id\":\"plantedSave\",\"chapter\":3,\"beat\":\"c3_fire\",\"flags\":{\"ration\":\"giver\"},\"settings\":{\"quality\":\"low\",\"master\":0.5},\"unlocked\":4}",
+            "{\"v\":2,\"id\":\"plantedSave\",\"chapter\":3,\"beat\":\"c3_fire\",\"flags\":{\"ration\":\"giver\"},\"settings\":{\"quality\":\"low\",\"master\":0.5},\"unlocked\":4}"
+          ]
+        }
+      },
+      "W3.phone": {
+        "pass": true,
+        "detail": {
+          "foot": 17.8,
+          "verb": "w_mount",
+          "mounted": true,
+          "vmax": 9.95,
+          "ride": 57.6,
+          "verb2": "w_dismount",
+          "dismounted": true,
+          "gait": null,
+          "inCircle": true
+        }
+      },
+      "W5.phone": {
+        "pass": true,
+        "detail": {
+          "verb": "w_sleep",
+          "day0": 0,
+          "day": 1,
+          "phase": "morning",
+          "sky": "morning",
+          "beats": [
+            "w_sleep",
+            "w_free"
+          ],
+          "saves": [
+            "sleep"
+          ],
+          "fadeMax": 1,
+          "line": "صباح اليوم الأول",
+          "toast": [
+            "ليلة الوصول — المضرب نايم والنار باقية",
+            "صباح اليوم الأول"
+          ],
+          "at": {
+            "x": 0.6,
+            "z": -2.4
+          },
+          "camelLeft": {
+            "x": 35.81,
+            "z": 35.34
+          },
+          "camelMorning": {
+            "x": 35.81,
+            "z": 35.34
+          },
+          "camelMoved": 0.003,
+          "camelSaved": {
+            "x": 35.81,
+            "z": 35.34,
+            "yaw": 1.2
+          },
+          "camelOff": 0.003
+        }
+      },
+      "W6.phone": {
+        "pass": true,
+        "detail": {
+          "saved": {
+            "p": {
+              "x": 120.5,
+              "z": 64.25,
+              "yaw": 0.75
+            },
+            "c": {
+              "x": 116,
+              "z": 70
+            },
+            "day": 1,
+            "reasons": [
+              "sleep",
+              "hidden"
+            ],
+            "copyBytes": [
+              505,
+              505
+            ]
+          },
+          "restored": {
+            "ch": "w1",
+            "beat": "w_free",
+            "mode": "play",
+            "sky": "morning",
+            "day": 1,
+            "phase": "morning",
+            "p": {
+              "x": 120.5,
+              "z": 64.25,
+              "yaw": 0.75,
+              "mounted": false
+            },
+            "c": {
+              "x": 116,
+              "z": 70
+            },
+            "bounds": {
+              "x": 45,
+              "z": 95,
+              "r": 330
+            },
+            "loaded": {
+              "from": "a",
+              "damaged": [],
+              "seq": 4,
+              "newer": false
+            }
+          },
+          "dPlayer": 0,
+          "dCamel": 0
+        }
+      },
+      "W8.phone": {
+        "pass": true,
+        "detail": {
+          "storyUnchanged": true,
+          "keys": [
+            "hs1899.save.v1",
+            "hs1899.world.v1",
+            "hs1899.world.v1.b"
+          ],
+          "worldMaster": 0.37,
+          "session": [],
+          "lastSaves": [
+            "settings",
+            "activity:shard"
+          ]
+        }
+      },
+      "W12": {
+        "pass": true,
+        "detail": {
+          "storyPageLinks": false,
+          "uiFilesNamingIt": [],
+          "worldMetaNoindex": true,
+          "headersNoindex": true
+        }
+      }
+    }
+  },
+  "story": {
+    "check": "story",
+    "pass": true,
+    "items": {
+      "S-1:4": {
+        "pass": true,
+        "keys": {
+          "text": 38,
+          "talk": 22
+        },
+        "files": [
+          "ch4",
+          "ch4-fx",
+          "jambiya",
+          "kit"
+        ],
+        "mode": "play",
+        "beat": "c4_stranger",
+        "badText": [],
+        "badTalk": [],
+        "inBoot": []
+      },
+      "S-2:4": {
+        "pass": true,
+        "steps": 1410,
+        "beats": 5,
+        "last": "c4_ridge",
+        "timedOut": false,
+        "ended": true,
+        "raw": null,
+        "samples": 7,
+        "errors": [],
+        "missing": [],
+        "pageErrors": [],
+        "refused": [
+          "ch5-XJW5HCJB.js"
+        ]
+      },
+      "S-1:5": {
+        "pass": true,
+        "keys": {
+          "text": 89,
+          "talk": 39
+        },
+        "files": [
+          "ch5",
+          "walk-lib",
+          "jambiya",
+          "kit"
+        ],
+        "mode": "play",
+        "beat": "c5_scout",
+        "badText": [],
+        "badTalk": [],
+        "inBoot": []
+      },
+      "S-2:5": {
+        "pass": true,
+        "steps": 3410,
+        "beats": 8,
+        "last": "c5_end",
+        "timedOut": false,
+        "ended": true,
+        "raw": null,
+        "samples": 16,
+        "errors": [],
+        "missing": [],
+        "pageErrors": [],
+        "refused": []
+      }
+    }
+  },
+  "production_ui": {
+    "errors": [],
+    "ending": {
+      "text": "تمّت\nفي ظلّ الجال سقيتَ فهيدًا نصيبك.\nسقيتَ الغريب آخر مائك… فصار الماء عهدًا.\nقرأتَ أثر الأمعط قبل أن تراه.\nرددتَ الحلال وعفوتَ عن العقيد بعدما دخل في وجهك.\nنزلتَ إلى البئر أعزل… دخيلًا لا غازيًا.\nهيبتك في مجلس البئر: تامّة… صدقٌ ونسبٌ ودخالة.\nصُنعت بـ Higgsfield\nالرخص\nالعب من جديد\nالفصول",
+      "visible": true,
+      "bodyScroll": 130,
+      "bodyHeight": 192,
+      "scrollHeight": 322,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "w": 568,
+        "h": 320
+      },
+      "buttons": [
+        {
+          "text": "العب من جديد",
+          "x": 288,
+          "y": 247,
+          "w": 242,
+          "h": 49
+        },
+        {
+          "text": "الفصول",
+          "x": 38,
+          "y": 247,
+          "w": 242,
+          "h": 49
+        }
+      ],
+      "testAPI": false
+    },
+    "world": {
+      "title": "العالم\n\nالربع الخالي — ١٨٩٩م\n\nأكمل العالم\nالإعدادات",
+      "testAPI": false,
+      "buttons": [
+        "أكمل العالم",
+        "الإعدادات"
+      ]
+    },
+    "pass": true
+  },
+  "budget_static": {
+    "gate": "budget",
+    "pass": true,
+    "items": {
+      "boot-gzip": {
+        "pass": true,
+        "bytes": 334956,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "base": 334770,
+        "overBase": 186,
+        "raw": 1061688,
+        "files": [
+          "game.js 157971",
+          "chunks/chunk-4YZISWEH.js 3226",
+          "chunks/chunk-QPX4B4BX.js 144198",
+          "chunks/chunk-4TJMVXQO.js 26991",
+          "chunks/chunk-QJTNYA3W.js 2570"
+        ]
+      },
+      "release": {
+        "pass": true,
+        "stamp": "0.0.0-mx4wfx73",
+        "problems": []
+      },
+      "world-boot-gzip": {
+        "pass": true,
+        "bytes": 334583,
+        "limit": 335000,
+        "cap": 335000,
+        "hardCap": 350000,
+        "raw": 1060646,
+        "files": [
+          "world.js 157601",
+          "chunks/chunk-4YZISWEH.js 3226",
+          "chunks/chunk-QPX4B4BX.js 144198",
+          "chunks/chunk-4TJMVXQO.js 26991",
+          "chunks/chunk-EXCCIKED.js 2567"
+        ]
+      },
+      "world-release": {
+        "pass": true,
+        "stamp": "0.0.0-mx4wfx73",
+        "problems": []
+      }
+    }
+  },
+  "budget_scenes": {
+    "gate": "budget",
+    "pass": true,
+    "items": {
+      "c4_collapse": {
+        "label": "ch4 collapse",
+        "pass": true,
+        "calls": 52,
+        "tris": 220510,
+        "skinned": 7,
+        "texMB": 25.4,
+        "programs": 34,
+        "at": {
+          "calls": "c4_collapse/play@0",
+          "tris": "c4_collapse/play@537",
+          "skinned": "c4_collapse/play@0",
+          "texMB": "c4_collapse/play@1499"
+        },
+        "fails": [],
+        "warns": [
+          "programs 34 > study target 32"
+        ],
+        "beats": [
+          "c4_collapse"
+        ],
+        "sim": 26.5,
+        "loadTexMB": 25.4
+      },
+      "c5_signal": {
+        "label": "ch5 c5_signal (caravan cast + beacon)",
+        "pass": true,
+        "calls": 65,
+        "tris": 156952,
+        "skinned": 9,
+        "texMB": 26.7,
+        "programs": 33,
+        "at": {
+          "calls": "c5_signal/cine@1329",
+          "tris": "c5_signal/play@536",
+          "skinned": "c5_signal/cine@1329",
+          "texMB": "c5_signal/cine@1499"
+        },
+        "fails": [],
+        "warns": [
+          "programs 33 > study target 32"
+        ],
+        "beats": [
+          "c5_signal"
+        ],
+        "sim": 26.4,
+        "loadTexMB": 26.7
+      },
+      "w1_free": {
+        "label": "world L1 free play (camp, ridge wolves, camel)",
+        "pass": true,
+        "calls": 57,
+        "tris": 185403,
+        "skinned": 7,
+        "texMB": 25.4,
+        "programs": 33,
+        "at": {
+          "calls": "w_free/play@176",
+          "tris": "w_free/play@176",
+          "skinned": "w_free/play@170",
+          "texMB": "w_free/play@1799"
+        },
+        "fails": [],
+        "warns": [
+          "programs 33 > study target 32"
+        ],
+        "beats": [
+          "w_free"
+        ],
+        "sim": 31.1,
+        "loadTexMB": 25.4
+      }
+    }
+  },
+  "css_gzip9": {
+    "game": 6413,
+    "world": 6413
+  },
+  "boot_js_plus_css_gzip9": {
+    "game": 341369,
+    "world": 340996
+  },
+  "visual_inspection": {
+    "collapse": "both water branches, 2s/10s, reduced motion; final world-space three-quarter shot",
+    "verdict": "low/high, reduced motion, Jaber testimony",
+    "touch": "844x390,568x320 at textScale1.3,390x844 rotated",
+    "production_ui": "568x320 at textScale1.3, ending after scroll and world title"
+  },
+  "limits": [
+    "Chromium + SwiftShader; no physical iPhone/Safari performance certification",
+    "Shader-program counts 34/33/33 exceed the study target32; the existing hard scene gate passes",
+    "Collapse support-hand animation remains unimplemented",
+    "No external Codex task launched; authentication returned401",
+    "No main merge or live deployment"
+  ]
+}

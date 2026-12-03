@@ -4,7 +4,7 @@
  *  began is taken back); a slower drag still looks. Their styles live in combat-hud.js.
  *  p4_combat C2-08: «تنحَّ» (combat only, above-left of «صدّ») dodges toward the stick (none = backwards); a fast swipe off «صدّ» too. */
 import { clamp } from '../core/math.js';
-import { h, icon, flag, texter, numAttr, ring, pop } from './dom.js';
+import { h, icon, flag, texter, numAttr, ring, pop, onPress } from './dom.js';
 import { ICONS } from './art.js';
 
 const R = 56, DEAD = 0.12;
@@ -14,11 +14,7 @@ const FLICK_PX = 40, FLICK_MS = 180;                 // p2_combat: dodge flick
 /** p4_move M1-08 run / ride lock: past the rim onto the mark (≥ LOCK_R·R, within ±LOCK_DEG of straight up) for LOCK_ARM s, then
  *  release → the gait is kept (G.input.cruise = true: the stick reads as pushed ahead with the run gate open). A touch on the stick
  *  side steers it; pulling back (y < −0.5) cancels; so do menus, cinematics and dialogue (the layer hides). Story limits still win. */
-const LOCK_R = 1.2, LOCK_DEG = 30, LOCK_ARM = 0.25, MARK_R = 1.35;
-const CSS = `.stick.run{box-shadow:0 0 0 3px var(--gold),0 0 18px 4px #e9b95c88}
-.stick b.lk{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid var(--gold);border-radius:4px;opacity:0;transform:translate(0,-${(MARK_R * R).toFixed(0)}px) rotate(45deg);transition:opacity .12s,background .12s;pointer-events:none}
-.stick.run b.lk{opacity:.8}.stick.arm b.lk{background:var(--gold);opacity:1}
-.stick.cruise{opacity:.85}.stick.cruise i{background:var(--gold)}.stick.cruise b.lk{opacity:1;background:var(--gold)}`;
+const LOCK_R = 1.2, LOCK_DEG = 30, LOCK_ARM = 0.25;
 const _pt = { x: 0, y: 0 };
 
 export function createTouch(G, root, ctx) {
@@ -26,18 +22,33 @@ export function createTouch(G, root, ctx) {
   const el = h('div', 'touch off', root);
   const pad = h('div', 'pad', el);
   const stick = h('div', 'stick hint', el), knob = h('i', '', stick); h('b', 'lk', stick);
-  if (!document.getElementById('hs-touch-p4move')) { const st = document.createElement('style'); st.id = 'hs-touch-p4move'; st.textContent = CSS; document.head.appendChild(st); }
   const lookX = () => Math.PI / G.stage.w, lookY = () => Math.PI / 1.5 / G.stage.h;
 
   let moveId = null, lookId = null, ox = 0, oy = 0, lx = 0, ly = 0, run = false, used = false;
   let fT0 = 0, fsx = 0, fsy = 0, flicked = false, accX = 0, accY = 0;      // p2_combat: the flick of the look pointer
   const CUI = () => G.sys.combat && G.sys.combat.ui;
   const stOn = flag(stick, 'on'), stRun = flag(stick, 'run'), stHint = flag(stick, 'hint', true), stArm = flag(stick, 'arm'), stCruise = flag(stick, 'cruise');
-  let cruise = false, overT = -1, armed = false;                           // M1-08
+  let cruise = false, overT = -1, armed = false, cruiseTaught = false;     // M1-08
+  // A stable stop target below pause / the tester label: active only during cruise, clear of the default stick even on a 320 px stage.
+  const cruiseStop = h('button', 'tb cruise-stop hidden', el, t('ui.cruise.stop')), stopHide = flag(cruiseStop, 'hidden', true);
+  cruiseStop.type = 'button';
+  const stopCruise = () => {
+    if (!cruise) return;
+    const id = moveId;
+    setCruise(false); endMove();                       // also forget a held steering thumb: its later lift must not re-arm cruise
+    if (id !== null) { try { pad.releasePointerCapture(id); } catch { /* synthetic pointer */ } }
+    ctx.vib(8);
+  };
+  onPress(cruiseStop, stopCruise);
+  // A second thumb does not generate click: stop on contact even while the steering pointer is still held.
+  cruiseStop.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); stopCruise(); });
   G.input.cruise = false;
   function setCruise(on) {
-    cruise = !!on; G.input.cruise = cruise; stCruise(cruise);
-    if (cruise) { G.input.setMove(0, 1, 'ui'); if (!run) { run = true; G.input.setHeld('run', true, 'ui'); } knob.style.transform = `translate(0px,${-R}px)`; stRun(true); }
+    cruise = !!on; G.input.cruise = cruise; stCruise(cruise); stopHide(!cruise);
+    if (cruise) {
+      G.input.setMove(0, 1, 'ui'); if (!run) { run = true; G.input.setHeld('run', true, 'ui'); } knob.style.transform = `translate(0px,${-R}px)`; stRun(true);
+      if (!cruiseTaught) { cruiseTaught = true; G.ui.hud.toast(t('ui.cruise.help'), 6); }
+    }
   }
   function placeStick(x, y) { stick.style.transform = `translate3d(${x}px,${y}px,0)`; }
   placeStick(Math.max(110, G.stage.w * 0.14), G.stage.h - 110);

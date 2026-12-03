@@ -56,7 +56,7 @@ export function createMenus(G, root, ctx) {
 
   // ---------------------------------------------------------------- title
   const title = layer('title', 'title');
-  const tt = h('div', 'tt', title); h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt); h('p', '', tt, t('ui.subtitle'));
+  const tt = h('div', 'tt', title), titleHead = h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt); h('p', '', tt, t('ui.subtitle'));
   const tBtns = h('div', 'btns', title);
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
@@ -195,9 +195,9 @@ export function createMenus(G, root, ctx) {
   // ---------------------------------------------------------------- pause
   const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
-  btn(pCol, t('ui.restartBeat'), () => { menus.showPause(false); G.sys.director.restartBeat(); });
+  const restartB = btn(pCol, t('ui.restartBeat'), () => { menus.showPause(false); G.sys.director.restartBeat(); });
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
-  btn(pCol, t('ui.mainMenu'), () => { menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle(); });
+  btn(pCol, t('ui.mainMenu'), () => { if (G.sys.world) return G.sys.world.openMenu(); menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle(); });
   // ---------------------------------------------------------------- ending
   const end = layer('ending', 'ending'); const eP = panel(end, t('ui.theEnd'), false);
   // p1_ui UX-03: the two buttons are a footer outside the scrolling recap — always whole on screen
@@ -226,6 +226,13 @@ export function createMenus(G, root, ctx) {
     get settingsOpen() { return screens.settings.classList.contains('on'); },
     showTitle() {
       menus.hideAll(); tBtns.textContent = '';
+      const world = G.sys.world;
+      titleHead.textContent = world ? G.t('w.menu.title') : t('ui.title');
+      if (world) {
+        btn(tBtns, G.t('w.menu.continue'), () => { menus.hideAll(); world.start(); }, 'primary');
+        btn(tBtns, t('ui.settings'), () => openSettings('title'));
+        open('title'); return;
+      }
       const cont = G.save.hasProgress;      // a resumable journey (finishing the story once does not hide it after a chapter is re-entered)
       if (cont) btn(tBtns, t('ui.continue'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: true }); }, 'primary');
       btn(tBtns, t('ui.start'), () => {
@@ -241,6 +248,7 @@ export function createMenus(G, root, ctx) {
     },
     showPause(on) {
       if (!on) { pauseOpen = false; menus.hideAll(); if (G.time.scale === 0) G.setPaused(false); return; }
+      restartB.style.display = G.sys.world ? 'none' : '';
       pauseOpen = true; for (const k in screens) if (k !== 'pause') close(k); open('pause');
     },
     showEnding(summary) {
@@ -248,7 +256,8 @@ export function createMenus(G, root, ctx) {
       recap.textContent = '';
       const T = k => (G.story && G.story.text && G.story.text[k]) || null;   // the screenplay's own summary lines
       const lines = [T('c5_end.sum.ration.' + (flags.ration || 'self')), T('c5_end.sum.water.' + (flags.gaveWater ? 'gave' : 'refused')),
-        T('c5_end.sum.wolf.' + (flags.sawWolfPrint ? 'named' : 'unnamed')), T('c5_end.sum.rifle.' + (flags.leftRifle ? 'left' : 'kept')),
+        T('c5_end.sum.wolf.' + (flags.sawWolfPrint ? 'named' : 'unnamed')), flags.raid ? T('c5_end.sum.raid.' + flags.raid) : null,
+        T('c5_end.sum.rifle.' + (flags.leftRifle ? 'left' : 'kept')),
         T('c5_end.sum.haybah.' + Math.max(0, Math.min(4, flags.haybah | 0)))].filter(Boolean);
       if (!lines.length) lines.push(t('ui.recap.generic'));
       void stats;
