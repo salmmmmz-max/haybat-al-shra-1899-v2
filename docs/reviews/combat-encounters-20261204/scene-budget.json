@@ -1,0 +1,92 @@
+{
+  "source": "0880e89ff3de46529975b55ee2b91d2f8e5617ef",
+  "command": "node tools/gate_budget.cjs --release --browser webkit --fresh",
+  "staticChecks": {
+    "boot-gzip": 334535,
+    "release": true,
+    "world-boot-gzip": 334174,
+    "world-release": true
+  },
+  "passedScenes": [
+    "c0_rifles",
+    "c1_ridge",
+    "c2_storm",
+    "c3_wolves",
+    "r_wave3",
+    "r_duel",
+    "c4_collapse",
+    "c5_signal",
+    "w1_free",
+    "w1_night",
+    "w1_ridge",
+    "w1_well",
+    "w1_stray",
+    "w1_catch"
+  ],
+  "limits": {
+    "calls": 120,
+    "tris": 250000,
+    "skinned": 12,
+    "texMB": 64,
+    "programsAdvisory": 32
+  },
+  "maxima": {
+    "calls": {
+      "value": 65,
+      "scenes": [
+        "c5_signal"
+      ]
+    },
+    "tris": {
+      "value": 214760,
+      "scenes": [
+        "c4_collapse"
+      ]
+    },
+    "skinned": {
+      "value": 9,
+      "scenes": [
+        "c0_rifles",
+        "c5_signal"
+      ]
+    },
+    "texMB": {
+      "value": 32.1,
+      "scenes": [
+        "w1_free",
+        "w1_night",
+        "w1_ridge",
+        "w1_well",
+        "w1_stray",
+        "w1_catch"
+      ]
+    },
+    "programs": {
+      "value": 36,
+      "scenes": [
+        "w1_night"
+      ]
+    }
+  },
+  "advisories": {
+    "w1_free": [
+      "programs 35 > study target 32"
+    ],
+    "w1_night": [
+      "programs 36 > study target 32"
+    ],
+    "w1_ridge": [
+      "programs 35 > study target 32"
+    ],
+    "w1_well": [
+      "programs 35 > study target 32"
+    ],
+    "w1_stray": [
+      "programs 35 > study target 32"
+    ],
+    "w1_catch": [
+      "programs 35 > study target 32"
+    ]
+  },
+  "rawSha256": "4970dabfccc58ccd7b943be44df18018afce8a4a66381f5a31cd0ef9ad223bad"
+}

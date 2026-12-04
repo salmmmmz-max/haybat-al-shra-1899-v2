@@ -4,6 +4,7 @@
  * (harness/accept_combat.js) and the movement checks (harness/gate_fps.js) run with the simulation stepped as at 20, 30, 60 and 120 Hz
  * (one page per rate, private harness build: node tools/build.mjs --dev --tag gate) and must give the same outcomes as at 60 Hz.
  *   node tools/gate_fps.cjs                    both suites, all rates            --suite move|combat    --hz 30,120
+ *   node tools/gate_fps.cjs --suite combat --only K-02 --seed 71    repeat one matchup on a chosen encounter seed
  *   node tools/gate_fps.cjs --selftest         T10/T30 proof: the same runs with deliberately frame-dependent bugs (&break=1:
  *                                              frame-locked movement, frame-counted fight clock; &break=gap: the attack gap
  *                                              counted in ticks, review R7) must FAIL the comparison (exit 0 when they all do)
@@ -95,6 +96,8 @@ async function runAll(jobs) {
       page.on('pageerror', e => errors.push('pageerror: ' + String(e && e.message || e).slice(0, 300)));
       page.on('console', x => { if (x.type() === 'error') errors.push(x.text().slice(0, 300)); });
       const q = new URLSearchParams({ m: 'gate_fps', ...(j.hz === 'rt' ? {} : { test: '1' }), q: 'medium', hz: String(j.hz), suite: j.suite, ...(j.break ? { break: j.break === true ? '1' : j.break } : {}), ...(j.only ? { only: j.only } : {}) });
+      if (flag('seed')) q.set('seed', arg('seed'));
+      if (j.suite === 'combat' && !j.only && flag('only')) q.set('only', arg('only'));
       try {
         await page.goto(`${base}/harness-gate/harness.html?${q}`, { waitUntil: 'load' });
         await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 180000 });

@@ -1,0 +1,20 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "check": "production-combat-navigation",
+      "pass": true,
+      "engine": "chromium",
+      "persistentCopies": 4,
+      "round": "٢/٢",
+      "restart": "٠/٢",
+      "changedDrill": "shove",
+      "resumedStory": "c2_ration",
+      "sessionSurvivedReload": true,
+      "blockedAndRetriedEntries": [
+        "practice",
+        "combat"
+      ]
+    }
+  ]
+}

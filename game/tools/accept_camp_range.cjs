@@ -60,8 +60,10 @@ const manifest = () => Object.fromEntries([
           localStorage.clear(); for (const key of ['hs1899.world.v1', 'hs1899.world.v1.b']) localStorage.setItem(key, value);
           localStorage.setItem('hs1899.save.v1', '{"v":2,"chapter":1,"beat":"c1_fire","flags":{}}');
         }, seal(fixture));
+        // Level assets load on the browser clock before the first beat. Start the simulated clock afterwards.
+        const waitForWorld = () => page.waitForFunction(() => !!window.__hs?.G.state.beat, null, { timeout: 60000 });
         const install = async () => {
-          await page.waitForFunction(() => window.__hs?.G.sys.world, null, { polling: 200 });
+          await waitForWorld();
           await page.evaluate(async () => {
             const G = __hs.G;
             G.state.fastText = false;
@@ -241,10 +243,10 @@ const manifest = () => Object.fromEntries([
           await page.evaluate(() => __hs.until(g => g.state.beat === 'w_free' && g.state.mode === 'play', 1800));
           const deferred = await page.evaluate(() => ({ ...__hs.G.sys.world.progress.camp.active }));
           const clean = await page.evaluate(() => ({ cameraSky: __hs.G.actors.cam.sky, combatHook: !!__hs.G.actors.player.combat,
-            props: ['campRangeBoards', 'campRangeCentres', 'campStarCairn'].map(n => __hs.G.scene.getObjectByName(n)?.count) }));
+            props: ['campRangeBoards', 'campRangePoles', 'campStarCairn'].map(n => __hs.G.scene.getObjectByName(n)?.count) }));
           check(!clean.cameraSky && !clean.combatHook && clean.props.every(n => n === 0), 'defer clears activity props and camera', clean);
           await page.reload({ waitUntil: 'load' });
-          await page.waitForFunction(() => window.__hs?.G.sys.world, null, { polling: 200 });
+          await waitForWorld();
           await page.evaluate(() => __hs.until(g => g.state.beat === 'w_free' && g.state.mode === 'play', 12000));
           const restored = await page.evaluate(() => ({ ...__hs.G.sys.world.progress.camp.active }));
           check(JSON.stringify(deferred) === JSON.stringify(restored), 'deferred attempt, seed, mistakes and clock survive reload', { deferred, restored });
@@ -339,7 +341,7 @@ const manifest = () => Object.fromEntries([
         await page.evaluate(() => __hs.until(g => !!g.sys.world.lastReceipt && g.state.beat === 'w_free', 2400));
         result.end = await page.evaluate(() => ({ receipt: __hs.G.sys.world.lastReceipt, state: __hs.state(), shots: __rangeTest.shots, found: __rangeTest.found,
           travelled: __rangeTest.travelled, cameraSky: __hs.G.actors.cam.sky, combatHook: !!__hs.G.actors.player.combat,
-          rangeVisible: ['campRangeBoards', 'campRangeCentres', 'campStarCairn'].map(n => __hs.G.scene.getObjectByName(n)?.count), errors: __hs.errors,
+          rangeVisible: ['campRangeBoards', 'campRangePoles', 'campStarCairn'].map(n => __hs.G.scene.getObjectByName(n)?.count), errors: __hs.errors,
           story: localStorage.getItem('hs1899.save.v1') }));
         check(result.end.receipt?.completed === (name !== 'shoot-fail'), 'persisted activity result', result.end.receipt);
         if (name === 'shoot-fail') check(result.end.receipt.reason === 'misses', 'miss limit has its own failure reason');
@@ -348,6 +350,17 @@ const manifest = () => Object.fromEntries([
         check(!result.end.cameraSky && !result.end.combatHook && result.end.rangeVisible.every(n => n === 0), 'props and camera clean up after activity', result.end);
         check(!errors.length && !result.end.errors.length, 'no runtime errors', { page: errors, game: result.end.errors });
         check(result.end.story === '{"v":2,"chapter":1,"beat":"c1_fire","flags":{}}', 'story save remains separate');
+        if (name === 'shoot-basic') {
+          const released = await page.evaluate(() => {
+            const G = __hs.G, released = [];
+            const batches = G.scene.children.filter(o => o.isInstancedMesh && o.name.startsWith('camp'));
+            for (const batch of batches) batch.addEventListener('dispose', () => released.push(batch.name));
+            G.world.level.unload();
+            return { expected: batches.map(o => o.name).sort(), actual: released.sort() };
+          });
+          check(released.expected.length === 7 && JSON.stringify(released.actual) === JSON.stringify(released.expected),
+            'unloading the region disposes every course instance batch exactly once', released);
+        }
         result.pass = true;
       } catch (e) { result.error = String(e.stack || e); console.error(name, result.error); try { await page.screenshot({ path: path.join(OUT, 'range-error-' + name + '.png') }); } catch {} }
       finally { await Promise.allSettled(responseJobs); saveReport(); await context.close(); }

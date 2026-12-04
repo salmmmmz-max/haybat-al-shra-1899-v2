@@ -1,0 +1,182 @@
+{
+  "pass": true,
+  "date": "2026-12-04",
+  "branch": "codex/combat-choice-20261204",
+  "baseCommit": "895db4a937f1c2441ed55d735baf897871429948",
+  "build": "0.0.0-mx95tlai",
+  "sourceSha256": {
+    "app/public/assets/manifest.json": "18c4d373f86ebc87829ee650e0f9e8cec39491c95ac9e8b144fcf5773892bc74",
+    "app/public/assets/models/dhari.glb": "3fa7c4e8e4fbb6ce8d9c26ad88d2e158de5c11e63ed06a5eaeaf1b5e58e7d3a8",
+    "game/assets.sources.json": "dc29de69eaa77dfbd0e5d1ff263520a518f53ee3765906d35556bd945b9bb739",
+    "game/release-notes.json": "be61ef6169f57e8ee2616c30ddb5f831d48076d6244f1d218d86fa5f635a47b2",
+    "game/src/actors/raiders.js": "5da249e64e8fa192a2cd965daf80acde3144b4eed5bb08df77da1a15082a42ba",
+    "game/src/audio/motion.js": "eb69f0f37d935c46dcbf385051c848dadac3cc530e883b2564713855a3fcc0ad",
+    "game/src/chapters/combat-trial.js": "08f24d73af13b4224192db3154993cb68fd4cc58c56366d8c02ee59540cad4fb",
+    "game/src/chapters/raid.js": "1e6a9de1ec13146f4be724c6558a68ed367df8cb9dd3499f3f3d67326ef620b9",
+    "game/src/content/story/raid.ar.js": "6797d919e6ff8010f239dff9e6310a8d80ce4bda52a4d2e2a6284564ec20a20e",
+    "game/src/core/input.js": "b5b00c02c6d17367a351c4ffacf7182f000cffdce23dbdb79e5806babaa1a3fb",
+    "game/src/main.js": "c0a92dcee13b17c72270f877f49a41a713c62d32fe5fe8998913a24e3ff0ff36",
+    "game/src/systems/combat.js": "ac65cafc9d66cda802f7fe1fd7e62eed7483046c7c4dfcf4d2baa2906233f228",
+    "game/src/systems/juice.js": "f126a211e751b400141a286b6a944ced8cba21ceb8dc06aa39cea22f7216cb9e",
+    "game/src/ui/combat-hud.js": "fee3d8d770980f2159c7fce9b6e83b5ea5a8b4b102c861ef329e0cf7d8d6ec8a",
+    "game/src/ui/hud.js": "36674811c30d69a897688af7dcfe7ff95a72affdf6fd856b7ddeace121772a12",
+    "game/src/ui/menus.js": "a1c4a458e31ff395711c384e5efe0209e19ae6439f492f36bdc65ab23cf3f440",
+    "game/src/ui/strings.ui.ar.js": "9a09a4733136b71d14a91f27bab64033416d8512793ba0459d45906d8eefb6db",
+    "game/src/ui/styles.css": "9bbdf32862892c986274cd0b1fa4d1aeefa37954e9c3a1c48e5b184c43560b05",
+    "game/src/ui/touch.js": "f8a2f9e86876769a30643119df33e0dd63bf8ce8537de033355427857ca6ea25",
+    "game/tests/unit/combat-technique.test.js": "6ca3dac884b6da9273fd08f89fd5f92c6244d332df06760684b4a29972d782dc",
+    "game/tests/unit/input.test.js": "d2cf43de1186c15674c81c20e3c012de7fb15fd71c3e3089ef492009b7312fe2",
+    "game/tools/accept_combat_shove.cjs": "3307ef746662e39cf8b0654dd3407c4ab943c6e42a27fd3bc48aaf8275c56838",
+    "game/tools/capture_combat_techniques.cjs": "3d0a575b3ebf2a04e3c2ed3c82b63a082a1514e3b7cee03c5361b26d7cd06a38",
+    "game/tools/check_combat_trial.cjs": "1e99c4f369a64ed510e7a5c0b9ac6baa0271fc439a704e63fb37e854c06f3ad7",
+    "game/tools/check_technique_controls.cjs": "734614018ff7d571bb1bdb5aa639fdbac48f53c0b8f72b25552e713e5d54a75b",
+    "game/tools/combat-motion.mjs": "b06a6d94ecbae603b2372f06f86a9b90ab0e0bd479c264232d4a1be594e839f8"
+  },
+  "checks": {
+    "unit": {
+      "pass": 211,
+      "fail": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "artifact": "unit-summary.json"
+    },
+    "actualTrial": {
+      "pass": true,
+      "rounds": 6,
+      "persistentCopiesUnchanged": 4,
+      "exitCode": 0,
+      "artifact": "trial-acceptance.json"
+    },
+    "shoveCollision": {
+      "pass": true,
+      "cases": 6,
+      "ratesHz": [
+        20,
+        60
+      ],
+      "exitCode": 0,
+      "artifact": "shove-integration.json"
+    },
+    "existingCombat": {
+      "assertionsPass": 18,
+      "assertionsFail": 0,
+      "artifact": "combat-regression.json",
+      "runnerExitCode": 130,
+      "note": "All18 assertions and page-error report completed; temporary runner hung in browser cleanup and was interrupted. No claim of a clean process exit."
+    },
+    "combatControls": {
+      "pass": true,
+      "layouts": 4,
+      "textScale": 1.3,
+      "viewports": [
+        [
+          568,
+          320
+        ],
+        [
+          390,
+          844
+        ]
+      ],
+      "safeInsets": [
+        44,
+        44,
+        21
+      ],
+      "exitCode": 0,
+      "artifact": "technique-controls.json"
+    },
+    "productionUi": {
+      "pass": true,
+      "cases": [
+        "metadata",
+        "ui-568",
+        "ui-390"
+      ],
+      "exitCode": 0,
+      "artifact": "app-ui.json"
+    },
+    "productionTrial": {
+      "pass": true,
+      "exitCode": 0,
+      "artifact": "production-trial.json"
+    },
+    "staticBudget": {
+      "pass": true,
+      "storyGzipBytes": 334071,
+      "worldGzipBytes": 333750,
+      "limit": 335000,
+      "artifact": "static-budget.json"
+    },
+    "sceneBudget": {
+      "pass": true,
+      "artifact": "scene-budget.json"
+    },
+    "motion": {
+      "artifact": "motion/motion-review.md",
+      "visualReview": true,
+      "finiteBladeGapM": 0.032,
+      "firstVisiblePalmGapM": 0.0043,
+      "frontFootTravelLast100msM": 0.043
+    }
+  },
+  "independentReview": {
+    "pass": true,
+    "findingsFixed": [
+      "short-screen title settings unreachable",
+      "pause missing change-drill"
+    ],
+    "finalReview": "Source and evidence checked after fixes; no new blocking finding."
+  },
+  "artifactSha256": {
+    "actual-spar.png": "9ba1ef376460e810c62706fc4a30eff47aca2e4233f42c42d3186e0bf0ae85ab",
+    "after.json": "c4ba4e47d0a48db7fa328751539bdc2f0190a2d383e288f3d9cfbf81cea50432",
+    "after.png": "8e7e2528dccdd16b5fe5860c6181fa11c0c771daa1be84ab2e7faec367dc58db",
+    "app-ui.json": "f66905c48f32adb81764fbeab3420a3cd2979db61eb225595ebbb9c4b7c2ae3d",
+    "before-practice.json": "f8a5465f8d70413970b3b862d9255cd7ef8fbe35d9fc1f9f2318cb1a076ae5c4",
+    "before.json": "a8c5da3c05875f247867bda5c99c528f5c7896598d019056305a87e4e43c6d4a",
+    "before.png": "085fe026c80996a89728869a3c48af9c33f5ee4d3e3e6230d53464fdb0fef1c9",
+    "combat-regression.json": "738024957ed2eb2e15628e5d4408700504e26089a52aac93ca0b379d60cf89e2",
+    "controls-390x844-notch.png": "f3e3beb9426ea859b1d3f301bb0288351d2f90a612dcebc3efdc2b9f2d8c1acf",
+    "controls-390x844-plain.png": "a2dfc5d683cbda3d39c614bbe303c3814ec35c43148a4c34d9eee680189c6af0",
+    "controls-568x320-notch.png": "537a1b9d2e6377ef8b06895fb435cc7d003787e6b18bd272f8b2284967193857",
+    "controls-568x320-plain.png": "41c71908108b62cb994353aec976fdd527999d7ccdaa5a99ea5df4ae9892a103",
+    "motion/final-contact-strip.jpg": "e845a9629c4679203f04d1ec1b67132239baecfbe39fcccc819185faf4476e5c",
+    "motion/motion.json": "41a2819ce884c9931b5d92f6aa2c88bfd253f2a2c8acb4fa7c99b26be865ffa9",
+    "production-trial.json": "92781cb81a80c6ae39809d77ca95735a4be85fa12c51fcac09f5e44d45f50911",
+    "production-trial.png": "d32808a9f6e18ccfc2d09a3c4163c1aacca2ed845634d366443996b675d0876f",
+    "production-ui/after-story-changes-390.png": "1e7b22001c5801f2c46046e1a6f0da75fb29f1380ef6a2b3908e98d6b2f5daea",
+    "production-ui/after-story-changes-568.png": "c67a5b34758de7b8bd96b6ea6be39f4ffcd740e95ba60f497ee00a696b4e8a15",
+    "production-ui/after-story-title-390.png": "f1c252e65b921d620ac9a7623ce24e2dc18f3ae6838a4d80d2d6792bc77c6eba",
+    "production-ui/after-story-title-568.png": "636d43b659dc5cc07b111d2301be697a2a881d32b29b2cef6bac3fc65cfc2312",
+    "production-ui/after-trial-changes-390.png": "f08eba8b9009d0cd3640369e702762f57d1e9ddb8ba06e1394fc9b850f578113",
+    "production-ui/after-trial-changes-568.png": "78e6e23d3239a1ad4c772070a6bf605b11b030337cabc8bdee3bf8d3cdc05fdc",
+    "production-ui/after-trial-title-390.png": "28f702b25806c2dad892e88f51500aeb9ee8c39ffabbe3527c6496951705c171",
+    "production-ui/after-trial-title-568.png": "8dcc527d949a620d262efb5afb768b3dfa2fa6259e8482b954eeb5eb433bff96",
+    "production-ui/after-world-changes-390.png": "46272cd3ccd36e5b87a0c3d5a4c9a3d19b810809fe8c18b31b71d26f6d96584b",
+    "production-ui/after-world-changes-568.png": "9dea5cadc67a9f8c658506aa8929c37e92b03efc1fe2460c5cab29d1ac3ff662",
+    "production-ui/after-world-title-390.png": "9939b8dc6da5eee27d9a5556b3995e01c5922a41a1114c03203f9f07c3d13a26",
+    "production-ui/after-world-title-568.png": "779963780b2acd5f68409555ef43bc5a00dca44c2d27ff4545c3e76d7e0e3c4a",
+    "scene-budget.json": "661a1c5078fb160b06c4b890251d48bb3b4de77fe1d3eb2d6aad0f3aa27d34c9",
+    "shove-integration-before-prop-fix.json": "ed272a731185f70bad98a12f18000cf04c4a0a4716602796a234cdaba3327cd1",
+    "shove-integration-initial.json": "057ab9695bc519bfa9adff50a6cffe5a214fce4a16503984cc443f8defa8380b",
+    "shove-integration.json": "b974e5ba84751cddffb12daa7183c97d1d18e3be60a79f600620042b6edb8071",
+    "static-budget.json": "7ac54d711667b3297546a5466b413659d33d405acad538234d18a8a6239a9de1",
+    "technique-controls.json": "e11e8954ce069bc4c78ad19d373b81aed4e8e6b4e5cd8e7ec6458dc4b93eaf9f",
+    "trial-acceptance.json": "11eb9468596c4eba770639b3b18e7ec45b9f5989426461fb753327b08069ad9a",
+    "trial-initial-failure.json": "696b52ada09e6b20aac960721e1f001c60993a630cf00736bba07c219590ce4a",
+    "unit-summary.json": "5e9a7803bbc7910cc26b13d8df60f4871c04b95b17e39ec55a6947072eae4df3"
+  },
+  "limits": [
+    "Chromium with SwiftShader, not physical iPhone/Safari performance.",
+    "No human audio listening acceptance.",
+    "No independent player enjoyment study.",
+    "Contact diagnostics sample specific poses; not continuous mesh collision or a paired takedown.",
+    "Historical failed evidence is preserved as diagnosis, not counted as passing acceptance."
+  ],
+  "delivery": {
+    "permanentUrl": "https://haybat-al-shra-1899-v2-play.vercel.app/?try=combat",
+    "mode": "protected preview",
+    "sourceCommitAndDeployment": "Recorded in the review pull request after immutable upload and deployment identity verification; no main merge or production promotion."
+  }
+}

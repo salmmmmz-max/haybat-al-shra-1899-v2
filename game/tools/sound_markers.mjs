@@ -172,7 +172,7 @@ const T = combat.TIMING, CL = raiders.CLIP, ST = T.strike;
 const HUMANS = Object.entries(MAN.models).filter(([, v]) => v.kind === 'humanoid').map(([k]) => k);
 /** sound-bearing clips per model (the build fails when one of them has no marker) */
 const REQUIRED = {
-  dhari: ['walk', 'run', 'backstep', 'slash', 'slash2', 'thrust', 'counter', 'parry', 'dodge', 'dodgeL', 'dodgeB', 'down', 'fall', 'getup', 'kick', 'aim'],
+  dhari: ['walk', 'run', 'backstep', 'slash', 'slash2', 'thrust', 'counter', 'shove', 'parry', 'dodge', 'dodgeL', 'dodgeB', 'down', 'fall', 'getup', 'kick', 'aim'],
   raider: ['walk', 'run', 'backstep', 'slash', 'slash2', 'down', 'situp'],
   leader: ['walk', 'run', 'backstep', 'slash', 'slash2', 'thrust', 'shove', 'down', 'situp'],
   wolf: ['walk', 'trot', 'run', 'stalk', 'lunge', 'bite'],
@@ -228,6 +228,9 @@ for (const id of [...HUMANS, 'wolf']) {
     if (m.has('situp')) { const c = []; for (const [b, f] of [['LeftFoot', 'L'], ['RightFoot', 'R']]) for (const t of placements(m, 'situp', b, 0, null, 0.35, 0.12)) c.push(mkp(m, 'situp', t, f)); add(id, 'situp', c); }
   }
 }
+// combat-motion.mjs retargets the leader's shove without changing clip time.
+if (MAN.models.dhari?.clips?.includes('shove') && out.models.leader?.shove)
+  add('dhari', 'shove', out.models.leader.shove.map(mark => ({ ...mark })));
 for (const [id, clips] of Object.entries(REQUIRED)) for (const c of clips) {
   const has = MAN.models[id] && (MAN.models[id].clips || []).includes(c);
   if (has && !(out.models[id] && out.models[id][c] && out.models[id][c].length)) errors.push(`${id}.${c}: a sound-bearing clip with no marker`);

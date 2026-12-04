@@ -1,0 +1,189 @@
+{
+  "baseline": "f314c869fe07dac4af7da7bba886dd624456beda",
+  "source": "9728ab7be05e72f3fce652290b97457bca97553c",
+  "scene": "C3 is the local flash/report synchronization row, exercised in chapter 7 r_rifle.",
+  "procedure": "Begin at the ordinary story menu in a development build with a saved chapter 7 checkpoint. Tap Continue and the chapter dialogue, then use the ordinary action key twice. Record native AudioBufferSourceNode.start time before analysis and the actual submitted WebGL frame containing the first in-frustum sprite draw. Low-resolution software WebGL skips most intervening landscape draws and draws every flash. Both shots reached the following dialogue. Physical display, speaker and headset latency were not measured.",
+  "metric": "Centre of the first played 3 ms RMS window within 12 dB of the strongest 3 ms, corrected for buffer offset and playback rate; C3 requires a sprite contact, one source and an offset within ±20 ms. A later reverberation continues naturally.",
+  "beforeChromium": {
+    "oldGateWholeFilePeakMs": 351,
+    "ordinaryStory": [
+      {
+        "source": "sfx_musket_1",
+        "audioFrameMinusFlashFrameMs": -50.0,
+        "decodedAttackMs": 1.5
+      },
+      {
+        "source": "sfx_musket_2",
+        "audioFrameMinusFlashFrameMs": -33.4,
+        "decodedAttackMs": 2.5
+      }
+    ]
+  },
+  "after": {
+    "chromium": {
+      "capturedOn": "9728ab7",
+      "normalStory": [
+        {
+          "source": "sfx_musket_2",
+          "audioFrameMinusFlashFrameMs": 0.0,
+          "decodedAttackMs": 2.51,
+          "estimatedAttackAfterFrameSubmissionMs": 2.91
+        },
+        {
+          "source": "sfx_musket_1",
+          "audioFrameMinusFlashFrameMs": 0.0,
+          "decodedAttackMs": 1.49,
+          "estimatedAttackAfterFrameSubmissionMs": 2.19
+        }
+      ],
+      "syncRows": {
+        "C1": {
+          "contacts": 1,
+          "starts": 1,
+          "worstMs": 0,
+          "extras": 0,
+          "doubles": 0
+        },
+        "C3": {
+          "contacts": 1,
+          "starts": 1,
+          "worstMs": 2,
+          "extras": 0,
+          "doubles": 0
+        },
+        "C7": {
+          "contacts": 7,
+          "starts": 7,
+          "worstMs": 0,
+          "extras": 0,
+          "doubles": 0
+        }
+      },
+      "errors": []
+    },
+    "webkit": {
+      "capturedOn": "9728ab7",
+      "normalStory": [
+        {
+          "source": "sfx_musket_1",
+          "audioFrameMinusFlashFrameMs": 0.0,
+          "decodedAttackMs": 1.49,
+          "estimatedAttackAfterFrameSubmissionMs": 2.49
+        },
+        {
+          "source": "sfx_musket_2",
+          "audioFrameMinusFlashFrameMs": 0.0,
+          "decodedAttackMs": 2.49,
+          "estimatedAttackAfterFrameSubmissionMs": 2.49
+        }
+      ],
+      "syncRows": {
+        "C1": {
+          "contacts": 1,
+          "starts": 1,
+          "worstMs": 0,
+          "extras": 0,
+          "doubles": 0
+        },
+        "C3": {
+          "contacts": 1,
+          "starts": 1,
+          "worstMs": 2,
+          "extras": 0,
+          "doubles": 0
+        },
+        "C7": {
+          "contacts": 7,
+          "starts": 7,
+          "worstMs": 0,
+          "extras": 0,
+          "doubles": 0
+        }
+      },
+      "errors": []
+    }
+  },
+  "decodeChecks": {
+    "sampleOrder": [
+      "recording 1 at 44.1 kHz",
+      "recording 2 at 44.1 kHz",
+      "recording 1 at 48 kHz",
+      "recording 2 at 48 kHz"
+    ],
+    "stockAttackMs": {
+      "chromium": [
+        1.5,
+        2.5,
+        1.5,
+        2.5
+      ],
+      "webkit": [
+        25.45,
+        27.44,
+        25.5,
+        27.5
+      ]
+    },
+    "correctedAttackMs": {
+      "chromium": [
+        1.5,
+        2.5,
+        1.5,
+        2.5
+      ],
+      "webkit": [
+        1.5,
+        2.5,
+        1.5,
+        2.5
+      ]
+    }
+  },
+  "negativeControls": {
+    "direct": {
+      "pass": true,
+      "worst": 2,
+      "count": 1,
+      "sounds": 1
+    },
+    "delayed": {
+      "pass": false,
+      "worst": 42,
+      "count": 1,
+      "sounds": 1
+    },
+    "missing-flash": {
+      "pass": false,
+      "worst": null,
+      "count": 0,
+      "sounds": 1
+    },
+    "missing-report": {
+      "pass": false,
+      "worst": null,
+      "count": 1,
+      "sounds": 0
+    }
+  },
+  "sceneGate": "node tools/check_sync.cjs --only rifle --browser chromium|webkit",
+  "pass": true,
+  "offlineEvent": {
+    "key": "rifle_fire",
+    "mmax": -12.89,
+    "I": -14.23,
+    "Isteady": -14.23,
+    "peak": -4.06,
+    "sound": true,
+    "rms": -13.3,
+    "gr": -3.78,
+    "ids": [
+      "sfx_musket_1"
+    ],
+    "cues": [
+      "gun.fire"
+    ],
+    "errors": [],
+    "grMin": -3.78
+  },
+  "laterRevision": "9b99229 changes the melee update subdivision for display jitter. It is outside the captures above."
+}

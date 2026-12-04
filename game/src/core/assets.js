@@ -40,7 +40,7 @@ export function createAssets(G) {
       // Browsers cache rejected module URLs. On a retry, request this build's same chunk with a fresh key.
       const retry = failures && document.querySelector('script[data-model-loader]')?.dataset.modelLoader;
       const module = retry ? import(new URL(retry + '?retry=' + failures, document.baseURI).href) : import('./model-loader.js');
-      modelLoader = module.then(m => m.createModelLoader(meshoptStats)).catch(error => {
+      modelLoader = module.then(m => m.createModelLoader(G, meshoptStats)).catch(error => {
         failures++;
         modelLoader = null;
         throw error;
@@ -58,24 +58,6 @@ export function createAssets(G) {
       else console.warn('[assets] manifest http', r.status);
     } catch (e) { console.warn('[assets] no manifest', e); }
     return manifest;
-  }
-
-  /** GLB materials → cheap matte Lambert sharing the base-colour map (painterly look, mobile friendly). */
-  function simplifyMaterials(root) {
-    const cache = new Map();
-    root.traverse(o => {
-      if (!o.isMesh) return;
-      const src = o.material;
-      let m = cache.get(src);
-      if (!m) {
-        m = new THREE.MeshLambertMaterial({ map: src.map || null, color: src.color ? src.color.clone() : 0xffffff, side: src.side });
-        if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = Math.min(4, G.renderer.capabilities.getMaxAnisotropy()); }
-        m.name = src.name; G.shade.patch(m); cache.set(src, m);
-        if (src.dispose) src.dispose();
-      }
-      o.material = m;
-      o.castShadow = false; o.receiveShadow = false;
-    });
   }
 
   /** run `work()` once per item; a rejection is remembered (not cached) so a later call retries it */
@@ -105,26 +87,9 @@ export function createAssets(G) {
     return once('model', id, models, force, async () => {
       const revision = meta.rev ? '?v=' + meta.rev : v();
       const side = l => (l ? fetch(BASE + l.url + revision).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null);
-      const [gltf, lodBuf, lod2Buf] = await Promise.all([getModelLoader().then(loader => loader.loadAsync(BASE + meta.url + revision)), side(meta.lod1), side(meta.lod2)]);
-      simplifyMaterials(gltf.scene);
-      let mesh = null;
-      gltf.scene.traverse(o => {
-        if (o.isMesh && !mesh) mesh = o;
-        if (o.isSkinnedMesh) { o.frustumCulled = false; }  // the actor wrapper assigns explicit bounds and re-enables culling
-        if (o.isMesh && !o.isSkinnedMesh) { o.geometry.computeBoundingSphere(); }
-      });
-      const entry = { scene: gltf.scene, animations: gltf.animations || [], meta, mesh, lod1: null, lodIndex: null, lod2: null, lod2Index: null };
-      // reduced index buffers over the template's own vertex buffers (LOD2 = far crowds only, see tools/assets.mjs)
-      const share = (buf, l) => {
-        const index = new THREE.BufferAttribute(l.u16 ? new Uint16Array(buf) : new Uint32Array(buf), 1);
-        const g = new THREE.BufferGeometry();
-        for (const name in mesh.geometry.attributes) g.setAttribute(name, mesh.geometry.attributes[name]);
-        g.setIndex(index); g.boundingSphere = mesh.geometry.boundingSphere; g.boundingBox = mesh.geometry.boundingBox;
-        return [g, index];
-      };
-      if (lodBuf && mesh) [entry.lod1, entry.lodIndex] = share(lodBuf, meta.lod1);
-      if (lod2Buf && mesh) [entry.lod2, entry.lod2Index] = share(lod2Buf, meta.lod2);
-      return entry;
+      const loader = getModelLoader();
+      const lod = side(meta.lod1), lod2 = side(meta.lod2);
+      return (await loader)(BASE + meta.url + revision, meta, lod, lod2);
     });
   }
   function loadTexture(id, force) {

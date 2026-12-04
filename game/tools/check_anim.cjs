@@ -80,7 +80,7 @@ const APART = [
       return new THREE.Vector3().setFromMatrixPosition(M);
     }
     const dur = name => Math.max(...clips[name].map(c => c.inp[c.inp.length - 1]));
-    return (models[id] = { clips, world, dur, names: Object.keys(clips) });
+    return (models[id] = { clips, world, dur, nodes: S, names: Object.keys(clips) });
   }
   /** the hand-speed peak of `clip` inside [a, b] (240 Hz, central difference) → { t, v } */
   async function peak(id, clip, a, b, hand = 'RightHand') {
@@ -99,7 +99,7 @@ const APART = [
   // (the block has no clip since the fix stage: the guard held + humanoid.flinch — Block5 was a boxer's cover-up; 'block' must stay out
   //  of every table, so a clip named block coming back would fail names below as a literal in no table)
   const D = { ready: 'stance', guard: 'guard', parry: 'parry', strike1: T.strike.steps[0].clip, strike2: T.strike.steps[1].clip,
-    strike3: T.strike.steps[2].clip, counter: T.strike.counter && T.strike.counter.clip, recoil: 'recoil', hit: 'hit', knockdown: 'down',
+    strike3: T.strike.steps[2].clip, shove: T.technique.shove.clip, guardBreak: T.technique.break.clip, counter: T.strike.counter && T.strike.counter.clip, recoil: 'recoil', hit: 'hit', knockdown: 'down',
     getup: 'getup', dodgeR: 'dodge', dodgeL: 'dodgeL', dodgeB: 'dodgeB', retreat: 'backstep', aim: 'aim', reload: 'reload', walk: 'walk',
     kneel: 'kneel', fall: 'fall', kickWin: 'kick', stab: 'thrust' };
   const R = { ready: 'stance', guard: 'guard', parry: 'parry', strike1: 'slash', strike2: 'slash2', stagger: 'stagger', heavy: 'hit',
@@ -121,6 +121,22 @@ const APART = [
     for (const m of s.matchAll(/(?:actor|\ba|Pl|pl0|P)\.(?:play|playOnce|overlay|overlayOnce|pose)\(\s*'([a-zA-Z0-9]+)'/g)) lit.add(m[1]);
   }
   const known = new Set([...Object.values(want).flatMap(s => [...s]), 'torch', 'swing']);   // torch / swing: the procedural arm (humanoid PROC)
+  // Build the runtime reaction from the decoded model. A missing donor or lower/upper split fails the name gate.
+  const { addShoveRecoil } = await import(path.join(GAME, 'src/actors/humanoid.js'));
+  for (const id of ['raider', 'leader']) {
+    const { clips, nodes, dur } = await model(id);
+    const donors = ['hit', 'backstep'].filter(name => clips[name]).map(name => new THREE.AnimationClip(name, dur(name), clips[name].map(channel => {
+      const Track = channel.path === 'rotation' ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
+      return new Track(nodes[channel.i].name + '.' + channel.path, channel.inp, channel.out);
+    })));
+    addShoveRecoil(donors, 0.4);
+    const recoil = donors.find(clip => clip.name === 'shoveRecoil');
+    const track = name => recoil?.tracks.find(t => t.name === name + '.rotation');
+    const ankle = track('RightFoot'), hand = track('RightHand');
+    if (!ankle || !hand || Math.abs(ankle.times.at(-1) - .4) > .02 || hand.times.at(-1) <= .4) {
+      fail('names', `${id}: missing authored foot or hand tracks in the composed shove recoil`);
+    } else known.add(recoil.name);
+  }
   for (const n of lit) if (!known.has(n)) fail('names', `a literal clip name '${n}' in the fight code is in no action table`);
   // 1 names
   for (const [id, set] of Object.entries(want)) {
@@ -153,6 +169,7 @@ const APART = [
   const attacks = [];
   T.strike.steps.forEach((S, i) => attacks.push({ id: 'dhari', what: `combo ${i + 1}`, clip: S.clip, from: S.from, hit: S.hit }));
   if (T.strike.counter) attacks.push({ id: 'dhari', what: 'counter', clip: T.strike.counter.clip, from: T.strike.counter.from, hit: T.strike.counter.hit });
+  attacks.push({ ...T.technique.shove, id: 'dhari', what: 'shove', hand: 'LeftHand' }, { ...T.technique.break, id: 'dhari', what: 'guard break' });
   const C = raiders.CLIP;
   for (const id of ['raider', 'leader']) {
     attacks.push({ id, what: 'slash', clip: 'slash', from: C.slash.from, hit: C.slash.hit });

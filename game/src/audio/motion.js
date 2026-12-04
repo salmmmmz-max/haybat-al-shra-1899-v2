@@ -215,11 +215,16 @@ export function installMotion(G, K) {
     const c = G.camera.position; if (Math.hypot(e.x - c.x, e.z - c.z) > K.HEAR) return;
     _cp.x = e.x; _cp.z = e.z;
     switch (e.kind) {
-      case 'breath':
-        if (!G.sys.combat?.active && Math.hypot(e.x - c.x, e.z - c.z) < 5) {
-          K.vocal(a, 0, 8, () => cue('camel.breath', inS, _cp, 0.5, 0, 2));
+      case 'breath': {
+        // The follow camera trails Dhari by several metres. Use the nearer listener for this quiet breath.
+        const listener = pl?.pos || c;
+        const near = Math.min(Math.hypot(e.x - c.x, e.z - c.z), Math.hypot(e.x - listener.x, e.z - listener.z));
+        if (near < 5 && !G.sys.combat?.active) {
+          const volume = 0.5 / (1 + Math.pow(near / 2, 1.5));
+          K.vocal(a, 0, 8, () => cue('camel.breath', inS, null, volume, spatial(_cp, 0, 2).pan));
         }
         return;
+      }
       case 'step': {
         if (K.budget.n-- > 0) {
           const run = e.clip === 'run', surface = G.world.terrain?.surfaceAt?.(e.x, e.z);
@@ -311,6 +316,29 @@ export function installMotion(G, K) {
   on('combat:shout', e => voiceCue('warcry.mouth', foeActor(e), 0, foe(e), 1, 2, 1.4));
   // the whooshes ride the blows' hand-speed peaks (their contacts); combat:swing only says which blow of the combo it is
   on('combat:swing', e => { swingCombo = e.combo || 1; });
+  function groundedFoot(e) {
+    if (!fresh(e.actor, 'plant', G.time.now)) return;
+    const surface = G.world.terrain.surfaceAt(e.x, e.z);
+    setWho(e.actor === G.actors.player.actor ? 'hero' : e.actor.root.name);
+    // These short, dry takes are recordings of feet on sand, played near their original pace.
+    cue(surface === 'gravel' ? 'step.gravel' : 'step.brace', 0, e, 0.58, 0, 5);
+    curK = '';
+  }
+  on('combat:stepPlant', groundedFoot);
+  on('combat:ringPoint', groundedFoot);
+  // The new shove's animation marker does not promise a hit. Only confirmed
+  // contact earns this body cue, and a broken raised guard uses metal instead.
+  on('combat:technique', e => {
+    if (e.phase !== 'hit' || !e.foe) return;
+    setWho(e.foe.id);
+    soften(G.actors.player.actor, .4);
+    cue(e.kind === 'shove' ? 'shove' : e.guarded ? 'clash' : 'hit.counter', 0, foe(e), .82);
+    if (!e.guarded) voiceCue('hurt.raider', foeActor(e), 0, foe(e), .8, 3, .28);
+  });
+  on('combat:bump', e => {
+    setWho(e.other.id);
+    cue('hit.body', 0, e.other.pos, 0.35);
+  });
   on('combat:hit', e => {
     setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
     const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)
@@ -329,7 +357,12 @@ export function installMotion(G, K) {
   on('combat:down', e => voiceFx('sfx_groan', foeActor(e), 0.9, foe(e), 2, 1));                    // (the fall itself: the hips impact)
   on('combat:yield', e => voiceFx('sfx_groan', foeActor(e), 0.7, foe(e), 2, 1));                   // (the blade: its landing — raiders.js drops it)
   on('combat:knockdown', () => { if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.6, null, 3, 0.28); });
-  on('rifle:fire', () => cue('gun.fire'));
+  // The story continuation sets the flash after the preceding draw. Wait until
+  // the next frame has actually submitted it, including on a slow renderer.
+  on('rifle:fire', () => {
+    const scope = G.scope;
+    G.events.once('frame:presented', () => { if (!scope?.closed) cue('gun.fire'); });
+  });
   on('raider:fire', e => {                                                 // the report lags the flash by d / 343, the ball whizzes as it arrives
     const at = atE(e); cue('gun.report', at ? gunLag(at) : 0, at);
     if (at && e.tx !== undefined) cue('gun.whiz', Math.hypot(e.tx - e.x, e.tz - e.z) / K.BALL, null, 0.8);

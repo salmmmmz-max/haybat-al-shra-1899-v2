@@ -1,0 +1,29 @@
+{
+  "errors": [],
+  "events": [
+    {
+      "event": "combat:swing",
+      "combo": 1
+    },
+    {
+      "event": "combat:hit",
+      "kind": "hit"
+    },
+    {
+      "event": "combat:dodge"
+    }
+  ],
+  "state": "fighting",
+  "position": {
+    "x": -0.9167195355423052,
+    "y": -2.426054000854492,
+    "z": 4.727463839679079
+  },
+  "buttons": [
+    "اضربJ",
+    "صدّK",
+    "تنحَّ␣",
+    "اكسرL",
+    "Esc"
+  ]
+}

@@ -28,7 +28,8 @@ export function setupRaceActivities(G, L) {
   L.own(() => {
     pool.update = null;
     const index = G.loop.systems.findIndex(s => s.sys === system); if (index >= 0) G.loop.systems.splice(index, 1);
-    G.scene.remove(poles, flags); pole.dispose(); cloth.dispose(); wood.dispose(); paint.dispose(); pools.delete(G);
+    G.scene.remove(poles, flags); poles.dispose(); flags.dispose();
+    pole.dispose(); cloth.dispose(); wood.dispose(); paint.dispose(); pools.delete(G);
   });
 }
 

@@ -156,11 +156,15 @@ if (args.has('--watch')) {
     if (!fs.existsSync(html)) continue;
     const re = new RegExp(`(${e.name}\\.(?:js|css))\\?v=[\\w.-]*`, 'g');
     const outputs = pending[ENTRIES.indexOf(e)].metafile.outputs;
-    const loader = Object.entries(outputs).find(([, out]) => out.entryPoint?.endsWith('src/core/model-loader.js'));
-    if (!loader) throw new Error('Missing model loader chunk for ' + e.name);
-    const attr = 'data-model-loader="' + path.posix.join('chunks', path.basename(loader[0])) + '"';
-    const page = fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`).replace(/<script type="module"(?: data-model-loader="[^"]*")? src=/,
-      '<script type="module" ' + attr + ' src=');
+    // WebKit caches failed module fetches. Real hashed URLs let these two loaders retry in the same page.
+    const recoveryModules = { 'model-loader': 'src/core/model-loader.js', 'settings-controls': 'src/ui/settings-controls.js' };
+    const attrs = Object.entries(recoveryModules).map(([name, source]) => {
+      const entry = Object.entries(outputs).find(([, out]) => out.entryPoint?.endsWith(source));
+      if (!entry) throw new Error('Missing ' + name + ' chunk for ' + e.name);
+      return 'data-' + name + '="' + path.posix.join('chunks', path.basename(entry[0])) + '"';
+    }).join(' ');
+    const page = fs.readFileSync(html, 'utf8').replace(re, `$1?v=${stamp}`).replace(
+      /<script type="module"(?: data-(?:model-loader|settings-controls)="[^"]*")* src=/, '<script type="module" ' + attrs + ' src=');
     fs.writeFileSync(html, page);
   }
   if (pending.length) fs.writeFileSync(path.join(PUB, 'app-release.json'), JSON.stringify({ build: stamp, releases }, null, 2) + '\n');

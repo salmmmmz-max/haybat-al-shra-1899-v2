@@ -20,6 +20,8 @@ import { buildPolyline, projectOnPolyline } from '../systems/tracks.js';
 import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
 import { createRifle } from '../systems/rifle.js';   // p6_motion: the matchlock's code rides in this chapter's chunk (installed before the first shot)
 import { runDuelPractice } from './duel-practice.js';
+import { runCombatTrial } from './combat-trial.js';
+import { wadhaPassage } from './wadha-passage.js';
 
 const ORDER = ['r_alarm', 'r_pursuit', 'r_rifle', 'r_wadi', 'r_duel', 'r_return'];
 const SKY = { r_alarm: 'dawn', r_pursuit: 'dawn', r_rifle: 'morning', r_wadi: 'morning', r_duel: 'morning', r_return: 'morning' };
@@ -194,6 +196,10 @@ function riderOn(G, npc, c) { if (npc.riding) npc.unride(); npc.ride(c); }
 function stage(G, L, id, resumed) {
   const g = geo(L), W = G.world, A = G.actors, pl = A.player, R = A.raiders, N = A.npcs, C = A.camels;
   if (id !== S.beat || !resumed || S.retry !== id) { if (id === 'r_wadi') S.wave = 0; if (id === 'r_duel') S.duelSeen = false; }
+  const savedStep = id === 'r_wadi' && resumed && G.save.data.cp?.step;
+  if (savedStep === 'pair') S.wave = 2;
+  else if (savedStep === 'three' || savedStep === 'rescued') S.wave = 3;
+  if (id === 'r_wadi' && G.opts.sessionSave === 'combat' && G.state.practiceDrill === 'wadi') G.state.raidWave = 2;
   if (id === 'r_wadi' && G.state.raidWave) { S.wave = G.state.raidWave; G.state.raidWave = 0; }      // test hook
   S.retry = null; S.beat = id; S.resumed = resumed; S.tele.length = 0; S.mountP = null; S.aimRifle = null; S.chargeWarned = false;
   W.sky.setPreset(SKY[id], { duration: resumed ? 0 : id === 'r_rifle' ? 3 : 0 });
@@ -263,7 +269,11 @@ function stage(G, L, id, resumed) {
       herdAt(G, g);
       // the raiders who already yielded in an earlier try (or in the waves, for the duel) sit at the rim
       const done = duel ? 6 : [0, 0, 1, 3][Math.max(0, S.wave)];
-      for (let k = 0; k < done; k++) sitter(G, g, 'w' + k, g.sits[k], k);
+      for (let k = 0; k < done; k++) {
+        if (savedStep !== 'rescued' || k !== 1 && k !== 2) sitter(G, g, 'w' + k, g.sits[k], k);
+      }
+      if (savedStep === 'rescued') wadhaPassage(G, g).restore();
+      if (!duel && S.wave === 2) wadhaPassage(G, g).stage(true);
       A.cam.snap();
     }
     if (pl.item !== 'sword') pl.equip('sword');
@@ -332,9 +342,15 @@ function spawnWave(G, g, w) {
     return F;
   });
 }
-async function stepOut(G, d, g, foes) {
+async function stepOut(G, d, g, foes, waiting = false) {
   const n = foes.length;
-  await d.first({ walk: Promise.all(foes.map((F, i) => F.goTo(g.W.x + (i - (n - 1) / 2) * 2.6, g.W.z - 5.2 + Math.abs(i - (n - 1) / 2) * 0.8, { speed: 2.2 }))), t: d.wait(6) });
+  const steps = foes.map((foe, i) => {
+    const offset = i - (n - 1) / 2;
+    const x = g.W.x + offset * 2.6, z = g.W.z - 5.2 + Math.abs(offset) * 0.8;
+    if (waiting) { foe.place(x, z, 0); return; }
+    return foe.goTo(x, z, { speed: 2.2 });
+  });
+  if (!waiting) await d.first({ walk: Promise.all(steps), t: d.wait(6) });
 }
 /** the yielded raiders move to the rim of the arena (their blades down) — during the breath, while the camera watches the next ones */
 function clearFloor(G, g) {
@@ -509,6 +525,8 @@ export default {
       bot(G) { return fightBot(G); },
       async run(G, L, d) {
         const g = geo(L), A = G.actors, pl = A.player, C = G.sys.combat, cam = A.cam;
+        const trial = G.opts.sessionSave === 'combat';
+        if (trial && G.state.practiceDrill !== 'wadi') return;
         listenFight(G, d);
         // down the sand face to the floor (a flowing start: from the crest), مسفر stays above with the matchlock
         if (!S.resumed && Math.hypot(pl.pos.x - g.foot.x, pl.pos.z - g.foot.z) > 3) {
@@ -527,26 +545,42 @@ export default {
         for (let w = S.wave; w <= 3; w++) {
           S.wave = w;
           const foes = spawnWave(G, g, w), help = C.helpOf('r_wadi.' + w);
+          const passage = w === 2 ? wadhaPassage(G, g) : null;
+          if (passage) passage.stage(false);
           if (w === 3) d.bark('r_wadi.bark.2');
-          await stepOut(G, d, g, foes);
+          await stepOut(G, d, g, foes, trial);
           if (w === 1 && help === 0) {                     // the first blade of the game: a word each, framed on both
             await d.cine([{ pos: p3(G, g.W.x + 4.2, 1.7, g.W.z + 4.6), look: p3(G, g.W.x - 0.4, 1.3, g.W.z - 1.8), dur: 1.2, cut: true }]);
             await d.talk('r_wadi.block');
             cam.release({ duration: 0.6 });
-          } else if (w > 1) toast(G, w === 2 ? 'r_wadi.toast.two' : 'r_wadi.toast.three', 3);   // review: a wave-1 retry has no «ثلاثة!»
+          } else if (passage) {
+            toast(G, 'r_wadi.toast.two', 5);
+            await d.cine([{ pos: p3(G, g.W.x + 2.6, 2.3, g.W.z + 2.8), look: p3(G, g.W.x - 0.8, 1.4, g.W.z - 5.6), dur: 1.35, cut: true }]);
+            cam.release({ duration: 0.6 });
+          } else if (w === 3) toast(G, 'r_wadi.toast.three', 3);
           const spec = WAVES[w - 1], log = help === 0 && spec.T ? tune(C.TIMING, spec.T) : null;
           if (log) d.onEnd(() => untune(log));
-          goal(G, d, 'r_wadi.fight.obj', { at: () => { for (const F of foes) if (!F.out) return F.actor.root; return { x: g.W.x, z: g.W.z }; }, mark: 'never' });
+          if (!passage) goal(G, d, 'r_wadi.fight.obj', { at: () => { for (const F of foes) if (!F.out) return F.actor.root; return { x: g.W.x, z: g.W.z }; }, mark: 'never' });
           const f = C.start({ id: 'r_wadi.' + w, foes, weapon: 'sword', arena: g.arena, tutorial: w === 1 });
           const offY = G.events.on('combat:yield', () => toast(G, 'r_wadi.toast.yield', 2.6)); d.onEnd(offY);
-          const res = await f.done;
+          const { result: res, rescued } = passage ? await passage.play(d, f) : { result: await f.done };
           offY(); if (log) untune(log);
           d.objectiveDone();
           if (res.result === 'defeat') { S.retry = 'r_wadi'; await d.failAndRestart('r_wadi.fail'); }
+          if (!trial && w < 3) {
+            G.save.data.cp.step = w === 1 ? 'pair' : rescued ? 'rescued' : 'three';
+            G.save.commit();
+          }
           // the breath (5–8 s): a word, the yielded move to the rim, the herd shifts, the next ones come out
           if (w === 1) d.bark('r_wadi.bark.1');
           else if (w === 3) toast(G, 'r_wadi.toast.done', 3);
           await pause(G, d, 1.8);
+          if (trial) {
+            G.state.practiceDrill = await d.choice(rescued ? 'r_wadi.trial.rescued' : 'r_wadi.trial.won', [
+              { key: 'practice.again', value: 'wadi' }, { key: 'ui.changeDrill', value: null }, { key: 'practice.exit', value: 'exit' },
+            ]);
+            return;
+          }
           clearFloor(G, g);
           G.audio.sfx('sfx_camel', { at: { x: g.H.x, z: g.H.z }, volume: 0.6 });
           await pause(G, d, w === 3 ? 1.0 : 1.6);
@@ -563,6 +597,7 @@ export default {
       async run(G, L, d) {
         const g = geo(L), A = G.actors, pl = A.player, C = G.sys.combat, R = A.raiders, cam = A.cam;
         if (G.opts.sessionSave === 'practice') return runDuelPractice(G, g, d);
+        if (G.opts.sessionSave === 'combat') return runCombatTrial(G, g, d);
         listenFight(G, d);
         const help = C.helpOf('r_duel'), spec = DUEL[Math.min(help, DUEL.length - 1)];
         // his poise is set per try (each lost try: fewer catches and charges, on top of the core's own help)

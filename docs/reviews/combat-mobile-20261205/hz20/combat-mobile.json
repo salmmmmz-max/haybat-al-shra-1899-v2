@@ -1,0 +1,1813 @@
+{
+  "pass": true,
+  "hz": 20,
+  "evidence": "Chromium/SwiftShader, stepped clock, trusted touch; no physical-device or human-fun claim",
+  "technique": [
+    {
+      "scenario": "break-early-cancel",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 1.4999999999999996,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.26666666666666666,
+          "kind": "break",
+          "phase": "cancel",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "dodge",
+          "t": 0.26666666666666666
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "break-committed-dodge",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 1.7999999999999985,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        },
+        {
+          "name": "dodge",
+          "t": 1.016666666666668
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "shove-early-cancel",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 1.6999999999999988,
+      "events": [
+        {
+          "name": "telegraph",
+          "t": 0.016666666666666666,
+          "kind": "slash",
+          "foe": "mobile-partner",
+          "in": 0.48460227479226886
+        },
+        {
+          "name": "parry",
+          "t": 0.5333333333333333,
+          "foe": "mobile-partner"
+        },
+        {
+          "name": "technique",
+          "t": 0.6166666666666669,
+          "kind": "shove",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.6666666666666671,
+          "kind": "shove",
+          "phase": "cancel",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "dodge",
+          "t": 0.6666666666666671
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "shove-committed-dodge",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.3499999999999965,
+      "events": [
+        {
+          "name": "telegraph",
+          "t": 0.016666666666666666,
+          "kind": "slash",
+          "foe": "mobile-partner",
+          "in": 0.5754219739814289
+        },
+        {
+          "name": "parry",
+          "t": 0.6166666666666669,
+          "foe": "mobile-partner"
+        },
+        {
+          "name": "technique",
+          "t": 0.7166666666666672,
+          "kind": "shove",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 1.016666666666668,
+          "kind": "shove",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "dodge",
+          "t": 1.3666666666666667
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "fresh-guard-cancels",
+      "state": "guard",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 0.24999999999999997,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.21666666666666665,
+          "kind": "break",
+          "phase": "cancel",
+          "foe": "mobile-partner",
+          "guarded": false
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "held-guard-does-not-cancel",
+      "state": "technique",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.5570445814348253,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.5570445814348253,
+        "queuedAction": null
+      },
+      "clock": 0.6500000000000004,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.16666666666666666,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.6166666666666669,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "strike-buffered-once",
+      "before": {
+        "state": "technique",
+        "technique": {
+          "kind": "break",
+          "state": "recovering",
+          "ready": false,
+          "acceptsInput": true,
+          "recovery": 0.5570445814348253,
+          "queuedAction": null
+        },
+        "strike": {
+          "kind": "strike",
+          "state": "recovering",
+          "ready": false,
+          "acceptsInput": true,
+          "recovery": 0.5570445814348253,
+          "queuedAction": null
+        },
+        "clock": 0.6000000000000002,
+        "events": [
+          {
+            "name": "technique",
+            "t": 0.11666666666666665,
+            "kind": "break",
+            "phase": "start",
+            "foe": "mobile-partner",
+            "guarded": false
+          },
+          {
+            "name": "technique",
+            "t": 0.5666666666666668,
+            "kind": "break",
+            "phase": "hit",
+            "foe": "mobile-partner",
+            "guarded": true
+          }
+        ],
+        "paused": false
+      },
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.6499999999999955,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        },
+        {
+          "name": "swing",
+          "t": 1.016666666666668
+        },
+        {
+          "name": "hit",
+          "t": 1.2000000000000006,
+          "kind": "hit",
+          "on": "mobile-partner",
+          "foe": "mobile-partner"
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "technique-buffered-once",
+      "before": {
+        "state": "technique",
+        "technique": {
+          "kind": "break",
+          "state": "recovering",
+          "ready": false,
+          "acceptsInput": true,
+          "recovery": 0.5570445814348253,
+          "queuedAction": null
+        },
+        "strike": {
+          "kind": "strike",
+          "state": "recovering",
+          "ready": false,
+          "acceptsInput": true,
+          "recovery": 0.5570445814348253,
+          "queuedAction": null
+        },
+        "clock": 0.6000000000000002,
+        "events": [
+          {
+            "name": "technique",
+            "t": 0.11666666666666665,
+            "kind": "break",
+            "phase": "start",
+            "foe": "mobile-partner",
+            "guarded": false
+          },
+          {
+            "name": "technique",
+            "t": 0.5666666666666668,
+            "kind": "break",
+            "phase": "hit",
+            "foe": "mobile-partner",
+            "guarded": true
+          }
+        ],
+        "paused": false
+      },
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.549999999999996,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        },
+        {
+          "name": "technique",
+          "t": 1.016666666666668,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 1.4666666666666663,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": false
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "newer-dodge-replaces-strike",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.199999999999997,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        },
+        {
+          "name": "dodge",
+          "t": 1.016666666666668
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "pointercancel-flush",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.199999999999997,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "pause-flush",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 2.249999999999997,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        }
+      ],
+      "paused": false
+    },
+    {
+      "scenario": "pointercancel-dodge-flush",
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "clock": 1.949999999999998,
+      "events": [
+        {
+          "name": "technique",
+          "t": 0.11666666666666665,
+          "kind": "break",
+          "phase": "start",
+          "foe": "mobile-partner",
+          "guarded": false
+        },
+        {
+          "name": "technique",
+          "t": 0.5666666666666668,
+          "kind": "break",
+          "phase": "hit",
+          "foe": "mobile-partner",
+          "guarded": true
+        }
+      ],
+      "paused": false
+    }
+  ],
+  "ringPosition": [
+    {
+      "scenario": "edge-return",
+      "largestStep": 0.04250000000000398,
+      "centre": [
+        195,
+        -121
+      ],
+      "began": 0.05,
+      "samples": [
+        {
+          "t": 0,
+          "x": 195,
+          "z": -123.24,
+          "radius": 2.239999999999995,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 0.04999999999999999,
+          "x": 195,
+          "z": -123.19749999999999,
+          "radius": 2.197499999999991,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.09999999999999999,
+          "x": 195,
+          "z": -123.15499999999999,
+          "radius": 2.154999999999987,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.14999999999999997,
+          "x": 195,
+          "z": -123.11249999999998,
+          "radius": 2.112499999999983,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.19999999999999996,
+          "x": 195,
+          "z": -123.06999999999998,
+          "radius": 2.069999999999979,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.25,
+          "x": 195,
+          "z": -123.02749999999997,
+          "radius": 2.027499999999975,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.3,
+          "x": 195,
+          "z": -122.98499999999997,
+          "radius": 1.984999999999971,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.35,
+          "x": 195,
+          "z": -122.94249999999997,
+          "radius": 1.942499999999967,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.39999999999999997,
+          "x": 195,
+          "z": -122.89999999999996,
+          "radius": 1.899999999999963,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.44999999999999996,
+          "x": 195,
+          "z": -122.85749999999996,
+          "radius": 1.857499999999959,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.5,
+          "x": 195,
+          "z": -122.81499999999996,
+          "radius": 1.814999999999955,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.5500000000000002,
+          "x": 195,
+          "z": -122.77249999999995,
+          "radius": 1.7724999999999511,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.6000000000000003,
+          "x": 195,
+          "z": -122.72999999999995,
+          "radius": 1.7299999999999471,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.6500000000000005,
+          "x": 195,
+          "z": -122.68749999999994,
+          "radius": 1.6874999999999432,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.7000000000000006,
+          "x": 195,
+          "z": -122.64499999999994,
+          "radius": 1.6449999999999392,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.7500000000000008,
+          "x": 195,
+          "z": -122.60249999999994,
+          "radius": 1.6024999999999352,
+          "state": "guard",
+          "mode": "recover",
+          "recovering": true
+        },
+        {
+          "t": 0.8000000000000009,
+          "x": 194.99083333333334,
+          "z": -122.59774999999999,
+          "radius": 1.597776295442434,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 0.8500000000000011,
+          "x": 194.9634015359139,
+          "z": -122.59091813229239,
+          "radius": 1.5913390434568488,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 0.9000000000000012,
+          "x": 194.93607052278114,
+          "z": -122.58395316149789,
+          "radius": 1.5852427561344136,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 0.9500000000000013,
+          "x": 194.9088388167269,
+          "z": -122.57684231766713,
+          "radius": 1.5794752470746716,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 1.000000000000001,
+          "x": 194.88170548679733,
+          "z": -122.56957338995862,
+          "radius": 1.5740248467924678,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 1.050000000000001,
+          "x": 194.8546701196956,
+          "z": -122.5621347145058,
+          "radius": 1.5688803779681268,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 1.1000000000000008,
+          "x": 194.82773279221448,
+          "z": -122.55451516255398,
+          "radius": 1.5640311318795599,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        },
+        {
+          "t": 1.1500000000000006,
+          "x": 194.80089404467023,
+          "z": -122.5467041288512,
+          "radius": 1.5594668459615104,
+          "state": "circle",
+          "mode": "measure",
+          "recovering": false
+        }
+      ]
+    },
+    {
+      "scenario": "both-near-centre",
+      "mode": "measure",
+      "attack": {
+        "name": "telegraph",
+        "t": 0.08333333333333333,
+        "kind": "slash",
+        "foe": "sand-line-partner",
+        "in": 0.570256037497893
+      },
+      "radius": 0.9200000000000017
+    },
+    {
+      "scenario": "player-near-edge",
+      "mode": "pressure",
+      "attack": {
+        "name": "telegraph",
+        "t": 0.08333333333333333,
+        "kind": "thrust",
+        "foe": "sand-line-partner",
+        "in": 0.720256037497893
+      },
+      "radius": 2.219999999999999
+    }
+  ],
+  "rounds": [
+    {
+      "play": "guard-and-shove bot",
+      "result": "فزت بمناوشة خط الرمل · ٢ — ٠"
+    },
+    {
+      "play": "idle rematch",
+      "result": "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+    }
+  ],
+  "frames": [
+    {
+      "filename": "cancel-01-preparation.png",
+      "clock": 0.24999999999999997,
+      "real": 0.26666666666666666,
+      "state": "technique",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.1536674707406415,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.1536674707406415,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          0,
+          -2.426054000854492,
+          3.8957575757575746
+        ],
+        "clip": "slash2",
+        "clipTime": 0.5689999999999998,
+        "overlay": null,
+        "feet": [
+          [
+            -0.18467398900081414,
+            -2.3451585893388645,
+            3.520902842819227
+          ],
+          [
+            0.28021557849716,
+            -2.3381912114679286,
+            4.254914201271757
+          ]
+        ]
+      },
+      "foe": {
+        "state": "guard",
+        "position": [
+          0,
+          -2.426054000854492,
+          2.4
+        ],
+        "clip": "guard",
+        "clipTime": 0.24999999999999997,
+        "overlay": null,
+        "feet": [
+          [
+            0.20098508481158556,
+            -2.3187158033528066,
+            2.835617320139953
+          ],
+          [
+            -0.13459906912859806,
+            -2.3209860520212855,
+            2.173158921571175
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "recovering",
+          "disabled": null,
+          "busy": "true"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "recovering",
+          "disabled": "false",
+          "busy": "true"
+        }
+      ],
+      "calls": 23,
+      "triangles": 82637
+    },
+    {
+      "filename": "cancel-02-transition.png",
+      "clock": 0.35,
+      "real": 0.36666666666666664,
+      "state": "dodge",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.2857142857142857,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.2857142857142857,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          -8.997405054960145e-17,
+          -2.426054000854492,
+          4.630451453308595
+        ],
+        "clip": "dodgeB",
+        "clipTime": 0.24000000000000002,
+        "overlay": null,
+        "feet": [
+          [
+            -0.37535735841861884,
+            -2.28761854039999,
+            4.712152515866008
+          ],
+          [
+            0.08820406251974436,
+            -2.3394652513787375,
+            4.5236047233409
+          ]
+        ]
+      },
+      "foe": {
+        "state": "guard",
+        "position": [
+          0,
+          -2.426054000854492,
+          2.4
+        ],
+        "clip": "guard",
+        "clipTime": 0.35,
+        "overlay": null,
+        "feet": [
+          [
+            0.20205447801185086,
+            -2.3178878730438193,
+            2.8339645359240992
+          ],
+          [
+            -0.13467545352307417,
+            -2.3231259508821647,
+            2.168154077187442
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "recovering",
+          "disabled": null,
+          "busy": "true"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "recovering",
+          "disabled": "false",
+          "busy": "true"
+        }
+      ],
+      "calls": 23,
+      "triangles": 82637
+    },
+    {
+      "filename": "cancel-03-evade.png",
+      "clock": 0.49999999999999994,
+      "real": 0.5166666666666666,
+      "state": "dodge",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.7142857142857143,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.7142857142857143,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          -1.6870134478050272e-16,
+          -2.426054000854492,
+          5.273308596165736
+        ],
+        "clip": "dodgeB",
+        "clipTime": 0.6,
+        "overlay": null,
+        "feet": [
+          [
+            -0.3777033756040987,
+            -2.3544257921987612,
+            5.272118826710148
+          ],
+          [
+            0.10134167076781596,
+            -2.3567124106568094,
+            4.962705938002963
+          ]
+        ]
+      },
+      "foe": {
+        "state": "guard",
+        "position": [
+          0,
+          -2.426054000854492,
+          2.4
+        ],
+        "clip": "guard",
+        "clipTime": 0.49999999999999994,
+        "overlay": null,
+        "feet": [
+          [
+            0.19730821521454076,
+            -2.31755900906142,
+            2.8318006355712675
+          ],
+          [
+            -0.1382702390374826,
+            -2.3255798500634377,
+            2.1628857051320516
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "recovering",
+          "disabled": null,
+          "busy": "true"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "recovering",
+          "disabled": "false",
+          "busy": "true"
+        }
+      ],
+      "calls": 25,
+      "triangles": 86029
+    },
+    {
+      "filename": "action-01-recovering.png",
+      "clock": 0.6500000000000004,
+      "real": 9.716666666666672,
+      "state": "technique",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.614669882962566,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.614669882962566,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          7.793206903666686e-19,
+          -2.426054000854492,
+          3.8499999999999996
+        ],
+        "clip": "slash2",
+        "clipTime": 0.8389999999999994,
+        "overlay": null,
+        "feet": [
+          [
+            -0.2184470518932963,
+            -2.3394821970512285,
+            3.560811599941851
+          ],
+          [
+            0.22864013985036508,
+            -2.2975960649973413,
+            4.239701073873458
+          ]
+        ]
+      },
+      "foe": {
+        "state": "stagger",
+        "position": [
+          -4.8371629057241495e-20,
+          -2.426054000854492,
+          2.309999999999999
+        ],
+        "clip": "stagger",
+        "clipTime": 0.13999999999999999,
+        "overlay": null,
+        "feet": [
+          [
+            0.11746889425758172,
+            -2.2848232393023635,
+            2.5540719803055394
+          ],
+          [
+            -0.22612221648748287,
+            -2.296782292666545,
+            2.1515449286439416
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "recovering",
+          "disabled": null,
+          "busy": "true"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "recovering",
+          "disabled": "false",
+          "busy": "true"
+        }
+      ],
+      "calls": 23,
+      "triangles": 79629
+    },
+    {
+      "filename": "action-02-queued.png",
+      "clock": 0.7500000000000007,
+      "real": 9.816666666666674,
+      "state": "technique",
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.7299204860180474,
+        "queuedAction": "strike"
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "queued",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.7299204860180474,
+        "queuedAction": "strike"
+      },
+      "player": {
+        "position": [
+          7.793206903666686e-19,
+          -2.426054000854492,
+          3.8499999999999996
+        ],
+        "clip": "slash2",
+        "clipTime": 0.8509999999999994,
+        "overlay": null,
+        "feet": [
+          [
+            -0.21707415872653077,
+            -2.339665532520278,
+            3.5635623989978122
+          ],
+          [
+            0.23341959906657803,
+            -2.2959435894522877,
+            4.236919538108317
+          ]
+        ]
+      },
+      "foe": {
+        "state": "stagger",
+        "position": [
+          -9.674325811448294e-20,
+          -2.426054000854492,
+          2.2199999999999984
+        ],
+        "clip": "stagger",
+        "clipTime": 0.23999999999999996,
+        "overlay": null,
+        "feet": [
+          [
+            0.10772376883710254,
+            -2.2935368799985336,
+            2.545237711460318
+          ],
+          [
+            -0.23300110062897939,
+            -2.2937099793014575,
+            2.1389137202393673
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "queued",
+          "disabled": null,
+          "busy": "true"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "recovering",
+          "disabled": "false",
+          "busy": "true"
+        }
+      ],
+      "calls": 23,
+      "triangles": 79629
+    },
+    {
+      "filename": "ring-return-01-edge.png",
+      "clock": 0.09999999999999999,
+      "real": 3.834566666666666,
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          195,
+          2.9988279342651367,
+          -120.8
+        ],
+        "clip": "stance",
+        "clipTime": 0.09999999999999999,
+        "overlay": null,
+        "feet": [
+          [
+            194.78110033175923,
+            3.067131384136561,
+            -121.06842233843985
+          ],
+          [
+            195.22317597389988,
+            3.0639437323175054,
+            -120.64468479677119
+          ]
+        ]
+      },
+      "foe": {
+        "state": "guard",
+        "position": [
+          195,
+          2.9988279342651367,
+          -123.19749999999999
+        ],
+        "tactics": {
+          "mode": "recover",
+          "recovering": true
+        },
+        "clip": "walk",
+        "clipTime": 0.024748593627445387,
+        "overlay": "guard",
+        "feet": [
+          [
+            195.13252889450024,
+            3.094997351415269,
+            -123.05474446102036
+          ],
+          [
+            194.82276624246458,
+            3.095482335816496,
+            -123.22989200629233
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "ready",
+          "disabled": null,
+          "busy": "false"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "ready",
+          "disabled": "false",
+          "busy": "false"
+        }
+      ],
+      "calls": 39,
+      "triangles": 99255
+    },
+    {
+      "filename": "ring-return-02-walking-guard.png",
+      "clock": 0.44999999999999996,
+      "real": 4.184566666666665,
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          195,
+          2.9988279342651367,
+          -120.8
+        ],
+        "clip": "stance",
+        "clipTime": 0.44999999999999996,
+        "overlay": null,
+        "feet": [
+          [
+            194.8561632867592,
+            3.0713429484715014,
+            -121.213663865879
+          ],
+          [
+            195.1606803352523,
+            3.1113668801670764,
+            -120.49937699062889
+          ]
+        ]
+      },
+      "foe": {
+        "state": "guard",
+        "position": [
+          195,
+          2.9988279342651367,
+          -122.89999999999996
+        ],
+        "tactics": {
+          "mode": "recover",
+          "recovering": true
+        },
+        "clip": "walk",
+        "clipTime": 0.34087827850477964,
+        "overlay": "guard",
+        "feet": [
+          [
+            195.0640715278457,
+            3.1446610442602263,
+            -122.75892766859366
+          ],
+          [
+            194.91668003169943,
+            3.2090692873987474,
+            -123.15855324734143
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "ready",
+          "disabled": null,
+          "busy": "false"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "ready",
+          "disabled": "false",
+          "busy": "false"
+        }
+      ],
+      "calls": 38,
+      "triangles": 96055
+    },
+    {
+      "filename": "ring-return-03-centre.png",
+      "clock": 0.850000000000001,
+      "real": 4.584566666666664,
+      "state": "ready",
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "strike": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "player": {
+        "position": [
+          195,
+          2.9988279342651367,
+          -120.8
+        ],
+        "clip": "stance",
+        "clipTime": 0.850000000000001,
+        "overlay": null,
+        "feet": [
+          [
+            194.8543635440439,
+            3.07310940867586,
+            -121.22304007514964
+          ],
+          [
+            195.15244344200943,
+            3.113877454903486,
+            -120.49782725669984
+          ]
+        ]
+      },
+      "foe": {
+        "state": "circle",
+        "position": [
+          194.99083333333334,
+          2.9988279342651367,
+          -122.59774999999999
+        ],
+        "tactics": {
+          "mode": "measure",
+          "recovering": false
+        },
+        "clip": "walk",
+        "clipTime": 0.7409795336339953,
+        "overlay": "stance",
+        "feet": [
+          [
+            195.0166064254966,
+            3.153036502157572,
+            -122.72907053324496
+          ],
+          [
+            194.84185876868904,
+            3.171658238707876,
+            -122.32923608171872
+          ]
+        ]
+      },
+      "buttons": [
+        {
+          "name": "ctx",
+          "text": "اضرب",
+          "state": "ready",
+          "disabled": null,
+          "busy": "false"
+        },
+        {
+          "name": "technique",
+          "text": "اكسر",
+          "state": "ready",
+          "disabled": "false",
+          "busy": "false"
+        }
+      ],
+      "calls": 37,
+      "triangles": 92855
+    }
+  ],
+  "errors": [],
+  "dodgeTouchProbe": {
+    "state": {
+      "kind": "break",
+      "state": "recovering",
+      "ready": false,
+      "acceptsInput": true,
+      "recovery": 0.3265433753238631,
+      "queuedAction": "dodge"
+    },
+    "pointers": [
+      {
+        "type": "gotpointercapture",
+        "id": 25,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique down",
+        "trusted": true
+      },
+      {
+        "type": "pointerup",
+        "id": 25,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique down",
+        "trusted": true
+      },
+      {
+        "type": "lostpointercapture",
+        "id": 25,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique",
+        "trusted": true
+      },
+      {
+        "type": "pointerdown",
+        "id": 26,
+        "x": 778,
+        "y": 324,
+        "target": "tb ctx",
+        "trusted": true
+      },
+      {
+        "type": "pointerdown",
+        "id": 27,
+        "x": 48,
+        "y": 36,
+        "target": "tb pause",
+        "trusted": true
+      },
+      {
+        "type": "gotpointercapture",
+        "id": 26,
+        "x": 778,
+        "y": 324,
+        "target": "tb ctx",
+        "trusted": true
+      },
+      {
+        "type": "pointerup",
+        "id": 26,
+        "x": 778,
+        "y": 324,
+        "target": "tb ctx",
+        "trusted": true
+      },
+      {
+        "type": "lostpointercapture",
+        "id": 26,
+        "x": 778,
+        "y": 324,
+        "target": "tb ctx",
+        "trusted": true
+      },
+      {
+        "type": "gotpointercapture",
+        "id": 27,
+        "x": 48,
+        "y": 36,
+        "target": "tb pause hidden",
+        "trusted": true
+      },
+      {
+        "type": "pointerup",
+        "id": 27,
+        "x": 48,
+        "y": 36,
+        "target": "tb pause hidden",
+        "trusted": true
+      },
+      {
+        "type": "lostpointercapture",
+        "id": 27,
+        "x": 48,
+        "y": 36,
+        "target": "tb pause hidden",
+        "trusted": true
+      },
+      {
+        "type": "pointerdown",
+        "id": 28,
+        "x": 567.9000244140625,
+        "y": 155.05999755859375,
+        "target": "opt primary",
+        "trusted": true
+      },
+      {
+        "type": "gotpointercapture",
+        "id": 28,
+        "x": 567.9000244140625,
+        "y": 155.05999755859375,
+        "target": "opt primary",
+        "trusted": true
+      },
+      {
+        "type": "pointerup",
+        "id": 28,
+        "x": 567.9000244140625,
+        "y": 155.05999755859375,
+        "target": "opt primary",
+        "trusted": true
+      },
+      {
+        "type": "lostpointercapture",
+        "id": 28,
+        "x": 567.9000244140625,
+        "y": 155.05999755859375,
+        "target": "opt primary",
+        "trusted": true
+      },
+      {
+        "type": "pointerdown",
+        "id": 29,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique",
+        "trusted": true
+      },
+      {
+        "type": "gotpointercapture",
+        "id": 29,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique down",
+        "trusted": true
+      },
+      {
+        "type": "pointerup",
+        "id": 29,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique down",
+        "trusted": true
+      },
+      {
+        "type": "lostpointercapture",
+        "id": 29,
+        "x": 682,
+        "y": 354,
+        "target": "tb technique",
+        "trusted": true
+      },
+      {
+        "type": "pointerdown",
+        "id": 30,
+        "x": 770,
+        "y": 226,
+        "target": "tb dodge",
+        "trusted": true
+      }
+    ],
+    "button": {
+      "x": 742,
+      "y": 198,
+      "width": 56,
+      "height": 56,
+      "class": "tb dodge down queued"
+    },
+    "hit": "tb dodge down queued"
+  },
+  "ringMatch": {
+    "points": [
+      {
+        "name": "ringPoint",
+        "t": 6.179999999999979,
+        "winner": "player",
+        "player": 1,
+        "opponent": 0
+      },
+      {
+        "name": "ringPoint",
+        "t": 4.979999999999984,
+        "winner": "player",
+        "player": 2,
+        "opponent": 0
+      },
+      {
+        "name": "ringPoint",
+        "t": 7.309999999999978,
+        "winner": "opponent",
+        "player": 0,
+        "opponent": 1
+      },
+      {
+        "name": "ringPoint",
+        "t": 5.639999999999985,
+        "winner": "opponent",
+        "player": 0,
+        "opponent": 2
+      }
+    ],
+    "trusted": 20
+  },
+  "cleanup": {
+    "active": false,
+    "groove": false,
+    "partner": false
+  },
+  "preservedSaveCopies": 4
+}

@@ -1,0 +1,45 @@
+{
+  "previousRelease": "895db4a937f1c2441ed55d735baf897871429948",
+  "candidateBase": "8a496bcbf2895be634b62efcb552626ed1cf0385",
+  "method": "One origin, one browser tab. The two independently built production directories served consecutive requests for the old release, the integrated candidate and then the old release again. No developer API. The rollback was local.",
+  "checks": {
+    "pass": true,
+    "actions": [
+      [
+        "previous",
+        "0.0.0-mx97groc"
+      ],
+      [
+        "upgrade",
+        "0.0.0-mx97qh08"
+      ],
+      [
+        "trial",
+        "r_duel"
+      ],
+      [
+        "rollback-and-continue",
+        {
+          "recap": "السالفة\nعلى درب المسير، والقايلة حامية.\nالماي قليل والدرب طويل… والعجاج جاي.\nالمس للمتابعة",
+          "checkpoint": {
+            "beat": "c2_ration",
+            "thirst": 64,
+            "sips": 3,
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null,
+              "paidHost": true
+            }
+          }
+        }
+      ]
+    ],
+    "untouchedBeforeResume": 4,
+    "otherCopiesAfterResume": 3,
+    "errors": []
+  }
+}

@@ -291,6 +291,15 @@ export function openProgress(G, W, focusActivity = false) {
 
     listHeading(pages.activities, 'وش ودّك تسوي؟');
     const choices = element('div', 'w-activities', pages.activities);
+    const friendly = element('div', 'w-activity', choices);
+    element('strong', '', friendly, 'خط الرمل');
+    element('span', '', friendly, G.t('w.sandLine.about'));
+    const error = element('span', 'w-error', friendly); error.hidden = true; error.setAttribute('role', 'alert');
+    const play = button(friendly, G.t('w.sandLine.play'), () => {
+      if (W.startSandLine()) close();
+      else { error.textContent = G.t('w.saveFailed'); error.hidden = false; }
+    });
+    if (activeId) { play.disabled = true; play.title = 'كمّل محاولتك المعلّقة أول'; }
     for (const id of CAMP_IDS) {
       const row = byId[id], info = ACTIVITIES[id], a = row.achievements;
       const card = element('section', 'w-activity', choices); card.dataset.activity = id;

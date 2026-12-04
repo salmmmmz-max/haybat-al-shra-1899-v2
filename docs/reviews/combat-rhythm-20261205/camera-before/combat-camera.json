@@ -1,0 +1,3509 @@
+{
+  "pass": false,
+  "observe": true,
+  "servedRoot": "/workspace/scratch/134ff153fe2d/haybat-combat-polish",
+  "cases": [
+    {
+      "id": "568x320-engaged",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "waiting": false,
+      "clear": {
+        "focus": "camera-target",
+        "participating": true,
+        "out": false,
+        "position": [
+          -1.865039848961011,
+          -0.47865701410373124,
+          6.30083087349279
+        ],
+        "quaternion": [
+          -0.09211629657277141,
+          -0.25760805133416087,
+          -0.024679263800000902,
+          0.9615319098874584
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          9,
+          -2.426054000854492,
+          8
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 261.9241935364715,
+            "y": 152.42371413309937,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 262.3313358833192,
+            "y": 181.87682347013524,
+            "blocker": null
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 232.48554932534017,
+            "y": 174.08872982965164,
+            "blocker": null
+          }
+        },
+        "blocked": 0,
+        "blockedByOther": 0
+      },
+      "fixture": {
+        "fraction": 0.55,
+        "offset": 0,
+        "initial": {
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.865039848961011,
+            -0.47865701410373124,
+            6.30083087349279
+          ],
+          "quaternion": [
+            -0.09211629657277141,
+            -0.25760805133416087,
+            -0.024679263800000902,
+            0.9615319098874584
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.9241935364715,
+              "y": 152.42371413309937,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.3313358833192,
+              "y": 181.87682347013524,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.48554932534017,
+              "y": 174.08872982965164,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        }
+      },
+      "end": {
+        "frame": 150,
+        "focus": "camera-target",
+        "participating": true,
+        "out": false,
+        "position": [
+          -2.02419386342363,
+          -0.4786570190655469,
+          6.162136777769945
+        ],
+        "quaternion": [
+          -0.09222344621015732,
+          -0.2844440008103009,
+          -0.027501600763233852,
+          0.953850149828374
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          -0.9069501335290098,
+          -2.426054000854492,
+          4.321749185728579
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 260.2944399222249,
+            "y": 152.47412081682774,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 260.74092109574894,
+            "y": 182.2727925555913,
+            "blocker": "camera-obstructor"
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 233.5688690376716,
+            "y": 174.89787677795033,
+            "blocker": null
+          }
+        },
+        "blocked": 1,
+        "blockedByOther": 1
+      },
+      "settledBlockedFrames": 30,
+      "settledOutsideFrames": 0,
+      "firstClearFrame": null,
+      "cameraTravel": 0.21110673250264944,
+      "yawChangeDegrees": 0,
+      "maxStepDegrees": 0.7741811763804269,
+      "focusStable": true,
+      "frames": [
+        {
+          "frame": 1,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8806617590899255,
+            -0.4786570145759106,
+            6.288079475153408
+          ],
+          "quaternion": [
+            -0.09212647909678863,
+            -0.26017252272824154,
+            -0.024945823466502433,
+            0.9608333238174193
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.79282952416895,
+              "y": 152.434052280129,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.20318930982046,
+              "y": 181.91908217343948,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.67128673362552,
+              "y": 174.1742008806105,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 11,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9726940061840796,
+            -0.47865701741390293,
+            6.209224894647927
+          ],
+          "quaternion": [
+            -0.09218797612885225,
+            -0.2755791141033201,
+            -0.02656104453379707,
+            0.9564789803443507
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.99717192741645,
+              "y": 152.49619783483084,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.4273792308315,
+              "y": 182.17974943223768,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.80381174627573,
+              "y": 174.69134401150015,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 21,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.005727707763594,
+            -0.478657018457942,
+            6.179278003735908
+          ],
+          "quaternion": [
+            -0.09221064579765335,
+            -0.2812437781999571,
+            -0.027161090429948374,
+            0.9548096193441126
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.69330567831884,
+              "y": 152.5170595023285,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.13119869519863,
+              "y": 182.27640798132995,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.1952413836397,
+              "y": 174.87975388921654,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 31,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0177661510073754,
+            -0.4786570188420225,
+            6.168136528691583
+          ],
+          "quaternion": [
+            -0.09221898051062498,
+            -0.28332725662519714,
+            -0.02738265102028064,
+            0.9541863107957073
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.56989741722157,
+              "y": 152.5220354133119,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.01085817614415,
+              "y": 182.3094686113842,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.2975591802301,
+              "y": 174.94481096330065,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 41,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0221792948290553,
+            -0.47865701898331775,
+            6.1640210590004685
+          ],
+          "quaternion": [
+            -0.09222204542404458,
+            -0.2840936658711488,
+            -0.027464270339192767,
+            0.9539557627083308
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.5128319761519,
+              "y": 152.5210651288704,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.9551407523774,
+              "y": 182.31867569530016,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.29145543603502,
+              "y": 174.96415347318055,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 51,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0238006886993545,
+            -0.47865701903529745,
+            6.1625048012807
+          ],
+          "quaternion": [
+            -0.09222317274338786,
+            -0.2843756039678949,
+            -0.02749431159459394,
+            0.9538707800886751
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.48017635236727,
+              "y": 152.5178928223622,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.9231973323803,
+              "y": 182.31904282115207,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.24530194508137,
+              "y": 174.96664309847407,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 61,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.024396880163508,
+            -0.47865701905441976,
+            6.161946695532763
+          ],
+          "quaternion": [
+            -0.09222358743256086,
+            -0.2844793220981299,
+            -0.027505365213259705,
+            0.9538394938899009
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.4565067441173,
+              "y": 152.51390856632446,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.90000543328415,
+              "y": 182.3161479283359,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.18447497810882,
+              "y": 174.96294162058075,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 71,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8928447286713481,
+            -0.4786570190614544,
+            6.278011210625235
+          ],
+          "quaternion": [
+            -0.09213447286171,
+            -0.26218224164978327,
+            -0.0251551695904224,
+            0.9602806509124646
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.5656650234035,
+              "y": 152.41072413104686,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.9808103739257,
+              "y": 181.91818400097975,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.36523084003568,
+              "y": 174.18662990452356,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 81,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.7138562014028729,
+            -0.4786570190640422,
+            6.415552351627215
+          ],
+          "quaternion": [
+            -0.09202186360479085,
+            -0.23345380077111333,
+            -0.02219878230687808,
+            0.9677491997353005
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 263.00692560190896,
+              "y": 152.28814367780743,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 263.38737096603035,
+              "y": 181.45186215785574,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 230.29099212023246,
+              "y": 173.22203339013186,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 91,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8155939344234109,
+            -0.47865701906499425,
+            6.340045920020331
+          ],
+          "quaternion": [
+            -0.09208458031284929,
+            -0.249580207074032,
+            -0.023848900475632664,
+            0.9636707841641735
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 262.1694341593726,
+              "y": 152.34861927126366,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.56959756820953,
+              "y": 181.69969109827838,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 231.3240375238328,
+              "y": 173.74642175449637,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 101,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9497377398841917,
+            -0.4786570190653446,
+            6.229510930267624
+          ],
+          "quaternion": [
+            -0.09217240195371082,
+            -0.2716860729115838,
+            -0.026150616936751594,
+            0.9576048617972825
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.0301486062832,
+              "y": 152.4384558586504,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.4583459808099,
+              "y": 182.06720573193178,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.89051180650625,
+              "y": 174.48885719460836,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 111,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9974206926219853,
+            -0.47865701906547337,
+            6.186894331968129
+          ],
+          "quaternion": [
+            -0.09220491694232263,
+            -0.2798121330695893,
+            -0.027009117257893282,
+            0.9552350135247635
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.60050406223,
+              "y": 152.47032133256596,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.03956787895396,
+              "y": 182.2070747510063,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.46230084681804,
+              "y": 174.7633519150949,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 121,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.014729125763815,
+            -0.4786570190655209,
+            6.1709589568452925
+          ],
+          "quaternion": [
+            -0.09221687423532487,
+            -0.28280065636769386,
+            -0.027326607220789695,
+            0.9543443264367786
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.4309303180115,
+              "y": 152.47947461131903,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.87425605670876,
+              "y": 182.25658101747524,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.63431526663328,
+              "y": 174.86069316313024,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 131,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.021064613866185,
+            -0.4786570190655383,
+            6.165062139774604
+          ],
+          "quaternion": [
+            -0.09222127079806683,
+            -0.2838999503593827,
+            -0.02744363444032185,
+            0.9540140996479222
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.3569189828048,
+              "y": 152.48006648849525,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.8020348510922,
+              "y": 182.27191331496456,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.6548184755205,
+              "y": 174.89215857061208,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 141,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.02339097005081,
+            -0.47865701906554475,
+            6.162888167433574
+          ],
+          "quaternion": [
+            -0.09222288780846608,
+            -0.2843043413569349,
+            -0.027486717556301506,
+            0.9538922689737278
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.31806031297225,
+              "y": 152.47747926239094,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.7640507790974,
+              "y": 182.27454301783365,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.619118322573,
+              "y": 174.8993011093134,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 150,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.02419386342363,
+            -0.4786570190655469,
+            6.162136777769945
+          ],
+          "quaternion": [
+            -0.09222344621015732,
+            -0.2844440008103009,
+            -0.027501600763233852,
+            0.953850149828374
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.2944399222249,
+              "y": 152.47412081682774,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.74092109574894,
+              "y": 182.2727925555913,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.5688690376716,
+              "y": 174.89787677795033,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "568x320-waiting",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "waiting": true,
+      "clear": {
+        "focus": "camera-target",
+        "participating": false,
+        "out": false,
+        "position": [
+          -1.865039848961011,
+          -0.47865701410373124,
+          6.30083087349279
+        ],
+        "quaternion": [
+          -0.09211629657277141,
+          -0.25760805133416087,
+          -0.024679263800000902,
+          0.9615319098874584
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          9,
+          -2.426054000854492,
+          8
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 261.9241935364715,
+            "y": 152.42371413309937,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 262.3313358833192,
+            "y": 181.87682347013524,
+            "blocker": null
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 232.48554932534017,
+            "y": 174.08872982965164,
+            "blocker": null
+          }
+        },
+        "blocked": 0,
+        "blockedByOther": 0
+      },
+      "fixture": {
+        "fraction": 0.55,
+        "offset": 0,
+        "initial": {
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.865039848961011,
+            -0.47865701410373124,
+            6.30083087349279
+          ],
+          "quaternion": [
+            -0.09211629657277141,
+            -0.25760805133416087,
+            -0.024679263800000902,
+            0.9615319098874584
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.9241935364715,
+              "y": 152.42371413309937,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.3313358833192,
+              "y": 181.87682347013524,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.48554932534017,
+              "y": 174.08872982965164,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        }
+      },
+      "end": {
+        "frame": 150,
+        "focus": "camera-target",
+        "participating": false,
+        "out": false,
+        "position": [
+          -2.02419386342363,
+          -0.4786570190655469,
+          6.162136777769945
+        ],
+        "quaternion": [
+          -0.09222344621015732,
+          -0.2844440008103009,
+          -0.027501600763233852,
+          0.953850149828374
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          -0.9069501335290098,
+          -2.426054000854492,
+          4.321749185728579
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 260.2944399222249,
+            "y": 152.47412081682774,
+            "blocker": "camera-obstructor"
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 260.74092109574894,
+            "y": 182.2727925555913,
+            "blocker": "camera-obstructor"
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 233.5688690376716,
+            "y": 174.89787677795033,
+            "blocker": null
+          }
+        },
+        "blocked": 2,
+        "blockedByOther": 2
+      },
+      "settledBlockedFrames": 30,
+      "settledOutsideFrames": 0,
+      "firstClearFrame": null,
+      "cameraTravel": 0.21110673250264944,
+      "yawChangeDegrees": 0,
+      "maxStepDegrees": 0.7741811763804269,
+      "focusStable": true,
+      "frames": [
+        {
+          "frame": 1,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8806617590899255,
+            -0.4786570145759106,
+            6.288079475153408
+          ],
+          "quaternion": [
+            -0.09212647909678863,
+            -0.26017252272824154,
+            -0.024945823466502433,
+            0.9608333238174193
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.79282952416895,
+              "y": 152.434052280129,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.20318930982046,
+              "y": 181.91908217343948,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.67128673362552,
+              "y": 174.1742008806105,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 11,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9726940061840796,
+            -0.47865701741390293,
+            6.209224894647927
+          ],
+          "quaternion": [
+            -0.09218797612885225,
+            -0.2755791141033201,
+            -0.02656104453379707,
+            0.9564789803443507
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.99717192741645,
+              "y": 152.49619783483084,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.4273792308315,
+              "y": 182.17974943223768,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.80381174627573,
+              "y": 174.69134401150015,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 21,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.005727707763594,
+            -0.478657018457942,
+            6.179278003735908
+          ],
+          "quaternion": [
+            -0.09221064579765335,
+            -0.2812437781999571,
+            -0.027161090429948374,
+            0.9548096193441126
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.69330567831884,
+              "y": 152.5170595023285,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.13119869519863,
+              "y": 182.27640798132995,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.1952413836397,
+              "y": 174.87975388921654,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 31,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0177661510073754,
+            -0.4786570188420225,
+            6.168136528691583
+          ],
+          "quaternion": [
+            -0.09221898051062498,
+            -0.28332725662519714,
+            -0.02738265102028064,
+            0.9541863107957073
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.56989741722157,
+              "y": 152.5220354133119,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.01085817614415,
+              "y": 182.3094686113842,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.2975591802301,
+              "y": 174.94481096330065,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 41,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0221792948290553,
+            -0.47865701898331775,
+            6.1640210590004685
+          ],
+          "quaternion": [
+            -0.09222204542404458,
+            -0.2840936658711488,
+            -0.027464270339192767,
+            0.9539557627083308
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.5128319761519,
+              "y": 152.5210651288704,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.9551407523774,
+              "y": 182.31867569530016,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.29145543603502,
+              "y": 174.96415347318055,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 51,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0238006886993545,
+            -0.47865701903529745,
+            6.1625048012807
+          ],
+          "quaternion": [
+            -0.09222317274338786,
+            -0.2843756039678949,
+            -0.02749431159459394,
+            0.9538707800886751
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.48017635236727,
+              "y": 152.5178928223622,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.9231973323803,
+              "y": 182.31904282115207,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.24530194508137,
+              "y": 174.96664309847407,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 61,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.024396880163508,
+            -0.47865701905441976,
+            6.161946695532763
+          ],
+          "quaternion": [
+            -0.09222358743256086,
+            -0.2844793220981299,
+            -0.027505365213259705,
+            0.9538394938899009
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.4565067441173,
+              "y": 152.51390856632446,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.90000543328415,
+              "y": 182.3161479283359,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 234.18447497810882,
+              "y": 174.96294162058075,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 71,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8928447286713481,
+            -0.4786570190614544,
+            6.278011210625235
+          ],
+          "quaternion": [
+            -0.09213447286171,
+            -0.26218224164978327,
+            -0.0251551695904224,
+            0.9602806509124646
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.5656650234035,
+              "y": 152.41072413104686,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.9808103739257,
+              "y": 181.91818400097975,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.36523084003568,
+              "y": 174.18662990452356,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 81,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.7138562014028729,
+            -0.4786570190640422,
+            6.415552351627215
+          ],
+          "quaternion": [
+            -0.09202186360479085,
+            -0.23345380077111333,
+            -0.02219878230687808,
+            0.9677491997353005
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 263.00692560190896,
+              "y": 152.28814367780743,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 263.38737096603035,
+              "y": 181.45186215785574,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 230.29099212023246,
+              "y": 173.22203339013186,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 91,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8155939344234109,
+            -0.47865701906499425,
+            6.340045920020331
+          ],
+          "quaternion": [
+            -0.09208458031284929,
+            -0.249580207074032,
+            -0.023848900475632664,
+            0.9636707841641735
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 262.1694341593726,
+              "y": 152.34861927126366,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 262.56959756820953,
+              "y": 181.69969109827838,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 231.3240375238328,
+              "y": 173.74642175449637,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 101,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9497377398841917,
+            -0.4786570190653446,
+            6.229510930267624
+          ],
+          "quaternion": [
+            -0.09217240195371082,
+            -0.2716860729115838,
+            -0.026150616936751594,
+            0.9576048617972825
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 261.0301486062832,
+              "y": 152.4384558586504,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.4583459808099,
+              "y": 182.06720573193178,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 232.89051180650625,
+              "y": 174.48885719460836,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 111,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9974206926219853,
+            -0.47865701906547337,
+            6.186894331968129
+          ],
+          "quaternion": [
+            -0.09220491694232263,
+            -0.2798121330695893,
+            -0.027009117257893282,
+            0.9552350135247635
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.60050406223,
+              "y": 152.47032133256596,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 261.03956787895396,
+              "y": 182.2070747510063,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.46230084681804,
+              "y": 174.7633519150949,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 121,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.014729125763815,
+            -0.4786570190655209,
+            6.1709589568452925
+          ],
+          "quaternion": [
+            -0.09221687423532487,
+            -0.28280065636769386,
+            -0.027326607220789695,
+            0.9543443264367786
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.4309303180115,
+              "y": 152.47947461131903,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.87425605670876,
+              "y": 182.25658101747524,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.63431526663328,
+              "y": 174.86069316313024,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 131,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.021064613866185,
+            -0.4786570190655383,
+            6.165062139774604
+          ],
+          "quaternion": [
+            -0.09222127079806683,
+            -0.2838999503593827,
+            -0.02744363444032185,
+            0.9540140996479222
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.3569189828048,
+              "y": 152.48006648849525,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.8020348510922,
+              "y": 182.27191331496456,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.6548184755205,
+              "y": 174.89215857061208,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 141,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.02339097005081,
+            -0.47865701906554475,
+            6.162888167433574
+          ],
+          "quaternion": [
+            -0.09222288780846608,
+            -0.2843043413569349,
+            -0.027486717556301506,
+            0.9538922689737278
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.31806031297225,
+              "y": 152.47747926239094,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.7640507790974,
+              "y": 182.27454301783365,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.619118322573,
+              "y": 174.8993011093134,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 150,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.02419386342363,
+            -0.4786570190655469,
+            6.162136777769945
+          ],
+          "quaternion": [
+            -0.09222344621015732,
+            -0.2844440008103009,
+            -0.027501600763233852,
+            0.953850149828374
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 260.2944399222249,
+              "y": 152.47412081682774,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 260.74092109574894,
+              "y": 182.2727925555913,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 233.5688690376716,
+              "y": 174.89787677795033,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "390x844-engaged",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "waiting": false,
+      "clear": {
+        "focus": "camera-target",
+        "participating": true,
+        "out": false,
+        "position": [
+          -1.865039848961011,
+          -0.47865701410373124,
+          6.30083087349279
+        ],
+        "quaternion": [
+          -0.09211629657277141,
+          -0.25760805133416087,
+          -0.024679263800000902,
+          0.9615319098874584
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          9,
+          -2.426054000854492,
+          8
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 395.09511087257465,
+            "y": 185.76640159971484,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 395.59131560779525,
+            "y": 221.6623786042273,
+            "blocker": null
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 359.21676324025833,
+            "y": 212.17063947988794,
+            "blocker": null
+          }
+        },
+        "blocked": 0,
+        "blockedByOther": 0
+      },
+      "fixture": {
+        "fraction": 0.55,
+        "offset": 0,
+        "initial": {
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.865039848961011,
+            -0.47865701410373124,
+            6.30083087349279
+          ],
+          "quaternion": [
+            -0.09211629657277141,
+            -0.25760805133416087,
+            -0.024679263800000902,
+            0.9615319098874584
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 395.09511087257465,
+              "y": 185.76640159971484,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.59131560779525,
+              "y": 221.6623786042273,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.21676324025833,
+              "y": 212.17063947988794,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        }
+      },
+      "end": {
+        "frame": 150,
+        "focus": "camera-target",
+        "participating": true,
+        "out": false,
+        "position": [
+          -2.02419386342363,
+          -0.4786570190655469,
+          6.162136777769945
+        ],
+        "quaternion": [
+          -0.09222344621015732,
+          -0.2844440008103009,
+          -0.027501600763233852,
+          0.953850149828374
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          -0.9069501335290098,
+          -2.426054000854492,
+          4.321749185728579
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 393.1088486552116,
+            "y": 185.82783474550882,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 393.65299758544404,
+            "y": 222.14496592712692,
+            "blocker": "camera-obstructor"
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 360.53705913966223,
+            "y": 213.15678732312696,
+            "blocker": null
+          }
+        },
+        "blocked": 1,
+        "blockedByOther": 1
+      },
+      "settledBlockedFrames": 30,
+      "settledOutsideFrames": 0,
+      "firstClearFrame": null,
+      "cameraTravel": 0.21110673250264944,
+      "yawChangeDegrees": 0,
+      "maxStepDegrees": 0.7741811763804269,
+      "focusStable": true,
+      "frames": [
+        {
+          "frame": 1,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8806617590899255,
+            -0.4786570145759106,
+            6.288079475153408
+          ],
+          "quaternion": [
+            -0.09212647909678863,
+            -0.26017252272824154,
+            -0.024945823466502433,
+            0.9608333238174193
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.93501098258093,
+              "y": 185.7790012164072,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.4351369713437,
+              "y": 221.71388139887935,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.4431307066061,
+              "y": 212.27480732324403,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 11,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9726940061840796,
+            -0.47865701741390293,
+            6.209224894647927
+          ],
+          "quaternion": [
+            -0.09218797612885225,
+            -0.2755791141033201,
+            -0.02656104453379707,
+            0.9564789803443507
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.9653032865388,
+              "y": 185.85474111120007,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.4896184375759,
+              "y": 222.0315696205397,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.8233955657735,
+              "y": 212.9050755140158,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 21,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.005727707763594,
+            -0.478657018457942,
+            6.179278003735908
+          ],
+          "quaternion": [
+            -0.09221064579765335,
+            -0.2812437781999571,
+            -0.027161090429948374,
+            0.9548096193441126
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.59496629545106,
+              "y": 185.88016626846283,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.12864840977335,
+              "y": 222.1493722272459,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.3004504363109,
+              "y": 213.13470005248266,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 31,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0177661510073754,
+            -0.4786570188420225,
+            6.168136528691583
+          ],
+          "quaternion": [
+            -0.09221898051062498,
+            -0.28332725662519714,
+            -0.02738265102028064,
+            0.9541863107957073
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.4445624772388,
+              "y": 185.88623065997388,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.9819834021757,
+              "y": 222.1896648701245,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.42515025090546,
+              "y": 213.21398836152267,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 41,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0221792948290553,
+            -0.47865701898331775,
+            6.1640210590004685
+          ],
+          "quaternion": [
+            -0.09222204542404458,
+            -0.2840936658711488,
+            -0.027464270339192767,
+            0.9539557627083308
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.37501397093513,
+              "y": 185.88504812581078,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.9140777919599,
+              "y": 222.20088600364707,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.4177113126677,
+              "y": 213.2375620454388,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 51,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.0238006886993545,
+            -0.47865701903529745,
+            6.1625048012807
+          ],
+          "quaternion": [
+            -0.09222317274338786,
+            -0.2843756039678949,
+            -0.02749431159459394,
+            0.9538707800886751
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.3352149294476,
+              "y": 185.8811818772539,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.8751467488385,
+              "y": 222.20133343827908,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.3614617455679,
+              "y": 213.24059627626528,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 61,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.024396880163508,
+            -0.47865701905441976,
+            6.161946695532763
+          ],
+          "quaternion": [
+            -0.09222358743256086,
+            -0.2844793220981299,
+            -0.027505365213259705,
+            0.9538394938899009
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.3063675943929,
+              "y": 185.87632606520793,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.84688162181504,
+              "y": 222.19780528765938,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.28732887957005,
+              "y": 213.2360851000828,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 71,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8928447286713481,
+            -0.4786570190614544,
+            6.278011210625235
+          ],
+          "quaternion": [
+            -0.09213447286171,
+            -0.26218224164978327,
+            -0.0251551695904224,
+            0.9602806509124646
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.658154247273,
+              "y": 185.75057003471335,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.164112643222,
+              "y": 221.71278675119407,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.07012508629344,
+              "y": 212.28995519613807,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 81,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.7138562014028729,
+            -0.4786570190640422,
+            6.415552351627215
+          ],
+          "quaternion": [
+            -0.09202186360479085,
+            -0.23345380077111333,
+            -0.02219878230687808,
+            0.9677491997353005
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 396.41469057732655,
+              "y": 185.6011751073278,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 396.8783583648495,
+              "y": 221.1444570048867,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 356.5421466465333,
+              "y": 211.1143531942232,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 91,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.8155939344234109,
+            -0.47865701906499425,
+            6.340045920020331
+          ],
+          "quaternion": [
+            -0.09208458031284929,
+            -0.249580207074032,
+            -0.023848900475632664,
+            0.9636707841641735
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 395.39399788173534,
+              "y": 185.67487973685257,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.8816970362554,
+              "y": 221.4464985260268,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 357.8011707321712,
+              "y": 211.75345151329245,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 101,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9497377398841917,
+            -0.4786570190653446,
+            6.229510930267624
+          ],
+          "quaternion": [
+            -0.09217240195371082,
+            -0.2716860729115838,
+            -0.026150616936751594,
+            0.9576048617972825
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.0054936139076,
+              "y": 185.7843680777302,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.5273591641121,
+              "y": 221.89440698579185,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.7103112641795,
+              "y": 212.65829470592894,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 111,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -1.9974206926219853,
+            -0.47865701906547337,
+            6.186894331968129
+          ],
+          "quaternion": [
+            -0.09220491694232263,
+            -0.2798121330695893,
+            -0.027009117257893282,
+            0.9552350135247635
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.4818643258428,
+              "y": 185.82320412406477,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.0169733524752,
+              "y": 222.06487235278894,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.40717915705943,
+              "y": 212.99283514652188,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 121,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.014729125763815,
+            -0.4786570190655209,
+            6.1709589568452925
+          ],
+          "quaternion": [
+            -0.09221687423532487,
+            -0.28280065636769386,
+            -0.027326607220789695,
+            0.9543443264367786
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.27519632507654,
+              "y": 185.83435968254506,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.8154995691138,
+              "y": 222.12520811504794,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.61682173120926,
+              "y": 213.11146979256498,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 131,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.021064613866185,
+            -0.4786570190655383,
+            6.165062139774604
+          ],
+          "quaternion": [
+            -0.09222127079806683,
+            -0.2838999503593827,
+            -0.02744363444032185,
+            0.9540140996479222
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.1849950102934,
+              "y": 185.8350810328536,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.7274799747686,
+              "y": 222.14389435261307,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.6418100170406,
+              "y": 213.14981825793348,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 141,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.02339097005081,
+            -0.47865701906554475,
+            6.162888167433574
+          ],
+          "quaternion": [
+            -0.09222288780846608,
+            -0.2843043413569349,
+            -0.027486717556301506,
+            0.9538922689737278
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.13763600643495,
+              "y": 185.83192785103896,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.6811868870249,
+              "y": 222.14709930298474,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.5983004556358,
+              "y": 213.15852322697572,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        },
+        {
+          "frame": 150,
+          "focus": "camera-target",
+          "participating": true,
+          "out": false,
+          "position": [
+            -2.02419386342363,
+            -0.4786570190655469,
+            6.162136777769945
+          ],
+          "quaternion": [
+            -0.09222344621015732,
+            -0.2844440008103009,
+            -0.027501600763233852,
+            0.953850149828374
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.1088486552116,
+              "y": 185.82783474550882,
+              "blocker": null
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.65299758544404,
+              "y": 222.14496592712692,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.53705913966223,
+              "y": 213.15678732312696,
+              "blocker": null
+            }
+          },
+          "blocked": 1,
+          "blockedByOther": 1
+        }
+      ],
+      "pass": false
+    },
+    {
+      "id": "390x844-waiting",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "waiting": true,
+      "clear": {
+        "focus": "camera-target",
+        "participating": false,
+        "out": false,
+        "position": [
+          -1.865039848961011,
+          -0.47865701410373124,
+          6.30083087349279
+        ],
+        "quaternion": [
+          -0.09211629657277141,
+          -0.25760805133416087,
+          -0.024679263800000902,
+          0.9615319098874584
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          9,
+          -2.426054000854492,
+          8
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 395.09511087257465,
+            "y": 185.76640159971484,
+            "blocker": null
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 395.59131560779525,
+            "y": 221.6623786042273,
+            "blocker": null
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 359.21676324025833,
+            "y": 212.17063947988794,
+            "blocker": null
+          }
+        },
+        "blocked": 0,
+        "blockedByOther": 0
+      },
+      "fixture": {
+        "fraction": 0.55,
+        "offset": 0,
+        "initial": {
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.865039848961011,
+            -0.47865701410373124,
+            6.30083087349279
+          ],
+          "quaternion": [
+            -0.09211629657277141,
+            -0.25760805133416087,
+            -0.024679263800000902,
+            0.9615319098874584
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 395.09511087257465,
+              "y": 185.76640159971484,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.59131560779525,
+              "y": 221.6623786042273,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.21676324025833,
+              "y": 212.17063947988794,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        }
+      },
+      "end": {
+        "frame": 150,
+        "focus": "camera-target",
+        "participating": false,
+        "out": false,
+        "position": [
+          -2.02419386342363,
+          -0.4786570190655469,
+          6.162136777769945
+        ],
+        "quaternion": [
+          -0.09222344621015732,
+          -0.2844440008103009,
+          -0.027501600763233852,
+          0.953850149828374
+        ],
+        "yaw": 3.141592653589793,
+        "obstacle": [
+          -0.9069501335290098,
+          -2.426054000854492,
+          4.321749185728579
+        ],
+        "cue": {
+          "head": {
+            "inFrame": true,
+            "x": 393.1088486552116,
+            "y": 185.82783474550882,
+            "blocker": "camera-obstructor"
+          },
+          "chest": {
+            "inFrame": true,
+            "x": 393.65299758544404,
+            "y": 222.14496592712692,
+            "blocker": "camera-obstructor"
+          },
+          "blade": {
+            "inFrame": true,
+            "x": 360.53705913966223,
+            "y": 213.15678732312696,
+            "blocker": null
+          }
+        },
+        "blocked": 2,
+        "blockedByOther": 2
+      },
+      "settledBlockedFrames": 30,
+      "settledOutsideFrames": 0,
+      "firstClearFrame": null,
+      "cameraTravel": 0.21110673250264944,
+      "yawChangeDegrees": 0,
+      "maxStepDegrees": 0.7741811763804269,
+      "focusStable": true,
+      "frames": [
+        {
+          "frame": 1,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8806617590899255,
+            -0.4786570145759106,
+            6.288079475153408
+          ],
+          "quaternion": [
+            -0.09212647909678863,
+            -0.26017252272824154,
+            -0.024945823466502433,
+            0.9608333238174193
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.93501098258093,
+              "y": 185.7790012164072,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.4351369713437,
+              "y": 221.71388139887935,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.4431307066061,
+              "y": 212.27480732324403,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 11,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9726940061840796,
+            -0.47865701741390293,
+            6.209224894647927
+          ],
+          "quaternion": [
+            -0.09218797612885225,
+            -0.2755791141033201,
+            -0.02656104453379707,
+            0.9564789803443507
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.9653032865388,
+              "y": 185.85474111120007,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.4896184375759,
+              "y": 222.0315696205397,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.8233955657735,
+              "y": 212.9050755140158,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 21,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.005727707763594,
+            -0.478657018457942,
+            6.179278003735908
+          ],
+          "quaternion": [
+            -0.09221064579765335,
+            -0.2812437781999571,
+            -0.027161090429948374,
+            0.9548096193441126
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.59496629545106,
+              "y": 185.88016626846283,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.12864840977335,
+              "y": 222.1493722272459,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.3004504363109,
+              "y": 213.13470005248266,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 31,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0177661510073754,
+            -0.4786570188420225,
+            6.168136528691583
+          ],
+          "quaternion": [
+            -0.09221898051062498,
+            -0.28332725662519714,
+            -0.02738265102028064,
+            0.9541863107957073
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.4445624772388,
+              "y": 185.88623065997388,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.9819834021757,
+              "y": 222.1896648701245,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.42515025090546,
+              "y": 213.21398836152267,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 41,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0221792948290553,
+            -0.47865701898331775,
+            6.1640210590004685
+          ],
+          "quaternion": [
+            -0.09222204542404458,
+            -0.2840936658711488,
+            -0.027464270339192767,
+            0.9539557627083308
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.37501397093513,
+              "y": 185.88504812581078,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.9140777919599,
+              "y": 222.20088600364707,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.4177113126677,
+              "y": 213.2375620454388,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 51,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.0238006886993545,
+            -0.47865701903529745,
+            6.1625048012807
+          ],
+          "quaternion": [
+            -0.09222317274338786,
+            -0.2843756039678949,
+            -0.02749431159459394,
+            0.9538707800886751
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.3352149294476,
+              "y": 185.8811818772539,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.8751467488385,
+              "y": 222.20133343827908,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.3614617455679,
+              "y": 213.24059627626528,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 61,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.024396880163508,
+            -0.47865701905441976,
+            6.161946695532763
+          ],
+          "quaternion": [
+            -0.09222358743256086,
+            -0.2844793220981299,
+            -0.027505365213259705,
+            0.9538394938899009
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.3063675943929,
+              "y": 185.87632606520793,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.84688162181504,
+              "y": 222.19780528765938,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 361.28732887957005,
+              "y": 213.2360851000828,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 71,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8928447286713481,
+            -0.4786570190614544,
+            6.278011210625235
+          ],
+          "quaternion": [
+            -0.09213447286171,
+            -0.26218224164978327,
+            -0.0251551695904224,
+            0.9602806509124646
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.658154247273,
+              "y": 185.75057003471335,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.164112643222,
+              "y": 221.71278675119407,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.07012508629344,
+              "y": 212.28995519613807,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 81,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.7138562014028729,
+            -0.4786570190640422,
+            6.415552351627215
+          ],
+          "quaternion": [
+            -0.09202186360479085,
+            -0.23345380077111333,
+            -0.02219878230687808,
+            0.9677491997353005
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 396.41469057732655,
+              "y": 185.6011751073278,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 396.8783583648495,
+              "y": 221.1444570048867,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 356.5421466465333,
+              "y": 211.1143531942232,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 91,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.8155939344234109,
+            -0.47865701906499425,
+            6.340045920020331
+          ],
+          "quaternion": [
+            -0.09208458031284929,
+            -0.249580207074032,
+            -0.023848900475632664,
+            0.9636707841641735
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 395.39399788173534,
+              "y": 185.67487973685257,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 395.8816970362554,
+              "y": 221.4464985260268,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 357.8011707321712,
+              "y": 211.75345151329245,
+              "blocker": "camera-obstructor"
+            }
+          },
+          "blocked": 3,
+          "blockedByOther": 3
+        },
+        {
+          "frame": 101,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9497377398841917,
+            -0.4786570190653446,
+            6.229510930267624
+          ],
+          "quaternion": [
+            -0.09217240195371082,
+            -0.2716860729115838,
+            -0.026150616936751594,
+            0.9576048617972825
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 394.0054936139076,
+              "y": 185.7843680777302,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.5273591641121,
+              "y": 221.89440698579185,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 359.7103112641795,
+              "y": 212.65829470592894,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 111,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -1.9974206926219853,
+            -0.47865701906547337,
+            6.186894331968129
+          ],
+          "quaternion": [
+            -0.09220491694232263,
+            -0.2798121330695893,
+            -0.027009117257893282,
+            0.9552350135247635
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.4818643258428,
+              "y": 185.82320412406477,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 394.0169733524752,
+              "y": 222.06487235278894,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.40717915705943,
+              "y": 212.99283514652188,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 121,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.014729125763815,
+            -0.4786570190655209,
+            6.1709589568452925
+          ],
+          "quaternion": [
+            -0.09221687423532487,
+            -0.28280065636769386,
+            -0.027326607220789695,
+            0.9543443264367786
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.27519632507654,
+              "y": 185.83435968254506,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.8154995691138,
+              "y": 222.12520811504794,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.61682173120926,
+              "y": 213.11146979256498,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 131,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.021064613866185,
+            -0.4786570190655383,
+            6.165062139774604
+          ],
+          "quaternion": [
+            -0.09222127079806683,
+            -0.2838999503593827,
+            -0.02744363444032185,
+            0.9540140996479222
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.1849950102934,
+              "y": 185.8350810328536,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.7274799747686,
+              "y": 222.14389435261307,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.6418100170406,
+              "y": 213.14981825793348,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 141,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.02339097005081,
+            -0.47865701906554475,
+            6.162888167433574
+          ],
+          "quaternion": [
+            -0.09222288780846608,
+            -0.2843043413569349,
+            -0.027486717556301506,
+            0.9538922689737278
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.13763600643495,
+              "y": 185.83192785103896,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.6811868870249,
+              "y": 222.14709930298474,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.5983004556358,
+              "y": 213.15852322697572,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        },
+        {
+          "frame": 150,
+          "focus": "camera-target",
+          "participating": false,
+          "out": false,
+          "position": [
+            -2.02419386342363,
+            -0.4786570190655469,
+            6.162136777769945
+          ],
+          "quaternion": [
+            -0.09222344621015732,
+            -0.2844440008103009,
+            -0.027501600763233852,
+            0.953850149828374
+          ],
+          "yaw": 3.141592653589793,
+          "obstacle": [
+            -0.9069501335290098,
+            -2.426054000854492,
+            4.321749185728579
+          ],
+          "cue": {
+            "head": {
+              "inFrame": true,
+              "x": 393.1088486552116,
+              "y": 185.82783474550882,
+              "blocker": "camera-obstructor"
+            },
+            "chest": {
+              "inFrame": true,
+              "x": 393.65299758544404,
+              "y": 222.14496592712692,
+              "blocker": "camera-obstructor"
+            },
+            "blade": {
+              "inFrame": true,
+              "x": 360.53705913966223,
+              "y": 213.15678732312696,
+              "blocker": null
+            }
+          },
+          "blocked": 2,
+          "blockedByOther": 2
+        }
+      ],
+      "pass": false
+    }
+  ],
+  "pageErrors": [],
+  "harnessSha256": "9649d206f4932ddb1de817621fdfbdb506e625bd687ce40d6473a45ef567a73d"
+}

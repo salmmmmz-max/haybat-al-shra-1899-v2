@@ -1,0 +1,262 @@
+{
+  "source": {
+    "before": "f314c869fe07dac4af7da7bba886dd624456beda",
+    "after": "9b99229d0735ee5f63c53b9dffb65e6b64225c60"
+  },
+  "ownerImage": {
+    "path": "/reviews/duel-parry-20hz.jpg",
+    "sha256": "2957cd3b835784d3491a03b1dde30af6e1369d6670961079b81647b44ad4340a",
+    "width": 2154,
+    "height": 898,
+    "columnsRightToLeft": [
+      "stock native third hitch",
+      "accepted third hitch with original three attack names fixed",
+      "accepted native third double"
+    ],
+    "rows": [
+      "whole player viewport",
+      "same characters and instantaneous pose from one fixed side camera"
+    ]
+  },
+  "scene": {
+    "route": "/?try=duel&dev=1&seed=71&q=medium",
+    "chapterBeat": "r_duel",
+    "viewport": [
+      844,
+      390
+    ],
+    "browser": "Chromium, software GL",
+    "driver": "Existing duel trial and leader AI with scripted player movement, guard and counter. The rate variants stop the approach 15 cm earlier than the driver default. The two native runs let the AI choose every attack. The middle control supplies its first three attack names when accepted and retains native movement, cadence and pose. This is separate from the selectable training drills."
+  },
+  "method": {
+    "surface": "The contact event records both held objects’ world matrices. The first displayed pose records them after the remaining game updates. The browser then draws that pose without advancing the simulation. measure_sword_grip.mjs computes closest opposing blade triangles on the shipped near-LOD model (0 means surfaces meet or intersect). The centreline is projected through the actual player camera in the original CSS viewport.",
+    "sideCamera": "Position (199.5, 4.55, -123.4), looking at (194.86, 4.04, -123.4), FOV 32°. Render the same pose a second time, before stepping, then restore the player camera. The lower row uses the canvas alone.",
+    "reproduce": [
+      "Build the relevant checkout with node tools/build.mjs --dev. In a disposable copy of tools/capture_duel.cjs add --20hz to variants and handle variation === '20hz' as 20 in the existing hz selector.",
+      "In game, run node tools/capture_duel.cjs . ./measure --contacts --20hz and node tools/measure_sword_grip.mjs --contacts ./measure/contacts.json. This reproduces the decision sample. To reproduce the displayed-pose sample, record the post-update weapon matrices, then draw G.scene and G.camera at the end of each parry tick before stepping again.",
+      "For the middle control, wrap the leader attack call and supply hitch, slash, hitch on the first three accepted requests. The same native second slash also provides a comparison without the override.",
+      "30/120 Hz use the existing unmodified --30hz and --120hz flags."
+    ]
+  },
+  "stockNative20": {
+    "incoming": [
+      "hitch",
+      "slash",
+      "hitch"
+    ],
+    "parryFrame": [
+      55,
+      110,
+      179
+    ],
+    "bladeSurfaceCmAtDecision": [
+      0,
+      16.245,
+      115.654
+    ],
+    "bladeSurfaceCmOnFirstDisplayedPose": [
+      0,
+      15.528,
+      115.976
+    ],
+    "centrelinePxOnFirstDisplayedPose": [
+      0,
+      5.6,
+      9.01
+    ],
+    "raiderUpdatesAfterDecisionBeforeDraw": [
+      0,
+      0,
+      0
+    ],
+    "raiderWristRecoilCmBeforeDraw": [
+      1.5,
+      1.5,
+      1.5
+    ],
+    "decisionToFirstDrawMaxGripSocketMatrixDifference": 0,
+    "decisionToFirstDrawMaxStaggerClipAdvanceSeconds": 0.0
+  },
+  "acceptedNative20": {
+    "incoming": [
+      "hitch",
+      "slash",
+      "double"
+    ],
+    "parryFrame": [
+      54,
+      108,
+      171
+    ],
+    "bladeSurfaceCmAtDecision": [
+      0,
+      0,
+      0
+    ],
+    "bladeSurfaceCmOnFirstDisplayedPose": [
+      0,
+      0,
+      0
+    ],
+    "centrelinePxOnFirstDisplayedPose": [
+      0,
+      0,
+      0.94
+    ],
+    "raiderUpdatesAfterDecisionBeforeDraw": [
+      0,
+      0,
+      1
+    ],
+    "raiderWristRecoilCmBeforeDraw": [
+      1.5,
+      1.5,
+      1.143
+    ],
+    "decisionToFirstDrawMaxGripSocketMatrixDifference": 0,
+    "decisionToFirstDrawMaxStaggerClipAdvanceSeconds": 0.0
+  },
+  "acceptedSamePatterns20": {
+    "incoming": [
+      "hitch",
+      "slash",
+      "hitch"
+    ],
+    "parryFrame": [
+      54,
+      108,
+      176
+    ],
+    "bladeSurfaceCmAtDecision": [
+      0,
+      0,
+      0
+    ],
+    "bladeSurfaceCmOnFirstDisplayedPose": [
+      0,
+      0,
+      0
+    ],
+    "centrelinePxOnFirstDisplayedPose": [
+      0,
+      0.69,
+      0.62
+    ],
+    "raiderUpdatesAfterDecisionBeforeDraw": [
+      0,
+      0,
+      2
+    ],
+    "raiderWristRecoilCmBeforeDraw": [
+      1.5,
+      1.5,
+      0.786
+    ],
+    "decisionToFirstDrawMaxGripSocketMatrixDifference": 0,
+    "decisionToFirstDrawMaxStaggerClipAdvanceSeconds": 0.0
+  },
+  "otherRates": {
+    "30": {
+      "stock": {
+        "atDecisionCm": [
+          0,
+          0,
+          0
+        ],
+        "afterUpdateCm": [
+          0,
+          0,
+          0
+        ]
+      },
+      "accepted": {
+        "atDecisionCm": [
+          0,
+          0,
+          0
+        ],
+        "afterUpdateCm": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "120": {
+      "stock": {
+        "atDecisionCm": [
+          0,
+          0,
+          0
+        ],
+        "afterUpdateCm": [
+          0,
+          0,
+          0
+        ]
+      },
+      "accepted": {
+        "atDecisionCm": [
+          0,
+          0,
+          0
+        ],
+        "afterUpdateCm": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "guardReplay": {
+    "input": "Replay the exact changes to the 60 Hz reactive bot input. It requests guard at 3.183333 s and release at 3.316667 s. The host still samples the input once per native outer tick. The original and updated simulation see the same samples at each rate. Only the first contact is compared because an open-loop replay diverges after later outcomes.",
+    "resultsByHz": {
+      "before": {
+        "20": {
+          "strikeCueSeconds": 3.3,
+          "outcome": "damage",
+          "decisionSeconds": 3.35
+        },
+        "30": {
+          "strikeCueSeconds": 3.3,
+          "outcome": "parry",
+          "decisionSeconds": 3.333333
+        },
+        "60": {
+          "strikeCueSeconds": 3.283333,
+          "outcome": "parry",
+          "decisionSeconds": 3.3
+        },
+        "120": {
+          "strikeCueSeconds": 3.308333,
+          "outcome": "parry",
+          "decisionSeconds": 3.316667
+        }
+      },
+      "after": {
+        "20": {
+          "strikeCueSeconds": 3.283333,
+          "outcome": "parry",
+          "decisionSeconds": 3.3
+        },
+        "30": {
+          "strikeCueSeconds": 3.283333,
+          "outcome": "parry",
+          "decisionSeconds": 3.3
+        },
+        "60": {
+          "strikeCueSeconds": 3.283333,
+          "outcome": "parry",
+          "decisionSeconds": 3.3
+        },
+        "120": {
+          "strikeCueSeconds": 3.308333,
+          "outcome": "parry",
+          "decisionSeconds": 3.316667
+        }
+      }
+    }
+  },
+  "scope": "Three captured parries per approach with the same shipped actors and sword. The event-to-draw hold preserves the hand attachment and animation phase; the actor root can recoil. These samples do not establish every animation, camera angle or physical-device frame time."
+}

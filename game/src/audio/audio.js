@@ -63,6 +63,33 @@ function silentWavUrl() {
   return SILENT;
 }
 const isMusic = id => /^music_/.test(id);
+// The 44.1 kHz LAME one-shots carry 1105 encoder/decoder priming samples. A
+// decoder can keep them ahead of a contact. Align only the known cues whose
+// surplus duration and measured quiet lead-in both confirm the delay.
+export function alignCombatAttack(id, buf, entry) {
+  // These recordings have signal in their first 10 ms, often well before their
+  // strongest resonance. Compare that opening window.
+  const recordedOpening = /^sfx_(?:(?:musket|saddle|nostril|whiff|wolf_lunge|camel_run|bell)_[12]|camel_walk_[123]|wolf_bite|aim|reload_(?:lock|rod|leather))$/.test(id);
+  const mark = recordedOpening ? 5 : entry?.pk;
+  if (!(mark >= 5 && mark <= 20) || buf.numberOfChannels !== 1) return;
+  if (!recordedOpening && !/^sfx_(?:hit_body_|block_|clash_|bodyfall_2$|dodge_|evade_|wolf_(?:paw|yelp)_)/.test(id)) return;
+  const padding = 1105 / 44100, excess = buf.duration - entry?.dur;
+  if (!(excess >= padding - 0.001 && excess <= padding + 1152 / 44100 + 0.001)) return;
+  const samples = buf.getChannelData(0), shift = Math.round(padding * buf.sampleRate);
+  // Compare the same 10 ms window with and without the MPEG delay. Preserve
+  // the recording when the decoder supplied only trailing padding.
+  const start = Math.round((mark - 5) * buf.sampleRate / 1000);
+  const end = start + Math.round(0.010 * buf.sampleRate);
+  if (end + shift > samples.length) return;
+  let prefix = 0, attack = 0;
+  for (let i = start; i < end; i++) {
+    prefix += samples[i] * samples[i];
+    attack += samples[i + shift] * samples[i + shift];
+  }
+  if (prefix >= attack * 0.01) return;
+  samples.copyWithin(0, shift);
+  samples.fill(0, samples.length - shift);
+}
 const MUSIC_MODE = (() => { try { return new URLSearchParams(location.search).get('music') === 'buffer' ? 'buffer' : 'stream'; } catch { return 'stream'; } })();
 
 // Touch and pen activate playback on release. Mouse and keyboard activate on press.
@@ -156,6 +183,7 @@ export function createAudio(G) {
     const done = buf => {
       if (fin) return;
       fin = true; decoding.delete(id);
+      if (buf) alignCombatAttack(id, buf, meta(id));
       if (buf || decoder === ctx) buffers.set(id, buf || null);
       if (id === pendingUi) flushUi();
       if (id === 'sfx_ui_tap') decodeAll();

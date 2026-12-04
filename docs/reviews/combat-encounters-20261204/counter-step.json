@@ -1,0 +1,275 @@
+{
+  "subject": "Dhari’s earned lateral counter",
+  "basis": {
+    "base": "4a32dbcea409aabb13d8105f2df0c026746cd2be",
+    "gameplayCommit": "0880e89ff3de46529975b55ee2b91d2f8e5617ef",
+    "capture": "Real /?try=duel&dev=1&seed=71&q=medium. Scripted movement, guard and strike inputs in the authored raid-leader duel. No teleports or fabricated parries. First four native 60 Hz left returns, first two right returns; 20/120 Hz use a 15 cm offset approach. Frame indices start at the running fight. Local Chromium on a simulated 844 × 390 phone.",
+    "comparison": "Stock with directional input, current neutral and current signed inputs. Same underlying sword and character assets. First camera row is normal gameplay; second row uses an inspection camera on the identical state.",
+    "sheet": "counter-step.jpg",
+    "captureSource": "The isolated game kept the original duel content and character assets. These six movement, combat and input sources were verified byte-for-byte against the gameplay commit. This is a feature check; release-wide checks are tracked separately.",
+    "testedSourceBlobs": {
+      "game/src/systems/combat.js": "5f6ded884656408a81e92d0fc5bf307de880d9d4",
+      "game/src/systems/counter-step.js": "39d010c1acdaa91d9810047a9785c5d91aabae78",
+      "game/src/actors/humanoid.js": "48ab52f05fb28d1a5a8fa8bfa3b64e70fa6d93b2",
+      "game/src/actors/raiders.js": "d56576bbf2c3a5ae2ff7fb420384326f04c378f6",
+      "game/src/core/input.js": "30fa7d6edfbf260576681a24e2617a91e414a4dd",
+      "game/src/core/math.js": "db639320e8c2b019d06106e1cf10f5c5366dcfbc"
+    }
+  },
+  "runtime": {
+    "lateralTravelM": 0.46,
+    "guardUnlockSecondsAfterImpact": {
+      "neutral": 0.08,
+      "stepped": 0.28
+    },
+    "gate": "Only a sword riposte earned from a guard or perfect evade, with intentional left/right input sampled at strike-down. Ordinary strike, close diagonal, light drift and forward retain the normal move. Damage, struck source, blade attachment and invulnerability rules are unchanged."
+  },
+  "testCommands": [
+    "node game/tests/unit/combat-actions.test.js",
+    "cd game && node tools/build.mjs --dev --harness && node tools/check_technique_controls.cjs"
+  ],
+  "unit": {
+    "stockWithNewTests": {
+      "pass": 27,
+      "fail": 7
+    },
+    "candidate": {
+      "pass": 34,
+      "fail": 0
+    },
+    "simulationHz": [
+      20,
+      30,
+      60,
+      120
+    ],
+    "cases": [
+      "buffered left/right once per opening; same target/damage and impact time with ~200 ms later guard",
+      "center, light drift, diagonal and forward preserve normal response",
+      "sweep active foes, props, arena and level boundary; mid-flight blocker; no motion through hit-stop",
+      "press and release or reverse lateral control between render frames"
+    ]
+  },
+  "trustedChromiumTouch": {
+    "driver": "CDP Input.dispatchTouchEvent on real title → combat trial → one-opponent training. Move and strike released before next display sample.",
+    "pass": true,
+    "cases": [
+      {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "side": 1,
+        "hits": [
+          {
+            "on": "trial-0",
+            "side": 1
+          }
+        ],
+        "trusted": true
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "side": -1,
+        "hits": [
+          {
+            "on": "trial-0",
+            "side": -1
+          }
+        ],
+        "trusted": true
+      }
+    ],
+    "pageErrors": []
+  },
+  "initialNativeDuelReturn": {
+    "stockLateralIntent": {
+      "swingTick": 179,
+      "decisionTick": 192,
+      "signedLateralM": -0.0,
+      "forwardM": 0.331,
+      "maxSocketRelativeMatrixDelta": 1.1368683772161603e-13
+    },
+    "neutral": {
+      "swingTick": 179,
+      "decisionTick": 192,
+      "signedLateralM": -0.0,
+      "forwardM": 0.331,
+      "maxSocketRelativeMatrixDelta": 8.526512829121202e-14
+    },
+    "left": {
+      "swingTick": 179,
+      "decisionTick": 192,
+      "signedLateralM": -0.46,
+      "forwardM": 0.61,
+      "maxSocketRelativeMatrixDelta": 1.1368683772161603e-13,
+      "recoil": {
+        "budgetAtContactM": 0.6,
+        "stationaryDisplayFrames": 7,
+        "rootTravelBy25FramesM": 0.601,
+        "remainingKnockbackBy25FramesM": 0
+      }
+    },
+    "right": {
+      "swingTick": 179,
+      "decisionTick": 192,
+      "signedLateralM": 0.46,
+      "forwardM": 0.53,
+      "maxSocketRelativeMatrixDelta": 1.1368683772161603e-13,
+      "recoil": {
+        "budgetAtContactM": 0.6,
+        "stationaryDisplayFrames": 7,
+        "rootTravelBy25FramesM": 0.601,
+        "remainingKnockbackBy25FramesM": 0
+      }
+    }
+  },
+  "visibleContacts": {
+    "60Hz-left": {
+      "distances": [
+        {
+          "tick": 192,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 349,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 533,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.314,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 950,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "plantedFootLowestRenderedVertexCm": [
+        0.482,
+        0.482,
+        0.482,
+        0.039
+      ],
+      "marks": 4,
+      "browserErrors": []
+    },
+    "60Hz-right": {
+      "distances": [
+        {
+          "tick": 192,
+          "side": 1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 350,
+          "side": 1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "plantedFootLowestRenderedVertexCm": [
+        -0.036,
+        -0.041
+      ],
+      "marks": 2,
+      "browserErrors": []
+    },
+    "20Hz-left": {
+      "distances": [
+        {
+          "tick": 64,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 119,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "plantedFootLowestRenderedVertexCm": [
+        0.482,
+        0.482
+      ],
+      "marks": 2,
+      "browserErrors": []
+    },
+    "120Hz-left": {
+      "distances": [
+        {
+          "tick": 388,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "tick": 711,
+          "side": -1,
+          "atDecisionCm": 0.0,
+          "firstDisplayedCm": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "plantedFootLowestRenderedVertexCm": [
+        0.922,
+        0.922
+      ],
+      "marks": 2,
+      "browserErrors": []
+    }
+  },
+  "limits": "The distances below apply to the recorded loaded meshes, seed and approach angles; they are not a guarantee for arbitrary heights, models or cameras. Normal return may close forward while preserving its existing timing.",
+  "contactMethod": "Minimum finite triangle separation in cm from 1,581 steel triangles (blade above the guard) to 15,712 rendered opponent faces. Zero indicates actual intersection. Plant height searches the rendered shoe over its 755 left or 932 right foot/toe-weighted vertices."
+}

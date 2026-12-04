@@ -60,6 +60,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
     for (const dev of devices) {
       const P = dev === 'phone' ? PHONE : DESK, tag = s => `${s}.${dev}`, desk = dev === 'desktop';
       const ctx = await browser.newContext({ ...P, locale: 'ar-SA' });
+      if (flag('camel-audio')) await ctx.addInitScript(require('./sync-audio-probe.cjs'));
       try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base }); } catch { /* */ }
       if (broken === 'no-restore') {
         await ctx.addInitScript(({ keys, value }) => {
@@ -333,7 +334,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           const titleState = () => ({ mode: G.state.mode, paused: G.time.scale === 0, title: !!document.querySelector('.menu[data-id="title"].on'),
             options: [...document.querySelectorAll('.menu[data-id="title"] .opt')].filter(visible).map(x => x.textContent),
             heading: (document.querySelector('.menu[data-id="title"] h1') || {}).textContent, beats: __log.beats.slice(n0) });
-          const afterMain = titleState(), expectedOptions = [G.t('w.menu.continue'), 'أنشطة المضرب', 'رحلة ضاري', G.t('ui.settings')], story = [localStorage.getItem('${STORY_KEY}')];
+          const afterMain = titleState(), expectedOptions = ['وش تغيّر؟', G.t('w.menu.continue'), 'أنشطة المضرب', 'رحلة ضاري', G.t('ui.settings')], story = [localStorage.getItem('${STORY_KEY}')];
           const settings = press('ui.settings'); await __hs.step(2);
           const inSettings = G.ui.menus.settingsOpen && G.state.mode === 'title' && G.time.scale === 0;
           const master = document.querySelector('#set-master');
@@ -364,6 +365,38 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           !r.afterContinue.paused && !r.afterContinue.menuOpen && !r.afterContinue.mounted && r.afterContinue.day === r.expected.day && r.afterContinue.phase === r.expected.phase && r.afterContinue.sky === r.expected.phase &&
           Math.hypot(r.afterContinue.p.x - r.expected.p.x, r.afterContinue.p.z - r.expected.p.z) < 0.3 && Math.hypot(r.afterContinue.c.x - r.expected.c.x, r.afterContinue.c.z - r.expected.c.z) < 0.3 &&
           r.afterContinue.beats.join() === 'w_free' && r.saves.includes('menu') && r.saves.includes('settings') && r.saves.includes('hidden') && r.story.every(s => s === PLANTED), r);
+      }
+      if (want('W13') && desk && flag('camel-audio')) {
+        const result = await ev(`
+          // W13 has just continued the real mounted save. It restores the camel and Dhari on foot.
+          window.__G = G;
+          const bytes = G.assets.audioData.bind(G.assets);
+          G.assets.audioData = id => { const data = bytes(id); if (data) __hsDataId.set(data, id); return data; };
+          // Effects already consumed by the live decoder have a detached input buffer.
+          const pending = ['sfx_saddle_1', 'sfx_saddle_2'].filter(id => bytes(id)?.byteLength);
+          G.audio.trace = true; G.audio.unlock(); await G.audio.installMotion();
+          for (let i = 0; i < 500 && !pending.every(id => __hsDecoded.has(id)); i++) {
+            await new Promise(resolve => setTimeout(resolve, 30));
+          }
+          if (pending.some(id => !__hsDecoded.has(id))) throw new Error('Saved world did not decode its saddle recording');
+          const take = () => __hsSounds.filter(s => !s.cancelled && s.cue === 'saddle.stride');
+          const loadedOnFoot = G.state.beat === 'w_free' && !pl.mounted;
+          const prior = take().length; await __hs.step(180);
+          const idle = take().length - prior;
+          pl.teleport(camel.pos.x + Math.cos(camel.yaw)*1.9, camel.pos.z - Math.sin(camel.yaw)*1.9, camel.yaw);
+          G.actors.cam.snap(); await __hs.step(10);
+          G.input.feed({ press:['interact'] });
+          const mounted = await __hs.until(G => !!G.actors.player.mounted && pl.mode === 'mounted', 900);
+          if (mounted < 0) return { loadedOnFoot, idle, mounted:false };
+          const turns = [], off = G.events.on('anim:contact', e => { if (e.kind === 'saddleRoll' && e.actor === camel) turns.push(G.time.now); });
+          const start = take().length;
+          for (let i=0; i<300; i++) { G.input.feed({ move:{x:0,y:.7} }); await __hs.step(1); }
+          off(); G.input.feed({move:{x:0,y:0}});
+          const peaks = take().slice(start).map(s => s.gt + Math.max(0,s.when-s.ct) + __hsPeak(s.buf,s.offset,s.dur)/s.rate);
+          const maxMs = peaks.length === turns.length && turns.length ? Math.max(...peaks.map((t,i) => 1000*Math.abs(t-turns[i]))) : null;
+          return { loadedOnFoot, idle, mounted:true, turns:turns.length, sounds:peaks.length, maxMs };
+        `);
+        rec(tag('W13.audio'), result.loadedOnFoot && result.idle === 0 && result.mounted && result.turns >= 2 && result.maxMs !== null && result.maxMs <= 20, result);
       }
       if (want('W14')) {
         await open();

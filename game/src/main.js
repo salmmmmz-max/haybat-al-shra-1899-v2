@@ -13,6 +13,7 @@ const trial = [
   { name: 'wolf', chapter: 1, beat: 'c1_ridge', sessionSave: 'wolf', startLabel: 'ui.wolfTrial' },
   { name: 'ride', chapter: 1, beat: 'c1_ride', sessionSave: 'ride', startLabel: 'ui.rideTrial' },
   { name: 'practice', chapter: 7, beat: 'r_duel', sessionSave: 'practice' },
+  { name: 'combat', chapter: 7, beat: 'r_duel', sessionSave: 'combat', startLabel: 'ui.combatTrialStart' },
 ].find(scene => scene.name === q.get('try'));
 // dev tools exist only in development builds (the production bundle contains no test API)
 const TEST = __DEV__ && q.get('test') === '1', DEV = __DEV__ && (q.get('dev') === '1' || TEST);
@@ -28,6 +29,8 @@ async function boot() {
   let G;
   try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: trial?.sessionSave, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
+  const drill = q.get('drill');
+  if (trial?.name === 'combat' && ['sand', 'step', 'wadi'].includes(drill)) G.state.practiceDrill = drill;
   listenForAudioGesture(G.audio);
 
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
@@ -68,10 +71,11 @@ async function boot() {
     const backToStory = () => location.replace(location.pathname);
     G.events.on('state:mode', ({ mode }) => { if (mode === 'title') backToStory(); });
     do {
-      const result = await G.sys.director.runBeat(trial.beat, { chapter: trial.chapter });
+      const beat = trial.name === 'combat' && G.state.practiceDrill === 'wadi' ? 'r_wadi' : trial.beat;
+      const result = await G.sys.director.runBeat(beat, { chapter: trial.chapter });
       if (result === 'error') { fatal(trial.name + ' trial'); return; }
       if (result !== 'done') return;
-    } while (trial.name === 'practice' && G.state.practiceDrill !== 'exit');
+    } while ((trial.name === 'practice' || trial.name === 'combat') && G.state.practiceDrill !== 'exit');
     backToStory();
   } else if (ch) { G.ui.loading.show(false); G.sys.director.startChapter(ch, q.get('beat')); }
   else { titleScene(G); G.ui.loading.show(false); G.setMode('title'); G.ui.menus.showTitle(); }

@@ -1,0 +1,282 @@
+{
+  "verifiedCommit": "9728ab7be05e72f3fce652290b97457bca97553c",
+  "baseline": "f314c86",
+  "runtime": "Within the ordinary positional-audio range, the nearer of Dhari and the camera determines Wadha’s five-metre breathing radius and attenuation. The camera supplies stereo direction. A held head-down or head-up pose resumes the breathing cycle when the native animation finishes. Combat and higher-priority vocal cues retain their suppression. A creak uses the existing saddle reversal; the two shorter leather play windows put the accent next to that reversal.",
+  "provenance": {
+    "recordingIds": [
+      "sfx_nostril_1",
+      "sfx_nostril_2",
+      "sfx_saddle_1",
+      "sfx_saddle_2",
+      "sfx_camel_walk_1",
+      "sfx_camel_walk_2",
+      "sfx_camel_walk_3",
+      "sfx_camel_run_1",
+      "sfx_camel_run_2",
+      "sfx_bell_1",
+      "sfx_bell_2"
+    ],
+    "recordingsMatchBaselineByteForByte": true,
+    "concatenatedSha256InListedOrder": "674b3248fb4362a801ce3984dc13071bf41af494bececd5c11dde29c1b401dee",
+    "nasalSource": [
+      "camel_craig"
+    ],
+    "saddleSources": [
+      "leather",
+      "cloth"
+    ],
+    "authorship": "game/assets-src/recordings/README.md and game/assets.sources.json",
+    "saddleStrideWindowsSeconds": [
+      [
+        0.108,
+        0.64
+      ],
+      [
+        0.16,
+        0.64
+      ]
+    ],
+    "peakInsideEachWindowMs": [
+      11,
+      11
+    ],
+    "strideScaleBeforePitchOrGainVariation": [
+      0.1455,
+      0.1596
+    ],
+    "originalStrideScale": 0.16,
+    "fullMountCues": "The mount/dismount and all other play windows keep their existing audio recipes."
+  },
+  "test": "Scripted 60 Hz native actors and Web Audio buffer sources in the development game, 844×390. The observer reads the posed saddle separately and measures the strongest 10 ms in the played window; a breath uses its first strong 3 ms decoded window. Chrome and WPE WebKit use their own decoders. All expected non-music effects were decoded before measurement.",
+  "rowKey": {
+    "A9": "mounted pads",
+    "A9b": "free camel pads",
+    "E2": "kneel",
+    "E3": "rise",
+    "E5": "saddle reversal",
+    "E10": "standing exhale",
+    "E11": "bell reversal"
+  },
+  "columns": [
+    "beforeEligible",
+    "beforeSounds",
+    "beforeWorstOffsetMs",
+    "afterEligible",
+    "afterSounds",
+    "afterWorstOffsetMs"
+  ],
+  "paired": {
+    "chromium": {
+      "finalGate": true,
+      "zeroExtraOrDoubleAllSeven": true,
+      "rows": {
+        "A9": [
+          51,
+          51,
+          0,
+          51,
+          51,
+          0
+        ],
+        "A9b": [
+          38,
+          38,
+          0,
+          38,
+          38,
+          0
+        ],
+        "E2": [
+          4,
+          4,
+          18,
+          4,
+          4,
+          18
+        ],
+        "E3": [
+          4,
+          4,
+          15,
+          4,
+          4,
+          15
+        ],
+        "E5": [
+          20,
+          20,
+          173,
+          20,
+          20,
+          11
+        ],
+        "E10": [
+          1,
+          0,
+          null,
+          2,
+          2,
+          1
+        ],
+        "E11": [
+          20,
+          20,
+          13,
+          20,
+          20,
+          13
+        ]
+      },
+      "missingDecodedPlaybacks": 0
+    },
+    "webkit": {
+      "finalGate": true,
+      "zeroExtraOrDoubleAllSeven": true,
+      "rows": {
+        "A9": [
+          51,
+          51,
+          25,
+          51,
+          51,
+          0
+        ],
+        "A9b": [
+          38,
+          38,
+          25,
+          38,
+          38,
+          0
+        ],
+        "E2": [
+          4,
+          4,
+          43,
+          4,
+          4,
+          18
+        ],
+        "E3": [
+          4,
+          4,
+          44,
+          4,
+          4,
+          15
+        ],
+        "E5": [
+          20,
+          20,
+          197,
+          20,
+          20,
+          11
+        ],
+        "E10": [
+          1,
+          0,
+          null,
+          2,
+          2,
+          1
+        ],
+        "E11": [
+          20,
+          20,
+          38,
+          20,
+          20,
+          13
+        ]
+      },
+      "missingDecodedPlaybacks": 0
+    }
+  },
+  "breathCheck": {
+    "nearestStandingPlayerMetres": 4.472,
+    "trailingCameraMetres": 8.351,
+    "naturalMarkersByControl": {
+      "standing": 2,
+      "held": 2,
+      "far": 3
+    },
+    "audibleNearbyVariants": [
+      "sfx_nostril_1",
+      "sfx_nostril_2"
+    ],
+    "decodedOnsetMs": [
+      1.497,
+      1.492
+    ],
+    "farPlaybacks": 0,
+    "perActorAudibleCooldownSeconds": 8,
+    "formerTestAssumption": "The old test selected a world X coordinate and tested the scheduled start. It could miss persistent suppression after a held head pose, had no guaranteed far-side breath, and missed the retained blank decoder prefix."
+  },
+  "webkitPadding": {
+    "afterDecodeDeltaMs": {
+      "sfx_camel_run_1": 0,
+      "sfx_camel_walk_3": 0,
+      "sfx_camel_walk_2": 0,
+      "sfx_saddle_2": 0,
+      "sfx_camel_walk_1": 0,
+      "sfx_saddle_1": 0,
+      "sfx_bell_2": 0,
+      "sfx_bell_1": 0,
+      "sfx_camel_run_2": 0,
+      "sfx_nostril_1": 0,
+      "sfx_nostril_2": 0
+    },
+    "evidence": "Only recorded, verified early signal qualifies for the shared decoder adjustment. The detector leaves already aligned buffers alone.",
+    "nasalVerification": "Once the proximity fix allowed both nostril recordings to play, the intermediate WebKit run measured +25 ms on each full file versus the authored peak. Chromium measured 0 ms.",
+    "measuredDecodedPeakDelayMsBefore": {
+      "sfx_camel_run_1": 25,
+      "sfx_camel_walk_3": 25,
+      "sfx_camel_walk_2": 25,
+      "sfx_saddle_2": 24,
+      "sfx_camel_walk_1": 25,
+      "sfx_saddle_1": 25,
+      "sfx_bell_2": 25,
+      "sfx_bell_1": 25,
+      "sfx_camel_run_2": 25
+    }
+  },
+  "savedWorld": {
+    "gate": true,
+    "day": 1,
+    "phase": "morning",
+    "saveCopiesPreserved": true,
+    "restoredOnFoot": true,
+    "restoredPlayer": {
+      "x": -29.22,
+      "z": 38.78
+    },
+    "restoredMount": {
+      "x": -30,
+      "z": 40
+    },
+    "firstRemount": {
+      "loadedOnFoot": true,
+      "idle": 0,
+      "mounted": true,
+      "turns": 6,
+      "sounds": 6,
+      "maxMs": 11.119498774320391
+    },
+    "menuFixture": "The old W13 expected title choices omitted the existing وش تغيّر؟ entry. Actual saved data and the other title choices matched."
+  },
+  "reproduce": [
+    "cd game",
+    "node tools/build.mjs --dev --harness",
+    "node tools/check_sync.cjs --browser chromium --only ride,camelRest,camel,bellow --label camel-chromium",
+    "node tools/check_sync.cjs --browser webkit --only ride,camelRest,camel,bellow --label camel-webkit",
+    "node tools/check_world.cjs --only W13 --desktop-only --camel-audio",
+    "The baseline must use these same observers and scenarios on the f314c86 runtime."
+  ],
+  "limits": "These are measured decoded playback windows in headless desktop Chromium and Linux WPE WebKit. Physical iPhone speaker balance and subjective hearing remain unverified.",
+  "independentCandidateSeed": {
+    "seed": 2847,
+    "browser": "chromium",
+    "fourScenesPass": true
+  }
+}

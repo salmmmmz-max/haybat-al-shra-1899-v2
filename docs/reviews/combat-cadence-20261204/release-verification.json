@@ -1,0 +1,440 @@
+{
+  "releaseSource": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+  "previousSource": "f314c869fe07dac4af7da7bba886dd624456beda",
+  "environment": "Node 22.23.5, Chromium/SwiftShader and Playwright WPE WebKit/Mesa on Linux with 4 allocated CPU cores. Mobile touch viewports are browser emulations.",
+  "production": {
+    "node": "v22.23.5",
+    "ref": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+    "stamp": "0.0.0-9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+    "entries": {
+      "index.html": true,
+      "world.html": true
+    },
+    "releaseFeed": "2026-12-04-combat-cadence",
+    "storyGzip": 334855,
+    "worldGzip": 334424,
+    "metadataPass": true,
+    "unitTests": {
+      "total": 228,
+      "passed": 228,
+      "failed": 0
+    },
+    "entryCapGzipBytes": 335000
+  },
+  "releaseInputs": {
+    "game/src": {
+      "sha256": "7fd36a8aead902abf5278c565c06622dda70acd91f062bec43caee4eea99b385",
+      "files": 143
+    },
+    "game/harness": {
+      "sha256": "7a8f1969dc698e80ecdc00340a0bf91b71c35abe21be7eb6dbfe04a5289b77f7",
+      "files": 40
+    },
+    "app/public/assets": {
+      "sha256": "d0ba42fea95cfe032da16589e74a4e1a0a285af593cdcd00161ac8293f1be8d2",
+      "files": 203
+    },
+    "game/tools/gate_budget.cjs": {
+      "sha256": "ff2685ad37340f06f77ef3f4f972226673dda1331c310ce7b95180389b93569b",
+      "files": 1
+    },
+    "game/tools/build.mjs": {
+      "sha256": "d0a7effeac3d4570e6425158d49272b5ed2143fba3bb9265e295e987cc02bc58",
+      "files": 1
+    },
+    "game/tools/serve.mjs": {
+      "sha256": "60ac96dc94ac821d320bd499b21dc4d7bd43a861e404801a0816dcbccf1544aa",
+      "files": 1
+    },
+    "game/package-lock.json": {
+      "sha256": "97a0c6be9e611b1915ee4cc09149b6e5a76caf23af0c287940765b333367c049",
+      "files": 1
+    },
+    "game/release-notes.json": {
+      "sha256": "bf2a0548d0b682af7f79dcef91bf174d4f2d1f71cae26fac3ad7030c32261614",
+      "files": 1
+    }
+  },
+  "ordinaryWebKitCombatTrial": {
+    "command": "node tools/check_trials.cjs --combat-only --browser webkit",
+    "firstRun": {
+      "result": "All gameplay, save and resume assertions completed; the final strict pageerror assertion caught one origin-local UUID access-control error. Its original MIME was not recorded.",
+      "previousVersionComparison": "On f314c86, deliberately navigating during texture decode reproduced the same truncated UUID/access-control message; the full stack pointed to native createImageBitmap and Dhari’s outer GLB texture. The original uninstrumented event has no full stack/MIME."
+    },
+    "diagnosticRepeat": {
+      "result": {
+        "check": "production-combat-navigation",
+        "pass": true,
+        "engine": "webkit",
+        "persistentCopies": 4,
+        "round": "٢/٢",
+        "restart": "٠/٢",
+        "changedDrill": "shove",
+        "resumedStory": "c2_ration",
+        "sessionSurvivedReload": true,
+        "blockedAndRetriedEntries": [
+          "practice",
+          "combat"
+        ]
+      },
+      "pageErrors": 0,
+      "failedRequests": 0,
+      "modelOrLodHttp200": 174,
+      "blobCreationByMime": {
+        "image/webp": 74,
+        "text/javascript": 5,
+        "audio/wav": 5,
+        "audio/mpeg": 2
+      },
+      "revokes": 79,
+      "destinationDocument": {
+        "freshModelsLoaded": 12,
+        "uniqueEmbeddedTexturesDecodedAndReleased": 12
+      }
+    },
+    "unmodifiedRepeat": {
+      "check": "production-combat-navigation",
+      "pass": true,
+      "engine": "webkit",
+      "persistentCopies": 4,
+      "round": "٢/٢",
+      "restart": "٠/٢",
+      "changedDrill": "shove",
+      "resumedStory": "c2_ration",
+      "sessionSurvivedReload": true,
+      "blockedAndRetriedEntries": [
+        "practice",
+        "combat"
+      ]
+    },
+    "diagnosticReceipt": "navigation-diagnostics.json"
+  },
+  "modelPreparation": {
+    "baseline": "f314c869fe07dac4af7da7bba886dd624456beda",
+    "method": "Compared the original and new production loaders against the 20 shipped GLBs and sidecars using Three.js decoding and local file transport. Texture pixels used an offscreen placeholder. Compared requested URLs, mesh positions and skinning, bone transforms and bind matrices, full animation-track values, shared LOD attributes, indices, materials, culling and clone availability.",
+    "models": 20,
+    "clips": 125,
+    "decodedBuffers": 145,
+    "pass": true
+  },
+  "campRace": {
+    "command": "node tools/accept_camp_race.cjs",
+    "method": "Seed 1899 in the world dev entry. Trusted touch mounts and accepts the start, then analogue steering drives full courses. Cases used a direct pre-freeze capture with unchanged camp-activities and camp-race sources.",
+    "sourceDigests": {
+      "src/chapters/camp-activities.js": "2e35c080c4e2605526016b891775598e8b6690a469f55d7a292b26db2cf7229d",
+      "src/chapters/camp-race.js": "5af97a6339c2e515ae9c4733afb24c30fe526b3520bd1c2f779120651d0e13a5",
+      "src/chapters/camp-range.js": "6a8166930f869ea809c9f0eb9ef2f0c3ea90c458ee1c8c4bdbdec2416dc75792",
+      "tools/accept_camp_race.cjs": "ad1b9845dd06bb3e26f33db7bafb4a7846ce4924accbd1101c74e61ef52308a8"
+    },
+    "cases": {
+      "basic": {
+        "pass": true,
+        "checks": 18,
+        "errors": [],
+        "completed": true,
+        "elapsedSimulationSeconds": 123.5,
+        "reason": null
+      },
+      "advanced": {
+        "pass": true,
+        "checks": 9,
+        "errors": [],
+        "completed": true,
+        "elapsedSimulationSeconds": 206.34,
+        "reason": null
+      },
+      "loss": {
+        "pass": true,
+        "checks": 9,
+        "errors": [],
+        "completed": false,
+        "elapsedSimulationSeconds": 158.23,
+        "reason": "opponent"
+      }
+    }
+  },
+  "sceneBudgets": {
+    "viewport": "844×390 CSS pixels, DPR 2, medium. A fresh context loads each scene, samples every fixed 1/60 s tick and reads WebGL draw calls, triangles, skinned meshes, live texture memory and program count.",
+    "limits": {
+      "calls": 120,
+      "tris": 250000,
+      "skinned": 12,
+      "textureMiB": 64,
+      "programCountAdvisory": 32
+    },
+    "chromium": {
+      "renderInputSource": "9728ab7be05e72f3fce652290b97457bca97553c",
+      "captureTreeStamp": "0.0.0-f314c869fe07dac4af7da7bba886dd624456beda",
+      "pauseSecondsForIndependentInputTiming": 55,
+      "scope": "Opening and ridge scenes from the sequential stock Chromium gate. The runner retains raw peaks in memory until all cases finish. Its completed raw rows were preserved, checked by its original judge and the redundant rest retired as WebKit covered the other scenes. All inspected game, harness and asset inputs match 9728ab7; the final 9b99229 jitter change activates above 17.6667ms. Every sampled tick is exactly 16.6667ms, below both source thresholds. Final production static/stamp checks were run separately.",
+      "status": "complete",
+      "pass": true,
+      "scenes": {
+        "c0_rifles": {
+          "pass": true,
+          "calls": 60,
+          "tris": 101244,
+          "skinned": 9,
+          "texMB": 16.1,
+          "programs": 29,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c0_walk"
+          ],
+          "sim": 30.2,
+          "drawn": 1800,
+          "wallS": 528
+        },
+        "c1_ridge": {
+          "pass": true,
+          "calls": 47,
+          "tris": 119870,
+          "skinned": 6,
+          "texMB": 25.4,
+          "programs": 32,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c1_ridge",
+            "c1_calm"
+          ],
+          "sim": 30.2,
+          "drawn": 1800,
+          "wallS": 276
+        }
+      },
+      "elapsedSeconds": {
+        "c0_rifles": 528,
+        "c1_ridge": 276
+      }
+    },
+    "webkit": {
+      "renderInputSource": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+      "scope": "Four directly sampled combat/camp scenes.",
+      "command": "node tools/gate_budget.cjs --release --browser webkit --only r_wave3,r_duel,w1_free,w1_night",
+      "status": "complete",
+      "pass": true,
+      "scenes": {
+        "r_wave3": {
+          "pass": true,
+          "calls": 45,
+          "tris": 177161,
+          "skinned": 8,
+          "texMB": 29.4,
+          "programs": 32,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "r_wadi",
+            "r_duel"
+          ],
+          "sim": 31.3
+        },
+        "r_duel": {
+          "pass": true,
+          "calls": 51,
+          "tris": 160544,
+          "skinned": 5,
+          "texMB": 29.4,
+          "programs": 32,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "r_duel"
+          ],
+          "sim": 31.5
+        },
+        "w1_free": {
+          "pass": true,
+          "calls": 57,
+          "tris": 176283,
+          "skinned": 7,
+          "texMB": 32.1,
+          "programs": 35,
+          "warns": [
+            "programs 35 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_free"
+          ],
+          "sim": 30.8
+        },
+        "w1_night": {
+          "pass": true,
+          "calls": 48,
+          "tris": 140052,
+          "skinned": 4,
+          "texMB": 32.1,
+          "programs": 36,
+          "warns": [
+            "programs 36 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_night",
+            "w_fire"
+          ],
+          "sim": 47
+        }
+      },
+      "elapsedSeconds": {
+        "r_wave3": 165,
+        "r_duel": 135,
+        "w1_free": 88,
+        "w1_night": 136
+      }
+    },
+    "webkitComplement": {
+      "renderInputSource": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+      "scope": "Eight additional disjoint scenes in a separate exact-source worktree and cache.",
+      "command": "node tools/gate_budget.cjs --release --browser webkit --only c2_storm,c3_wolves,c4_collapse,c5_signal,w1_ridge,w1_well,w1_stray,w1_catch",
+      "status": "complete",
+      "pass": true,
+      "scenes": {
+        "c2_storm": {
+          "pass": true,
+          "calls": 45,
+          "tris": 110451,
+          "skinned": 5,
+          "texMB": 21.4,
+          "programs": 29,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c2_storm",
+            "c2_return"
+          ],
+          "sim": 30.7
+        },
+        "c3_wolves": {
+          "pass": true,
+          "calls": 42,
+          "tris": 177088,
+          "skinned": 6,
+          "texMB": 24.1,
+          "programs": 30,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c3_wolves"
+          ],
+          "sim": 31.1
+        },
+        "c4_collapse": {
+          "pass": true,
+          "calls": 52,
+          "tris": 214760,
+          "skinned": 7,
+          "texMB": 25.4,
+          "programs": 31,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c4_collapse"
+          ],
+          "sim": 26.4
+        },
+        "c5_signal": {
+          "pass": true,
+          "calls": 65,
+          "tris": 155320,
+          "skinned": 9,
+          "texMB": 26.7,
+          "programs": 30,
+          "warns": [],
+          "fails": [],
+          "beats": [
+            "c5_signal"
+          ],
+          "sim": 26.2
+        },
+        "w1_ridge": {
+          "pass": true,
+          "calls": 52,
+          "tris": 123285,
+          "skinned": 7,
+          "texMB": 32.1,
+          "programs": 35,
+          "warns": [
+            "programs 35 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_ridge"
+          ],
+          "sim": 18.8
+        },
+        "w1_well": {
+          "pass": true,
+          "calls": 43,
+          "tris": 158885,
+          "skinned": 5,
+          "texMB": 32.1,
+          "programs": 35,
+          "warns": [
+            "programs 35 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_well",
+            "w_free"
+          ],
+          "sim": 20.8
+        },
+        "w1_stray": {
+          "pass": true,
+          "calls": 29,
+          "tris": 62404,
+          "skinned": 1,
+          "texMB": 32.1,
+          "programs": 35,
+          "warns": [
+            "programs 35 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_stray"
+          ],
+          "sim": 37
+        },
+        "w1_catch": {
+          "pass": true,
+          "calls": 36,
+          "tris": 115754,
+          "skinned": 5,
+          "texMB": 32.1,
+          "programs": 35,
+          "warns": [
+            "programs 35 > study target 32"
+          ],
+          "fails": [],
+          "beats": [
+            "w_stray",
+            "w_free"
+          ],
+          "sim": 30.9
+        }
+      },
+      "elapsedSeconds": {
+        "c2_storm": 71,
+        "c3_wolves": 86,
+        "c4_collapse": 60,
+        "c5_signal": 45,
+        "w1_ridge": 27,
+        "w1_well": 40,
+        "w1_stray": 40,
+        "w1_catch": 48
+      }
+    },
+    "coverage": {
+      "measured": 14,
+      "passing": 14,
+      "expected": 14,
+      "complete": true,
+      "pending": [],
+      "failed": []
+    }
+  }
+}

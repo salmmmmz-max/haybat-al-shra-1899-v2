@@ -1,0 +1,123 @@
+{
+  "entry": "world.html, first basin, free guest on day 2",
+  "baseline": {
+    "source": "4a32dbc",
+    "boardPlayButtons": 0,
+    "walkUpContext": false
+  },
+  "candidate": {
+    "board": {
+      "rankedActivities": 6,
+      "worldSaveWriteFailure": "The same button stayed available after a failed save and successfully retried.",
+      "restoredAfterReloadInBout": {
+        "origin": [
+          -17,
+          10
+        ],
+        "restored": [
+          -17,
+          10
+        ]
+      }
+    },
+    "walkUp": {
+      "heldAnalogMetres": 7.244,
+      "framesToReach": 224,
+      "context": "w_sand_line",
+      "centreXZ": [
+        -7,
+        7
+      ],
+      "radiusMetres": 2.65,
+      "resultPoints": [
+        {
+          "winner": "opponent",
+          "player": 0,
+          "opponent": 1,
+          "foot": "right",
+          "x": -6.011894099457021,
+          "z": 9.479265118740555
+        },
+        {
+          "winner": "opponent",
+          "player": 0,
+          "opponent": 2,
+          "foot": "right",
+          "x": -5.748686742747296,
+          "z": 9.341274329953379
+        }
+      ],
+      "afterChoosingReturnXZ": [
+        -9.95988133731843,
+        7.890186325320054
+      ]
+    },
+    "deferredRide": {
+      "boardSparEnabled": false,
+      "walkUpContext": false,
+      "savedActivity": "ride"
+    },
+    "mountedEntry": {
+      "enteredUsing": "Camp camel touch interaction, mounted the camel, opened the board and accepted the match.",
+      "returnedUsing": "The rival scored a point from a hit. Chose to end the match, then reloaded the world.",
+      "camelXZ": [
+        -23,
+        11
+      ],
+      "guestReturnedOnFoot": true,
+      "gapToParkedCamelMetres": 1.39926,
+      "reloadPositionDifferenceMetres": 0.00416
+    },
+    "unchanged": [
+      "world guest and activity progress",
+      "story slot",
+      "camp day"
+    ],
+    "pageErrors": 0,
+    "boardTouchAtTextScale1_3": [
+      {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "passed": true,
+        "horizontalOverflow": false
+      },
+      {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "passed": true,
+        "horizontalOverflow": false
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "passed": true,
+        "horizontalOverflow": false
+      }
+    ],
+    "rematchFirstPointAfterFullLoss": {
+      "winner": "opponent",
+      "player": 0,
+      "opponent": 1,
+      "foot": "left",
+      "x": -7.950082714951071,
+      "z": 9.537892340785028
+    },
+    "gameCamera": {
+      "image": "sand-camp-play.jpg",
+      "viewport": [
+        844,
+        390
+      ],
+      "frameAfterInitialSpawn": 100,
+      "action": "The camp partner lands a hit while both players are inside the line.",
+      "opponentPoiseVisibleAndAccessible": "ثبات رفيقك"
+    }
+  },
+  "method": "Chromium/SwiftShader, emulated touch at 844×390, normal world entry and UI. Approach used ordinary analogue movement with a stepped 60 Hz game clock. Touch buttons started and ended play. Losses used the actual sparring opponent while the guest stayed still."
+}

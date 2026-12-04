@@ -1,0 +1,79 @@
+{
+  "location": "/?try=combat → خطّ الرمل",
+  "method": "Chromium, emulated landscape touch at 844×390, seed 71. Real touch guard, shove and movement. No movement input or guard on rematch. Deterministic host clock; these rates measure rules and frame visibility, not device FPS.",
+  "reproduceFromGame": "node tools/build.mjs --dev && node tools/check_sand_line.cjs /tmp/sand-proof 60 (repeat with 20 and 120)",
+  "radiusMetres": 2.65,
+  "winningPoints": 2,
+  "rounds": [
+    {
+      "Hz": 20,
+      "controlledMatch": [
+        2,
+        0
+      ],
+      "idleRematch": [
+        0,
+        2
+      ],
+      "parries": 4,
+      "landedPlayerShoves": 4,
+      "incomingHits": 5,
+      "trustedTouchstarts": 19,
+      "scoredRounds": 4,
+      "projectedAnkleAndToeMarkers": 16,
+      "minimumViewportMarginPx": 12,
+      "minimumOutsideMarkerRadiusMetres": 2.777,
+      "groundedShoes": 8,
+      "unchangedSaveAndBackupSlots": 4,
+      "remainingFightActorsOrGroove": false,
+      "pageErrors": 0
+    },
+    {
+      "Hz": 60,
+      "controlledMatch": [
+        2,
+        0
+      ],
+      "idleRematch": [
+        0,
+        2
+      ],
+      "parries": 4,
+      "landedPlayerShoves": 4,
+      "incomingHits": 5,
+      "trustedTouchstarts": 19,
+      "scoredRounds": 4,
+      "projectedAnkleAndToeMarkers": 16,
+      "minimumViewportMarginPx": 14,
+      "minimumOutsideMarkerRadiusMetres": 2.67,
+      "groundedShoes": 8,
+      "unchangedSaveAndBackupSlots": 4,
+      "remainingFightActorsOrGroove": false,
+      "pageErrors": 0,
+      "verifiedLivePartnerLabel": "ثبات رفيقك"
+    },
+    {
+      "Hz": 120,
+      "controlledMatch": [
+        2,
+        0
+      ],
+      "idleRematch": [
+        0,
+        2
+      ],
+      "parries": 4,
+      "landedPlayerShoves": 4,
+      "incomingHits": 5,
+      "trustedTouchstarts": 19,
+      "scoredRounds": 4,
+      "projectedAnkleAndToeMarkers": 16,
+      "minimumViewportMarginPx": 13,
+      "minimumOutsideMarkerRadiusMetres": 2.667,
+      "groundedShoes": 8,
+      "unchangedSaveAndBackupSlots": 4,
+      "remainingFightActorsOrGroove": false,
+      "pageErrors": 0
+    }
+  ]
+}

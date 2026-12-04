@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Browser acceptance for the production practice links. Run after a release build.
- * node tools/check_trials.cjs [--browser webkit] [--practice-only|--ride-only] */
+ * node tools/check_trials.cjs [--browser webkit] [--practice-only|--ride-only|--combat-only|--encounters-only] */
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
@@ -26,10 +26,13 @@ async function check() {
     world.character.name = 'ضيف'; world.progress.day = 3;
     const seeds = { [STORY_KEY]: JSON.stringify(story), [STORY_BACKUP]: JSON.stringify({ ...story, beat: 'c2_march' }) };
     COPY_KEYS.forEach((key, index) => { seeds[key] = seal({ ...world, seq: 8 - index }); });
-    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true,
+    // The combat route checks input, navigation and storage. Use fewer software-rendered pixels for its real-time rounds.
+    const encountersOnly = args.includes('--encounters-only');
+    const combatOnly = args.includes('--combat-only') || encountersOnly;
+    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, deviceScaleFactor: combatOnly ? 0.5 : 1,
       storageState: { cookies: [], origins: [{ origin, localStorage: Object.entries(seeds).map(([name, value]) => ({ name, value })) }] } });
     const page = await context.newPage();
-    page.setDefaultTimeout(120000);
+    page.setDefaultTimeout(combatOnly ? 300000 : 120000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
@@ -97,6 +100,75 @@ async function check() {
       assert.equal(await raw(STORY_KEY), oldDuel);
     }
 
+    if (encountersOnly) {
+      const choices = page.locator('.choices:not(.hidden)');
+      const pick = label => choices.getByRole('button', { name: label, exact: true });
+      const enter = async drill => {
+        await page.goto(origin + '/?try=combat' + (drill ? '&drill=' + drill : ''));
+        await page.getByRole('button', { name: 'ابدأ المنازلة', exact: true }).tap();
+      };
+      await enter('sand');
+      await pick('ابدأ المناوشة').waitFor();
+      await pick('انهِ المناوشة').tap();
+      await choices.locator('.opt:not(.lock)').filter({ hasText: 'خطّ الرمل' }).waitFor();
+      const labels = ['خطّ الرمل', 'ردّ مع خطوة', 'افتح طريق الوضحا', 'كسر الحراسة', 'دفعة بعد الصدّ', 'منازلة ثلاثة', 'القائمة الرئيسية'];
+      const touchPoints = await page.evaluate(() => navigator.maxTouchPoints);
+      const notch = { left: 47, bottom: 21 };
+      for (const view of [{ width: 568, height: 320 }, { width: 568, height: 320, ...notch }, { width: 320, height: 568 }]) {
+        const { width, height, left = 0, bottom = 0 } = view;
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(({ w, h, rot }) => {
+          const stage = document.getElementById('stage');
+          return stage.offsetWidth === (rot ? h : w) && stage.offsetHeight === (rot ? w : h)
+            && stage.classList.contains('rot') === rot;
+        }, { w: width, h: height, rot: touchPoints > 0 && width < height });
+        await page.locator('#stage').evaluate((stage, { left, bottom }) => {
+          for (const [name, value] of [['--sa-l', left], ['--sa-b', bottom]]) {
+            if (value) stage.style.setProperty(name, value + 'px');
+            else stage.style.removeProperty(name);
+          }
+        }, { left, bottom });
+        for (const label of labels) {
+          const target = pick(label);
+          await target.waitFor();
+          const reachable = await target.evaluate((b, { left, bottom }) => {
+            const r = b.getBoundingClientRect();
+            const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            if (Math.min(r.width, r.height) >= 43 && r.top >= 0 && r.left >= left &&
+              r.right <= innerWidth && r.bottom <= innerHeight - bottom && b.contains(at)) return true;
+            return { rect: r.toJSON(), viewport: [innerWidth, innerHeight], left, bottom, at: at?.className, button: b.className };
+          }, { left, bottom });
+          assert.equal(reachable, true, label + ' at ' + view.width + ' ' + JSON.stringify(reachable));
+        }
+      }
+      await picture('combat-chooser');
+      await pick('ردّ مع خطوة').tap();
+      await objective('حرّك العصا جانبًا').waitFor();
+      await isolation();
+      await enter('step');
+      await objective('حرّك العصا جانبًا').waitFor();
+      await page.getByRole('button', { name: 'استراحة', exact: true }).tap();
+      await page.locator('.menu.on[data-id=pause]').getByRole('button', { name: 'غيّر التدريب', exact: true }).tap();
+      await pick('افتح طريق الوضحا').tap();
+      await objective('افتح طريق الوضحا').waitFor();
+      await enter('wadi');
+      await objective('افتح طريق الوضحا').waitFor();
+      await exit();
+      await isolation();
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ check: 'production-combat-encounters', pass: true, engine,
+        direct: ['sand', 'step', 'wadi'], options: labels.length, orientations: 2, simulatedLandscapeInsets: notch,
+        nativeTouchPoints: touchPoints, persistentCopies: Object.keys(seeds).length }));
+      return;
+    }
+
+    if (combatOnly) {
+      const result = await require('./trial-combat.cjs')({ page, origin, raw, checkpoint, atTitle, exit, isolation,
+        storyKey: STORY_KEY, story, seeds });
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ check: 'production-combat-navigation', pass: true, engine, ...result }));
+      return;
+    }
     if (args.includes('--ride-only')) {
       const ride = require('./trial-ride.cjs');
       const result = await ride({ page, origin, engine, raw, atTitle, exit, checkpoint, isolation, picture, storyKey: STORY_KEY });

@@ -171,7 +171,7 @@ export function createGame(canvas, opts = {}) {
   });
   // A chapter can finish loading after the player has switched apps.
   G.events.on('state:mode', () => { if (document.hidden) G.ui.pauseJourney(); });
-  fillContractStubs(G);            // any contract API a module lacks becomes a marked no-op (never overrides real code)
+  if (__DEV__) fillContractStubs(G); // contract diagnostics stay in development; production uses the implemented APIs
 
   const L = G.loop;
   L.add(G.sys.director, ORDER.director);
@@ -183,6 +183,8 @@ export function createGame(canvas, opts = {}) {
   L.add(G.sys.juice, ORDER.player - 5);          // p2_combat: the combat clock (hit-stop / slow-mo) before the hero and the foes
   L.add(G.sys.combat, ORDER.player + 2);         // p2_combat: the fight director after the hero's hook
   L.add(G.actors.raiders, ORDER.npcs + 1);
+  L.coupleUpdates([G.sys.juice, G.actors.player, G.sys.combat, G.actors.raiders], () =>
+    G.state.mode === 'play' && G.actors.player.mode === 'foot' && G.actors.player.combat && G.sys.combat.active);
   L.add(G.sys.interact, ORDER.interact);
   L.add(G.sys.firasa, ORDER.firasa);
   L.add(G.sys.steady, ORDER.steady);

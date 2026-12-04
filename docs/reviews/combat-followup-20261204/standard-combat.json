@@ -1,0 +1,356 @@
+{
+  "rateOrderHz": [
+    20,
+    30,
+    60,
+    120
+  ],
+  "baseline": "8a496bc",
+  "runtimeSha256": {
+    "game/src/core/input.js": "db0e0568fb44c79a380d0349acdb92b36b09ecd534e6cec84d928347c7e77248",
+    "game/src/systems/combat.js": "ff966dafca9ca4d0b6538ebb83c79b1f0af79b7a1bc45dd9de8acba2a8697cd6",
+    "game/src/ui/combat-hud.js": "ee2f199ab1f0147fa4b260731cb4e1400960fa066af5b5c16e330d61af155f73",
+    "game/src/ui/touch.js": "69c257eed2bef87dcd852f2251dc1fb633af3735fa1ad2b38b0fd8087804d832"
+  },
+  "commands": [
+    "cd game && node tools/build.mjs --dev --harness",
+    "node tools/accept_combat.cjs --only K-04_touch,K-18_touch --skip-inpage",
+    "node tools/gate_fps.cjs --suite combat"
+  ],
+  "notes": "Trusted CDP touch on desktop Chromium, software-rendered mobile viewports. Fixed-rate gates use simulated gameplay time.",
+  "fps": {
+    "baseline35Reference": [
+      33,
+      35,
+      35,
+      36
+    ],
+    "integrated": [
+      33,
+      35,
+      35,
+      36
+    ],
+    "byRatePassed": [
+      false,
+      true,
+      true,
+      true
+    ],
+    "maxAllowedDifferenceFrom60Hz": 1.75,
+    "maxObservedDifference": 2,
+    "fullGatePassed": false,
+    "fencerWinsOf12": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "soloLightAttackWinsOf12": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "groupLightAttackKnockdownsOf12": [
+      8,
+      7,
+      7,
+      8
+    ],
+    "simultaneousEnemyStrikeOverlaps": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "errors": []
+  },
+  "investigation": {
+    "reason": "The same K-02 discrepancy reproduces on the stock 8a496bc combat/AI sources. 33 at 20 Hz versus 35 at 60 Hz in 75 seconds of guard-only battle.",
+    "candidate": "Isolating each onlooking raider’s orbit timer draws helped the official seed, but other starting seeds did not improve consistently. Changes to recoil fraction, timer overshoot, and melee-approach transition were also inadequate. The submitted AI retains its existing decisions and timing.",
+    "scope": "Isolated seed sweeps used the official K-02 encounter on a real browser dev harness.",
+    "afterOrbitIsolationOfficial": [
+      33,
+      34,
+      34,
+      34
+    ],
+    "heldOutSeeds": [
+      {
+        "seed": 7,
+        "stock": [
+          32,
+          33,
+          33,
+          34
+        ],
+        "isolatedOrbit": [
+          32,
+          33,
+          34,
+          34
+        ]
+      },
+      {
+        "seed": 42,
+        "stock": [
+          32,
+          33,
+          34,
+          34
+        ],
+        "isolatedOrbit": [
+          32,
+          33,
+          34,
+          34
+        ]
+      },
+      {
+        "seed": 71,
+        "stock": [
+          32,
+          32,
+          35,
+          35
+        ],
+        "isolatedOrbit": [
+          31,
+          32,
+          34,
+          34
+        ]
+      }
+    ],
+    "raidDifficultyControl": "Stock 8a and the integrated code with its original orbit both defeated the light-attack masher on 3 of 6 Wadi starts and 1 of 6 leader starts. The discarded orbit variant defeated neither in any of six tries on each encounter."
+  },
+  "touch": {
+    "K04": {
+      "pass": true,
+      "detail": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "slowDrag": {
+            "dodges": 0,
+            "looks": 13
+          },
+          "flick": {
+            "dodges": 1,
+            "dir": {
+              "x": -0.99,
+              "y": 0.11
+            }
+          },
+          "strikeTap": {
+            "swings": 1,
+            "looks": 0
+          },
+          "releasedOnBlur": true,
+          "recovered": true,
+          "buttonLabel": "اضرب",
+          "keyHint": "J",
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "slowDrag": {
+            "dodges": 0,
+            "looks": 13
+          },
+          "flick": {
+            "dodges": 1,
+            "dir": {
+              "x": -0.99,
+              "y": 0.11
+            }
+          },
+          "strikeTap": {
+            "swings": 1,
+            "looks": 0
+          },
+          "releasedOnBlur": true,
+          "recovered": true,
+          "buttonLabel": "اضرب",
+          "keyHint": "J",
+          "ok": true
+        }
+      ]
+    },
+    "K18UnderConcurrentGraphics": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "elapsedMs": 206,
+        "preDispatchMs": 159,
+        "gameMs": 47,
+        "passed": false,
+        "backFromGuard": true,
+        "swipeStarts": 1,
+        "slowDragStarts": 0,
+        "secondFingerPreserved": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "elapsedMs": 222,
+        "preDispatchMs": 169,
+        "gameMs": 52,
+        "passed": false,
+        "backFromGuard": true,
+        "swipeStarts": 1,
+        "slowDragStarts": 0,
+        "secondFingerPreserved": true
+      }
+    ],
+    "K18WhileOtherStoryAndBudgetGatesRan": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "elapsedMs": 196,
+        "preDispatchMs": 184,
+        "gameMs": 12,
+        "passed": false,
+        "backFromGuard": true,
+        "swipeStarts": 1,
+        "slowDragStarts": 0,
+        "secondFingerPreserved": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "elapsedMs": 265,
+        "preDispatchMs": 225,
+        "gameMs": 40,
+        "passed": false,
+        "backFromGuard": true,
+        "swipeStarts": 1,
+        "slowDragStarts": 0,
+        "secondFingerPreserved": true
+      }
+    ],
+    "totalLatencyLimitMs": 150,
+    "K18WhileOtherJobsWerePausing": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "passed": false,
+        "ms": 299,
+        "dispatchMs": 284,
+        "gameMs": 14,
+        "dir": {
+          "x": 0,
+          "y": -1
+        },
+        "guardHeld": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "passed": true,
+        "ms": 28,
+        "dispatchMs": 10,
+        "gameMs": 18,
+        "dir": {
+          "x": 0,
+          "y": -1
+        },
+        "guardHeld": true
+      }
+    ],
+    "K18ExclusiveGraphicsWindow": {
+      "pass": true,
+      "detail": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "rotated": false,
+          "guardThenDodge": {
+            "ms": 26,
+            "dispatchMs": 9,
+            "gameMs": 17,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "rotated": true,
+          "guardThenDodge": {
+            "ms": 30,
+            "dispatchMs": 17,
+            "gameMs": 13,
+            "dir": {
+              "x": 0,
+              "y": -1
+            },
+            "guardHeld": true
+          },
+          "swipeOffGuard": {
+            "sampleMs": 32,
+            "dodges": 2,
+            "last": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          "slowDragOffGuard": {
+            "dodges": 2,
+            "looks": 9
+          },
+          "secondFinger": {
+            "dodges": 2,
+            "guardHeld": true
+          },
+          "ok": true
+        }
+      ]
+    },
+    "K18ExclusiveCommandExitCode": 0
+  }
+}

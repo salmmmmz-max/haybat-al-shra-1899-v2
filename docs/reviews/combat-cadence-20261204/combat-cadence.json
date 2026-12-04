@@ -1,0 +1,186 @@
+{
+  "baseline": "f314c869fe07dac4af7da7bba886dd624456beda",
+  "finalRuntimeGitBlobs": {
+    "game/src/core/loop.js": "fd335105bd9c04ed219368a820a4b98d25d1348a",
+    "game/src/core/game.js": "5a3c72b0a2804cc8d9f987473dd8129405e1f6c9",
+    "game/src/actors/player.js": "f200f557baec8651272f8fa6d920b81b032597af",
+    "game/src/systems/combat.js": "e12645992ccf2819bc4e43bced6b3a9cd9c27675"
+  },
+  "case": "K-02 uses the shipped combat director, four opponents, a guard-and-move controller and 75 elapsed seconds. Counters use the original ±5% band against the same seed at 60 Hz. A separate measurement replays recorded 60 Hz player commands.",
+  "ratesHz": [
+    20,
+    30,
+    60,
+    120
+  ],
+  "official": {
+    "strikesBefore": [
+      33,
+      35,
+      35,
+      36
+    ],
+    "strikesAfter": [
+      36,
+      35,
+      35,
+      36
+    ],
+    "beforeCombatClockSeconds": {
+      "waitMean": [
+        1.274,
+        1.169,
+        1.14,
+        1.111
+      ],
+      "windupMean": [
+        0.7,
+        0.673,
+        0.71,
+        0.661
+      ]
+    },
+    "afterCombatClockSeconds": {
+      "waitMean": [
+        1.127,
+        1.155,
+        1.14,
+        1.111
+      ],
+      "windupMean": [
+        0.675,
+        0.697,
+        0.71,
+        0.661
+      ]
+    },
+    "telegraphViolationsAfter": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "fullCombatComparisonPassedByRate": [
+      20,
+      30,
+      60,
+      120
+    ],
+    "pageErrors": 0,
+    "matchingBaselineAt60and120": true
+  },
+  "heldOut": {
+    "7": {
+      "strikesBefore": [
+        32,
+        33,
+        33,
+        34
+      ],
+      "strikesAfter": [
+        34,
+        33,
+        33,
+        34
+      ],
+      "failedRateHzAfter": []
+    },
+    "42": {
+      "strikesBefore": [
+        32,
+        33,
+        34,
+        34
+      ],
+      "strikesAfter": [
+        34,
+        34,
+        34,
+        34
+      ],
+      "failedRateHzAfter": []
+    },
+    "71": {
+      "strikesBefore": [
+        32,
+        32,
+        35,
+        35
+      ],
+      "strikesAfter": [
+        33,
+        35,
+        35,
+        35
+      ],
+      "failedRateHzAfter": [
+        20
+      ]
+    }
+  },
+  "originalFirstToken": {
+    "seed": 71,
+    "fightClockSeconds": 1.2,
+    "firstRandomDrawsShared": [
+      0.23212154,
+      0.11242137,
+      0.81519064,
+      0.81023867
+    ],
+    "foeDistanceMeters20and60": [
+      6.238,
+      6.168
+    ],
+    "chosen20and60": [
+      "c",
+      "a"
+    ],
+    "corrected20and60": [
+      "a",
+      "a"
+    ],
+    "cause": "The director ran after the hero but before the opponents. Each opponent at the grant was still at the previous host tick. At 20 Hz the winning score flipped before any attack or parry had occurred."
+  },
+  "inputReplay": {
+    "method": "A guard held from 3.183 through 3.317 elapsed seconds in a 60 Hz recording, replayed at each device rate. The old 20 Hz first contact came one host tick after the strike and missed this guard.",
+    "before20": "damage at 3.350 s",
+    "after20": "parry at 3.300 s",
+    "beforeAndAfter60": "parry at 3.300 s",
+    "beforeAndAfter120": "parry at 3.317 s",
+    "laterInputs": "A 20 Hz input host still observes guard, movement and releases less often. Subsequent fixed-replay outcomes can diverge."
+  },
+  "heldOut71Control": {
+    "hostHz": [
+      20,
+      60
+    ],
+    "wholeWorldAt60WithHostObservations": [
+      33,
+      35
+    ],
+    "wholeWorldAt60With60HzObservations": [
+      35,
+      35
+    ],
+    "method": "Diagnostic replay only. Both runs simulated every subsystem at 60 Hz. The second also let the synthetic fencer observe the fight and issue decisions on each of those steps. Production samples the device once per host frame."
+  },
+  "inputAndOrderingTests": {
+    "sourceFiles": [
+      "game/tests/unit/combat-cadence.test.js",
+      "game/tests/unit/combat-actions.test.js"
+    ],
+    "assertions": "Input edges are consumed once through hit-stop. A held guard cannot renew a parry. Scopes, bystanders, input and camera/draw run once. Pause, fight start/end and thrown callbacks preserve host time. Frame quantization and script-tick bounds are covered.",
+    "negativeControl": "Stock hook repeated the guard press when fed a second and third slice from the same host sample, incorrectly parrying. Final hook blocks that strike."
+  },
+  "commandsFromGame": [
+    "node tools/gate_fps.cjs --suite combat",
+    "node tools/gate_fps.cjs --suite combat --only K-02 --seed 7",
+    "node tools/gate_fps.cjs --suite combat --only K-02 --seed 42",
+    "node tools/gate_fps.cjs --suite combat --only K-02 --seed 71",
+    "node tests/unit/combat-cadence.test.js",
+    "node tests/unit/combat-actions.test.js"
+  ],
+  "rawOutput": ".cache/gate/fps.json is replaced after each command. Run held-out commands independently. The 71 run intentionally reports its 20 Hz difference with the original limit.",
+  "physicalDevice": "Deterministic Chromium and CPU/unit measurements; no physical iPhone measured here.",
+  "finalCommit": "9b99229"
+}

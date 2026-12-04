@@ -1,0 +1,378 @@
+{
+  "baseline": "8a496bc",
+  "route": "Combat harness, medium, seed 71, 844 \u00d7 390, 60 Hz. Actual game actors and input with a held guard, exposed target, distant miss, then a real parry and earned shove into a second foe. Two passes per engine. Also ran the unchanged default all-scene check_sync on stock and on the combined development snapshot.",
+  "soundSelection": {
+    "guardedBreak": "one metallic clash",
+    "unguardedBreak": "one hit.counter",
+    "miss": "one swing, zero impact cues",
+    "shove": "one layered body/cloth/sand recording, sfx_bodyfall_2",
+    "secondFoe": "repeated first foe\u2019s shove before; now a separate lower-level hit.body on actual second foe, sfx_hit_body_1 or _2"
+  },
+  "particles": {
+    "measured": "active pooled particles [sparks, dust] in case order: guarded break, unguarded break, miss, shove",
+    "defaultBeforeAndAfter": [
+      [
+        10,
+        4
+      ],
+      [
+        0,
+        14
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "osOnlyBefore": [
+      [
+        10,
+        4
+      ],
+      [
+        0,
+        14
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        10
+      ]
+    ],
+    "osOnlyAfter": [
+      [
+        3,
+        2
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        5
+      ]
+    ],
+    "inGameReducedBeforeAndAfter": [
+      [
+        3,
+        2
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        5
+      ]
+    ],
+    "poolCapacity": [
+      64,
+      96
+    ],
+    "poolObjects": "same two objects reused in every round",
+    "liveChange": "Both engines changed from normal to reduced after a native repaint in the same session."
+  },
+  "crossEngine": {
+    "method": "Trusted touch unlock, game graph instrumented with sync-audio-probe and actual decoded samples, after decoder completion. Start on the contact tick. Attack is the first 2 ms RMS window above 18% of peak. Peak is the loudest 10 ms window. No speaker, physical iPhone or listening measurement.",
+    "chromium": {
+      "plays": 33,
+      "peakVoices": 4,
+      "missing": 0,
+      "stolen": 0,
+      "dropped": 0,
+      "attackRangeMs": [
+        0,
+        2
+      ],
+      "peakRangeMs": [
+        7,
+        8
+      ],
+      "shoveToBumpMs": [
+        317,
+        267
+      ]
+    },
+    "webkit": {
+      "plays": 33,
+      "peakVoices": 4,
+      "missing": 0,
+      "stolen": 0,
+      "dropped": 0,
+      "attackRangeMs": [
+        0,
+        2
+      ],
+      "peakRangeMs": [
+        7,
+        8
+      ],
+      "shoveToBumpMs": [
+        317,
+        267
+      ]
+    },
+    "codec": "WPE retained about 25 ms MPEG priming on these 44.1 kHz sources. Only immediate mono combat contacts with a measured surplus length and >20 dB energy difference at the known peak qualify for in-place alignment."
+  },
+  "recordings": {
+    "method": "Same licensed source recordings and category loudness. Selected sleeve, sand and body passages keep the first physical attack. Marked metal/shove tails ease to the specified recorded level. Re-cook with node tools/assets.mjs followed by the seven file IDs below.",
+    "fields": [
+      "stockPeakMs",
+      "finalPeakMs",
+      "finalLoudness",
+      "finalTruePeakDb"
+    ],
+    "files": {
+      "sfx_hit_body_1": [
+        39,
+        8,
+        -15.72,
+        -1.27
+      ],
+      "sfx_clash_3": [
+        80,
+        13,
+        -16.24,
+        -1.9
+      ],
+      "sfx_block_2": [
+        40,
+        8,
+        -16.17,
+        -1.59
+      ],
+      "sfx_evade_1": [
+        232,
+        15,
+        -19.23,
+        -1.76
+      ],
+      "sfx_evade_2": [
+        257,
+        11,
+        -19.11,
+        -2.54
+      ],
+      "sfx_bodyfall_2": [
+        47,
+        8,
+        -16.08,
+        -1.25
+      ],
+      "sfx_dodge_1": [
+        48,
+        12,
+        -19.05,
+        -1.63
+      ]
+    }
+  },
+  "allSceneSync": {
+    "command": "node tools/check_sync.cjs",
+    "meleeFields": [
+      "row",
+      "contacts",
+      "stockWorstMs",
+      "revisedWorstMs"
+    ],
+    "melee": [
+      [
+        "A7",
+        1,
+        50,
+        13
+      ],
+      [
+        "A8",
+        1,
+        259,
+        11
+      ],
+      [
+        "B2",
+        1,
+        0,
+        0
+      ],
+      [
+        "B5",
+        5,
+        0,
+        0
+      ],
+      [
+        "B6",
+        4,
+        39,
+        8
+      ],
+      [
+        "B6t",
+        1,
+        7,
+        7
+      ],
+      [
+        "B7",
+        1,
+        40,
+        8
+      ],
+      [
+        "B8",
+        2,
+        79,
+        13
+      ]
+    ],
+    "separateFailuresUnchanged": {
+      "A10": {
+        "n": 92,
+        "sounds": 92,
+        "worst": 23,
+        "extra": 0,
+        "doubles": 2
+      },
+      "C3": {
+        "n": 1,
+        "sounds": 1,
+        "worst": null,
+        "extra": 1,
+        "doubles": 0
+      },
+      "E10": {
+        "n": 1,
+        "sounds": 0,
+        "worst": null,
+        "extra": 0,
+        "doubles": 0
+      },
+      "D8": {
+        "n": 4,
+        "sounds": 4,
+        "worst": 86,
+        "extra": 2,
+        "doubles": 0
+      },
+      "E5": {
+        "n": 20,
+        "sounds": 20,
+        "worst": 173,
+        "extra": 0,
+        "doubles": 0
+      }
+    },
+    "separateFailureLabels": {
+      "A10": "wolf paws",
+      "C3": "musket flash",
+      "E10": "standing Wadha exhale",
+      "D8": "wolf yelp",
+      "E5": "ridden saddle creak"
+    },
+    "seed71": "Additional --only strikes,defend,leader --seed 71 leaves B5 unchanged at 5/6 on stock and revised. Two attempts come 0.53 s apart under the 0.95 s same-actor grunt limit. Every emitted grunt peaked on time. Default batch passes B5."
+  },
+  "soundFiles": {
+    "tested": 147,
+    "pass": true
+  },
+  "alignmentUnitCases": [
+    "44.1 and 48 kHz, single alignment, all attack samples retained",
+    "authored quiet intro, natural length and trailing padding only",
+    "missing duration and truncated decoded window"
+  ],
+  "fullAudioGate": {
+    "command": "node tools/check_audio.cjs --files; node tools/check_audio.cjs --static --gesture --events --routing --fight (dev harness)",
+    "pass": false,
+    "eventCount": 122,
+    "silentEvents": [],
+    "items": {
+      "static": true,
+      "gesture": true,
+      "events": false,
+      "routing": true,
+      "fight": true
+    },
+    "raid": {
+      "played": 215,
+      "peakVoices": 9,
+      "stolen": 0,
+      "dropped": 0,
+      "grMaxDb": 0.16,
+      "mmax": -18.04,
+      "I": -22.56,
+      "samplePeakDb": -2.42
+    },
+    "loudness": {
+      "method": "Deterministic recorded game graph, check_audio event bench seed 7. Momentary maximum LUFS.",
+      "rows": {
+        "hit_foe": {
+          "stock": -18.67,
+          "revised": -18.83,
+          "sourceIds": [
+            "sfx_hit_body_1",
+            "sfx_hurt_raider_2"
+          ]
+        },
+        "hit_player": {
+          "stock": -16.76,
+          "revised": -16.76,
+          "sourceIds": [
+            "sfx_hit_body_2",
+            "sfx_hurt_dhari_1"
+          ]
+        },
+        "step_sand_walk": {
+          "stock": -36.25,
+          "revised": -36.25,
+          "sourceIds": [
+            "sfx_foot_sand_walk_1"
+          ]
+        },
+        "step_soft": {
+          "stock": -35.72,
+          "revised": -35.72,
+          "sourceIds": [
+            "sfx_foot_soft_2"
+          ]
+        },
+        "step_gravel": {
+          "stock": -36.05,
+          "revised": -36.05,
+          "sourceIds": [
+            "sfx_foot_gravel_2"
+          ]
+        }
+      }
+    },
+    "bodyMaster": {
+      "intermediateHitFoeLUFS": -19.08,
+      "finalHitFoeLUFS": -18.83,
+      "floorLUFS": -19,
+      "recording": "sfx_hit_body_1",
+      "recipeTargetLUFS": -15.55,
+      "sourceDurationAndPeakTimeUnchanged": true
+    }
+  },
+  "finalMeleeGate": {
+    "command": "node tools/check_sync.cjs --only strikes,defend,leader",
+    "pass": true,
+    "enforcedRows": 19
+  }
+}

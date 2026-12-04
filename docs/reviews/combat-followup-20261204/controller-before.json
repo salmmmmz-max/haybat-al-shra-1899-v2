@@ -1,0 +1,94 @@
+{
+  "source": "8a496bc",
+  "route": "/?try=combat&dev=1&seed=71&q=low",
+  "viewport": [
+    568,
+    320
+  ],
+  "devices": "Chromium mobile touch emulation, trusted CDP taps; Gamepad API emulated with both sticks centered",
+  "pauseGuideTabs": [
+    "باللمس",
+    "بلوحة المفاتيح"
+  ],
+  "techniquesInPermanentGuide": {
+    "touch": false,
+    "keyboard": false
+  },
+  "leftTrigger": {
+    "device": "touch",
+    "technique": false,
+    "guard": false,
+    "state": "ready",
+    "events": [],
+    "badges": [
+      "J",
+      "K",
+      "␣",
+      "L"
+    ]
+  },
+  "guardButton": {
+    "device": "touch",
+    "technique": false,
+    "guard": true,
+    "state": "guard",
+    "events": [],
+    "badges": [
+      "J",
+      "K",
+      "␣",
+      "L"
+    ]
+  },
+  "unpluggedWhileGuarding": {
+    "device": "touch",
+    "technique": false,
+    "guard": true,
+    "state": "guard",
+    "events": [],
+    "badges": [
+      "J",
+      "K",
+      "␣",
+      "L"
+    ]
+  },
+  "perfectDodge": {
+    "device": "touch",
+    "technique": false,
+    "guard": false,
+    "state": "dodge",
+    "events": [
+      {
+        "event": "evade",
+        "perfect": true
+      }
+    ],
+    "badges": [
+      "J",
+      "K",
+      "␣",
+      "L"
+    ],
+    "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»"
+  },
+  "whileSwitchingToKeyboard": {
+    "device": "keyboard",
+    "technique": false,
+    "guard": true,
+    "state": "dodge",
+    "events": [
+      {
+        "event": "evade",
+        "perfect": true
+      }
+    ],
+    "badges": [
+      "J",
+      "K",
+      "␣",
+      "L"
+    ],
+    "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»"
+  }
+}

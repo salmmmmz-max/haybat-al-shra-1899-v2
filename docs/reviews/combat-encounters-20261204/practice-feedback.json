@@ -1,0 +1,121 @@
+{
+  "baseCommit": "4a32dbcea409aabb13d8105f2df0c026746cd2be",
+  "changes": "Local implementation and concurrent combat encounter changes.",
+  "engine": "Chromium headless shell 151.0.7922.34, SwiftShader. Trusted CDP and Playwright touchscreen events. Development build with stepped 60 Hz simulation.",
+  "commands": [
+    "node tools/build.mjs --dev",
+    "node tools/check_duel_practice.cjs --screenshot /tmp/practice-result.jpg",
+    "node tools/check_combat_trial.cjs"
+  ],
+  "capture": "practice-result.jpg",
+  "checkRule": "For the reviewed exchange, compare both actors’ X/Z coordinates, facing, poise, camera yaw/pitch, help value, foe model/style, native attack pattern and wind-up duration by strict equality at the emitted telegraph. Each renewed input goes through the regular game resolver.",
+  "limits": "The replay isolates the opponent whose exchange is described. Other foes, prior player commands, elapsed fight history, and physical display/input latency are outside this comparison.",
+  "practice": {
+    "pass": true,
+    "viewport": "568×320",
+    "rounds": [
+      "practice-counter",
+      "practice-exchange",
+      "practice-exchange",
+      "practice-counter",
+      "practice-evade",
+      "practice-exchange",
+      "practice-exchange",
+      "practice-spar"
+    ],
+    "landedCounters": 2,
+    "evades": 2,
+    "matchedAttack": {
+      "kind": "slash",
+      "windup": 0.4893930284189992,
+      "foe": [
+        194.759846849406,
+        -120.04658019356924,
+        0.13547957258746435,
+        345
+      ],
+      "player": [
+        195,
+        -118.13050694444439,
+        3.266257624733446,
+        100
+      ],
+      "help": 0,
+      "camera": [
+        3.2639754834820813,
+        0.15619762506711912
+      ],
+      "model": "leader",
+      "style": "leader"
+    },
+    "matchedThrust": {
+      "kind": "thrust",
+      "windup": 0.5984427201678044,
+      "foe": [
+        194.522262713048,
+        -118.189185276047,
+        0.24017541515625937,
+        420
+      ],
+      "player": [
+        195,
+        -116.29999999999998,
+        3.3892763119367206,
+        100
+      ],
+      "help": 0,
+      "camera": [
+        3.3882943288452987,
+        0.1556070041598007
+      ],
+      "model": "leader",
+      "style": "leader"
+    },
+    "restartRetainedCue": true,
+    "missingCueReturnedToMenu": true,
+    "replayFeedback": [
+      "انتهت المحاولة. حميت نفسك. اضغط الصدّ أقرب لوصول الضربة.",
+      "انتهت المحاولة. ضبطت الصدّة. اضغط «رُدّ» قبل ما تنتهي الفرصة."
+    ],
+    "resultViewports": [
+      [
+        568,
+        320
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "textScale": 1.3,
+    "persistentCopies": 4,
+    "pageErrors": []
+  },
+  "combatTrial": {
+    "guardBreak": {
+      "round": "guard-break",
+      "result": "ضبطت الحركة · ٢ من ٢ كسرت حراسته وهي مرفوعة."
+    },
+    "heldGuardRetry": {
+      "round": "held-guard-replay",
+      "result": "انتهت المحاولة. كسرت حراسته وهي مرفوعة."
+    },
+    "otherChecks": [
+      "earned-shove",
+      "three-foe-win",
+      "three-foe-defeat",
+      "defeat-retry",
+      "pause-change-drill"
+    ],
+    "persistentCopies": 4,
+    "pageErrors": []
+  },
+  "sha256": {
+    "src/chapters/practice-feedback.js": "f0280828fd794045406638de2a7df753759f038ff6b83f0536fd1c1696d97048",
+    "src/chapters/duel-practice.js": "07d9d40b141ca96016a9c626135e09f030fff36ede3f8ac9c4d69505129a11dd",
+    "src/chapters/combat-trial.js": "a15a347af5cf7f7d331a29614151f4b77c942afad8e96e655f313776f49aa694",
+    "src/actors/raiders.js": "8a3fc752bc3994529bd8cfac51ee69a9bd6630c703786c6b01443f246984b494",
+    "src/content/story/raid.ar.js": "891856c3d0c5ec956d84f5d0297c230db1fa0b4a47ff9e80b047857c40071cc5"
+  },
+  "restartRun": "The repeated attack and both recovery branches were verified on the same local build at touch deviceScaleFactor 0.5. Initial menu allowance was raised to 300 wall seconds after 120 seconds elapsed during concurrent rendering jobs. Gameplay and pass criteria were unchanged. The screenshot and the other geometry checks used deviceScaleFactor 1."
+}

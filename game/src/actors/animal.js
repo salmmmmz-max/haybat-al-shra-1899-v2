@@ -306,7 +306,8 @@ function camelBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
     // 1 the mixer (upper body): kneel_idle while couched, idle while she stands still, a head pose over both
     const kk = smoothstep(0.55, 0.95, body.kneelK), still = 1 - smoothstep(0.12, 0.7, body.speed);
     // Soft neck rise and nasal release share the same breathing cycle at rest.
-    const resting = body.id === 'wadha' && body.speed < 0.12 && !bellowD && !headPose && body.kneelK < 0.02;
+    // A finished head raise/lower is held in place and can breathe again.
+    const resting = body.id === 'wadha' && body.speed < 0.12 && !bellowD && (!headPose || headPose.paused) && body.kneelK < 0.02;
     const previousPhase = breathPhase;
     breathPhase = resting ? (breathPhase + dt / 4.8) % 1 : 0;
     if (previousPhase < 0.48 && breathPhase >= 0.48) emitContact(G, CT, 'breath', null, 'idle', 0);
@@ -364,6 +365,12 @@ const WOLF_SOLE = [
   [[-0.02327, -0.01541, 0.02378], [0.01584, 0.02101, 0.00639]],
   [[-0.00479, -0.03405, 0.03143], [0.00371, 0.02238, 0.00590]],
   [[0.02759, -0.01916, 0.02536], [0.00034, 0.01184, 0.01070], [0.00832, -0.04223, 0.03414]],
+];
+// In reverse the right hind can roll onto its outer edge. These four fully weighted
+// sole vertices supplement the contact detector; the leg solver uses its original support.
+const WOLF_RH_CONTACT = [
+  ...WOLF_SOLE[3], [-0.00003, 0.02217, 0.00480], [-0.02464, -0.01969, 0.02517],
+  [-0.01658, 0.00021, 0.01645], [-0.00471, -0.01420, 0.02335],
 ];
 const PADX = [0.09, -0.09, 0.09, -0.09], PADZ = [0.33, 0.33, -0.34, -0.34], OMAX = 0.27, SWV = 2.5;   // (SWV, P8 fix 2: a swinging pad's offset speed cap, body m/s)
 // the lunge's push-off (rig_wolf.py TP / LT): the hop starts when the hinds leave the sand
@@ -499,7 +506,7 @@ function wolfBody(G, modelId, opts, inst, sk, mat, I, clips, mixer) {
   function soleClearance(k, toe, offset) {
     toe.updateWorldMatrix(true, false);
     let clearance = Infinity;
-    for (const sample of WOLF_SOLE[k]) {
+    for (const sample of k === 3 && !offset ? WOLF_RH_CONTACT : WOLF_SOLE[k]) {
       _p.fromArray(sample).applyMatrix4(toe.matrixWorld);
       if (offset) _p.add(offset);
       clearance = Math.min(clearance, _p.y - G.world.terrain.heightAt(_p.x, _p.z));

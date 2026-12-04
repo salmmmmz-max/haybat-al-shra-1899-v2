@@ -1,0 +1,1357 @@
+{
+  "items": {
+    "K-01": {
+      "pass": true,
+      "detail": {
+        "clipsPlayed": [
+          "slash",
+          "slash2",
+          "thrust"
+        ],
+        "swings": [
+          1,
+          2,
+          3,
+          1
+        ],
+        "hitsOnFoe": [
+          "hit",
+          "hit",
+          "hit",
+          "hit"
+        ],
+        "poiseAfter3": 25,
+        "downAfterStrike4": 0.2,
+        "hipsWhileDown": [
+          0.12,
+          0.37
+        ],
+        "clipWhileDown": [
+          "down"
+        ],
+        "yieldAt": 1.9,
+        "state": "yielded",
+        "clip": "situp"
+      },
+      "wallSec": 0.25
+    },
+    "K-02": {
+      "pass": true,
+      "detail": {
+        "strikes": 35,
+        "windups": 35,
+        "telegraphedWithGlintAndCrescent": 35,
+        "violations": 0,
+        "kinds": [
+          "slash",
+          "double",
+          "hitch",
+          "thrust"
+        ],
+        "sample": [
+          {
+            "foe": "b",
+            "kind": "slash",
+            "tele": 0.67,
+            "glintSecs": 0.65,
+            "crescentSecs": 0.67,
+            "onScreen": 1
+          },
+          {
+            "foe": "c",
+            "kind": "slash",
+            "tele": 0.8,
+            "glintSecs": 0.78,
+            "crescentSecs": 0.8,
+            "onScreen": 1
+          },
+          {
+            "foe": "b",
+            "kind": "slash",
+            "tele": 0.65,
+            "glintSecs": 0.63,
+            "crescentSecs": 0.65,
+            "onScreen": 1
+          },
+          {
+            "foe": "c",
+            "kind": "double",
+            "tele": 0.8,
+            "glintSecs": 0.78,
+            "crescentSecs": 0.8,
+            "onScreen": 1
+          },
+          {
+            "foe": "c",
+            "kind": "hitch",
+            "tele": 0.95,
+            "glintSecs": 0.93,
+            "crescentSecs": 0.95,
+            "onScreen": 1
+          },
+          {
+            "foe": "b",
+            "kind": "double",
+            "tele": 0.75,
+            "glintSecs": 0.73,
+            "crescentSecs": 0.75,
+            "onScreen": 1
+          },
+          {
+            "foe": "c",
+            "kind": "slash",
+            "tele": 0.7,
+            "glintSecs": 0.68,
+            "crescentSecs": 0.7,
+            "onScreen": 1
+          },
+          {
+            "foe": "b",
+            "kind": "slash",
+            "tele": 0.65,
+            "glintSecs": 0.63,
+            "crescentSecs": 0.65,
+            "onScreen": 1
+          },
+          {
+            "foe": "L",
+            "kind": "slash",
+            "tele": 0.47,
+            "glintSecs": 0.45,
+            "crescentSecs": 0.47,
+            "onScreen": 1
+          },
+          {
+            "foe": "b",
+            "kind": "double",
+            "tele": 0.7,
+            "glintSecs": 0.68,
+            "crescentSecs": 0.7,
+            "onScreen": 1
+          },
+          {
+            "foe": "c",
+            "kind": "double",
+            "tele": 0.8,
+            "glintSecs": 0.78,
+            "crescentSecs": 0.8,
+            "onScreen": 1
+          },
+          {
+            "foe": "b",
+            "kind": "slash",
+            "tele": 0.68,
+            "glintSecs": 0.67,
+            "crescentSecs": 0.68,
+            "onScreen": 1
+          }
+        ]
+      },
+      "wallSec": 2.5
+    },
+    "K-03": {
+      "pass": true,
+      "detail": {
+        "at01": {
+          "pressedBeforeImpact": 0.1,
+          "hitStopReq": "70,110",
+          "parry": true,
+          "block": false,
+          "hit": false,
+          "poise": [
+            100,
+            100
+          ],
+          "poiseDropAtBlock": null,
+          "slowmoSecs": 0.27,
+          "slowmoScale": 0.3,
+          "hitStopTicks": 10,
+          "hitStopMs": 180,
+          "staggered": true,
+          "counterOpen": true,
+          "counter": {
+            "kind": "counter",
+            "poiseDamage": 75
+          }
+        },
+        "counter": {
+          "kind": "counter",
+          "poiseDamage": 75
+        },
+        "at05": {
+          "pressedBeforeImpact": 0.5,
+          "hitStopReq": "35",
+          "parry": false,
+          "block": true,
+          "hit": false,
+          "poise": [
+            70,
+            70.6
+          ],
+          "poiseDropAtBlock": 7.8,
+          "slowmoSecs": 0,
+          "slowmoScale": 1,
+          "hitStopTicks": 2,
+          "hitStopMs": 35,
+          "staggered": false,
+          "counterOpen": false
+        }
+      },
+      "wallSec": 0.35
+    },
+    "K-04": {
+      "pass": true,
+      "detail": {
+        "dodgeAt": "impact-0.1s",
+        "evaded": 1,
+        "hitsTaken": 0,
+        "poise": [
+          100,
+          100
+        ],
+        "movedM": 1.5,
+        "inDodgeAtImpact": true,
+        "slowDrag": {
+          "dodges": 0,
+          "lookRad": 0.169
+        },
+        "flick": {
+          "dodges": 1
+        }
+      },
+      "wallSec": 0.58
+    },
+    "K-05": {
+      "pass": true,
+      "detail": {
+        "seconds": 90,
+        "fights": 9,
+        "strikeWindows": 27,
+        "overlaps": 0,
+        "maxAttackersAtOnce": 1
+      },
+      "wallSec": 3.64
+    },
+    "K-06": {
+      "pass": true,
+      "detail": {
+        "first": {
+          "result": "defeat",
+          "knockdowns": 3,
+          "poiseAfterHits": [
+            70,
+            41.4,
+            11.4,
+            0,
+            30
+          ],
+          "windups": 8,
+          "teleSpan": [
+            0.62,
+            0.8
+          ],
+          "meanTele": 0.69
+        },
+        "retry": {
+          "help": 1,
+          "result": "defeat",
+          "windups": 6,
+          "teleSpan": [
+            0.82,
+            1
+          ],
+          "meanTele": 0.89
+        },
+        "teleDelta": 0.2,
+        "baseRange": [
+          0.6,
+          0.8
+        ]
+      },
+      "wallSec": 1.44
+    },
+    "K-07": {
+      "pass": true,
+      "detail": {
+        "onTarget": "hit",
+        "secondShotBefore6s": 0,
+        "offTarget": "miss",
+        "headOffCentre": 0.3,
+        "fires": [
+          {
+            "t": 0,
+            "hit": true,
+            "errDeg": 0
+          },
+          {
+            "t": 8.83,
+            "hit": false,
+            "errDeg": 10
+          }
+        ]
+      },
+      "wallSec": 0.12
+    },
+    "K-08": {
+      "pass": true,
+      "detail": {
+        "lock": [
+          {
+            "tag": "patient",
+            "swung": true
+          },
+          {
+            "tag": "feintSwing",
+            "swung": true
+          },
+          {
+            "tag": "locked",
+            "swung": false
+          },
+          {
+            "tag": "free",
+            "swung": true
+          },
+          {
+            "tag": "patient",
+            "swung": true
+          },
+          {
+            "tag": "patient",
+            "swung": true
+          },
+          {
+            "tag": "patient",
+            "swung": true
+          },
+          {
+            "tag": "patient",
+            "swung": true
+          },
+          {
+            "tag": "patient",
+            "swung": true
+          }
+        ],
+        "rate": {
+          "waves": 24,
+          "feints": 81,
+          "lungesReal": 192,
+          "draws": 225,
+          "rate": 0.36
+        },
+        "feintLock": [
+          {
+            "tag": "feintSwing",
+            "swung": true
+          },
+          {
+            "tag": "locked",
+            "swung": false
+          },
+          {
+            "tag": "free",
+            "swung": true
+          }
+        ],
+        "window": [
+          {
+            "swingBeforeLanding": 0.65,
+            "repelled": 0,
+            "grapples": 0
+          },
+          {
+            "swingBeforeLanding": 0.55,
+            "repelled": 1,
+            "grapples": 0
+          }
+        ],
+        "grapple": {
+          "grapples": 1,
+          "driven": 1,
+          "events": [
+            "grapple",
+            "driven"
+          ]
+        },
+        "duel": {
+          "result": "driven",
+          "swings": 2,
+          "whiffs": 0,
+          "feints": 1,
+          "grapples": 0,
+          "bites": 0,
+          "repelled": 2,
+          "missed": 0,
+          "driven": 1
+        },
+        "whiffsInFeints": 2,
+        "ok": {
+          "rateOk": true,
+          "lockOk": true,
+          "winOk": true,
+          "grOk": true,
+          "duelOk": true
+        }
+      },
+      "wallSec": 3.43
+    },
+    "K-09": {
+      "pass": true,
+      "detail": {
+        "fencerVs3PlusLeader": {
+          "result": "won",
+          "wins": 12
+        },
+        "masherVs1": {
+          "result": "won",
+          "wins": 12
+        },
+        "masherVs3": {
+          "wins": 12,
+          "roundsWithKnockdown": 7
+        },
+        "rounds": [
+          {
+            "seed": 441811912,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 15.37
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 6.08
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 16,
+              "seconds": 16.38
+            }
+          },
+          {
+            "seed": 425034875,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 16.92
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 5,
+              "seconds": 5.55
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 16,
+              "seconds": 15.3
+            }
+          },
+          {
+            "seed": 475365538,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 15.88
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 4.85
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 3,
+              "strikes": 15,
+              "seconds": 15.12
+            }
+          },
+          {
+            "seed": 458588509,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 14,
+              "seconds": 15.92
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 5,
+              "seconds": 5.33
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 15,
+              "seconds": 15.33
+            }
+          },
+          {
+            "seed": 508923268,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 17,
+              "seconds": 16.2
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 5,
+              "seconds": 5.43
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 15,
+              "seconds": 14.72
+            }
+          },
+          {
+            "seed": 492146231,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 15.6
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 5.02
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 16,
+              "seconds": 15.18
+            }
+          },
+          {
+            "seed": 542476670,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 14,
+              "seconds": 15.5
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 4.82
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 14,
+              "seconds": 10.67
+            }
+          },
+          {
+            "seed": 525700073,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 16.27
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 5.05
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 5,
+              "strikes": 16,
+              "seconds": 16.92
+            }
+          },
+          {
+            "seed": 576034384,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 16.12
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 5,
+              "seconds": 5.58
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 5,
+              "strikes": 16,
+              "seconds": 15.9
+            }
+          },
+          {
+            "seed": 559253699,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 4,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 13,
+              "perfect": 1,
+              "seconds": 16.32
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 5,
+              "seconds": 5.57
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 2,
+              "strikes": 14,
+              "seconds": 11.2
+            }
+          },
+          {
+            "seed": 27094027,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 5,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 15,
+              "seconds": 16.23
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 5.08
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 1,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 15,
+              "seconds": 14.75
+            }
+          },
+          {
+            "seed": 43871128,
+            "fencerVs3PlusLeader": {
+              "result": "won",
+              "downs": 4,
+              "knockdowns": 0,
+              "parries": 4,
+              "blocks": 0,
+              "hits": 0,
+              "strikes": 16,
+              "seconds": 16.05
+            },
+            "masherVs1": {
+              "result": "won",
+              "downs": 1,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 1,
+              "strikes": 5,
+              "seconds": 5.02
+            },
+            "masherVs3": {
+              "result": "won",
+              "downs": 3,
+              "knockdowns": 0,
+              "parries": 0,
+              "blocks": 0,
+              "hits": 4,
+              "strikes": 15,
+              "seconds": 13.97
+            }
+          }
+        ]
+      },
+      "wallSec": 11.67
+    },
+    "K-10": {
+      "pass": true,
+      "detail": {
+        "tier": "medium",
+        "quiet": {
+          "label": "no combat",
+          "calls": 31,
+          "tris": 145702,
+          "skinned": 5,
+          "msPerFrame": 1.39
+        },
+        "fight": {
+          "label": "combat",
+          "calls": 30,
+          "tris": 142502,
+          "skinned": 5,
+          "msPerFrame": 1.38
+        },
+        "quiet2": {
+          "label": "no combat (after)",
+          "calls": 30,
+          "tris": 142502,
+          "skinned": 5,
+          "msPerFrame": 1.49
+        },
+        "frameCostRatio": 0.96,
+        "note": "ms are SwiftShader (software GL) — relative only"
+      },
+      "wallSec": 0.59
+    },
+    "K-11": {
+      "pass": true,
+      "detail": {
+        "hitStopMs": 60,
+        "frozenTicksSeen": 3,
+        "victimShakeSeen": 4,
+        "victimShakeFlips": 3,
+        "parried": true,
+        "sparksAliveAfter6Ticks": 13,
+        "vibrateCalls": {
+          "android": 2,
+          "ios": 0
+        }
+      },
+      "wallSec": 0.03
+    },
+    "K-12": {
+      "pass": true,
+      "detail": {
+        "stage": [
+          844,
+          390
+        ],
+        "strike": {
+          "x0": 740,
+          "y0": 286,
+          "x1": 816,
+          "y1": 362
+        },
+        "guard": {
+          "x0": 650,
+          "y0": 254,
+          "x1": 716,
+          "y1": 320
+        },
+        "sizes": [
+          76,
+          66
+        ],
+        "keys": {
+          "J": 1,
+          "K": "guard",
+          "SpaceA": 1,
+          "rightMouse": "guard",
+          "leftMouseSwings": 1
+        }
+      },
+      "wallSec": 0.07
+    },
+    "K-13": {
+      "pass": true,
+      "detail": {
+        "restart": {
+          "during": {
+            "qte": true,
+            "strike": "combat.qte.stab"
+          },
+          "after": {
+            "strike": null,
+            "qte": false,
+            "owns": false
+          },
+          "held": {
+            "interact": true,
+            "strike": false
+          },
+          "used": 1
+        },
+        "quit": {
+          "during": {
+            "qte": true,
+            "strike": "combat.qte.stab"
+          },
+          "after": {
+            "strike": null,
+            "qte": false,
+            "owns": false
+          },
+          "held": {
+            "interact": true,
+            "strike": false
+          },
+          "used": 1
+        }
+      },
+      "wallSec": 0.09
+    },
+    "K-14": {
+      "pass": true,
+      "detail": {
+        "start": {
+          "mode": "play",
+          "hero": "down"
+        },
+        "channels": {
+          "hit": 4,
+          "armor": 2,
+          "counter": 4,
+          "block": 3,
+          "deflect": 3,
+          "perfect": 3,
+          "whiff": 2
+        },
+        "programs": [
+          14,
+          14
+        ],
+        "drawCalls": {
+          "fightStart": 24,
+          "flashOn": 24,
+          "flashOff": 24
+        },
+        "hit": {
+          "stops": [
+            60
+          ],
+          "events": [
+            "hit:hit"
+          ],
+          "dust": 1,
+          "sparks": 0,
+          "slowmo": 0,
+          "flashTicks": 4
+        },
+        "armor": {
+          "stops": [
+            60,
+            70
+          ],
+          "events": [
+            "hit:hit",
+            "parry"
+          ],
+          "dust": 1,
+          "sparks": 1,
+          "slowmo": 1,
+          "flinchDeg": null,
+          "flinchT": null
+        },
+        "counter": {
+          "stops": [
+            70,
+            110
+          ],
+          "events": [
+            "parry",
+            "hit:counter"
+          ],
+          "dust": 1,
+          "sparks": 1,
+          "slowmo": 1,
+          "heavy": 1
+        },
+        "block": {
+          "stops": [
+            35
+          ],
+          "events": [
+            "hit:block"
+          ],
+          "dust": 0,
+          "sparks": 1,
+          "slowmo": 0
+        },
+        "deflect": {
+          "stops": [
+            35
+          ],
+          "events": [
+            "hit:block"
+          ],
+          "dust": 0,
+          "sparks": 1,
+          "slowmo": 0
+        },
+        "perfect": {
+          "stops": [],
+          "events": [
+            "evade:perfect"
+          ],
+          "dust": 2,
+          "sparks": 0,
+          "slowmo": 1
+        },
+        "whiff": {
+          "stops": [],
+          "events": [
+            "whiff:player"
+          ],
+          "dust": 1,
+          "sparks": 0,
+          "slowmo": 0
+        },
+        "reduced": {
+          "stops": [
+            60
+          ],
+          "events": [
+            "hit:hit"
+          ],
+          "dust": 1,
+          "sparks": 0,
+          "slowmo": 0,
+          "tintTicks": 0
+        }
+      },
+      "wallSec": 0.25
+    },
+    "K-15": {
+      "pass": true,
+      "detail": {
+        "rows": [
+          {
+            "dir": "back",
+            "lead": 0.02,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "back",
+            "lead": 0.1,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "back",
+            "lead": 0.18,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "right",
+            "lead": 0.02,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "right",
+            "lead": 0.1,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "right",
+            "lead": 0.18,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "left",
+            "lead": 0.02,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "left",
+            "lead": 0.1,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          },
+          {
+            "dir": "left",
+            "lead": 0.18,
+            "perfect": true,
+            "hit": false,
+            "counterOpen": true
+          }
+        ],
+        "reward": {
+          "slowmo": [
+            0.4,
+            0.3
+          ],
+          "counter": 0.5,
+          "dmg": 50,
+          "every": 2,
+          "chargeNear": 1.6
+        }
+      },
+      "wallSec": 0.56
+    },
+    "K-16": {
+      "pass": true,
+      "detail": {
+        "charge": {
+          "kind": "charge",
+          "ring": 240,
+          "glint": [
+            1,
+            0.04,
+            0.02
+          ],
+          "warCry": 1
+        },
+        "slash": {
+          "crescent": 84,
+          "lead": 0.2,
+          "early": [
+            0.35,
+            0.72,
+            1
+          ],
+          "later": [
+            1,
+            0.57,
+            0.13
+          ]
+        },
+        "shake": {
+          "samples": 18,
+          "maxDiffRad30": 4.99e-18,
+          "maxDiffRad120": 2.59e-17,
+          "maxDeg": 0.33,
+          "reducedMaxDeg": 0,
+          "camShakeRouted": true
+        },
+        "seed": 4104622310,
+        "lines": [
+          {
+            "pattern": "thrust",
+            "sidestep": false,
+            "hz": 60,
+            "reach": 3,
+            "halfAngle": 18,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 1,
+            "miss": 0,
+            "strikes": 1,
+            "recovery": true
+          },
+          {
+            "pattern": "thrust",
+            "sidestep": true,
+            "hz": 60,
+            "reach": 3,
+            "halfAngle": 18,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 0,
+            "miss": 1,
+            "strikes": 1,
+            "recovery": true
+          },
+          {
+            "pattern": "slash",
+            "sidestep": true,
+            "hz": 60,
+            "reach": 2.4,
+            "halfAngle": 40,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 1,
+            "miss": 0,
+            "strikes": 1,
+            "recovery": true
+          },
+          {
+            "pattern": "double",
+            "sidestep": false,
+            "hz": 60,
+            "reach": 2.4,
+            "halfAngle": 40,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 2,
+            "miss": 0,
+            "strikes": 2,
+            "recovery": true
+          },
+          {
+            "pattern": "thrust",
+            "sidestep": true,
+            "hz": 30,
+            "reach": 3,
+            "halfAngle": 18,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 0,
+            "miss": 1,
+            "strikes": 1,
+            "recovery": true
+          },
+          {
+            "pattern": "thrust",
+            "sidestep": true,
+            "hz": 120,
+            "reach": 3,
+            "halfAngle": 18,
+            "cueError": 0,
+            "lateTurn": 0,
+            "hit": 0,
+            "miss": 1,
+            "strikes": 1,
+            "recovery": true
+          }
+        ],
+        "guard": {
+          "guardsWithoutInput": 3,
+          "unknownBlocks": 0,
+          "blocked": 1,
+          "hits": 12,
+          "raisingContacts": [
+            {
+              "kind": "hit",
+              "age": 0.05,
+              "poiseLost": 25
+            },
+            {
+              "kind": "block",
+              "age": 0.4,
+              "poiseLost": 25
+            }
+          ]
+        }
+      },
+      "wallSec": 0.59
+    },
+    "K-17": {
+      "pass": true,
+      "detail": {
+        "saved": {
+          "afterReload": 2,
+          "inData": 2
+        },
+        "story": {
+          "helpNewFight": 2,
+          "steadySeconds": 1.5,
+          "rifleTol": 1.6,
+          "wolfWindow": 0.25,
+          "drainStory": 0.03,
+          "drainBalanced": 0.05
+        },
+        "challenge": {
+          "help": 0,
+          "saved": 0
+        },
+        "defeat": {
+          "result": "defeat",
+          "savedAfter": 3
+        },
+        "offer": {
+          "shown": true,
+          "panel": true,
+          "tappable": true,
+          "telegraphsWhileOpen": 0,
+          "afterAccept": "story",
+          "help": 3,
+          "maxAttackers": 1
+        },
+        "newJourney": {
+          "help": 0,
+          "offered": false
+        }
+      },
+      "wallSec": 0.33
+    },
+    "K-Target": {
+      "pass": true,
+      "detail": {
+        "contacts": {
+          "reachable": {
+            "parried": true,
+            "contact": {
+              "foe": "attacker",
+              "kind": "counter",
+              "poiseLost": 75
+            }
+          },
+          "retreated": {
+            "parried": true,
+            "contact": {
+              "foe": "other",
+              "kind": "hit",
+              "poiseLost": 25
+            }
+          },
+          "yielded": {
+            "parried": true,
+            "contact": {
+              "foe": "other",
+              "kind": "hit",
+              "poiseLost": 25
+            }
+          }
+        },
+        "neutral": {
+          "acquired": true,
+          "held": true,
+          "switched": true,
+          "reacquired": true
+        },
+        "heldOnStrike": [
+          true,
+          true
+        ]
+      },
+      "wallSec": 0.22
+    }
+  },
+  "errors": [],
+  "browserErrors": [],
+  "scope": "Existing K-01 through K-17 and K-Target in-page WebGL acceptance; no trusted touch/layout duplication and no physical phone claim."
+}

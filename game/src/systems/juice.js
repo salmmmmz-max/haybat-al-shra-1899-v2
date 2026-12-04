@@ -115,11 +115,11 @@ export function createJuice(G) {
   const stats = { hitStops: 0, stopTicks: 0, stopMs: 0, slowmos: 0, sparks: 0, dust: 0, haptics: 0, vibrated: 0 };
   const android = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-  const reducedMotion = () => !!G.save?.settings?.reduceMotion;
   const motionPreference = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const reducedMotion = () => !!(G.save?.settings?.reduceMotion || motionPreference?.matches);
   const footPairs = new WeakMap(), left = new THREE.Vector3(), right = new THREE.Vector3();
   const heroBlade = new THREE.Ray(), foeBlade = new THREE.Line3();
-  const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3();
+  const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3(), techniqueAt = new THREE.Vector3();
 
   function emit(P, x, y, z, vx, vy, vz, life, size, grow, alpha, r, g, b, drag, grav) {
     const i = P.head; P.head = (P.head + 1) % P.n;
@@ -147,6 +147,17 @@ export function createJuice(G) {
     P.live = live;
     const g = P.pts.geometry.attributes;
     g.position.needsUpdate = true; g.aSize.needsUpdate = true; g.aAlpha.needsUpdate = true; g.aColor.needsUpdate = true;
+  }
+
+  function scuffAt(x, z, yaw) {
+    const ground = G.world.terrain.heightAt(x, z), dx = Math.sin(yaw), dz = Math.cos(yaw);
+    const reduced = reducedMotion(), rnd = G.vrng.next;
+    for (let i = 0; i < (reduced ? 2 : 4); i++) {
+      const speed = 0.2 + rnd() * 0.45, cross = (rnd() - 0.5) * 0.4;
+      emit(D, x, ground + 0.025, z, -dx * speed + dz * cross, 0.1 + rnd() * 0.2, -dz * speed - dx * cross,
+        0.14 + rnd() * 0.07, 0.065 + rnd() * 0.04, 0.18, 0.48, 0.8, 0.68, 0.5, 3.1, 1);
+    }
+    stats.dust++;
   }
 
   const shaker = createShake(G, () => J.enabled);
@@ -191,6 +202,7 @@ export function createJuice(G) {
       stats.sparks++;
     },
     bladeContact(foe, player, kind) {
+      const outgoing = kind === 'deflect' || kind === 'break';
       foe.tip(foeBlade.end);
       let at = foeBlade.end;
       const item = player.itemObject;
@@ -207,14 +219,14 @@ export function createJuice(G) {
           heroPoint.copy(heroEnd);
           foeBlade.closestPointToPoint(heroPoint, true, foePoint);
         }
-        at = kind === 'deflect' ? foePoint : heroPoint;
-        if (heroPoint.distanceToSquared(foePoint) < 0.04) at.lerp(kind === 'deflect' ? heroPoint : foePoint, 0.5);
+        at = outgoing ? foePoint : heroPoint;
+        if (heroPoint.distanceToSquared(foePoint) < 0.04) at.lerp(outgoing ? heroPoint : foePoint, 0.5);
       }
-      const from = kind === 'deflect' ? player.pos : foe.pos;
-      const to = kind === 'deflect' ? foe.pos : player.pos;
+      const from = outgoing ? player.pos : foe.pos;
+      const to = outgoing ? foe.pos : player.pos;
       const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
       const nx = dx / len, nz = dz / len, parry = kind === 'parry', blocked = kind === 'block';
-      const reduced = reducedMotion(), n = reduced ? 3 : parry ? 13 : blocked ? 5 : 7;
+      const reduced = reducedMotion(), n = reduced ? 3 : parry ? 13 : kind === 'break' ? 10 : blocked ? 5 : 7;
       const rnd = G.vrng.next;
       for (let i = 0; i < n; i++) {
         // A held guard sheds a short downward scrape. A deflection carries across the guard.
@@ -259,14 +271,7 @@ export function createJuice(G) {
         if (Math.min(lh, rh) > 0.18) return;
         foot = lh <= rh ? left : right;
       }
-      const ground = terrain.heightAt(foot.x, foot.z), dx = Math.sin(yaw), dz = Math.cos(yaw);
-      const reduced = reducedMotion(), rnd = G.vrng.next;
-      for (let i = 0; i < (reduced ? 2 : 4); i++) {
-        const speed = 0.2 + rnd() * 0.45, cross = (rnd() - 0.5) * 0.4;
-        emit(D, foot.x, ground + 0.025, foot.z, -dx * speed + dz * cross, 0.1 + rnd() * 0.2, -dz * speed - dx * cross,
-          0.14 + rnd() * 0.07, 0.065 + rnd() * 0.04, 0.18, 0.48, 0.8, 0.68, 0.5, 3.1, 1);
-      }
-      stats.dust++;
+      scuffAt(foot.x, foot.z, yaw);
     },
     dust(at, strength = 0.5) {
       const y0 = typeof at.y === 'number' ? at.y : G.world.terrain.heightAt(at.x, at.z);
@@ -314,12 +319,45 @@ export function createJuice(G) {
     /** live particle counts (checks) */
     get live() { return { sparks: S.live, dust: D.live }; },
   };
+  // A lateral landing can itself be the final foot outside the ring.
+  const lastPlant = new WeakMap();
+  function groundedFoot(e) {
+    if (G.time.now - lastPlant.get(e.actor) < 0.08) return;
+    lastPlant.set(e.actor, G.time.now);
+    const surface = G.world.terrain.surfaceAt(e.x, e.z), yaw = e.actor.yaw;
+    G.world.decals?.print(e.x, e.z, yaw, 'hero', { atFoot: true, sd: e.foot === 'right' ? 1 : 0, vis: surface === 'gravel' ? 0.3 : 1 });
+    if (surface !== 'gravel') scuffAt(e.x, e.z, yaw);
+  }
+  G.events.on('combat:stepPlant', groundedFoot);
+  G.events.on('combat:ringPoint', groundedFoot);
+  // Technique feedback is earned only by resolved material contact, never by a button
+  // press. A palm push has cloth/sand; breaking a raised sword guard has metal.
+  G.events.on('combat:technique', e => {
+    if (e.phase !== 'hit' || !e.foe) return;
+    const p = G.actors.player, f = e.foe, shove = e.kind === 'shove';
+    if (e.guarded) J.bladeContact(f, p, 'break');
+    else {
+      const dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, k = .22 / (Math.hypot(dx, dz) || 1);
+      techniqueAt.set(f.pos.x + dx * k, f.pos.y + 1.15, f.pos.z + dz * k);
+      J.clothImpact(techniqueAt, p.pos, f.pos, !shove);
+    }
+    J.scuff(f.actor, p.actor.yaw);
+    if (!reducedMotion()) {
+      J.hitStop(shove ? 40 : 65, f);
+      if (!G.save?.settings?.reduceShake) J.shake(shove ? .12 : .20);
+    }
+    J.haptic(shove ? 12 : 18);
+  });
+  G.events.on('combat:bump', e => {
+    techniqueAt.copy(e.other.pos); techniqueAt.y += 1.1;
+    J.clothImpact(techniqueAt, e.foe.pos, e.other.pos);
+    J.scuff(e.other.actor, e.foe.actor.yaw);
+  });
   // Only confirmed staff contact in the responsive duel earns this small impact.
   // The existing motion-audio listener owns the yelp and wood contact; do not layer another sound.
   G.events.on('wolf:repelled', e => {
     if (!J.enabled || !e?.responsive || e.kick || G.actors.player?.item !== 'staff') return;
-    const calm = reducedMotion() || !!motionPreference?.matches;
-    if (!calm) {
+    if (!reducedMotion()) {
       J.hitStop(e.final ? 70 : 45);
       if (!G.save?.settings?.reduceShake) J.shake(e.final ? 0.28 : 0.18);
     }

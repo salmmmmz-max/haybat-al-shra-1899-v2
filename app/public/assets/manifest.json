@@ -3,7 +3,7 @@
   "dhari": {
    "url": "models/dhari.glb",
    "kind": "humanoid",
-   "stamp": "{\"src\":\"hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.75,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_061108_711dddc9-a0cb-43fc-8ae0-59f6bce8a9cf.glb\",\"run\":\"hf_20261115_061110_0fe0659f-001c-4c2d-b3f7-9c0c2079c5ad.glb\",\"sit\":\"hf_20261115_062035_146ae3ab-cf36-41e3-8c0e-5b51917a6ee8.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\",\"drink\":\"hf_20261115_062036_5d0ae025-db3c-49c2-9aa1-aeb3f2dd756d.glb\",\"call\":\"hf_20261115_062038_5a0d8eb4-fe2c-414e-aa12-f9af5966cb96.glb\",\"steady\":\"hf_20261115_062039_3231fd6a-5383-45ca-a6a3-ff851eba8628.glb\",\"pull\":\"hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb\",\"stance\":\"hf_20261120_115011_a5967ae6-b29d-47a9-8b43-5baf1994be84.glb\",\"slash\":\"hf_20261120_115012_84e5e70e-63e6-4192-9937-e733e404b316.glb\",\"slash2\":\"hf_20261120_115013_b5e98f74-e449-4fef-a142-c45890abaf98.glb\",\"thrust\":\"hf_20261120_115015_a7904121-b4c2-46af-9722-1379c17a22d1.glb\",\"guard\":\"hf_20261120_115016_33ee6188-cf2c-4099-a76a-ac11226a7474.glb\",\"parry\":\"hf_20261128_151142_6a719369-f96f-4e6c-8b49-5c6d2dde82ca.glb\",\"counter\":{\"src\":\"hf_20261128_151146_acfbb5a2-6380-4cf4-89bc-e6db465a1234.glb\",\"trim\":[0,2]},\"recoil\":{\"src\":\"hf_20261128_151148_e0ac1a8a-5f1b-4610-a4c9-a0dff24e0a45.glb\",\"trim\":[0,1.45],\"mirror\":true},\"dodge\":\"hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb\",\"dodgeL\":{\"src\":\"hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb\",\"mirror\":true},\"dodgeB\":{\"src\":\"hf_20261128_151916_794e7302-bb43-4107-8e7e-1caea8efdd91.glb\",\"trim\":[0.9,1.75]},\"backstep\":\"hf_20261128_151918_14ba2760-1c31-4321-8535-b2237f611bd3.glb\",\"hit\":\"hf_20261120_115037_550ed163-0aa5-401f-960b-8787817931f5.glb\",\"down\":\"hf_20261120_115038_5d32bff9-d577-4748-9e8e-61ce3f8ae789.glb\",\"fall\":\"hf_20261128_151151_a3b028ef-7479-4327-af9b-d082bf84532c.glb\",\"getup\":{\"src\":\"hf_20261128_151144_e04cc629-e556-4e9c-9fa2-ab309aed7ae0.glb\",\"trim\":[1.8,6.2],\"root\":true},\"kick\":{\"src\":\"hf_20261128_152448_854b46b9-02a5-4b45-bc16-a6f88e97cfbc.glb\",\"trim\":[0.9,2.37]},\"aim\":{\"src\":\"hf_20261128_151922_c2e85857-c8a7-41cc-8663-b2a70ec11028.glb\",\"trim\":[0.6,2.8],\"rotate\":157},\"reload\":\"hf_20261120_115040_a8695ca2-a369-4f5a-af90-3a1147d7b9e6.glb\",\"talk\":\"hf_20261115_063527_9eecbb4c-3cf6-42a7-9377-ee9909975935.glb\"},\"fall\":[\"down\",\"fall\",\"getup\"]}",
+   "stamp": "{\"src\":\"hf_20261115_060020_5880da95-c2aa-4bc9-a365-e3a1d67669c1.glb\",\"kind\":\"humanoid\",\"pipe\":\"p6\",\"texFilter\":{\"median\":3,\"kernel\":\"mitchell\"},\"height\":1.75,\"baseClip\":\"walk\",\"texSize\":1024,\"clips\":{\"idle\":\"hf_20261115_061108_711dddc9-a0cb-43fc-8ae0-59f6bce8a9cf.glb\",\"run\":\"hf_20261115_061110_0fe0659f-001c-4c2d-b3f7-9c0c2079c5ad.glb\",\"sit\":\"hf_20261115_062035_146ae3ab-cf36-41e3-8c0e-5b51917a6ee8.glb\",\"kneel\":\"hf_20261115_062036_7b0de4c9-a491-4933-800b-5abff9a5f72e.glb\",\"drink\":\"hf_20261115_062036_5d0ae025-db3c-49c2-9aa1-aeb3f2dd756d.glb\",\"call\":\"hf_20261115_062038_5a0d8eb4-fe2c-414e-aa12-f9af5966cb96.glb\",\"steady\":\"hf_20261115_062039_3231fd6a-5383-45ca-a6a3-ff851eba8628.glb\",\"pull\":\"hf_20261115_063830_56f2bbf2-5f93-4299-896a-7d5bfe1f5095.glb\",\"stance\":\"hf_20261120_115011_a5967ae6-b29d-47a9-8b43-5baf1994be84.glb\",\"slash\":\"hf_20261120_115012_84e5e70e-63e6-4192-9937-e733e404b316.glb\",\"slash2\":\"hf_20261120_115013_b5e98f74-e449-4fef-a142-c45890abaf98.glb\",\"thrust\":\"hf_20261120_115015_a7904121-b4c2-46af-9722-1379c17a22d1.glb\",\"guard\":\"hf_20261120_115016_33ee6188-cf2c-4099-a76a-ac11226a7474.glb\",\"parry\":\"hf_20261128_151142_6a719369-f96f-4e6c-8b49-5c6d2dde82ca.glb\",\"counter\":{\"src\":\"hf_20261128_151146_acfbb5a2-6380-4cf4-89bc-e6db465a1234.glb\",\"trim\":[0,2]},\"shove\":{\"src\":\"hf_20261128_152446_efde90c0-fe74-44cd-ac17-2e63fdd464f3.glb\",\"trim\":[0.4,2.4]},\"recoil\":{\"src\":\"hf_20261128_151148_e0ac1a8a-5f1b-4610-a4c9-a0dff24e0a45.glb\",\"trim\":[0,1.45],\"mirror\":true},\"dodge\":\"hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb\",\"dodgeL\":{\"src\":\"hf_20261120_115036_be6448a2-03fe-4299-a19d-641cfefa87f7.glb\",\"mirror\":true},\"dodgeB\":{\"src\":\"hf_20261128_151916_794e7302-bb43-4107-8e7e-1caea8efdd91.glb\",\"trim\":[0.9,1.75]},\"backstep\":\"hf_20261128_151918_14ba2760-1c31-4321-8535-b2237f611bd3.glb\",\"hit\":\"hf_20261120_115037_550ed163-0aa5-401f-960b-8787817931f5.glb\",\"down\":\"hf_20261120_115038_5d32bff9-d577-4748-9e8e-61ce3f8ae789.glb\",\"fall\":\"hf_20261128_151151_a3b028ef-7479-4327-af9b-d082bf84532c.glb\",\"getup\":{\"src\":\"hf_20261128_151144_e04cc629-e556-4e9c-9fa2-ab309aed7ae0.glb\",\"trim\":[1.8,6.2],\"root\":true},\"kick\":{\"src\":\"hf_20261128_152448_854b46b9-02a5-4b45-bc16-a6f88e97cfbc.glb\",\"trim\":[0.9,2.37]},\"aim\":{\"src\":\"hf_20261128_151922_c2e85857-c8a7-41cc-8663-b2a70ec11028.glb\",\"trim\":[0.6,2.8],\"rotate\":157},\"reload\":\"hf_20261120_115040_a8695ca2-a369-4f5a-af90-3a1147d7b9e6.glb\",\"talk\":\"hf_20261115_063527_9eecbb4c-3cf6-42a7-9377-ee9909975935.glb\"},\"fall\":[\"down\",\"fall\",\"getup\"]}",
    "root": {
     "getup": [
      [
@@ -431,7 +431,8 @@
     "reload",
     "talk",
     "sit",
-    "ride"
+    "ride",
+    "shove"
    ],
    "bones": [
     "Hips",
@@ -459,7 +460,7 @@
     "RightFoot",
     "RightToeBase"
    ],
-   "bytes": 1345152,
+   "bytes": 1371192,
    "tris": 22657,
    "lod1": {
     "url": "models/dhari.lod1.bin",
@@ -472,7 +473,8 @@
     "tris": 3393,
     "u16": true,
     "bytes": 20358
-   }
+   },
+   "rev": "9e0e726f66e0"
   },
   "camel": {
    "url": "models/camel.glb",
@@ -2449,26 +2451,26 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"foot_sand_r3\",\"end\":0.25,\"rate\":1.15,\"lp\":3000,\"hp\":140}],\"contact\":true},\"note\":\"Small dry paw contact Foley from a short sand foot recording.\",\"sourceHashes\":[[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"foot_sand_r3\",\"end\":0.25,\"rate\":1.15,\"lp\":3000,\"hp\":140,\"start\":0.02}],\"contact\":true},\"note\":\"Small dry paw contact Foley from a short sand foot recording.\",\"sourceHashes\":[[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
    "recordings": [
     "foot_sand_r3"
    ],
    "limit": -1.5,
-   "rev": "18ce166483d8",
-   "lufs": -28.93,
+   "rev": "86d33b40d01e",
+   "lufs": -29.02,
    "tp": -8.17,
-   "dur": 0.223,
-   "gain": -8.18,
+   "dur": 0.215,
+   "gain": -7.88,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.103,
+    "body": 0.095,
     "margin": 0.12
    },
    "bytes": 3492,
-   "pk": 23,
+   "pk": 14,
    "tr": [
-    11
+    17
    ]
   },
   "sfx_saddle_1": {
@@ -3279,32 +3281,32 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_hit\",\"end\":0.38,\"lp\":4500},{\"source\":\"cloth\",\"gain\":0.2}],\"contact\":true},\"note\":\"Dry physical body/cloth contact; no wet gore or cinematic sub hit.\",\"sourceHashes\":[[\"body_hit\",\"50b6ba7b6a871c59856ed23458fafc5f9c576deef763734d079b0fc017785997\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_hit\",\"end\":0.38,\"lp\":4500,\"start\":0.084},{\"source\":\"cloth\",\"gain\":0.2}],\"contact\":true},\"note\":\"Dry physical body/cloth contact; no wet gore or cinematic sub hit.\",\"lufs\":-15.55,\"sourceHashes\":[[\"body_hit\",\"50b6ba7b6a871c59856ed23458fafc5f9c576deef763734d079b0fc017785997\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
    "recordings": [
     "body_hit",
     "cloth"
    ],
-   "limit": -1.8,
-   "rev": "330051f0bbe0",
-   "lufs": -16.18,
-   "tp": -1.03,
-   "dur": 0.441,
-   "gain": 13.9,
+   "limit": -1.92,
+   "rev": "cc99944012c9",
+   "lufs": -15.72,
+   "tp": -1.27,
+   "dur": 0.445,
+   "gain": 15.71,
    "info": {
     "mode": "recorded",
-    "start": 0.004,
-    "body": 0.321,
+    "start": 0,
+    "body": 0.325,
     "margin": 0.12
    },
-   "bytes": 5999,
-   "pk": 39,
+   "bytes": 6313,
+   "pk": 8,
    "tr": [
-    23,
-    54,
-    82,
-    141,
-    173,
-    211
+    5,
+    86,
+    113,
+    145,
+    177,
+    215
    ]
   },
   "sfx_hit_body_2": {
@@ -3393,16 +3395,16 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"metal_3\",\"end\":0.46,\"lp\":6500,\"hp\":150}],\"contact\":true},\"note\":\"Real metal contact, used only where blades meet.\",\"sourceHashes\":[[\"metal_3\",\"9daf6e7e1fc1871acfb063cb25ce050faab559ee6c42fed84bf18a4067f26a4d\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"metal_3\",\"end\":0.46,\"lp\":6500,\"hp\":150}],\"contact\":true,\"tailDb\":-7},\"note\":\"Real metal contact, used only where blades meet.\",\"sourceHashes\":[[\"metal_3\",\"9daf6e7e1fc1871acfb063cb25ce050faab559ee6c42fed84bf18a4067f26a4d\"]]}",
    "recordings": [
     "metal_3"
    ],
    "limit": -1.5,
-   "rev": "c7784aa6fb1d",
-   "lufs": -16.2,
-   "tp": -1.7,
+   "rev": "89d34aaf21db",
+   "lufs": -16.24,
+   "tp": -1.9,
    "dur": 0.414,
-   "gain": 1.69,
+   "gain": 7.89,
    "info": {
     "mode": "recorded",
     "start": 0,
@@ -3410,10 +3412,10 @@
     "margin": 0.12
    },
    "bytes": 5686,
-   "pk": 80,
+   "pk": 13,
    "tr": [
-    12,
-    40,
+    11,
+    37,
     68
    ]
   },
@@ -3448,17 +3450,17 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"metal_2\",\"end\":0.3,\"lp\":5400,\"hp\":160},{\"source\":\"body_grab\",\"end\":0.2,\"gain\":0.3}],\"contact\":true},\"note\":\"Short real metal stop with grip movement, for blade blocks.\",\"sourceHashes\":[[\"metal_2\",\"9074c0828727bd00834cabcaaf5b8cbff2cfad7b45676b95d86c0919e444f8b1\"],[\"body_grab\",\"e1dcd7b984aad300d372145fb3b049e74603cb9a5ee0fca6074a5c93f62fce92\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"metal_2\",\"end\":0.3,\"lp\":5400,\"hp\":160},{\"source\":\"body_grab\",\"end\":0.2,\"gain\":0.3}],\"contact\":true,\"tailDb\":-1},\"note\":\"Short real metal stop with grip movement, for blade blocks.\",\"sourceHashes\":[[\"metal_2\",\"9074c0828727bd00834cabcaaf5b8cbff2cfad7b45676b95d86c0919e444f8b1\"],[\"body_grab\",\"e1dcd7b984aad300d372145fb3b049e74603cb9a5ee0fca6074a5c93f62fce92\"]]}",
    "recordings": [
     "metal_2",
     "body_grab"
    ],
    "limit": -1.5,
-   "rev": "a711977e3635",
-   "lufs": -16.19,
-   "tp": -1.34,
+   "rev": "38daecf7ddcd",
+   "lufs": -16.17,
+   "tp": -1.59,
    "dur": 0.403,
-   "gain": 6.49,
+   "gain": 7.58,
    "info": {
     "mode": "recorded",
     "start": 0.005,
@@ -3466,7 +3468,7 @@
     "margin": 0.12
    },
    "bytes": 5686,
-   "pk": 40,
+   "pk": 8,
    "tr": [
     40
    ]
@@ -3476,31 +3478,27 @@
    "type": "sfx",
    "cat": "swing",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_alt\",\"start\":0.25,\"end\":0.5700000000000001,\"lp\":5200},{\"source\":\"foot_sand_r3\",\"end\":0.16,\"gain\":0.2}]},\"note\":\"Short sleeve and grounded sand displacement.\",\"sourceHashes\":[[\"cloth_alt\",\"5f0a952430d2015b5bcaa1006870ed171475d631b3564deb437d0a5705ee899b\"],[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_alt\",\"start\":0.466,\"end\":0.548,\"lp\":5200},{\"source\":\"foot_sand_r3\",\"end\":0.16,\"gain\":0.2}]},\"note\":\"Short sleeve and grounded sand displacement.\",\"sourceHashes\":[[\"cloth_alt\",\"5f0a952430d2015b5bcaa1006870ed171475d631b3564deb437d0a5705ee899b\"],[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
    "recordings": [
     "cloth_alt",
     "foot_sand_r3"
    ],
    "limit": -1.5,
-   "rev": "c0bd9e974137",
-   "lufs": -19.05,
-   "tp": -1.89,
-   "dur": 0.44,
-   "gain": 2.35,
+   "rev": "ea32acd93e0a",
+   "lufs": -19.23,
+   "tp": -1.76,
+   "dur": 0.28,
+   "gain": 3.79,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.32,
+    "body": 0.16,
     "margin": 0.12
    },
-   "bytes": 5999,
-   "pk": 232,
+   "bytes": 4119,
+   "pk": 15,
    "tr": [
-    5,
-    32,
-    187,
-    219,
-    250
+    14
    ]
   },
   "sfx_evade_2": {
@@ -3508,29 +3506,29 @@
    "type": "sfx",
    "cat": "swing",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_alt\",\"start\":1.25,\"end\":1.57,\"lp\":5200},{\"source\":\"foot_sand_r3\",\"end\":0.16,\"gain\":0.2}]},\"note\":\"Short sleeve and grounded sand displacement.\",\"sourceHashes\":[[\"cloth_alt\",\"5f0a952430d2015b5bcaa1006870ed171475d631b3564deb437d0a5705ee899b\"],[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_alt\",\"start\":1.495,\"end\":1.735,\"lp\":5200},{\"source\":\"foot_sand_r3\",\"end\":0.16,\"gain\":0.2}]},\"note\":\"Short sleeve and grounded sand displacement.\",\"sourceHashes\":[[\"cloth_alt\",\"5f0a952430d2015b5bcaa1006870ed171475d631b3564deb437d0a5705ee899b\"],[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
    "recordings": [
     "cloth_alt",
     "foot_sand_r3"
    ],
    "limit": -1.5,
-   "rev": "3326afad55a2",
-   "lufs": -18.98,
-   "tp": -5.02,
-   "dur": 0.44,
-   "gain": -4.05,
+   "rev": "4f4b70662d27",
+   "lufs": -19.11,
+   "tp": -2.54,
+   "dur": 0.36,
+   "gain": -0.61,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.32,
+    "body": 0.24,
     "margin": 0.12
    },
-   "bytes": 5999,
-   "pk": 257,
+   "bytes": 5059,
+   "pk": 11,
    "tr": [
-    116,
-    227,
-    256
+    10,
+    61,
+    159
    ]
   },
   "sfx_bodyfall_1": {
@@ -3572,18 +3570,18 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_grab\",\"end\":0.5,\"lp\":3100},{\"source\":\"foot_sand_r2\",\"at\":0.012,\"gain\":0.5,\"rate\":0.87},{\"source\":\"cloth\",\"gain\":0.25}],\"contact\":true},\"note\":\"Body contact on sand with cloth; no cinematic explosion.\",\"multi\":\"Body, clothing and sand contacts are one layered fall.\",\"sourceHashes\":[[\"body_grab\",\"e1dcd7b984aad300d372145fb3b049e74603cb9a5ee0fca6074a5c93f62fce92\"],[\"foot_sand_r2\",\"0356f659313887f01a9f21fd5bedf57a77073d0d74d57b5621279ee453a80f3c\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_grab\",\"end\":0.5,\"lp\":3100},{\"source\":\"foot_sand_r2\",\"at\":0.012,\"gain\":0.5,\"rate\":0.87},{\"source\":\"cloth\",\"gain\":0.25}],\"contact\":true,\"tailDb\":-2},\"note\":\"Body contact on sand with cloth; no cinematic explosion.\",\"multi\":\"Body, clothing and sand contacts are one layered fall.\",\"sourceHashes\":[[\"body_grab\",\"e1dcd7b984aad300d372145fb3b049e74603cb9a5ee0fca6074a5c93f62fce92\"],[\"foot_sand_r2\",\"0356f659313887f01a9f21fd5bedf57a77073d0d74d57b5621279ee453a80f3c\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
    "recordings": [
     "body_grab",
     "foot_sand_r2",
     "cloth"
    ],
    "limit": -1.5,
-   "rev": "538d53302aa4",
-   "lufs": -16.2,
-   "tp": -1.26,
+   "rev": "3793d5b9506f",
+   "lufs": -16.08,
+   "tp": -1.25,
    "dur": 0.46,
-   "gain": 15.58,
+   "gain": 17.64,
    "info": {
     "mode": "recorded",
     "start": 0.006,
@@ -3591,14 +3589,14 @@
     "margin": 0.12
    },
    "bytes": 6313,
-   "pk": 47,
+   "pk": 8,
    "tr": [
-    8,
     48,
     74,
     107,
     135,
-    161
+    161,
+    192
    ]
   },
   "sfx_sword_drop": {
@@ -4066,30 +4064,26 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":0.07,\"end\":0.55,\"hp\":160,\"lp\":7000}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":0.209,\"end\":0.395,\"hp\":160,\"lp\":7000,\"fadeIn\":0.005}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
    "recordings": [
     "dog_sad"
    ],
    "limit": -1.5,
-   "rev": "08a9bfc4df55",
-   "lufs": -17.98,
-   "tp": -3.07,
-   "dur": 0.532,
-   "gain": -2.64,
+   "rev": "39993e126656",
+   "lufs": -18.14,
+   "tp": -1.87,
+   "dur": 0.306,
+   "gain": -0.41,
    "info": {
     "mode": "recorded",
-    "start": 0.068,
-    "body": 0.412,
+    "start": 0,
+    "body": 0.186,
     "margin": 0.12
    },
-   "bytes": 7253,
-   "pk": 86,
+   "bytes": 4432,
+   "pk": 12,
    "tr": [
-    16,
-    49,
-    76,
-    133,
-    332
+    62
    ]
   },
   "sfx_wolf_yelp_2": {
@@ -4097,26 +4091,27 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":2.05,\"end\":2.53,\"hp\":160,\"lp\":7000}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":2.355,\"end\":2.685,\"hp\":160,\"lp\":7000,\"fadeIn\":0.006}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
    "recordings": [
     "dog_sad"
    ],
    "limit": -1.5,
-   "rev": "25c93286b519",
-   "lufs": -18,
-   "tp": -10.93,
-   "dur": 0.6,
-   "gain": -10.41,
+   "rev": "16037e27d2a5",
+   "lufs": -17.99,
+   "tp": -7.01,
+   "dur": 0.45,
+   "gain": -6.57,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.48,
+    "body": 0.33,
     "margin": 0.12
    },
-   "bytes": 7880,
-   "pk": 318,
+   "bytes": 6313,
+   "pk": 14,
    "tr": [
-    5
+    8,
+    261
    ]
   },
   "sfx_wolf_bite": {
@@ -5327,32 +5322,30 @@
    "type": "sfx",
    "cat": "swing",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_long\",\"start\":0.35,\"end\":0.75,\"lp\":5000},{\"source\":\"foot_sand_l3\",\"end\":0.18,\"gain\":0.15}]},\"note\":\"Close moving clothing and sand friction.\",\"sourceHashes\":[[\"cloth_long\",\"a6c73da27f32065288a3cb643fa844e5d706bf8f3087a995500a4e3cf1659f7c\"],[\"foot_sand_l3\",\"042820e65cc947d8bb8adf18524ffff7cdf5fc310f9412cbf8bdf7a139984c21\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"swing\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"cloth_long\",\"start\":0.385,\"end\":0.69,\"lp\":5000},{\"source\":\"foot_sand_l3\",\"end\":0.18,\"gain\":0.15}]},\"note\":\"Close moving clothing and sand friction.\",\"sourceHashes\":[[\"cloth_long\",\"a6c73da27f32065288a3cb643fa844e5d706bf8f3087a995500a4e3cf1659f7c\"],[\"foot_sand_l3\",\"042820e65cc947d8bb8adf18524ffff7cdf5fc310f9412cbf8bdf7a139984c21\"]]}",
    "recordings": [
     "cloth_long",
     "foot_sand_l3"
    ],
    "limit": -1.5,
-   "rev": "fd0d17519653",
-   "lufs": -19.16,
-   "tp": -1.76,
-   "dur": 0.52,
-   "gain": 1.33,
+   "rev": "11a962ec8def",
+   "lufs": -19.05,
+   "tp": -1.63,
+   "dur": 0.425,
+   "gain": 3.45,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.4,
+    "body": 0.305,
     "margin": 0.12
    },
-   "bytes": 6940,
-   "pk": 48,
+   "bytes": 5999,
+   "pk": 12,
    "tr": [
-    4,
-    50,
-    82,
-    136,
-    221,
-    253
+    15,
+    47,
+    186,
+    218
    ]
   },
   "sfx_nostril_1": {
@@ -6297,6 +6290,25 @@
     }
    ]
   },
+  "step.brace": {
+   "L": [
+    {
+     "p": "sfx_wolf_paw",
+     "ids": [
+      "sfx_wolf_paw_1",
+      "sfx_wolf_paw_2"
+     ],
+     "pk": [
+      12,
+      14
+     ],
+     "gain": 0.76,
+     "rate": 0.85,
+     "j": 0.2,
+     "g": 0.7
+    }
+   ]
+  },
   "pad.camel": {
    "L": [
     {
@@ -6363,7 +6375,7 @@
      ],
      "pk": [
       12,
-      23
+      14
      ],
      "gain": 0.48,
      "j": 0.3
@@ -6467,7 +6479,7 @@
       "sfx_hit_body_2"
      ],
      "pk": [
-      39,
+      8,
       7
      ],
      "gain": 0.82,
@@ -6484,7 +6496,7 @@
       "sfx_hit_body_2"
      ],
      "pk": [
-      39,
+      8,
       7
      ],
      "gain": 1,
@@ -6538,7 +6550,7 @@
      ],
      "pk": [
       8,
-      40
+      8
      ],
      "gain": 0.9,
      "j": 0.2
@@ -6557,7 +6569,7 @@
      "pk": [
       9,
       8,
-      80
+      13
      ],
      "gain": 1,
      "j": 0.2
@@ -6574,7 +6586,7 @@
      ],
      "pk": [
       30,
-      47
+      8
      ],
      "gain": 0.89,
      "j": 0.2
@@ -6604,7 +6616,7 @@
       "sfx_hit_body_1"
      ],
      "pk": [
-      39
+      8
      ],
      "gain": 0.78,
      "j": 0.2
@@ -6619,7 +6631,7 @@
       "sfx_bodyfall_2"
      ],
      "pk": [
-      47
+      8
      ],
      "gain": 0.6,
      "j": 0.2
@@ -6850,16 +6862,30 @@
   "saddle.stride": {
    "L": [
     {
-     "p": "sfx_saddle",
+     "p": "vars",
      "ids": [
       "sfx_saddle_1",
       "sfx_saddle_2"
      ],
      "pk": [
-      119,
-      171
+      11,
+      11
      ],
-     "gain": 0.16,
+     "gk": [
+      1.128,
+      1.237
+     ],
+     "segs": [
+      [
+       0.108,
+       0.64
+      ],
+      [
+       0.16,
+       0.64
+      ]
+     ],
+     "gain": 0.129,
      "j": 0.25,
      "g": 0.6
     }
@@ -6924,8 +6950,8 @@
       "sfx_evade_2"
      ],
      "pk": [
-      232,
-      257
+      15,
+      11
      ],
      "gain": 0.72,
      "j": 0.2
@@ -6955,8 +6981,8 @@
       "sfx_wolf_yelp_2"
      ],
      "pk": [
-      86,
-      318
+      12,
+      14
      ],
      "gain": 0.7,
      "j": 0.15
@@ -7378,6 +7404,12 @@
     {
      "t": 3.2,
      "k": "reload"
+    }
+   ],
+   "shove": [
+    {
+     "t": 0.729,
+     "k": "shove"
     }
    ]
   },

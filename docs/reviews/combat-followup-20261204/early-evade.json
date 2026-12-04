@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "hz": 20,
+      "action": "technique",
+      "dodgeAt": 0.55,
+      "earned": 0.6,
+      "pressed": 0.6,
+      "started": 0.97,
+      "kind": "shove",
+      "impacts": [
+        "hit"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 20,
+      "action": "strike",
+      "dodgeAt": 0.65,
+      "earned": 0.7,
+      "pressed": 0.7,
+      "started": 1.07,
+      "kind": "counter",
+      "impacts": [
+        "counter"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 30,
+      "action": "technique",
+      "dodgeAt": 0.533333,
+      "earned": 0.566667,
+      "pressed": 0.566667,
+      "started": 0.92,
+      "kind": "shove",
+      "impacts": [
+        "hit"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 30,
+      "action": "strike",
+      "dodgeAt": 0.566667,
+      "earned": 0.6,
+      "pressed": 0.6,
+      "started": 0.953333,
+      "kind": "counter",
+      "impacts": [
+        "counter"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 60,
+      "action": "technique",
+      "dodgeAt": 0.55,
+      "earned": 0.566667,
+      "pressed": 0.566667,
+      "started": 0.92,
+      "kind": "shove",
+      "impacts": [
+        "hit"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 60,
+      "action": "strike",
+      "dodgeAt": 0.5,
+      "earned": 0.516667,
+      "pressed": 0.516667,
+      "started": 0.87,
+      "kind": "counter",
+      "impacts": [
+        "counter"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 120,
+      "action": "technique",
+      "dodgeAt": 0.6,
+      "earned": 0.608333,
+      "pressed": 0.608333,
+      "started": 0.961667,
+      "kind": "shove",
+      "impacts": [
+        "hit"
+      ],
+      "pass": true
+    },
+    {
+      "hz": 120,
+      "action": "strike",
+      "dodgeAt": 0.466667,
+      "earned": 0.475,
+      "pressed": 0.475,
+      "started": 0.828333,
+      "kind": "counter",
+      "impacts": [
+        "counter"
+      ],
+      "pass": true
+    }
+  ],
+  "harnessErrors": [],
+  "browserErrors": []
+}

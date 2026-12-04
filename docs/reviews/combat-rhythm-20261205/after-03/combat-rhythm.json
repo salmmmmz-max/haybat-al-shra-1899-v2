@@ -1,0 +1,2847 @@
+{
+  "pass": false,
+  "mode": "after",
+  "hz": 60,
+  "project": "/workspace/scratch/134ff153fe2d/haybat-combat-rhythm",
+  "evidence": "Existing dev+harness build; Chromium/SwiftShader; stepped clock and state-aware controller; all actions trusted touch.",
+  "fixture": "Natural considerGuard, close orbit 1.8 m, attack token deferred. No guard calls, guard timer writes, damage writes, or substituted actor methods.",
+  "source": {
+    "commit": "9eb8691d880c3d38158b563f95798f4232dbf851",
+    "files": {
+      "game/src/systems/combat.js": "169602148b6b3dfb7185b1d7ae49d3e010201a1d567c4cc40ea484b300f8b695",
+      "game/src/actors/raiders.js": "81e956215e97800b087eb8696dd5d4d64827d2b9f4fa0da7f71b706f2e3ffae8",
+      "game/src/chapters/combat-trial.js": "371743f76678869af7eafc204a1777d10b2903c71fffe55233a840065597828a",
+      "game/src/chapters/trial-spar.js": "76874b9962c8d4d20011756103e33490e63743c65b9f387b0b221678f67db2a5",
+      "game/src/ui/combat-hud.js": "9fe4fdad7ec0134c44ecf163a2f216584bd204106c8d56b83ebe67658d802008",
+      "game/src/ui/hud.js": "ab8c922b275db27ca79d02ae420d3347311fc688ed117dc8fa1929871af6ade2",
+      "game/src/actors/camera.js": "fc10d041a70fe1b4c0c00a7f1986a2efefa5d0741f53a632c2628640eddd449c"
+    },
+    "builtFiles": {
+      "app/public/game.js": "ae9e298a13838ab843dac6475da43ef41bd14bd04b7975abfd31ebaf47aac904",
+      "app/public/game.css": "6221e41e6ca44fe3302e76fe58a0f8b7b8a5c857a3a3f1b2165a1109a5ea882a",
+      "game/.cache/harness/harness.js": "accd98e2f6f1ac48d8d3837740280243fa68e98537692a5a5f32356a5f95bb4e"
+    }
+  },
+  "guard": [],
+  "spar": [
+    {
+      "policy": "guard-red",
+      "initial": {
+        "player": {
+          "poise": 100,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            195,
+            -119.2
+          ]
+        },
+        "active": [
+          {
+            "id": "trial-1",
+            "poise": 110
+          },
+          {
+            "id": "trial-2",
+            "poise": 130
+          }
+        ],
+        "visible": [
+          {
+            "id": "trial-0",
+            "engaged": false,
+            "visible": true,
+            "poise": 0,
+            "maxPoise": 170,
+            "position": [
+              195,
+              -127.3
+            ]
+          },
+          {
+            "id": "trial-1",
+            "engaged": true,
+            "visible": true,
+            "poise": 110,
+            "maxPoise": 110,
+            "position": [
+              193.6,
+              -121.3
+            ]
+          },
+          {
+            "id": "trial-2",
+            "engaged": true,
+            "visible": true,
+            "poise": 130,
+            "maxPoise": 130,
+            "position": [
+              196.4,
+              -121.3
+            ]
+          }
+        ]
+      },
+      "checkpoints": {
+        "transition": {
+          "t": 14.320000000000292,
+          "before": {
+            "poise": 84.06000000000022,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.67993923810394,
+              -119.69373823015653
+            ]
+          },
+          "after": {
+            "poise": 84.26000000000022,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.67993923810394,
+              -119.69373823015599
+            ]
+          },
+          "leaderPoise": 170,
+          "leaderMax": 170,
+          "position": [
+            194.9974775168438,
+            -127.24005304779452
+          ],
+          "starts": 1,
+          "objective": "combatTrial.spar.leader",
+          "hud": {
+            "visible": true,
+            "max": 170,
+            "now": 170,
+            "label": "ثبات عقيد الغزو",
+            "value": "١٧٠",
+            "poise": {
+              "x": 83,
+              "y": 12,
+              "w": 124.953125,
+              "h": 77
+            },
+            "prompt": null,
+            "overlap": false
+          }
+        },
+        "red": {
+          "index": 23,
+          "name": "telegraph",
+          "t": 15.393333333333677,
+          "kind": "charge",
+          "foe": "trial-0",
+          "in": 1.6281654407232942,
+          "player": {
+            "poise": 97.1400000000004,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.92079402889507,
+            -125.4176657007477
+          ],
+          "distance": 5.7289926443397645,
+          "windup": 0.8,
+          "heading": -0.04203082911291415,
+          "ringIndices": 240,
+          "glint": [
+            1,
+            0.04373502925049377,
+            0.01764195448412081
+          ],
+          "pairOut": true
+        },
+        "redOutcome": {
+          "index": 26,
+          "name": "hit",
+          "t": 17.010000000000318,
+          "kind": "hit",
+          "on": "player",
+          "foe": "trial-0",
+          "player": {
+            "poise": 0,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "strike",
+          "foeAge": 0.8166666666666675,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.71899537639717,
+            -120.6219095243087
+          ],
+          "distance": 0.9289926443394758
+        },
+        "damageBar": {
+          "hud": {
+            "visible": true,
+            "max": 170,
+            "now": 95,
+            "label": "ثبات عقيد الغزو",
+            "value": "٩٥",
+            "poise": {
+              "x": 83,
+              "y": 12,
+              "w": 124.953125,
+              "h": 77
+            },
+            "prompt": null,
+            "overlap": false
+          },
+          "foe": 95,
+          "hit": {
+            "index": 32,
+            "name": "hit",
+            "t": 21.285000000000068,
+            "kind": "counter",
+            "on": "trial-0",
+            "foe": "trial-0",
+            "player": {
+              "poise": 60,
+              "knockdowns": 1,
+              "state": "strike",
+              "position": [
+                194.9403478763731,
+                -119.94133758887945
+              ]
+            },
+            "foePattern": null,
+            "foeState": "stagger",
+            "foeAge": 0.23833333333333326,
+            "foePoise": 95,
+            "staggerLeft": 0.6616666666666666,
+            "position": [
+              195.6378910864802,
+              -121.43929108649623
+            ],
+            "distance": 1.6524016494148366
+          }
+        }
+      },
+      "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٢ ضربات ضبطت توقيت الردّ وأصبت خصمك.",
+      "events": [
+        {
+          "index": 0,
+          "name": "start",
+          "t": 0,
+          "id": "combat-trial-spar",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              195,
+              -119.2
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 1,
+          "name": "telegraph",
+          "t": 2.1499999999999972,
+          "kind": "double",
+          "foe": "trial-1",
+          "in": 0.6609847740735859,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              195,
+              -119.2
+            ]
+          },
+          "foePattern": "double",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 110,
+          "staggerLeft": null,
+          "position": [
+            193.6468791750503,
+            -120.57174431927896
+          ],
+          "distance": 1.9268156228312787
+        },
+        {
+          "index": 2,
+          "name": "strike",
+          "t": 2.8166666666666615,
+          "kind": "double",
+          "foe": "trial-1",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              195,
+              -119.2
+            ]
+          },
+          "foePattern": "double",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 110,
+          "staggerLeft": null,
+          "position": [
+            193.6468791750503,
+            -120.57174431927896
+          ],
+          "distance": 1.9268156228312787
+        },
+        {
+          "index": 3,
+          "name": "parry",
+          "t": 2.833333333333328,
+          "foe": "trial-1",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              195,
+              -119.2
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 110,
+          "staggerLeft": 0.6,
+          "position": [
+            193.6468791750503,
+            -120.57174431927896
+          ],
+          "distance": 1.9268156228312787
+        },
+        {
+          "index": 4,
+          "name": "swing",
+          "t": 2.897333333333327,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "parry",
+            "position": [
+              195,
+              -119.2
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 5,
+          "name": "hit",
+          "t": 3.088333333333326,
+          "kind": "counter",
+          "on": "trial-1",
+          "foe": "trial-1",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.76789900184568,
+              -119.43529548865595
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 35,
+          "staggerLeft": 0.6616666666666666,
+          "position": [
+            193.61340489834328,
+            -120.60567931463815
+          ],
+          "distance": 1.6439753450531256
+        },
+        {
+          "index": 6,
+          "name": "telegraph",
+          "t": 4.428333333333321,
+          "kind": "hitch",
+          "foe": "trial-2",
+          "in": 0.8708018328808248,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.76789900184568,
+              -119.43529548865595
+            ]
+          },
+          "foePattern": "hitch",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 130,
+          "staggerLeft": null,
+          "position": [
+            194.83323250396046,
+            -121.37108601176139
+          ],
+          "distance": 1.9368927218210643
+        },
+        {
+          "index": 7,
+          "name": "strike",
+          "t": 5.311666666666651,
+          "kind": "hitch",
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.76789900184568,
+              -119.43529548865595
+            ]
+          },
+          "foePattern": "hitch",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 130,
+          "staggerLeft": null,
+          "position": [
+            194.83323250396046,
+            -121.37108601176139
+          ],
+          "distance": 1.9368927218210643
+        },
+        {
+          "index": 8,
+          "name": "parry",
+          "t": 5.328333333333318,
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.76789900184568,
+              -119.43529548865595
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 130,
+          "staggerLeft": 0.6,
+          "position": [
+            194.83323250396046,
+            -121.37108601176139
+          ],
+          "distance": 1.9368927218210643
+        },
+        {
+          "index": 9,
+          "name": "swing",
+          "t": 5.392333333333316,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "parry",
+            "position": [
+              194.76789900184568,
+              -119.43529548865595
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 10,
+          "name": "hit",
+          "t": 5.583333333333315,
+          "kind": "counter",
+          "on": "trial-2",
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 55,
+          "staggerLeft": 0.6616666666666666,
+          "position": [
+            194.83484035256905,
+            -121.4187255534675
+          ],
+          "distance": 1.654052444043279
+        },
+        {
+          "index": 11,
+          "name": "telegraph",
+          "t": 6.606666666666645,
+          "kind": "slash",
+          "foe": "trial-2",
+          "in": 0.6682878647465259,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.80566959444835,
+            -121.69457447614356
+          ],
+          "distance": 1.9291438222014212
+        },
+        {
+          "index": 12,
+          "name": "strike",
+          "t": 7.289999999999976,
+          "kind": "slash",
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.80566959444835,
+            -121.69457447614356
+          ],
+          "distance": 1.9291438222014212
+        },
+        {
+          "index": 13,
+          "name": "parry",
+          "t": 7.306666666666643,
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": 0.6,
+          "position": [
+            194.80566959444835,
+            -121.69457447614356
+          ],
+          "distance": 1.9291438222014212
+        },
+        {
+          "index": 14,
+          "name": "telegraph",
+          "t": 9.478333333333378,
+          "kind": "slash",
+          "foe": "trial-2",
+          "in": 0.6336576818954199,
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.74483670844003,
+            -121.69726634133092
+          ],
+          "distance": 1.9319549061836618
+        },
+        {
+          "index": 15,
+          "name": "strike",
+          "t": 10.12833333333341,
+          "kind": "slash",
+          "foe": "trial-2",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.74483670844003,
+            -121.69726634133092
+          ],
+          "distance": 1.9319549061836618
+        },
+        {
+          "index": 16,
+          "name": "hit",
+          "t": 10.145000000000078,
+          "kind": "hit",
+          "on": "player",
+          "foe": "trial-2",
+          "player": {
+            "poise": 70,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.7790473612311,
+              -119.76561435643231
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0.016666666666666666,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.74483670844003,
+            -121.69726634133092
+          ],
+          "distance": 1.9319549061836618
+        },
+        {
+          "index": 17,
+          "name": "telegraph",
+          "t": 13.331666666666903,
+          "kind": "slash",
+          "foe": "trial-2",
+          "in": 0.7111763760913163,
+          "player": {
+            "poise": 72.40000000000003,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.7858650248404,
+              -119.38066544815821
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.16380035921122,
+            -121.2192311306576
+          ],
+          "distance": 1.9409503386456863
+        },
+        {
+          "index": 18,
+          "name": "strike",
+          "t": 14.048333333333606,
+          "kind": "slash",
+          "foe": "trial-2",
+          "player": {
+            "poise": 81.00000000000016,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.78586502487386,
+              -119.38066544626983
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": null,
+          "position": [
+            194.16380035921122,
+            -121.2192311306576
+          ],
+          "distance": 1.940950340445177
+        },
+        {
+          "index": 19,
+          "name": "parry",
+          "t": 14.065000000000273,
+          "foe": "trial-2",
+          "player": {
+            "poise": 81.20000000000016,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.7858650248739,
+              -119.38066544626736
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 55,
+          "staggerLeft": 0.6,
+          "position": [
+            194.16380035921122,
+            -121.2192311306576
+          ],
+          "distance": 1.9409503404475374
+        },
+        {
+          "index": 20,
+          "name": "swing",
+          "t": 14.129000000000282,
+          "player": {
+            "poise": 81.96800000000019,
+            "knockdowns": 0,
+            "state": "parry",
+            "position": [
+              194.7858650248739,
+              -119.3806654462606
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 21,
+          "name": "hit",
+          "t": 14.320000000000292,
+          "kind": "counter",
+          "on": "trial-2",
+          "foe": "trial-2",
+          "player": {
+            "poise": 84.26000000000022,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.67993923810394,
+              -119.69373823015653
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 0,
+          "staggerLeft": 0.3616666666666667,
+          "position": [
+            194.14852343612594,
+            -121.26438339230822
+          ],
+          "distance": 1.6581100626865621
+        },
+        {
+          "index": 22,
+          "name": "down",
+          "t": 14.320000000000292,
+          "foe": "trial-2",
+          "player": {
+            "poise": 84.26000000000022,
+            "knockdowns": 0,
+            "state": "strike",
+            "position": [
+              194.67993923810394,
+              -119.69373823015653
+            ]
+          },
+          "foePattern": null,
+          "foeState": "down",
+          "foeAge": 0,
+          "foePoise": 0,
+          "staggerLeft": null,
+          "position": [
+            194.14852343612594,
+            -121.26438339230822
+          ],
+          "distance": 1.6581100626865621
+        },
+        {
+          "index": 23,
+          "name": "telegraph",
+          "t": 15.393333333333677,
+          "kind": "charge",
+          "foe": "trial-0",
+          "in": 1.6281654407232942,
+          "player": {
+            "poise": 97.1400000000004,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.92079402889507,
+            -125.4176657007477
+          ],
+          "distance": 5.7289926443397645
+        },
+        {
+          "index": 24,
+          "name": "shout",
+          "t": 15.393333333333677,
+          "foe": "trial-0",
+          "player": {
+            "poise": 97.1400000000004,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.92079402889507,
+            -125.4176657007477
+          ],
+          "distance": 5.7289926443397645
+        },
+        {
+          "index": 25,
+          "name": "strike",
+          "t": 16.193333333333698,
+          "kind": "charge",
+          "foe": "trial-0",
+          "player": {
+            "poise": 100,
+            "knockdowns": 0,
+            "state": "ready",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.92079402889507,
+            -125.4176657007477
+          ],
+          "distance": 5.7289926443397645
+        },
+        {
+          "index": 26,
+          "name": "hit",
+          "t": 17.010000000000318,
+          "kind": "hit",
+          "on": "player",
+          "foe": "trial-0",
+          "player": {
+            "poise": 0,
+            "knockdowns": 0,
+            "state": "guard",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "foePattern": "charge",
+          "foeState": "strike",
+          "foeAge": 0.8166666666666675,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            194.71899537639717,
+            -120.6219095243087
+          ],
+          "distance": 0.9289926443394758
+        },
+        {
+          "index": 27,
+          "name": "knockdown",
+          "t": 17.010000000000318,
+          "player": {
+            "poise": 0,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              194.67993923810394,
+              -119.69373823015096
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 28,
+          "name": "telegraph",
+          "t": 20.41333333333346,
+          "kind": "slash",
+          "foe": "trial-0",
+          "in": 0.5932611985132098,
+          "player": {
+            "poise": 60,
+            "knockdowns": 1,
+            "state": "ready",
+            "position": [
+              194.80082799930685,
+              -119.64172276242823
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            195.61776912660812,
+            -121.39607977036236
+          ],
+          "distance": 1.9352419271925363
+        },
+        {
+          "index": 29,
+          "name": "strike",
+          "t": 21.013333333333424,
+          "kind": "slash",
+          "foe": "trial-0",
+          "player": {
+            "poise": 60,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              194.80082799930685,
+              -119.64172276242823
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": null,
+          "position": [
+            195.61776912660812,
+            -121.39607977036236
+          ],
+          "distance": 1.9352419271925363
+        },
+        {
+          "index": 30,
+          "name": "parry",
+          "t": 21.03000000000009,
+          "foe": "trial-0",
+          "player": {
+            "poise": 60,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              194.80082799930685,
+              -119.64172276242823
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 170,
+          "staggerLeft": 0.6,
+          "position": [
+            195.61776912660812,
+            -121.39607977036236
+          ],
+          "distance": 1.9352419271925363
+        },
+        {
+          "index": 31,
+          "name": "swing",
+          "t": 21.09400000000008,
+          "player": {
+            "poise": 60,
+            "knockdowns": 1,
+            "state": "parry",
+            "position": [
+              194.80082799930685,
+              -119.64172276242823
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 32,
+          "name": "hit",
+          "t": 21.285000000000068,
+          "kind": "counter",
+          "on": "trial-0",
+          "foe": "trial-0",
+          "player": {
+            "poise": 60,
+            "knockdowns": 1,
+            "state": "strike",
+            "position": [
+              194.9403478763731,
+              -119.94133758887945
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 95,
+          "staggerLeft": 0.6616666666666666,
+          "position": [
+            195.6378910864802,
+            -121.43929108649623
+          ],
+          "distance": 1.6524016494148366
+        },
+        {
+          "index": 33,
+          "name": "telegraph",
+          "t": 22.841666666666647,
+          "kind": "slash",
+          "foe": "trial-0",
+          "in": 0.5799774731858633,
+          "player": {
+            "poise": 66.00000000000009,
+            "knockdowns": 1,
+            "state": "ready",
+            "position": [
+              194.9403478763731,
+              -119.94133758887945
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 95,
+          "staggerLeft": null,
+          "position": [
+            195.93299351580416,
+            -121.60686191381637
+          ],
+          "distance": 1.9388957275826102
+        },
+        {
+          "index": 34,
+          "name": "strike",
+          "t": 23.424999999999947,
+          "kind": "slash",
+          "foe": "trial-0",
+          "player": {
+            "poise": 73.00000000000018,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              194.9403478763731,
+              -119.94133758887945
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 95,
+          "staggerLeft": null,
+          "position": [
+            195.93299351580416,
+            -121.60686191381637
+          ],
+          "distance": 1.9388957275826102
+        },
+        {
+          "index": 35,
+          "name": "parry",
+          "t": 23.441666666666613,
+          "foe": "trial-0",
+          "player": {
+            "poise": 73.20000000000019,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              194.9403478763731,
+              -119.94133758887945
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 95,
+          "staggerLeft": 0.6,
+          "position": [
+            195.93299351580416,
+            -121.60686191381637
+          ],
+          "distance": 1.9388957275826102
+        },
+        {
+          "index": 36,
+          "name": "swing",
+          "t": 23.505666666666603,
+          "player": {
+            "poise": 73.96800000000022,
+            "knockdowns": 1,
+            "state": "parry",
+            "position": [
+              194.9403478763731,
+              -119.94133758887945
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 37,
+          "name": "hit",
+          "t": 23.69666666666659,
+          "kind": "counter",
+          "on": "trial-0",
+          "foe": "trial-0",
+          "player": {
+            "poise": 76.26000000000025,
+            "knockdowns": 1,
+            "state": "strike",
+            "position": [
+              195.1095556746766,
+              -120.22524525224782
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 20,
+          "staggerLeft": 0.6616666666666666,
+          "position": [
+            195.95739715347247,
+            -121.64780789749793
+          ],
+          "distance": 1.6560554498046667
+        },
+        {
+          "index": 38,
+          "name": "telegraph",
+          "t": 24.66999999999987,
+          "kind": "slash",
+          "foe": "trial-0",
+          "in": 0.5306884382036514,
+          "player": {
+            "poise": 87.94000000000041,
+            "knockdowns": 1,
+            "state": "ready",
+            "position": [
+              195.1095556746766,
+              -120.22524525224782
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "windup",
+          "foeAge": 0,
+          "foePoise": 20,
+          "staggerLeft": null,
+          "position": [
+            196.11512875306818,
+            -121.86721342732962
+          ],
+          "distance": 1.9254185788984541
+        },
+        {
+          "index": 39,
+          "name": "strike",
+          "t": 25.203333333333173,
+          "kind": "slash",
+          "foe": "trial-0",
+          "player": {
+            "poise": 94.3400000000005,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              195.1095556746766,
+              -120.22524525224782
+            ]
+          },
+          "foePattern": "slash",
+          "foeState": "strike",
+          "foeAge": 0,
+          "foePoise": 20,
+          "staggerLeft": null,
+          "position": [
+            196.11512875306818,
+            -121.86721342732962
+          ],
+          "distance": 1.9254185788984541
+        },
+        {
+          "index": 40,
+          "name": "parry",
+          "t": 25.21999999999984,
+          "foe": "trial-0",
+          "player": {
+            "poise": 94.5400000000005,
+            "knockdowns": 1,
+            "state": "guard",
+            "position": [
+              195.1095556746766,
+              -120.22524525224782
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0,
+          "foePoise": 20,
+          "staggerLeft": 0.6,
+          "position": [
+            196.11512875306818,
+            -121.86721342732962
+          ],
+          "distance": 1.9254185788984541
+        },
+        {
+          "index": 41,
+          "name": "swing",
+          "t": 25.28399999999983,
+          "player": {
+            "poise": 95.30800000000053,
+            "knockdowns": 1,
+            "state": "parry",
+            "position": [
+              195.1095556746766,
+              -120.22524525224782
+            ]
+          },
+          "staggerLeft": null
+        },
+        {
+          "index": 42,
+          "name": "hit",
+          "t": 25.474999999999817,
+          "kind": "counter",
+          "on": "trial-0",
+          "foe": "trial-0",
+          "player": {
+            "poise": 97.60000000000056,
+            "knockdowns": 1,
+            "state": "strike",
+            "position": [
+              195.28216691318718,
+              -120.5070966327054
+            ]
+          },
+          "foePattern": null,
+          "foeState": "stagger",
+          "foeAge": 0.23833333333333326,
+          "foePoise": 0,
+          "staggerLeft": 0.3616666666666667,
+          "position": [
+            196.1400232447192,
+            -121.90786284794736
+          ],
+          "distance": 1.6425783011207882
+        },
+        {
+          "index": 43,
+          "name": "down",
+          "t": 25.474999999999817,
+          "foe": "trial-0",
+          "player": {
+            "poise": 97.60000000000056,
+            "knockdowns": 1,
+            "state": "strike",
+            "position": [
+              195.28216691318718,
+              -120.5070966327054
+            ]
+          },
+          "foePattern": null,
+          "foeState": "down",
+          "foeAge": 0,
+          "foePoise": 0,
+          "staggerLeft": null,
+          "position": [
+            196.1400232447192,
+            -121.90786284794736
+          ],
+          "distance": 1.6425783011207882
+        },
+        {
+          "index": 44,
+          "name": "end",
+          "t": 26.581666666666422,
+          "id": "combat-trial-spar",
+          "result": "won",
+          "player": {
+            "poise": 97.60000000000056,
+            "knockdowns": 1,
+            "state": "idle",
+            "position": [
+              195.28216691318718,
+              -120.5070966327054
+            ]
+          },
+          "staggerLeft": null
+        }
+      ],
+      "trusted": 16,
+      "transition": {
+        "t": 14.320000000000292,
+        "before": {
+          "poise": 84.06000000000022,
+          "knockdowns": 0,
+          "state": "strike",
+          "position": [
+            194.67993923810394,
+            -119.69373823015653
+          ]
+        },
+        "after": {
+          "poise": 84.26000000000022,
+          "knockdowns": 0,
+          "state": "strike",
+          "position": [
+            194.67993923810394,
+            -119.69373823015599
+          ]
+        },
+        "leaderPoise": 170,
+        "leaderMax": 170,
+        "position": [
+          194.9974775168438,
+          -127.24005304779452
+        ],
+        "starts": 1,
+        "objective": "combatTrial.spar.leader",
+        "hud": {
+          "visible": true,
+          "max": 170,
+          "now": 170,
+          "label": "ثبات عقيد الغزو",
+          "value": "١٧٠",
+          "poise": {
+            "x": 83,
+            "y": 12,
+            "w": 124.953125,
+            "h": 77
+          },
+          "prompt": null,
+          "overlap": false
+        }
+      },
+      "firstCharge": {
+        "index": 23,
+        "name": "telegraph",
+        "t": 15.393333333333677,
+        "kind": "charge",
+        "foe": "trial-0",
+        "in": 1.6281654407232942,
+        "player": {
+          "poise": 97.1400000000004,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.92079402889507,
+          -125.4176657007477
+        ],
+        "distance": 5.7289926443397645,
+        "windup": 0.8,
+        "heading": -0.04203082911291415,
+        "ringIndices": 240,
+        "glint": [
+          1,
+          0.04373502925049377,
+          0.01764195448412081
+        ],
+        "pairOut": true
+      },
+      "firstChargeOutcome": {
+        "index": 26,
+        "name": "hit",
+        "t": 17.010000000000318,
+        "kind": "hit",
+        "on": "player",
+        "foe": "trial-0",
+        "player": {
+          "poise": 0,
+          "knockdowns": 0,
+          "state": "guard",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "strike",
+        "foeAge": 0.8166666666666675,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.71899537639717,
+          -120.6219095243087
+        ],
+        "distance": 0.9289926443394758
+      },
+      "damageProbe": {
+        "foe": "trial-2",
+        "at": 9.478333333333378,
+        "before": 100,
+        "resolved": true
+      },
+      "waitingDrift": 4.928721221850449,
+      "maxLeaderStepBeforeTell": 0.059999999999994634
+    }
+  ],
+  "frames": [
+    {
+      "filename": "spar-01-entry.png",
+      "clock": 0.016666666666666666,
+      "player": {
+        "poise": 100,
+        "knockdowns": 0,
+        "state": "ready",
+        "position": [
+          195,
+          -119.2
+        ]
+      },
+      "foes": [
+        {
+          "id": "trial-0",
+          "state": "idle",
+          "engaged": false,
+          "out": false,
+          "visible": true,
+          "poise": 0,
+          "position": [
+            195,
+            2.9988279342651367,
+            -127.3
+          ],
+          "clip": "idle",
+          "clipTime": 0.016666666666666666,
+          "head": {
+            "x": 294.5241721443484,
+            "y": 114.17718586874304,
+            "z": 0.9667557871413026
+          },
+          "tip": {
+            "x": 282.6201915304918,
+            "y": 140.75212540444974,
+            "z": 0.9649559264552984
+          }
+        },
+        {
+          "id": "trial-1",
+          "state": "circle",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 110,
+          "position": [
+            193.6,
+            2.9988279342651367,
+            -121.3
+          ],
+          "clip": "stance",
+          "clipTime": 0.016666666666666666,
+          "head": {
+            "x": 219.9894344859665,
+            "y": 130.87007281079406,
+            "z": 0.9353987793326439
+          },
+          "tip": {
+            "x": 208.12890951601466,
+            "y": 182.65554477258476,
+            "z": 0.927054887936387
+          }
+        },
+        {
+          "id": "trial-2",
+          "state": "circle",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 130,
+          "position": [
+            196.4,
+            2.9988279342651367,
+            -121.3
+          ],
+          "clip": "stance",
+          "clipTime": 0.016666666666666666,
+          "head": {
+            "x": 360.82271447752623,
+            "y": 131.64822258672442,
+            "z": 0.9339370520301793
+          },
+          "tip": {
+            "x": 318.3512801900765,
+            "y": 175.97850483782324,
+            "z": 0.9327071932990261
+          }
+        }
+      ],
+      "hud": {
+        "visible": false,
+        "max": null,
+        "now": null,
+        "value": "",
+        "poise": {
+          "x": 83,
+          "y": 12,
+          "w": 124.953125,
+          "h": 41
+        },
+        "prompt": null,
+        "overlap": false
+      },
+      "action": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "calls": 40,
+      "triangles": 119219,
+      "objective": "نازل الرفيقين، ثم العقيد"
+    },
+    {
+      "filename": "spar-02-leader-entry.png",
+      "clock": 14.320000000000292,
+      "player": {
+        "poise": 84.26000000000022,
+        "knockdowns": 0,
+        "state": "strike",
+        "position": [
+          194.67993923810394,
+          -119.69373823015599
+        ]
+      },
+      "foes": [
+        {
+          "id": "trial-0",
+          "state": "approach",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 170,
+          "position": [
+            194.9974775168438,
+            2.9988279342651367,
+            -127.24005304779452
+          ],
+          "clip": "walk",
+          "clipTime": 0.011183618466269247,
+          "head": {
+            "x": 288.63309252201645,
+            "y": 120.34133783937598,
+            "z": 0.9619754424673387
+          },
+          "tip": {
+            "x": 276.2425289360178,
+            "y": 149.00790947391286,
+            "z": 0.9588806191768475
+          }
+        },
+        {
+          "id": "trial-1",
+          "state": "flee",
+          "engaged": true,
+          "out": true,
+          "visible": true,
+          "poise": 35,
+          "position": [
+            170.1209276150739,
+            6.649683334515847,
+            -141.2263270316927
+          ],
+          "clip": "walk",
+          "clipTime": 3.1718960283769144,
+          "head": {
+            "x": -73.29616226644877,
+            "y": 63.56346000607825,
+            "z": 0.9819903038288973
+          },
+          "tip": {
+            "x": -75.31646607722284,
+            "y": 71.0613730242788,
+            "z": 0.9824039164386636
+          }
+        },
+        {
+          "id": "trial-2",
+          "state": "down",
+          "engaged": true,
+          "out": true,
+          "visible": true,
+          "poise": 0,
+          "position": [
+            194.14852343612594,
+            3.0394011312970703,
+            -121.26438339230822
+          ],
+          "clip": "down",
+          "clipTime": 0.016666666666666666,
+          "head": {
+            "x": 264.4708709513904,
+            "y": 130.62360023871807,
+            "z": 0.9118309081783672
+          },
+          "tip": {
+            "x": 281.4084310008626,
+            "y": 121.89949996675773,
+            "z": 0.9004921996558783
+          }
+        }
+      ],
+      "hud": {
+        "visible": true,
+        "max": 170,
+        "now": 170,
+        "label": "ثبات عقيد الغزو",
+        "value": "١٧٠",
+        "poise": {
+          "x": 83,
+          "y": 12,
+          "w": 124.953125,
+          "h": 77
+        },
+        "prompt": null,
+        "overlap": false
+      },
+      "action": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.39412698412698394,
+        "queuedAction": null
+      },
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.39412698412698394,
+        "queuedAction": null
+      },
+      "calls": 38,
+      "triangles": 110330,
+      "objective": "بقي العقيد لحاله"
+    },
+    {
+      "filename": "spar-03-red-cue.png",
+      "clock": 15.393333333333677,
+      "player": {
+        "poise": 97.1400000000004,
+        "knockdowns": 0,
+        "state": "ready",
+        "position": [
+          194.67993923810394,
+          -119.69373823015096
+        ]
+      },
+      "foes": [
+        {
+          "id": "trial-0",
+          "state": "windup",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 170,
+          "position": [
+            194.92079402889507,
+            2.9988279342651367,
+            -125.4176657007477
+          ],
+          "clip": "warcry",
+          "clipTime": 0.21458333333333335,
+          "head": {
+            "x": 279.4850983631333,
+            "y": 134.26018326783617,
+            "z": 0.95392269873983
+          },
+          "tip": {
+            "x": 260.4918035448636,
+            "y": 165.00692288678852,
+            "z": 0.9489583066894091
+          }
+        },
+        {
+          "id": "trial-1",
+          "state": "flee",
+          "engaged": true,
+          "out": true,
+          "visible": false,
+          "poise": 35,
+          "position": [
+            169.9293411934071,
+            6.477147445385074,
+            -141.39307052998853
+          ],
+          "clip": "walk",
+          "clipTime": 3.5490040671561753,
+          "head": {
+            "x": -106.82125631223148,
+            "y": 78.05011147825317,
+            "z": 0.9811940913047316
+          },
+          "tip": {
+            "x": -99.53351089429412,
+            "y": 94.54940246136229,
+            "z": 0.9818160007228713
+          }
+        },
+        {
+          "id": "trial-2",
+          "state": "down",
+          "engaged": true,
+          "out": true,
+          "visible": true,
+          "poise": 0,
+          "position": [
+            193.8761027797134,
+            3.065076170005394,
+            -122.06954610006346
+          ],
+          "clip": "down",
+          "clipTime": 1.0900000000000012,
+          "head": {
+            "x": 238.67831018488147,
+            "y": 136.15619291291227,
+            "z": 0.9235062149125884
+          },
+          "tip": {
+            "x": 252.78471160915547,
+            "y": 196.50345141298237,
+            "z": 0.9293110325687801
+          }
+        }
+      ],
+      "hud": {
+        "visible": true,
+        "max": 170,
+        "now": 170,
+        "label": "ثبات عقيد الغزو",
+        "value": "١٧٠",
+        "poise": {
+          "x": 83,
+          "y": 12,
+          "w": 124.953125,
+          "h": 77
+        },
+        "prompt": null,
+        "overlap": false
+      },
+      "action": {
+        "kind": "strike",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "technique": {
+        "kind": "break",
+        "state": "ready",
+        "ready": true,
+        "acceptsInput": true,
+        "recovery": 1,
+        "queuedAction": null
+      },
+      "calls": 40,
+      "triangles": 110410,
+      "objective": "بقي العقيد لحاله"
+    },
+    {
+      "filename": "spar-04-red-guard.png",
+      "clock": 17.010000000000318,
+      "player": {
+        "poise": 0,
+        "knockdowns": 1,
+        "state": "guard",
+        "position": [
+          194.67993923810394,
+          -119.69373823015096
+        ]
+      },
+      "foes": [
+        {
+          "id": "trial-0",
+          "state": "recover",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 170,
+          "position": [
+            194.7147912378035,
+            2.9988279342651367,
+            -120.52199793729956
+          ],
+          "clip": "shove",
+          "clipTime": 0.7500000000000003,
+          "head": {
+            "x": 290.8527746345564,
+            "y": 134.8228683695177,
+            "z": 0.8933713942039477
+          },
+          "tip": {
+            "x": 230.79391841235974,
+            "y": 216.08693419789066,
+            "z": 0.877600846451682
+          }
+        },
+        {
+          "id": "trial-1",
+          "state": "flee",
+          "engaged": true,
+          "out": true,
+          "visible": false,
+          "poise": 35,
+          "position": [
+            169.9293411934071,
+            6.477147445385074,
+            -141.39307052998853
+          ],
+          "clip": "walk",
+          "clipTime": 3.5490040671561753,
+          "head": {
+            "x": -346.2406338716886,
+            "y": 44.72290471349618,
+            "z": 0.9729570402249129
+          },
+          "tip": {
+            "x": -328.8146049261634,
+            "y": 68.9222506362446,
+            "z": 0.9741452530167621
+          }
+        },
+        {
+          "id": "trial-2",
+          "state": "yielded",
+          "engaged": true,
+          "out": true,
+          "visible": true,
+          "poise": 0,
+          "position": [
+            193.8761027797134,
+            3.0829631858772744,
+            -122.06954610006346
+          ],
+          "clip": "situp",
+          "clipTime": 2.134999999999999,
+          "head": {
+            "x": 208.00352887498522,
+            "y": 123.68493039420665,
+            "z": 0.918641035001064
+          },
+          "tip": {
+            "x": 230.9039803636086,
+            "y": 214.5201529071831,
+            "z": 0.9286133623089199
+          }
+        }
+      ],
+      "hud": {
+        "visible": true,
+        "max": 170,
+        "now": 170,
+        "label": "ثبات عقيد الغزو",
+        "value": "١٧٠",
+        "poise": {
+          "x": 83,
+          "y": 12,
+          "w": 124.953125,
+          "h": 77
+        },
+        "prompt": null,
+        "overlap": false
+      },
+      "action": {
+        "kind": "strike",
+        "state": "locked",
+        "ready": false,
+        "acceptsInput": false,
+        "recovery": 0,
+        "queuedAction": null
+      },
+      "technique": {
+        "kind": "break",
+        "state": "locked",
+        "ready": false,
+        "acceptsInput": false,
+        "recovery": 0,
+        "queuedAction": null
+      },
+      "calls": 36,
+      "triangles": 108730,
+      "objective": "بقي العقيد لحاله"
+    },
+    {
+      "filename": "spar-05-leader-poise.png",
+      "clock": 21.285000000000068,
+      "player": {
+        "poise": 60,
+        "knockdowns": 1,
+        "state": "strike",
+        "position": [
+          194.9403478763731,
+          -119.94133758887945
+        ]
+      },
+      "foes": [
+        {
+          "id": "trial-0",
+          "state": "stagger",
+          "engaged": true,
+          "out": false,
+          "visible": true,
+          "poise": 95,
+          "position": [
+            195.65477664721186,
+            2.9988279342651367,
+            -121.4755523308044
+          ],
+          "clip": "hit",
+          "clipTime": 0.014166666666666666,
+          "head": {
+            "x": 268.55140241734256,
+            "y": 127.46287524650936,
+            "z": 0.9132212971771118
+          },
+          "tip": {
+            "x": 279.21315368453634,
+            "y": 100.16815348289984,
+            "z": 0.9061071986148259
+          }
+        },
+        {
+          "id": "trial-1",
+          "state": "flee",
+          "engaged": true,
+          "out": true,
+          "visible": false,
+          "poise": 35,
+          "position": [
+            169.9293411934071,
+            6.477147445385074,
+            -141.39307052998853
+          ],
+          "clip": "walk",
+          "clipTime": 3.5490040671561753,
+          "head": {
+            "x": -18505.6285311176,
+            "y": -1755.6175244669193,
+            "z": 0.24938928686683015
+          },
+          "tip": {
+            "x": -10384.297412077918,
+            "y": -586.6260924151791,
+            "z": 0.5825693933448434
+          }
+        },
+        {
+          "id": "trial-2",
+          "state": "yielded",
+          "engaged": true,
+          "out": true,
+          "visible": true,
+          "poise": 0,
+          "position": [
+            193.8761027797134,
+            2.9988279342651367,
+            -122.06954610006346
+          ],
+          "clip": "situp",
+          "clipTime": 2.4000000953674316,
+          "head": {
+            "x": 128.6723762285519,
+            "y": 132.08291587413865,
+            "z": 0.8951022296960235
+          },
+          "tip": {
+            "x": 156.9572679297798,
+            "y": 235.8166841128421,
+            "z": 0.912396633081092
+          }
+        }
+      ],
+      "hud": {
+        "visible": true,
+        "max": 170,
+        "now": 95,
+        "label": "ثبات عقيد الغزو",
+        "value": "٩٥",
+        "poise": {
+          "x": 83,
+          "y": 12,
+          "w": 124.953125,
+          "h": 77
+        },
+        "prompt": null,
+        "overlap": false
+      },
+      "action": {
+        "kind": "strike",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.39412698412698394,
+        "queuedAction": null
+      },
+      "technique": {
+        "kind": "break",
+        "state": "recovering",
+        "ready": false,
+        "acceptsInput": true,
+        "recovery": 0.39412698412698394,
+        "queuedAction": null
+      },
+      "calls": 35,
+      "triangles": 121306,
+      "objective": "بقي العقيد لحاله"
+    }
+  ],
+  "errors": [],
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(row.waitingDrift < 1e-6)\n\n    at playSpar (/workspace/scratch/134ff153fe2d/haybat-combat-rhythm/game/tools/check_combat_rhythm.cjs:384:12)\n    at async main (/workspace/scratch/134ff153fe2d/haybat-combat-rhythm/game/tools/check_combat_rhythm.cjs:436:82)",
+  "diagnostic": {
+    "events": [
+      {
+        "index": 15,
+        "name": "strike",
+        "t": 10.12833333333341,
+        "kind": "slash",
+        "foe": "trial-2",
+        "player": {
+          "poise": 100,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.7790473612311,
+            -119.76561435643231
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 55,
+        "staggerLeft": null,
+        "position": [
+          194.74483670844003,
+          -121.69726634133092
+        ],
+        "distance": 1.9319549061836618
+      },
+      {
+        "index": 16,
+        "name": "hit",
+        "t": 10.145000000000078,
+        "kind": "hit",
+        "on": "player",
+        "foe": "trial-2",
+        "player": {
+          "poise": 70,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.7790473612311,
+            -119.76561435643231
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0.016666666666666666,
+        "foePoise": 55,
+        "staggerLeft": null,
+        "position": [
+          194.74483670844003,
+          -121.69726634133092
+        ],
+        "distance": 1.9319549061836618
+      },
+      {
+        "index": 17,
+        "name": "telegraph",
+        "t": 13.331666666666903,
+        "kind": "slash",
+        "foe": "trial-2",
+        "in": 0.7111763760913163,
+        "player": {
+          "poise": 72.40000000000003,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.7858650248404,
+            -119.38066544815821
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 55,
+        "staggerLeft": null,
+        "position": [
+          194.16380035921122,
+          -121.2192311306576
+        ],
+        "distance": 1.9409503386456863
+      },
+      {
+        "index": 18,
+        "name": "strike",
+        "t": 14.048333333333606,
+        "kind": "slash",
+        "foe": "trial-2",
+        "player": {
+          "poise": 81.00000000000016,
+          "knockdowns": 0,
+          "state": "guard",
+          "position": [
+            194.78586502487386,
+            -119.38066544626983
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 55,
+        "staggerLeft": null,
+        "position": [
+          194.16380035921122,
+          -121.2192311306576
+        ],
+        "distance": 1.940950340445177
+      },
+      {
+        "index": 19,
+        "name": "parry",
+        "t": 14.065000000000273,
+        "foe": "trial-2",
+        "player": {
+          "poise": 81.20000000000016,
+          "knockdowns": 0,
+          "state": "guard",
+          "position": [
+            194.7858650248739,
+            -119.38066544626736
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0,
+        "foePoise": 55,
+        "staggerLeft": 0.6,
+        "position": [
+          194.16380035921122,
+          -121.2192311306576
+        ],
+        "distance": 1.9409503404475374
+      },
+      {
+        "index": 20,
+        "name": "swing",
+        "t": 14.129000000000282,
+        "player": {
+          "poise": 81.96800000000019,
+          "knockdowns": 0,
+          "state": "parry",
+          "position": [
+            194.7858650248739,
+            -119.3806654462606
+          ]
+        },
+        "staggerLeft": null
+      },
+      {
+        "index": 21,
+        "name": "hit",
+        "t": 14.320000000000292,
+        "kind": "counter",
+        "on": "trial-2",
+        "foe": "trial-2",
+        "player": {
+          "poise": 84.26000000000022,
+          "knockdowns": 0,
+          "state": "strike",
+          "position": [
+            194.67993923810394,
+            -119.69373823015653
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0.23833333333333326,
+        "foePoise": 0,
+        "staggerLeft": 0.3616666666666667,
+        "position": [
+          194.14852343612594,
+          -121.26438339230822
+        ],
+        "distance": 1.6581100626865621
+      },
+      {
+        "index": 22,
+        "name": "down",
+        "t": 14.320000000000292,
+        "foe": "trial-2",
+        "player": {
+          "poise": 84.26000000000022,
+          "knockdowns": 0,
+          "state": "strike",
+          "position": [
+            194.67993923810394,
+            -119.69373823015653
+          ]
+        },
+        "foePattern": null,
+        "foeState": "down",
+        "foeAge": 0,
+        "foePoise": 0,
+        "staggerLeft": null,
+        "position": [
+          194.14852343612594,
+          -121.26438339230822
+        ],
+        "distance": 1.6581100626865621
+      },
+      {
+        "index": 23,
+        "name": "telegraph",
+        "t": 15.393333333333677,
+        "kind": "charge",
+        "foe": "trial-0",
+        "in": 1.6281654407232942,
+        "player": {
+          "poise": 97.1400000000004,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.92079402889507,
+          -125.4176657007477
+        ],
+        "distance": 5.7289926443397645
+      },
+      {
+        "index": 24,
+        "name": "shout",
+        "t": 15.393333333333677,
+        "foe": "trial-0",
+        "player": {
+          "poise": 97.1400000000004,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.92079402889507,
+          -125.4176657007477
+        ],
+        "distance": 5.7289926443397645
+      },
+      {
+        "index": 25,
+        "name": "strike",
+        "t": 16.193333333333698,
+        "kind": "charge",
+        "foe": "trial-0",
+        "player": {
+          "poise": 100,
+          "knockdowns": 0,
+          "state": "ready",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.92079402889507,
+          -125.4176657007477
+        ],
+        "distance": 5.7289926443397645
+      },
+      {
+        "index": 26,
+        "name": "hit",
+        "t": 17.010000000000318,
+        "kind": "hit",
+        "on": "player",
+        "foe": "trial-0",
+        "player": {
+          "poise": 0,
+          "knockdowns": 0,
+          "state": "guard",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "foePattern": "charge",
+        "foeState": "strike",
+        "foeAge": 0.8166666666666675,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          194.71899537639717,
+          -120.6219095243087
+        ],
+        "distance": 0.9289926443394758
+      },
+      {
+        "index": 27,
+        "name": "knockdown",
+        "t": 17.010000000000318,
+        "player": {
+          "poise": 0,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            194.67993923810394,
+            -119.69373823015096
+          ]
+        },
+        "staggerLeft": null
+      },
+      {
+        "index": 28,
+        "name": "telegraph",
+        "t": 20.41333333333346,
+        "kind": "slash",
+        "foe": "trial-0",
+        "in": 0.5932611985132098,
+        "player": {
+          "poise": 60,
+          "knockdowns": 1,
+          "state": "ready",
+          "position": [
+            194.80082799930685,
+            -119.64172276242823
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          195.61776912660812,
+          -121.39607977036236
+        ],
+        "distance": 1.9352419271925363
+      },
+      {
+        "index": 29,
+        "name": "strike",
+        "t": 21.013333333333424,
+        "kind": "slash",
+        "foe": "trial-0",
+        "player": {
+          "poise": 60,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            194.80082799930685,
+            -119.64172276242823
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": null,
+        "position": [
+          195.61776912660812,
+          -121.39607977036236
+        ],
+        "distance": 1.9352419271925363
+      },
+      {
+        "index": 30,
+        "name": "parry",
+        "t": 21.03000000000009,
+        "foe": "trial-0",
+        "player": {
+          "poise": 60,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            194.80082799930685,
+            -119.64172276242823
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0,
+        "foePoise": 170,
+        "staggerLeft": 0.6,
+        "position": [
+          195.61776912660812,
+          -121.39607977036236
+        ],
+        "distance": 1.9352419271925363
+      },
+      {
+        "index": 31,
+        "name": "swing",
+        "t": 21.09400000000008,
+        "player": {
+          "poise": 60,
+          "knockdowns": 1,
+          "state": "parry",
+          "position": [
+            194.80082799930685,
+            -119.64172276242823
+          ]
+        },
+        "staggerLeft": null
+      },
+      {
+        "index": 32,
+        "name": "hit",
+        "t": 21.285000000000068,
+        "kind": "counter",
+        "on": "trial-0",
+        "foe": "trial-0",
+        "player": {
+          "poise": 60,
+          "knockdowns": 1,
+          "state": "strike",
+          "position": [
+            194.9403478763731,
+            -119.94133758887945
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0.23833333333333326,
+        "foePoise": 95,
+        "staggerLeft": 0.6616666666666666,
+        "position": [
+          195.6378910864802,
+          -121.43929108649623
+        ],
+        "distance": 1.6524016494148366
+      },
+      {
+        "index": 33,
+        "name": "telegraph",
+        "t": 22.841666666666647,
+        "kind": "slash",
+        "foe": "trial-0",
+        "in": 0.5799774731858633,
+        "player": {
+          "poise": 66.00000000000009,
+          "knockdowns": 1,
+          "state": "ready",
+          "position": [
+            194.9403478763731,
+            -119.94133758887945
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 95,
+        "staggerLeft": null,
+        "position": [
+          195.93299351580416,
+          -121.60686191381637
+        ],
+        "distance": 1.9388957275826102
+      },
+      {
+        "index": 34,
+        "name": "strike",
+        "t": 23.424999999999947,
+        "kind": "slash",
+        "foe": "trial-0",
+        "player": {
+          "poise": 73.00000000000018,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            194.9403478763731,
+            -119.94133758887945
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 95,
+        "staggerLeft": null,
+        "position": [
+          195.93299351580416,
+          -121.60686191381637
+        ],
+        "distance": 1.9388957275826102
+      },
+      {
+        "index": 35,
+        "name": "parry",
+        "t": 23.441666666666613,
+        "foe": "trial-0",
+        "player": {
+          "poise": 73.20000000000019,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            194.9403478763731,
+            -119.94133758887945
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0,
+        "foePoise": 95,
+        "staggerLeft": 0.6,
+        "position": [
+          195.93299351580416,
+          -121.60686191381637
+        ],
+        "distance": 1.9388957275826102
+      },
+      {
+        "index": 36,
+        "name": "swing",
+        "t": 23.505666666666603,
+        "player": {
+          "poise": 73.96800000000022,
+          "knockdowns": 1,
+          "state": "parry",
+          "position": [
+            194.9403478763731,
+            -119.94133758887945
+          ]
+        },
+        "staggerLeft": null
+      },
+      {
+        "index": 37,
+        "name": "hit",
+        "t": 23.69666666666659,
+        "kind": "counter",
+        "on": "trial-0",
+        "foe": "trial-0",
+        "player": {
+          "poise": 76.26000000000025,
+          "knockdowns": 1,
+          "state": "strike",
+          "position": [
+            195.1095556746766,
+            -120.22524525224782
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0.23833333333333326,
+        "foePoise": 20,
+        "staggerLeft": 0.6616666666666666,
+        "position": [
+          195.95739715347247,
+          -121.64780789749793
+        ],
+        "distance": 1.6560554498046667
+      },
+      {
+        "index": 38,
+        "name": "telegraph",
+        "t": 24.66999999999987,
+        "kind": "slash",
+        "foe": "trial-0",
+        "in": 0.5306884382036514,
+        "player": {
+          "poise": 87.94000000000041,
+          "knockdowns": 1,
+          "state": "ready",
+          "position": [
+            195.1095556746766,
+            -120.22524525224782
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "windup",
+        "foeAge": 0,
+        "foePoise": 20,
+        "staggerLeft": null,
+        "position": [
+          196.11512875306818,
+          -121.86721342732962
+        ],
+        "distance": 1.9254185788984541
+      },
+      {
+        "index": 39,
+        "name": "strike",
+        "t": 25.203333333333173,
+        "kind": "slash",
+        "foe": "trial-0",
+        "player": {
+          "poise": 94.3400000000005,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            195.1095556746766,
+            -120.22524525224782
+          ]
+        },
+        "foePattern": "slash",
+        "foeState": "strike",
+        "foeAge": 0,
+        "foePoise": 20,
+        "staggerLeft": null,
+        "position": [
+          196.11512875306818,
+          -121.86721342732962
+        ],
+        "distance": 1.9254185788984541
+      },
+      {
+        "index": 40,
+        "name": "parry",
+        "t": 25.21999999999984,
+        "foe": "trial-0",
+        "player": {
+          "poise": 94.5400000000005,
+          "knockdowns": 1,
+          "state": "guard",
+          "position": [
+            195.1095556746766,
+            -120.22524525224782
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0,
+        "foePoise": 20,
+        "staggerLeft": 0.6,
+        "position": [
+          196.11512875306818,
+          -121.86721342732962
+        ],
+        "distance": 1.9254185788984541
+      },
+      {
+        "index": 41,
+        "name": "swing",
+        "t": 25.28399999999983,
+        "player": {
+          "poise": 95.30800000000053,
+          "knockdowns": 1,
+          "state": "parry",
+          "position": [
+            195.1095556746766,
+            -120.22524525224782
+          ]
+        },
+        "staggerLeft": null
+      },
+      {
+        "index": 42,
+        "name": "hit",
+        "t": 25.474999999999817,
+        "kind": "counter",
+        "on": "trial-0",
+        "foe": "trial-0",
+        "player": {
+          "poise": 97.60000000000056,
+          "knockdowns": 1,
+          "state": "strike",
+          "position": [
+            195.28216691318718,
+            -120.5070966327054
+          ]
+        },
+        "foePattern": null,
+        "foeState": "stagger",
+        "foeAge": 0.23833333333333326,
+        "foePoise": 0,
+        "staggerLeft": 0.3616666666666667,
+        "position": [
+          196.1400232447192,
+          -121.90786284794736
+        ],
+        "distance": 1.6425783011207882
+      },
+      {
+        "index": 43,
+        "name": "down",
+        "t": 25.474999999999817,
+        "foe": "trial-0",
+        "player": {
+          "poise": 97.60000000000056,
+          "knockdowns": 1,
+          "state": "strike",
+          "position": [
+            195.28216691318718,
+            -120.5070966327054
+          ]
+        },
+        "foePattern": null,
+        "foeState": "down",
+        "foeAge": 0,
+        "foePoise": 0,
+        "staggerLeft": null,
+        "position": [
+          196.1400232447192,
+          -121.90786284794736
+        ],
+        "distance": 1.6425783011207882
+      },
+      {
+        "index": 44,
+        "name": "end",
+        "t": 26.581666666666422,
+        "id": "combat-trial-spar",
+        "result": "won",
+        "player": {
+          "poise": 97.60000000000056,
+          "knockdowns": 1,
+          "state": "idle",
+          "position": [
+            195.28216691318718,
+            -120.5070966327054
+          ]
+        },
+        "staggerLeft": null
+      }
+    ],
+    "guards": [],
+    "player": {
+      "poise": 97.60000000000056,
+      "knockdowns": 1,
+      "state": "idle",
+      "position": [
+        195.28216691318718,
+        -120.5070966327054
+      ]
+    },
+    "action": {},
+    "technique": {},
+    "hud": {
+      "visible": false,
+      "max": null,
+      "now": null,
+      "value": "٢٠",
+      "poise": null,
+      "prompt": null,
+      "overlap": false
+    },
+    "foes": [
+      {
+        "id": "trial-0",
+        "state": "yielded",
+        "age": 0,
+        "poise": 0,
+        "guardLeft": -0.00509476242586988,
+        "pattern": null,
+        "position": [
+          196.5839459979327,
+          -122.63273013868364
+        ]
+      },
+      {
+        "id": "trial-1",
+        "state": "flee",
+        "age": 0.2333333333333333,
+        "poise": 35,
+        "guardLeft": 0,
+        "pattern": null,
+        "position": [
+          169.9293411934071,
+          -141.39307052998853
+        ]
+      },
+      {
+        "id": "trial-2",
+        "state": "yielded",
+        "age": 0,
+        "poise": 0,
+        "guardLeft": -0.010604462229336597,
+        "pattern": null,
+        "position": [
+          193.8761027797134,
+          -122.06954610006346
+        ]
+      }
+    ]
+  }
+}

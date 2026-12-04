@@ -1,0 +1,212 @@
+{
+  "viewport": [
+    844,
+    390
+  ],
+  "seed": 71,
+  "input": "Trusted Chromium touch, movement pad, guard and technique; idle rematch",
+  "before": "No sand-line option in the previous trial",
+  "win": "فزت بمناوشة خط الرمل · ٢ — ٠",
+  "loss": "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢",
+  "unchangedJourneySlots": 4,
+  "hz": 60,
+  "points": [
+    {
+      "winner": "player",
+      "foot": "right",
+      "player": 1,
+      "opponent": 0,
+      "terrainErrorM": 0,
+      "capturedFeet": [
+        {
+          "id": "LeftFoot",
+          "radiusM": 3.592,
+          "heightM": 0.113,
+          "pixel": [
+            406,
+            280
+          ]
+        },
+        {
+          "id": "LeftToeBase",
+          "radiusM": 3.559,
+          "heightM": 0.033,
+          "pixel": [
+            401,
+            288
+          ]
+        },
+        {
+          "id": "RightFoot",
+          "radiusM": 4.068,
+          "heightM": 0.174,
+          "pixel": [
+            399,
+            262
+          ]
+        },
+        {
+          "id": "RightToeBase",
+          "radiusM": 4.061,
+          "heightM": 0.065,
+          "pixel": [
+            394,
+            271
+          ]
+        }
+      ],
+      "hitsOnPlayer": 0,
+      "shoves": 2
+    },
+    {
+      "winner": "player",
+      "foot": "right",
+      "player": 2,
+      "opponent": 0,
+      "terrainErrorM": 0,
+      "capturedFeet": [
+        {
+          "id": "LeftFoot",
+          "radiusM": 3.531,
+          "heightM": 0.112,
+          "pixel": [
+            409,
+            280
+          ]
+        },
+        {
+          "id": "LeftToeBase",
+          "radiusM": 3.492,
+          "heightM": 0.03,
+          "pixel": [
+            404,
+            288
+          ]
+        },
+        {
+          "id": "RightFoot",
+          "radiusM": 4.013,
+          "heightM": 0.173,
+          "pixel": [
+            401,
+            261
+          ]
+        },
+        {
+          "id": "RightToeBase",
+          "radiusM": 4.003,
+          "heightM": 0.063,
+          "pixel": [
+            397,
+            270
+          ]
+        }
+      ],
+      "hitsOnPlayer": 0,
+      "shoves": 4
+    },
+    {
+      "winner": "opponent",
+      "foot": "left",
+      "player": 0,
+      "opponent": 1,
+      "terrainErrorM": 0,
+      "capturedFeet": [
+        {
+          "id": "LeftFoot",
+          "radiusM": 2.787,
+          "heightM": 0.08,
+          "pixel": [
+            463,
+            347
+          ]
+        },
+        {
+          "id": "LeftToeBase",
+          "radiusM": 2.702,
+          "heightM": 0.009,
+          "pixel": [
+            461,
+            349
+          ]
+        },
+        {
+          "id": "RightFoot",
+          "radiusM": 3.244,
+          "heightM": 0.082,
+          "pixel": [
+            521,
+            367
+          ]
+        },
+        {
+          "id": "RightToeBase",
+          "radiusM": 3.274,
+          "heightM": -0.003,
+          "pixel": [
+            531,
+            375
+          ]
+        }
+      ],
+      "hitsOnPlayer": 3,
+      "shoves": 4
+    },
+    {
+      "winner": "opponent",
+      "foot": "left",
+      "player": 0,
+      "opponent": 2,
+      "terrainErrorM": 0,
+      "capturedFeet": [
+        {
+          "id": "LeftFoot",
+          "radiusM": 2.752,
+          "heightM": 0.09,
+          "pixel": [
+            478,
+            345
+          ]
+        },
+        {
+          "id": "LeftToeBase",
+          "radiusM": 2.67,
+          "heightM": 0.013,
+          "pixel": [
+            476,
+            348
+          ]
+        },
+        {
+          "id": "RightFoot",
+          "radiusM": 3.166,
+          "heightM": 0.08,
+          "pixel": [
+            536,
+            366
+          ]
+        },
+        {
+          "id": "RightToeBase",
+          "radiusM": 3.187,
+          "heightM": -0.004,
+          "pixel": [
+            545,
+            374
+          ]
+        }
+      ],
+      "hitsOnPlayer": 5,
+      "shoves": 4
+    }
+  ],
+  "hitsOnPlayer": 5,
+  "shoves": 4,
+  "parries": 4,
+  "touches": 19,
+  "rounds": 4,
+  "active": null,
+  "groove": false,
+  "partner": false,
+  "errors": []
+}

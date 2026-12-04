@@ -1,4 +1,5 @@
 import { yawOf } from '../core/math.js';
+import { watchPractice, showPracticeResult, runPracticeExchange } from './practice-feedback.js';
 
 // Each exercise uses the raid leader, the real combat clock and the player's selected difficulty.
 const DRILLS = {
@@ -20,6 +21,7 @@ export async function runDuelPractice(G, field, d) {
   }
   G.state.practiceDrill = drill;
   if (drill === 'exit') return;
+  if (drill === 'exchange') return runPracticeExchange(G, field, d);
 
   const { raiders, player } = G.actors;
   const spot = field.duelL;
@@ -29,6 +31,7 @@ export async function runDuelPractice(G, field, d) {
   leader.lookAt(player.actor);
   const fight = G.sys.combat.start({ id: 'practice-' + drill, weapon: 'sword', arena: field.arena,
     foes: [leader], patterns: DRILLS[drill], adaptive: false });
+  const review = watchPractice(G, d, fight);
   let counters = 0, evades = 0;
   const score = () => drill === 'counter' ? counters : evades;
   const objective = () => d.objective('practice.' + drill + '.goal', { vars: { count: score(), target: TARGET },
@@ -56,10 +59,5 @@ export async function runDuelPractice(G, field, d) {
   d.objectiveDone();
   const headline = drill === 'spar' ? (result.result === 'won' ? 'practice.won' : 'practice.lost')
     : score() >= TARGET ? 'practice.complete' : 'practice.incomplete';
-  const next = await d.choice(headline, [
-    { key: 'practice.again', value: drill },
-    { key: 'ui.changeDrill', value: null },
-    EXIT,
-  ], { count: Math.min(TARGET, score()), target: TARGET, counters, strikes: result.strikes, hits: result.hits });
-  G.state.practiceDrill = next;
+  await showPracticeResult(G, d, drill, review, G.t(headline, { count: Math.min(TARGET, score()), target: TARGET, counters, strikes: result.strikes, hits: result.hits }));
 }

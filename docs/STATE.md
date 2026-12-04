@@ -4,6 +4,10 @@
 
 [حالة طلبات المالك الحالية ونتيجة تجربة الآيفون السابقة](reviews/WORK-STATUS.ar.md)
 
+### استكمال مراجعة القتال · ٤ ديسمبر ٢٠٢٦
+
+مصدر اللعب المفحوص `5974fb8ddb4085ee88c38cb18591203f0c161c8b` على فرع `codex/combat-choice-20261204` يستكمل نسخة `8a496bc`. اختُبرت الاستجابة المبكرة بعد التنحّي، والدفع مع أكثر من خصم، والحركة والحفظ من قائمة الفصول. أول متابعة في القتال هي فرق هجمات المجموعة عند ٢٠ إطارًا في اختبار `K-02` مع الحفاظ على توازن الغارة. [تقرير النسخة والأدلة](reviews/combat-followup-20261204/REVIEW.ar.md) · [طلب المراجعة الخاص](https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/pull/11)
+
 ### حركة الوضحا وذيب الحزم · ٣ ديسمبر ٢٠٢٦
 
 نسخة المالك الخاصة `6957ebc4158acba901cd9845a64a671c84fab125` على فرع `codex/guest-world-slice`. تصعد الوضحا وجه الطعس بخفّ ظاهر وتترك الأثر عند موضع كل قدم. في لقطة الحزم هبط انزلاق كفّ الذيب الخلفية اليمنى من ١٧٫٢٥ إلى ٠٫٦٨ سم، وانخفض أكبر تمدّد لفخذه في اللقطة من ٣٫٧٤ إلى ١٫٩٩ سم. [المقارنة من كاميرا اللعب](https://haybat-al-shra-1899-v2-ngjyyhkme-no-team-21f8.vercel.app/reviews/animal-motion.html) · [ركوب الوضحا](https://haybat-al-shra-1899-v2-ngjyyhkme-no-team-21f8.vercel.app/?try=ride) · [ذيب الحزم](https://haybat-al-shra-1899-v2-ngjyyhkme-no-team-21f8.vercel.app/?try=wolf) · [سجل النسخة](reviews/release-6957ebc.json)

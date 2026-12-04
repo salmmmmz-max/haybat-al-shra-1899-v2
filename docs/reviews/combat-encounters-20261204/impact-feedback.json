@@ -1,0 +1,405 @@
+{
+  "review": "Grounded side-counter and two-foot sand-line score, 2026-12-04",
+  "reference": "4a32dbc, before the side action and sand-line trial",
+  "paths": {
+    "duel": "/?try=duel&dev=1&seed=71&q=medium, 844×390 mobile. Native tap unlocks the graph. Replay the ordinary leader approach; guard the visible warning, or evade the charge, then press strike with horizontal movement held.",
+    "sandLine": "/?try=combat&dev=1&seed=71&q=low, 844×390 Chromium. Tap ابدأ المنازلة → خطّ الرمل → ابدأ المناوشة; defeat the partner twice with the touch controls, then let the partner win the rematch.",
+    "drivers": "game/tools/capture_duel.cjs, game/tools/check_sand_line.cjs and game/tools/sync-audio-probe.cjs with additional read-only event, footprint, skinned-mesh, particle and WebAudio source observations. The duel inputs used G.input.feed. The sand-line runs used trusted browser touch controls.",
+    "audioMethod": "Actual native WebAudio decoded buffers, playback start and first recorded dominant transient for each short sand take, compared with the physical sim event. No device speaker-to-ear latency measured.",
+    "physicalMethod": "Minimum spatial clearance among all indexed Dhari sole vertices with combined foot+toe skin weight ≥0.5 (755 left; 932 right). For sword, closest distance between 1,581 cutting-blade triangles (mounted model y ≥0.225 m) and 15,712 actually skinned opponent triangles. Zero indicates triangle intersection. Simulation-state geometry was sampled at decision and at frame end, including the actor update after the hit."
+  },
+  "footLanding": {
+    "columns": [
+      "tick",
+      "lowestSoleCm",
+      "soundStartMsAfterPlant",
+      "decodedPeakMsAfterPlant"
+    ],
+    "baseline": {
+      "signedInputsStillProduceStraightCounters": 4,
+      "footEvents": 0,
+      "feedback": {
+        "parry": 3,
+        "clothImpact": 4,
+        "scuff": 0,
+        "step.brace": 0,
+        "hit.counter": 4,
+        "clash": 3
+      }
+    },
+    "chromium60HzLeft": [
+      [
+        191,
+        0.48,
+        0.0,
+        16.29
+      ],
+      [
+        348,
+        0.48,
+        0.0,
+        14.14
+      ],
+      [
+        532,
+        0.48,
+        0.0,
+        16.41
+      ],
+      [
+        948,
+        0.04,
+        0.0,
+        13.96
+      ]
+    ],
+    "chromium60HzRight": [
+      [
+        191,
+        -0.04,
+        0.0,
+        16.55
+      ],
+      [
+        349,
+        -0.04,
+        0.0,
+        14.14
+      ]
+    ],
+    "webkit60HzLeft": [
+      [
+        191,
+        0.48,
+        0.0,
+        16.31
+      ],
+      [
+        348,
+        0.48,
+        0.0,
+        13.99
+      ],
+      [
+        532,
+        0.48,
+        0.0,
+        16.57
+      ],
+      [
+        948,
+        0.04,
+        0.0,
+        14.06
+      ]
+    ],
+    "chromiumOffset20HzLeft": [
+      [
+        64,
+        0.48,
+        0.0,
+        16.51
+      ],
+      [
+        118,
+        0.48,
+        0.0,
+        14.02
+      ]
+    ],
+    "chromiumOffset120HzLeft": [
+      [
+        386,
+        0.92,
+        0.0,
+        14.24
+      ],
+      [
+        709,
+        0.92,
+        0.0,
+        16.6
+      ]
+    ],
+    "materialFeedback": {
+      "chromiumLeft": {
+        "parry": 3,
+        "clothImpact": 4,
+        "scuff": 0,
+        "step.brace": 4,
+        "hit.counter": 4,
+        "clash": 3
+      },
+      "chromiumRight": {
+        "parry": 2,
+        "clothImpact": 2,
+        "scuff": 0,
+        "step.brace": 2,
+        "hit.counter": 2,
+        "clash": 2
+      }
+    },
+    "soundSources": "step.brace reuses two existing sand footstep masters from Fantozzi foot_sand_r2 and foot_sand_r3, at 0.85× master playback. No extra encoded audio. Footprint and grains reuse the active pools."
+  },
+  "materialContact": {
+    "columns": [
+      "tick",
+      "decisionGapCm",
+      "firstFrameEndGapCm",
+      "followingFrameGapCm",
+      "secondFollowingFrameGapCm"
+    ],
+    "stockStraight60Hz": [
+      [
+        192,
+        6.438,
+        17.106,
+        17.374,
+        17.124
+      ],
+      [
+        349,
+        6.616,
+        19.068,
+        19.726,
+        19.196
+      ],
+      [
+        529,
+        9.173,
+        20.435,
+        21.367,
+        20.588
+      ],
+      [
+        946,
+        19.331,
+        26.088,
+        24.004,
+        25.74
+      ]
+    ],
+    "left60Hz": [
+      [
+        192,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        349,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        533,
+        0.0,
+        0.314,
+        0.0,
+        0.0
+      ],
+      [
+        950,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "right60Hz": [
+      [
+        192,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        350,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "offsetLeft20Hz": [
+      [
+        64,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        119,
+        0.0,
+        0.0,
+        0.0,
+        null
+      ]
+    ],
+    "offsetLeft120Hz": [
+      [
+        388,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        711,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "scope": "Four left and two right hits in two 17-second runs at 60 Hz, plus two offset left hits at 20 Hz and two at 120 Hz. A null subsequent frame fell outside the capture. The baseline answers the same signed input with a straight counter; later tick numbers vary as the opponent recovers. A tested intermediate introduced a 13.341 cm gap in the first frame after the third left hit. Retaining the actual impact pose through hit-stop and then resuming the retreat resolved it."
+  },
+  "ring": {
+    "columns": [
+      "winner",
+      "confirmingFoot",
+      "sandGrains",
+      "atFootPrints",
+      "terrainErrorCm",
+      "sourceStartMsAfterPoint",
+      "decodedPeakMsAfterPoint"
+    ],
+    "regular": {
+      "trustedTouches": 19,
+      "osReducedMotion": false,
+      "masterMuted": false,
+      "scoreScreens": [
+        "فزت بمناوشة خط الرمل · ٢ — ٠",
+        "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+      ],
+      "points": [
+        [
+          "player",
+          "right",
+          4,
+          1,
+          0,
+          0.0,
+          13.96
+        ],
+        [
+          "player",
+          "right",
+          4,
+          1,
+          0,
+          0.0,
+          16.43
+        ],
+        [
+          "opponent",
+          "left",
+          4,
+          1,
+          0,
+          0.0,
+          13.99
+        ],
+        [
+          "opponent",
+          "left",
+          4,
+          1,
+          0,
+          0.0,
+          16.44
+        ]
+      ],
+      "errors": []
+    },
+    "reducedAndMuted": {
+      "trustedTouches": 19,
+      "osReducedMotion": true,
+      "masterMuted": true,
+      "scoreScreens": [
+        "فزت بمناوشة خط الرمل · ٢ — ٠",
+        "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+      ],
+      "points": [
+        [
+          "player",
+          "right",
+          2,
+          1,
+          0,
+          0.0,
+          16.33
+        ],
+        [
+          "player",
+          "right",
+          2,
+          1,
+          0,
+          0.0,
+          14.26
+        ],
+        [
+          "opponent",
+          "left",
+          2,
+          1,
+          0,
+          0.0,
+          16.37
+        ],
+        [
+          "opponent",
+          "left",
+          2,
+          1,
+          0,
+          0.0,
+          14.01
+        ]
+      ],
+      "errors": []
+    },
+    "mutedReadout": "AudioSource starts remain traceable upstream of the muted master. Both result screens and the footprints remained present. The contact shader and footprint buffer are shared with the regular scene."
+  },
+  "lostTargetControl": {
+    "setup": "Controlled negative test on the normal duel: after the first signed counter was accepted, the test moved its target seven metres away. Runtime sources unchanged.",
+    "swingTick": 179,
+    "missTick": 192,
+    "landedFootCount": 1,
+    "missBodyOrSteelEffects": [],
+    "soundsAtMiss": [
+      "step.brace"
+    ],
+    "effectsOnFootAndMiss": {
+      "parry": 1,
+      "clothImpact": 0,
+      "scuff": 0,
+      "step.brace": 1,
+      "hit.counter": 0,
+      "clash": 1
+    }
+  },
+  "pairedEventControl": {
+    "setup": "On the first real plant, the probe also dispatched a crossing for that same foot and sim instant.",
+    "events": [
+      "combat:ringPoint",
+      "combat:stepPlant"
+    ],
+    "tick": 191,
+    "footprintCountAtFoot": 1,
+    "sandSourceCount": 1
+  },
+  "runtimeSourcesSHA256": {
+    "src/systems/juice.js": "15cb734e3083673748ec15bb2df5cbd827149fe25a7569f41eaa1efdfe1902d8",
+    "src/audio/motion.js": "d804a9ebbe6c25b5d9528f38f6329eb00a0cc3bc8da068e6291c8e9cba047835",
+    "src/systems/combat.js": "15b651384f0cdbf0b65b48d78118adb6cfe76c8e51d9025d5e4f2c26594052d3",
+    "src/systems/counter-step.js": "e0db959d51ab8b1b537b5c0671ccec3bf2e8cb629f04b6423f26b9a0c9ecb0f1",
+    "src/actors/raiders.js": "e8d7047ea248ed9ec0c88a1daf3c895594a6a4638ecf28e365bb2799c8b51c95"
+  }
+}

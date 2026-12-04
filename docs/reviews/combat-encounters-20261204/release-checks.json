@@ -1,0 +1,66 @@
+{
+  "node": "v22.23.5",
+  "ref": "0880e89ff3de46529975b55ee2b91d2f8e5617ef",
+  "stamp": "0.0.0-0880e89ff3de46529975b55ee2b91d2f8e5617ef",
+  "entries": {
+    "index.html": true,
+    "world.html": true
+  },
+  "releaseFeed": "2026-12-04-combat-encounters",
+  "storyGzip": 334535,
+  "worldGzip": 334174,
+  "unitTests": {
+    "tests": 239,
+    "pass": 239,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "metadataCheck": true,
+  "routes": {
+    "encounters-webkit": {
+      "check": "production-combat-encounters",
+      "pass": true,
+      "engine": "webkit",
+      "direct": [
+        "sand",
+        "step",
+        "wadi"
+      ],
+      "options": 7,
+      "orientations": 2,
+      "nativeTouchPoints": 0,
+      "persistentCopies": 4
+    },
+    "encounters-chromium": {
+      "check": "production-combat-encounters",
+      "pass": true,
+      "engine": "chromium",
+      "direct": [
+        "sand",
+        "step",
+        "wadi"
+      ],
+      "options": 7,
+      "orientations": 2,
+      "nativeTouchPoints": 1,
+      "persistentCopies": 4
+    },
+    "canonical-combat-webkit": {
+      "check": "production-combat-navigation",
+      "pass": true,
+      "engine": "webkit",
+      "persistentCopies": 4,
+      "round": "٢/٢",
+      "restart": "٠/٢",
+      "changedDrill": "shove",
+      "resumedStory": "c2_ration",
+      "sessionSurvivedReload": true,
+      "blockedAndRetriedEntries": [
+        "practice",
+        "combat"
+      ]
+    }
+  }
+}

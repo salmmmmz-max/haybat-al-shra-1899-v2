@@ -10,11 +10,13 @@
  *   input.setMove(x, y, source='ui')    persistent until changed (touch stick)
  *   input.addLook(dxRad, dyRad)         accumulates until the next tick
  *   input.setHeld(action, on, source='ui')   a quick down+up between two ticks still registers as one press
- *   input.tap(action)                   one-tick press
+ *   input.tap(action)                   one-tick press; returns a gesture token, as setHeld/dodge do
+ *   input.cancel(action, source='ui', token?) cancels that gesture; true means another/newer press still owns it
  *   input.feed({ move, look, hold:[…], press:[…] })   convenience for tests/bot: `hold` REPLACES the set held by source 'feed'
  *   p2_combat: actions 'strike' (J · left mouse · pad X · the touch «اضرب»), 'guard' (K · right mouse · pad B · «صدّ»),
  *   'dodge' (Space · pad A · a flick on the right half) + input.dodgeDir {x, y} (stick space: x right, y forward; keyboard =
  *   WASD at the press, backwards when none). input.dodge(x, y) taps it from a device; feed({ dodge: {x, y} }) from tests.
+ *   'technique' (L · pad LT/L2 · sword-only touch «اكسر» / «ادفع») is independent of strike; neither waits for a long press.
  *   Outside a fight nothing reads them (Space keeps interact + skip).
  * Locks:
  *   input.lock(tag) / unlock(tag)       while any lock is active move/look read 0 and actions read false,
@@ -23,7 +25,7 @@
  */
 import { clamp } from './math.js';
 
-export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip', 'strike', 'guard', 'dodge'];
+export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip', 'strike', 'guard', 'dodge', 'technique'];
 const ALWAYS = { pause: true, skip: true };
 const KEYMAP = {
   KeyE: 'interact', Space: 'interact', Enter: 'interact',
@@ -31,49 +33,80 @@ const KEYMAP = {
   ShiftLeft: 'run', ShiftRight: 'run',
   KeyR: 'drink',
   Escape: 'pause', KeyP: 'pause',
-  KeyJ: 'strike', KeyK: 'guard',
+  KeyJ: 'strike', KeyK: 'guard', KeyL: 'technique',
 };
 const KEYMAP2 = { Space: 'dodge' };          // p2_combat: a second action on the same key (Space = interact / skip AND dodge)
 const SKIP_KEYS = { Space: true, Enter: true, Escape: false };
 
 export function createInput(G) {
   const move = { x: 0, y: 0 }, look = { x: 0, y: 0 }, dodgeDir = { x: 0, y: -1 };
-  const lookAcc = { x: 0, y: 0 };
+  const lookAcc = { x: 0, y: 0 }, strikeMove = { x: 0, y: 0 };
   /** per-source persistent move vectors */
   const moves = { ui: { x: 0, y: 0 }, key: { x: 0, y: 0 }, pad: { x: 0, y: 0 }, feed: { x: 0, y: 0 } };
   /** per-source held flags */
   const srcHeld = { ui: {}, key: {}, pad: {}, feed: {} };
-  const sticky = {};            // went down since last sample
+  const sticky = {}, tokens = {};            // went down since last sample; gesture ownership
   const cur = {}, prev = {}, pressed = {}, released = {}, suppressed = {};
-  for (const a of ACTIONS) { cur[a] = prev[a] = pressed[a] = released[a] = suppressed[a] = false; sticky[a] = false; }
+  for (const a of ACTIONS) { cur[a] = prev[a] = pressed[a] = released[a] = suppressed[a] = false; sticky[a] = false; tokens[a] = 0; }
   const locks = new Set();
   const keys = {};
   let device = (typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0)) ? 'touch' : 'keyboard';
+  let padConnected = false;
   let dragging = false, lastX = 0, lastY = 0, moveMag = 0;
 
   const settings = () => (G.save && G.save.settings) || { sens: 1, invertY: false };
+
+  function readKeys() {
+    // keyboard move
+    const k = moves.key;
+    k.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    k.y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    // digital sources are normalised: 0.6 = walk, 1.0 while 'run' is held
+    const kl = Math.hypot(k.x, k.y);
+    if (kl > 0) { const km = (srcHeld.key.run ? 1 : 0.6) / kl; k.x *= km; k.y *= km; }
+  }
 
   function rawHeld(a) { return !!(srcHeld.ui[a] || srcHeld.key[a] || srcHeld.pad[a] || srcHeld.feed[a]); }
 
   function setHeld(action, on, source = 'ui') {
     if (!(action in cur)) return;
-    if (on && !srcHeld[source][action]) sticky[action] = true;
+    if (on && !srcHeld[source][action]) {
+      tap(action);
+      if (source === 'pad') device = 'gamepad';
+    }
     srcHeld[source][action] = !!on;
     if (source === 'ui') device = 'touch';
+    return tokens[action];
   }
-  function tap(action) { if (action in cur) sticky[action] = true; }
+  function tap(action) {
+    if (!(action in cur)) return;
+    sticky[action] = true;
+    if (action === 'strike') {
+      readKeys();
+      const x = moveX(), y = moveY(), scale = Math.max(1, Math.hypot(x, y));
+      strikeMove.x = x / scale; strikeMove.y = y / scale;
+    }
+    return ++tokens[action];
+  }
+  /** A cancelled gesture is not a quick tap. Returns true when another source or newer press owns the action. */
+  function cancel(action, source = 'ui', token) {
+    if (!(action in cur)) return;
+    srcHeld[source][action] = false;
+    const owned = rawHeld(action) || token !== undefined && token !== tokens[action];
+    if (!owned) sticky[action] = false;
+    return owned;
+  }
   function setMove(x, y, source = 'ui') { const m = moves[source]; m.x = x; m.y = y; if (source === 'ui' && (x || y)) device = 'touch'; }
   function addLook(dx, dy) { lookAcc.x += dx; lookAcc.y += dy; }
   /** p2_combat: a dodge in a direction (stick space, any length; zero = backwards) */
-  function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } tap('dodge'); }
+  function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } return tap('dodge'); }
 
   const moveX = () => moves.ui.x + moves.key.x + moves.pad.x + moves.feed.x;
   const moveY = () => moves.ui.y + moves.key.y + moves.pad.y + moves.feed.y;
   // Two thumbs can steer and tap (or release and tap) between simulation frames.
   function dodgeFromMove() {
     const x = moveX(), y = moveY();
-    if (Math.hypot(x, y) > 0.3) dodge(x, y);
-    else dodge(0, -1);
+    return Math.hypot(x, y) > 0.3 ? dodge(x, y) : dodge(0, -1);
   }
 
   function feed(f) {
@@ -89,7 +122,11 @@ export function createInput(G) {
     const pads = navigator.getGamepads(); let p = null;
     for (let i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { p = pads[i]; break; }
     const m = moves.pad;
-    if (!p) { m.x = m.y = 0; return; }
+    if (!p) {
+      if (padConnected) for (const a of ACTIONS) srcHeld.pad[a] = false;
+      padConnected = false; m.x = m.y = 0; return;
+    }
+    padConnected = true;
     const dz = v => (Math.abs(v) < 0.18 ? 0 : v);
     m.x = dz(p.axes[0] || 0); m.y = -dz(p.axes[1] || 0);
     const rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
@@ -99,6 +136,7 @@ export function createInput(G) {
     setHeld('interact', b(0), 'pad'); setHeld('firasa', b(2) || b(4), 'pad'); setHeld('drink', b(3), 'pad');
     setHeld('run', b(7) || b(5), 'pad'); setHeld('pause', b(9), 'pad'); setHeld('skip', b(1), 'pad');
     setHeld('strike', b(2), 'pad'); setHeld('guard', b(1), 'pad');                     // p2_combat: X strike · B guard · A dodge
+    setHeld('technique', b(6), 'pad');                                                 // LT / L2, reachable while holding guard
     if (b(0) && !srcHeld.pad.dodge) { dodgeDir.x = m.x; dodgeDir.y = m.y; if (!m.x && !m.y) { dodgeDir.x = 0; dodgeDir.y = -1; } }
     setHeld('dodge', b(0), 'pad');
   }
@@ -106,13 +144,7 @@ export function createInput(G) {
   /** Called once per tick by the loop. */
   function sample(dt = 1 / 60) {
     pollPad(dt);
-    // keyboard move
-    const k = moves.key;
-    k.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    k.y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-    // digital sources are normalised: 0.6 = walk, 1.0 while 'run' is held
-    const kl = Math.hypot(k.x, k.y);
-    if (kl > 0) { const km = (srcHeld.key.run ? 1 : 0.6) / kl; k.x *= km; k.y *= km; }
+    readKeys();
     let mx = moveX(), my = moveY();
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
@@ -162,7 +194,8 @@ export function createInput(G) {
     window.addEventListener('keyup', e => { keys[e.code] = false; const a = KEYMAP[e.code]; if (a) setHeld(a, false, 'key'); const a2 = KEYMAP2[e.code]; if (a2) setHeld(a2, false, 'key'); });
     window.addEventListener('blur', () => {
       for (const c in keys) keys[c] = false;
-      for (const a of ACTIONS) { srcHeld.key[a] = false; srcHeld.ui[a] = false; }
+      // A down followed by blur between ticks must not replay after focus returns.
+      for (const a of ACTIONS) { srcHeld.key[a] = false; srcHeld.ui[a] = false; sticky[a] = false; }
       moves.ui.x = moves.ui.y = 0; dragging = false;
     });
     const el = G.canvas;
@@ -189,7 +222,7 @@ export function createInput(G) {
   }
 
   return {
-    move, look, dodgeDir, dodge, dodgeFromMove,
+    move, look, dodgeDir, dodge, dodgeFromMove, strikeMove,
     held: a => cur[a] === true,
     pressed: a => pressed[a] === true,
     released: a => released[a] === true,
@@ -197,7 +230,7 @@ export function createInput(G) {
     get moveMag() { return moveMag; },
     get device() { return device; },
     get locked() { return locks.size > 0; },
-    lock, unlock, sample, setHeld, tap, setMove, addLook, feed,
+    lock, unlock, sample, setHeld, tap, cancel, setMove, addLook, feed,
     /** release everything written by a source (e.g. when the touch UI hides) */
     clearSource(source) { for (const a of ACTIONS) srcHeld[source][a] = false; moves[source].x = moves[source].y = 0; },
   };

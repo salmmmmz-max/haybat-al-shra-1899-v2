@@ -33,6 +33,7 @@ export async function run(G, p) {
   const MK = G.assets.manifest.markers || {};
   const log = { contacts: [], events: [], scenes: [], obs: [], bones: {} };
   const now = () => G.time.now;
+  let restCase = '';
 
   // ------------------------------------------------------------------------------------------------ events
   const KEEP = /^(combat:|wolf:|player:|rifle:|raider:|shot:|survival:collapse|anim:contact|weather:gust$)/;
@@ -45,6 +46,12 @@ export async function run(G, p) {
         if (e.foot) r.foot = e.foot; if (e.camel) r.camel = 1; if (e.run) r.run = 1; if (e.glint) r.glint = 1; if (e.ok !== undefined) r.ok = e.ok; if (e.perfect) r.perfect = 1;
         if (e.x !== undefined) { r.x = +e.x.toFixed(2); r.z = +e.z.toFixed(2); } if (e.tx !== undefined) { r.tx = +e.tx.toFixed(2); r.tz = +e.tz.toFixed(2); }
         if (n === 'anim:contact') { r.k = e.kind; r.who = e.actor && (e.actor.root ? e.actor.root.name : e.actor.name); if (e.at !== undefined) r.at = e.at; }
+      }
+      if (n === 'anim:contact' && e.kind === 'breath') {
+        const player = G.actors.player.pos, camera = G.camera.position;
+        r.restCase = restCase;
+        r.playerDistance = Math.hypot(e.x - player.x, e.z - player.z);
+        r.cameraDistance = Math.hypot(e.x - camera.x, e.z - camera.z);
       }
       log.events.push(r);
     }
@@ -66,10 +73,14 @@ export async function run(G, p) {
   }
   function actorName(mx) { let o = mx.getRoot(); for (let i = 0; i < 4 && o; i++) { if (o.parent === G.scene) return o.name; o = o.parent; } return mx.getRoot().name; }
   const scaleOf = name => (G.sys.juice ? G.sys.juice.scale : 1);
+  const flash = G.scene.getObjectByName('muzzleFlash');
+  let flashVisible = false;
   function observe() {
     if (window.__hsTick) window.__hsTick();                       // (the check's audio clock: voices end when their buffer has played)
     const t = now(), dt = t - lastT; lastT = t;
     if (dt <= 0) return;
+    if (flash.visible && !flashVisible) log.contacts.push({ t, k: 'flash', who: 'dhari' });
+    flashVisible = flash.visible;
     for (const mx of mixers) {
       const model = modelOf(mx); if (!model || model === 'camel') continue;
       const table = MK[model === 'npc' ? 'mani' : model]; if (!table) continue;
@@ -351,9 +362,17 @@ export async function run(G, p) {
       await fresh({ item: null });
       await CM.heroes(['wadha']);
       const camel = CM.spawn('wadha', { x: 2, z: 0, yaw: Math.PI });
+      restCase = 'standing';
       await step(60 * 8);
+      // A settled head-down idle still breathes. Isolate the near and far parts from random head gestures.
+      restCase = 'held';
+      camel.driven = true;
+      camel.pose('lowerHead', { duration: 0.5 });
+      await step(60 * 12);
+      restCase = 'far';
       camel.place(38, 0);
-      await step(60 * 6);
+      await step(60 * 12);
+      restCase = '';
       CM.remove('wadha');
     },
     async camel() {

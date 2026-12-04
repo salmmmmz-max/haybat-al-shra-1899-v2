@@ -53,6 +53,20 @@ function spar(hz) {
   return { G, C, dt, foe, player, actor, step, advance, incoming, events, damage, juice };
 }
 
+test('the same sampled guard edge cannot renew the parry on later slices of a long frame', () => {
+  const h = spar(60);
+  h.step({ hold: ['guard'] });
+  for (let i = 0; i < 2; i++) {
+    h.G.time.now += h.dt;
+    h.player.combat.update(h.dt, false);
+    h.C.update(h.dt);
+  }
+  while (h.C.clock < TIMING.parry + 2 * h.dt) h.step({ hold: ['guard'] });
+  h.incoming();
+  assert.equal(h.C.active.stats.parries, 0);
+  assert.equal(h.C.active.stats.blocks, 1);
+});
+
 test('ending an encounter while a counter is offered clears its action and meter', () => {
   const h = spar(60);
   h.step({ hold: ['guard'] }); h.incoming();
@@ -163,3 +177,79 @@ for (const hz of rates) {
     assert.ok(Math.abs(h.player.pos.x + TIMING.dodge.dist) < 1e-8, `travelled ${-h.player.pos.x} m`);
   });
 }
+
+function respond(hz, move, setup) {
+  const h = spar(hz);
+  if (setup) setup(h);
+  h.step({ hold: ['guard'] }); h.incoming();
+  h.step({ press: ['strike'], move });
+  // Change direction while the parry animation still holds. Only the cue-time intent counts.
+  h.step({ move: { x: 0, y: 0 } });
+  while (!h.events.some(e => e.name === 'combat:swing')) h.step();
+  const start = h.C.clock, side = h.C.player.stepSide;
+  let hitAt;
+  while (h.C.player.state !== 'guard' && h.C.clock - start < 1) {
+    h.step({ hold: ['guard'] });
+    if (hitAt === undefined && h.damage.length) hitAt = h.C.clock;
+  }
+  return { h, side, hit: hitAt - start, guard: h.C.clock - start };
+}
+
+for (const hz of rates) {
+  test(`the earned side counter captures direction, costs guard time, and stays in reach at ${hz} Hz`, () => {
+    const fast = respond(hz, { x: 0, y: 0 });
+    assert.equal(fast.side, 0); assert.equal(fast.h.player.pos.x, 0);
+    for (const sign of [-1, 1]) {
+      const side = respond(hz, { x: 0.6 * sign, y: 0 }); // walking A/D magnitude
+      assert.equal(side.side, sign);
+      assert.ok(Math.abs(side.h.player.pos.x + 0.46 * sign) < 1e-7);
+      assert.equal(side.h.player.pos.z, 0);
+      assert.deepEqual(side.h.damage, [TIMING.foe.counter]);
+      assert.equal(side.hit, fast.hit);
+      assert.ok(side.guard - fast.guard >= 0.19 - 1 / hz);
+      assert.equal(side.h.C.player.stepSide, 0);
+    }
+    for (const move of [{ x: 0.4, y: 0 }, { x: 0.7, y: 0.7 }, { x: 0.1, y: 0.95 }]) {
+      const result = respond(hz, move);
+      assert.equal(result.side, 0); assert.equal(result.guard, fast.guard);
+    }
+  });
+}
+
+test('side counter is swept against another active body, props, the arena and level edge', () => {
+  const obstacle = h => { h.G.world = { props: { colliders: [{ x: -0.65, z: 0, r: 0.1 }] } }; };
+  const bystander = h => { h.C.active.add({ ...h.foe, id: 'screen', pos: { x: -0.9, z: 0 }, hurt() { assert.fail('counter went to the bystander'); } }); };
+  const arenaEdge = h => { h.C.active.arena = { cx: 0.8, cz: 0, r: 1 }; };
+  const levelEdge = h => { h.G.world = { level: { current: { bounds: { x: 0.8, z: 0, r: 1 } } } }; };
+  for (const setup of [obstacle, bystander, arenaEdge, levelEdge]) {
+    const result = respond(60, { x: 1, y: 0 }, setup);
+    assert.ok(Math.abs(result.h.player.pos.x + 0.2) < 1e-7, `${setup.name}: ${result.h.player.pos.x}`);
+    assert.deepEqual(result.h.damage, [TIMING.foe.counter]);
+  }
+});
+
+test('a control handoff between display frames preserves the side held at strike-down', () => {
+  const h = spar(20);
+  h.step({ hold: ['guard'] }); h.incoming();
+  h.G.input.setMove(-0.8, 0); h.G.input.setHeld('strike', true);
+  h.G.input.setMove(0.8, 0); h.G.input.setHeld('strike', false);
+  h.step(); h.G.input.setMove(0, 0); h.advance(0.5);
+  assert.equal(h.events.find(e => e.name === 'combat:swing').data.stepSide, -1);
+  assert.deepEqual(h.damage, [TIMING.foe.counter]);
+});
+
+test('a side counter holds through hit-stop and stops at a prop entering its route after takeoff', () => {
+  const h = spar(60);
+  h.G.world = { props: { colliders: [] } };
+  h.step({ hold: ['guard'] }); h.incoming();
+  h.step({ press: ['strike'], move: { x: 1, y: 0 } }); h.step({ move: { x: 0, y: 0 } });
+  for (let i = 0; i < 60 && h.player.pos.x > -0.05; i++) h.step();
+  const x = h.player.pos.x;
+  assert.ok(x < -0.05, 'the step has begun');
+  h.juice.dt = () => 0; h.advance(0.15);
+  assert.equal(h.player.pos.x, x);
+  h.G.world.props.colliders.push({ x: x - 0.52, z: 0, r: 0.1 });
+  h.juice.dt = dt => dt; h.advance(0.75);
+  assert.ok(Math.abs(h.player.pos.x - (x - 0.07)) < 1e-7);
+  assert.deepEqual(h.damage, [TIMING.foe.counter]);
+});

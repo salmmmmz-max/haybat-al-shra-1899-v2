@@ -251,7 +251,9 @@ export function createDirector(G) {
 
   function snapshot(beatId) {
     const sv = G.sys.survival;
+    const previous = G.save.data.cp;
     G.save.data.cp = { beat: beatId, thirst: sv.thirst, sips: sv.sips === Infinity ? -1 : sv.sips, flags: { ...G.state.flags } };
+    if (previous?.beat === beatId && previous.step !== undefined) G.save.data.cp.step = previous.step;
   }
 
   /**

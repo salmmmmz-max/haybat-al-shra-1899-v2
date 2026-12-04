@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "kind": "body",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2,
+        0,
+        0
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.04953,
+      "minBodyDistance": 1.238491,
+      "minPropClearance": null,
+      "maxArenaRadius": 3.594753,
+      "displacement": 1.329405,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle",
+        "guard",
+        "guard"
+      ],
+      "pass": false
+    },
+    {
+      "kind": "prop",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.054015,
+      "minBodyDistance": null,
+      "minPropClearance": -0.020625,
+      "maxArenaRadius": 3.274385,
+      "displacement": 1.137722,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": false
+    },
+    {
+      "kind": "arena",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.041,
+      "minBodyDistance": null,
+      "minPropClearance": null,
+      "maxArenaRadius": 2.5,
+      "displacement": 0.540242,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "body",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2,
+        0,
+        0
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.090615,
+      "minBodyDistance": 1.330598,
+      "minPropClearance": null,
+      "maxArenaRadius": 3.913191,
+      "displacement": 1.668664,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle",
+        "guard",
+        "guard"
+      ],
+      "pass": false
+    },
+    {
+      "kind": "prop",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.073301,
+      "minBodyDistance": null,
+      "minPropClearance": -0.001851,
+      "maxArenaRadius": 3.289115,
+      "displacement": 1.12765,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": false
+    },
+    {
+      "kind": "arena",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.095083,
+      "minBodyDistance": null,
+      "minPropClearance": null,
+      "maxArenaRadius": 2.5,
+      "displacement": 0.548959,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    }
+  ],
+  "harnessErrors": [],
+  "scope": "Real production enemy AI, input sampler and combat/raider update. Controlled starting positions; no direct shove or counter writes. Software WebGL, not physical phone performance or animation quality.",
+  "browserErrors": []
+}

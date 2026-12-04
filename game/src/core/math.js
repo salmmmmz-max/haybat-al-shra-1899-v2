@@ -34,6 +34,15 @@ export const right = (yaw, out) => { out.x = -Math.cos(yaw); out.y = 0; out.z = 
 export const yawOf = (dx, dz) => Math.atan2(dx, dz);
 export const dist2 = (ax, az, bx, bz) => { const dx = ax - bx, dz = az - bz; return dx * dx + dz * dz; };
 export const dist = (ax, az, bx, bz) => Math.sqrt(dist2(ax, az, bx, bz));
+// Earliest contact of a moving body with a circular blocker. Swept, so a slow frame cannot push through a thin prop.
+export function pushContactFraction(x, z, vx, vz, cx, cz, radius) {
+  const dx = x - cx, dz = z - cz, a = vx * vx + vz * vz, b = dx * vx + dz * vz, c = dx * dx + dz * dz - radius * radius;
+  if (a < 1e-12 || b >= 0) return 1;
+  if (c <= 0) return 0;
+  const disc = b * b - a * c;
+  return disc < 0 ? 1 : clamp((-b - Math.sqrt(disc)) / a, 0, 1);
+}
+
 /** Compass bearing in degrees (0 = north = −Z, 90 = east = +X) for a yaw. */
 export const bearingDeg = yaw => { let b = (180 - yaw / DEG) % 360; if (b < 0) b += 360; return b; };
 /** Yaw for a compass bearing in degrees. */

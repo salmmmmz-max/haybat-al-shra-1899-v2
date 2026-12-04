@@ -26,10 +26,13 @@
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
 import { attachSword, attachHandItem, handPalm, makeStandInSword, RIFLE_PALM } from './sword.js';
-import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
+import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp, pushContactFraction } from '../core/math.js';
 import { TIMING } from '../systems/combat.js';
 
+export { pushContactFraction } from '../core/math.js';
+
 const MAXF = 4;
+const SHOVE_SPEED = 3.2, SHOVE_RECOIL_RATE = 0.9;
 /** p6_motion: the sit-up of a yield (Stand_Up1 1.8 → 4.2 s: from the back to seated upright, held) plays at this speed: seated ≈ 1.1 s after the yield */
 const YIELD_SITUP = 2.1;
 const RIFLE_GRIP = 0.40;
@@ -53,6 +56,28 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 /** P7-TIMING: the yielded blade's fall (s) and its landing contact (one reused event object) */
 const DROP_T = 0.35, DROP = { actor: null, kind: 'drop', foot: null, clip: 'drop', layer: 'prop', in: 0, at: 0, x: 0, z: 0, model: 'sword' };
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
+const propStep = { x: 0, z: 0 };
+
+/** Swept ordinary movement with tangent sliding. Three contacts handle a corner without teleporting or looping. */
+export function slideAroundProps(x, z, vx, vz, colliders, out) {
+  for (let pass = 0; pass < 3; pass++) {
+    let fraction = 1, blocker = null;
+    for (const c of colliders) {
+      const t = pushContactFraction(x, z, vx, vz, c.x, c.z, c.r + 0.35);
+      if (t < fraction) { fraction = t; blocker = c; }
+    }
+    if (!blocker) { x += vx; z += vz; break; }
+    const travel = Math.max(0, fraction - 0.001 / (Math.hypot(vx, vz) || 1));
+    x += vx * travel; z += vz * travel;
+    const nx = x - blocker.x, nz = z - blocker.z, length = Math.hypot(nx, nz) || 1;
+    vx *= 1 - fraction; vz *= 1 - fraction;
+    const inward = Math.min(0, (vx * nx + vz * nz) / length);
+    vx -= inward * nx / length; vz -= inward * nz / length;
+    if (Math.hypot(vx, vz) < 1e-6) break;
+  }
+  out.x = x; out.z = z;
+  return out;
+}
 
 const CRES_VS = `
 attribute vec2 aUV; varying vec2 vUV;
@@ -181,7 +206,7 @@ export function createRaiders(G) {
   /** @returns the foe handle */
   function make(id, o) {
     const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
-    const actor = createHumanoid(G, model, { name: id, tint: o.tint });
+    const actor = createHumanoid(G, model, { name: id, tint: o.tint, shoveSeconds: TIMING.technique.shove.push / SHOVE_SPEED * SHOVE_RECOIL_RATE });
     const guardRng = G.rng.fork('raider-guard-' + id);
     let guardDecisionIn = 0;
     const F = {
@@ -237,13 +262,15 @@ export function createRaiders(G) {
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
         guardDecisionIn = guardRng.range(0.6, 1.2);
         F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
+        F.pushed = false; F.pushLeft = 0;
         actor.overlay(null); actor.play('stance', { fade: 0.3 });
       },
       disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
       get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
-      attack(pattern) {
+      attack(pattern, windup) {
         if (F.out || !F.engaged) return false;
         F.pattern = pattern; F.state = 'approach'; F.t = 0; F.charge = null; F.struck = 0;
+        if (windup !== undefined) beginWindup(F, windup);
         return true;
       },
       feint() { if (F.out || F.busy || F.state === 'guard' || F.state === 'stagger') return; F.state = 'feint'; F.t = 0; actor.play('slash', { fade: 0.15, loop: false, from: CLIP.slash.from, speed: 0.9 }); ev('combat:feint', { foe: F }); },
@@ -253,7 +280,7 @@ export function createRaiders(G) {
         guardDecisionIn -= dt;
         if (guardDecisionIn > 0) return false;
         guardDecisionIn = guardRng.range(0.9, 1.4);
-        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(0.55, 0.85));
+        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(...TIMING.foeGuardHold));
       },
       /** a deflected strike: p6_motion — a blow caught out of his ready stance (TIMING.catch) is a PARRY (148's blade catch); a blow on a
        *  guard he already held is a BLOCK: the guard stays and the blow rocks him back (p6_motion fix: the spine flinch away from Dhari —
@@ -266,7 +293,7 @@ export function createRaiders(G) {
       /** poise damage; returns 'down' | 'flinch' | 'armor' */
       hurt(dmg) {
         if (F.out) return 'out';
-        F.poise = Math.max(0, F.poise - dmg); F.lastHitT = G.time.now;
+        F.poise = Math.max(F.engaged?.sparring ? 1 : 0, F.poise - dmg); F.lastHitT = G.time.now;
         F.streak = G.time.now - F.lastStreakT < 2.2 ? F.streak + 1 : 1; F.lastStreakT = G.time.now;
         if (F.poise <= 0) return 'down';
         // A hit during his guard raise deals full poise damage. If he is still standing, his blade keeps rising.
@@ -276,10 +303,18 @@ export function createRaiders(G) {
         F.stagger(0.35); return 'flinch';
       },
       lastStreakT: -99,
-      stagger(sec) {
+      stagger(sec, stepSpeed = 0.9) {
         if (F.out) return;
         hideTele(F); F.pattern = null; F.state = 'stagger'; F.t = 0; F.staggerT = sec;
+        F.pushed = false; F.pushLeft = 0; F.staggerStep = stepSpeed;
         actor.play('stagger', { fade: 0.06, loop: false, from: 0.04, speed: sec > 0.5 ? 1.0 : 1.5 });   // p6_motion: Hit_Reaction_1 (the heavy counter keeps 'hit')
+      },
+      shove(dx, dz, distance) {
+        if (F.out) return;
+        F.stagger(TIMING.technique.shove.opening);
+        const length = Math.hypot(dx, dz) || 1;
+        F.pushed = true; F.pushX = dx / length; F.pushZ = dz / length; F.pushLeft = distance; F.heavyT = 0;
+        actor.play('shoveRecoil', { fade: 0.05, loop: false, speed: SHOVE_RECOIL_RATE }); F.flinch(dx, dz, 12);
       },
       knockDown(dirX, dirZ) {
         hideTele(F); F.pattern = null; F.out = true; F.state = 'down'; F.t = 0; F.downT = 0; F.aim = null;
@@ -398,11 +433,12 @@ export function createRaiders(G) {
     const Tm = T(), r = Tm.tele[F.style] || Tm.tele.basic, ctx = F.engaged;
     let t = r[0] + G.rng.next() * (r[1] - r[0]);
     if (ctx) t += (ctx.teleAdd ? ctx.teleAdd(F) : 0);
+    if (F.ringTactics && F.pattern === 'thrust') t += F.ringTactics.telegraph;
     return t;
   }
-  function beginWindup(F) {
+  function beginWindup(F, windup) {
     const Tm = T(), pat = F.pattern, ctx = F.engaged;
-    F.state = 'windup'; F.t = 0; F.tele = pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0);
+    F.state = 'windup'; F.t = 0; F.tele = windup ?? (pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0));
     F.hits = pat === 'double' ? 2 : 1; F.struck = 0;
     strikeSpec(F, pat === 'thrust' ? 'thrust' : 'slash');
     const tgt = ctx.target();
@@ -444,6 +480,7 @@ export function createRaiders(G) {
     if (!ctx) { if (F.aim) { const p = pointOf(F.aim.root ? F.aim.root : F.aim); F.actor.face(yawOf(p.x - F.pos.x, p.z - F.pos.z), 6); } return; }
     const tgt = ctx.target(), dx = tgt.x - F.pos.x, dz = tgt.z - F.pos.z, dist = Math.hypot(dx, dz) || 1e-3, toT = yawOf(dx, dz);
     F.t += dt;
+    if (F.ringTactics) F.ringTactics.update(dt);
     let want = 0, mx = 0, mz = 0, faceYaw = toT, faceRate = 7;
     switch (F.state) {
       case 'approach': {
@@ -559,10 +596,24 @@ export function createRaiders(G) {
         if (F.t >= Tm.recover) { F.pattern = null; F.state = 'circle'; F.t = 0; ctx.release(F); }
         break;
       }
-      case 'guard': { F.guardT -= dt; faceRate = 9; if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); } break; }
+      case 'guard': {
+        F.guardT -= dt; faceRate = 9;
+        if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); }
+        else if (F.ringTactics?.recovering) {
+          const step = F.ringTactics; want = Math.hypot(step.x, step.z);
+          if (want) { mx = step.x / want; mz = step.z / want; }
+        }
+        break;
+      }
       case 'stagger': {
-        faceRate = 0; want = F.t < 0.25 ? 0.9 : 0; mx = -dx / dist; mz = -dz / dist;   // pushed back half a step
-        if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
+        faceRate = 0; want = F.t < 0.25 ? (F.staggerStep ?? 0.9) : 0; mx = -dx / dist; mz = -dz / dist;   // parry opens the blade; a landed hit pushes the body
+        if (F.pushed) {
+          if (F.pushLeft <= 0 && F.actor.clip === 'shoveRecoil') {
+            F.actor.play('hit', { fade: 0.16, loop: false, from: F.actor.clipTime, speed: SHOVE_RECOIL_RATE });
+          }
+          const s = Math.min(F.pushLeft, SHOVE_SPEED * dt); F.pushLeft -= s;
+          want = dt > 0 ? s / dt : 0; mx = F.pushX; mz = F.pushZ;
+        } else if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
         if (F.t >= F.staggerT) {
           const g = F.pendingGuard; F.pendingGuard = 0; F.state = 'circle'; F.t = 0;
           if (!(g && F.guard(1.1))) F.actor.play('stance', { fade: 0.2 });   // he may come up guarding
@@ -577,6 +628,28 @@ export function createRaiders(G) {
       if (want < 0) { mx = -mx; mz = -mz; }
       const v = Math.abs(want);
       let nx = F.pos.x + mx * v * dt, nz = F.pos.z + mz * v * dt;
+      if (F.pushed && F.state === 'stagger') {
+        const sx = nx - F.pos.x, sz = nz - F.pos.z;
+        let fraction = 1, other = null;
+        for (const c of G.world.props.colliders) {
+          const t = pushContactFraction(F.pos.x, F.pos.z, sx, sz, c.x, c.z, c.r + 0.35);
+          if (t < fraction) { fraction = t; other = null; }
+        }
+        for (const o of all) if (o !== F && !o.out && o.visible && o.engaged === ctx) {
+          const t = pushContactFraction(F.pos.x, F.pos.z, sx, sz, o.pos.x, o.pos.z, 0.8);
+          if (t < fraction) { fraction = t; other = o; }
+        }
+        if (fraction < 1) {
+          nx = F.pos.x + sx * Math.max(0, fraction - 0.01); nz = F.pos.z + sz * Math.max(0, fraction - 0.01); F.pushLeft = 0;
+          if (other) {
+            other.pendingGuard = 0; other.riposteAt = 0; other.stagger(0.4); ctx.release(other);
+            ev('combat:bump', { foe: F, other });
+          }
+        }
+      } else {
+        slideAroundProps(F.pos.x, F.pos.z, nx - F.pos.x, nz - F.pos.z, G.world.props.colliders, propStep);
+        nx = propStep.x; nz = propStep.z;
+      }
       const ax = nx - tgt.x, az = nz - tgt.z, ad = Math.hypot(ax, az), minD = F.pattern === 'charge' ? 0.7 : 1.05;
       if (ad < minD && ad > 1e-3) { nx = tgt.x + ax / ad * minD; nz = tgt.z + az / ad * minD; }
       const A = ctx.arena;
@@ -589,8 +662,16 @@ export function createRaiders(G) {
       else if (Math.abs(rel) > 2.0) { faceYaw = toT + clamp(wrapPi(rel - Math.PI), -0.6, 0.6); F.back = true; }
       else { faceYaw = toT + clamp(rel, -0.87, 0.87) * Math.min(1, F.moveV / 0.5); F.back = false; }
     } else { F.moveV = damp(F.moveV, 0, 10, dt); F.back = false; }
+    const movingGuard = F.state === 'guard' && F.ringTactics?.recovering && want > 0;
+    if (F.ringTactics && F.actor.overlayClip === 'guard' && !movingGuard) {
+      F.actor.overlay(null, { fade: .06 });
+      if (F.state === 'guard') F.actor.play('guard', { fade: .1 });
+    }
     const locoOK = F.state === 'approach' || F.state === 'circle' || (F.state === 'strike' && F.pattern === 'charge' && !F.charge.sh) || (F.state === 'feint' && (F.t < 0.3 || F.t > 0.55)) || F.state === 'stagger';
-    if (locoOK && F.state !== 'stagger' && F.state !== 'feint') {
+    if (movingGuard) {
+      F.actor.locomotion(F.back ? -F.moveV : F.moveV);
+      if (F.actor.overlayClip !== 'guard') F.actor.overlay('guard', { fade: .1 });
+    } else if (locoOK && F.state !== 'stagger' && F.state !== 'feint') {
       if (F.moveV > 0.12 || F.state === 'approach' || F.pattern === 'charge') { F.actor.locomotion(F.back ? -F.moveV : F.moveV); if (F.actor.overlayClip !== 'stance' && F.moveV < 2.5) F.actor.overlay('stance', { fade: 0.3 }); else if (F.moveV >= 2.5 && F.actor.overlayClip) F.actor.overlay(null, { fade: 0.2 }); }
       else if (F.actor.clip !== 'stance') { F.actor.overlay(null, { fade: 0.25 }); F.actor.play('stance', { fade: 0.3 }); }
     } else if (F.actor.overlayClip && (F.state === 'windup' || F.state === 'strike' || F.state === 'guard' || F.state === 'recover' || F.state === 'chain')) F.actor.overlay(null, { fade: 0.1 });
@@ -677,6 +758,15 @@ export function createRaiders(G) {
         const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
         if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
+        if (F.stepContact) {
+          // Hold the pose Dhari reached until the combat clock resumes, then play the full recoil.
+          if (F.stepContact.at === G.time.now || !d) {
+            const mesh = F.actor.root.children[0];
+            if (mesh) mesh.position.x = F.stepContact.meshX; // feel adds this frame's shake to the unshaken pose
+            feel(F, dt); continue;
+          }
+          F.stepContact = null;
+        }
         const wasStriking = F.state === 'strike';
         if (d > 0) tickFoe(F, d);
         if (F.jaw && F.shoutAge != null) {

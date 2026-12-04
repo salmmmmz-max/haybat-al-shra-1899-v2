@@ -9,11 +9,13 @@ module.exports = function observeSyncAudio() {
   window.AudioContext = function () { const C = new OfflineAudioContext(2, SR * 2, SR); Object.defineProperty(C, 'state', { get: () => 'running' }); Object.defineProperty(C, 'currentTime', { get: () => { return game()?.time.now || 0; } }); C.resume = () => Promise.resolve(); C.suspend = () => Promise.resolve(); window.__hsCtx = C; return C; };
   window.webkitAudioContext = window.AudioContext;
   const idOf = new WeakMap(), dataId = new WeakMap(); window.__hsDataId = dataId; window.__hsIdOf = idOf;
+  const decoded = window.__hsDecoded = new Set(), failed = window.__hsDecodeFailed = new Set();
   const dec0 = BaseAudioContext.prototype.decodeAudioData;
   BaseAudioContext.prototype.decodeAudioData = function (data, ok, err) {
     const id = dataId.get(data);
-    const p = dec0.call(this, data, b => { if (id) idOf.set(b, id); if (ok) ok(b); }, e => { if (err) err(e); });
-    return p.then(b => { if (id) idOf.set(b, id); return b; });
+    const ready = b => { if (id) { idOf.set(b, id); decoded.add(id); } return b; };
+    const p = dec0.call(this, data, b => { ready(b); if (ok) ok(b); }, e => { if (id) failed.add(id); if (err) err(e); });
+    return p.then(ready);
   };
   const edges = new WeakMap(), con0 = AudioNode.prototype.connect;
   AudioNode.prototype.connect = function (d, ...r) { let a = edges.get(this); if (!a) edges.set(this, a = []); a.push(d); return con0.call(this, d, ...r); };
@@ -33,6 +35,23 @@ module.exports = function observeSyncAudio() {
   window.__hsTick = () => { const G = game(); if (!G) return; const t = G.time.now; for (let i = live.length - 1; i >= 0; i--) if (t >= live[i].end || live[i].s.__hsStopped) { const s = live[i].s; live.splice(i, 1); if (s.onended) try { s.onended(); } catch (e) { /* ignore */ } } };
   const stop0 = AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.stop = function (when) { this.__hsStopped = true; const e = S[this.__hsI]; if (e && this.__hsI !== undefined && (when === undefined || when <= e.when + 1e-6) && e.ct + 0 < e.when + 1e-6) { const G = game(); if (!G || G.time.now < e.gt + Math.max(0, e.when - e.ct) - 1e-6) e.cancelled = true; } return stop0.apply(this, arguments); };
+  // For a sustained recording the first audible attack and the loudest echo can be
+  // hundreds of ms apart. Find the first 3 ms within 12 dB RMS of the played window's
+  // strongest 3 ms. Return its centre, including any decoder padding at the start.
+  window.__hsAttack = (buffer, offset, duration) => {
+    const samples = buffer.getChannelData(0), rate = buffer.sampleRate;
+    const begin = Math.round(offset * rate), end = duration == null ? samples.length : Math.min(samples.length, begin + Math.round(duration * rate));
+    const size = Math.round(rate * 0.003), hop = Math.round(rate * 0.001), energy = [];
+    let strongest = 0;
+    for (let i = begin; i + size <= end; i += hop) {
+      let sum = 0;
+      for (let j = i; j < i + size; j++) sum += samples[j] * samples[j];
+      energy.push(sum); strongest = Math.max(strongest, sum);
+    }
+    if (strongest === 0) return Infinity;
+    const first = energy.findIndex(value => value >= strongest * 10 ** (-12 / 10));
+    return (first * hop + size / 2) / rate;
+  };
   /** loudest 10 ms frame (1 ms hop) of a buffer window [a, a + d] → its centre, s after a */
   const envs = new WeakMap();
   window.__hsPeak = (b, a, d) => {

@@ -1,0 +1,589 @@
+{
+  "command": "node tools/build.mjs --dev --harness && node tools/accept_raid.cjs --only R-05,R-06 --verbose",
+  "baseCommit": "8a496bcbf2895be634b62efcb552626ed1cf0385",
+  "method": "Unmodified raid acceptance runner and campaign scripts. Each build ran in its own Chromium process with test mode, 844×390 and 60 Hz fixed simulation. Only the two idle-orbit RNG lines differ between the two integrated trees. The R-06 strike-only bot has six initial seeds for Wadi III and the leader, then two maximum-assistance seeds per matchup.",
+  "builds": {
+    "stock": {
+      "raidersGitBlob": "7d081991017e251b214fe1df04e4bba294192881",
+      "humanoidGitBlob": "10e276390818dfaf6e281c803fc3c5e5a84bab8e",
+      "combatGitBlob": "4be6004ab1f8f200de5563ff953d15c4588ba163",
+      "runnerGitBlob": "77271cb278fc2522dc5e48fe8146557547833299",
+      "fixtureGitBlob": "1a3a27af4d86390d55d0f98059d187ae60e1792a",
+      "harnessSHA256": "82edba21345d0aa7104f6ca2e7005eb0475110a89fc13f16af37b0e76d9b854a",
+      "rawReportSHA256": "8bdeeab31900f3225bc384d03f03d1f1e7f1ab241836b74601d89e47d89f55f1",
+      "pass": true,
+      "exitCode": 0,
+      "pageErrors": [],
+      "R05": {
+        "pass": true,
+        "wallSeconds": 16.17,
+        "branches": {
+          "spare": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "double",
+              "charge",
+              "thrust",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.spare",
+            "flag": "spare",
+            "saved": "spare",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          },
+          "ransom": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "slash",
+              "charge",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.ransom",
+            "flag": "ransom",
+            "saved": "ransom",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          }
+        }
+      },
+      "R06": {
+        "pass": true,
+        "wallSeconds": 117.01,
+        "summary": {
+          "fencerAllWonAtHelp0": true,
+          "masherLostWave3Seeds": "3/6",
+          "masherLostDuelSeeds": "1/6",
+          "masherThenWonWithHelp": true,
+          "masherWinsAtHelp3": true
+        },
+        "fencer": [
+          {
+            "seed": 1,
+            "fights": [
+              "r_wadi.1:won@0 6s kd0 parries1",
+              "r_wadi.2:won@0 7s kd0 parries2",
+              "r_wadi.3:won@0 13s kd0 parries3",
+              "r_duel:won@0 17s kd0 parries1"
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "fights": [
+              "r_wadi.1:won@0 5s kd0 parries1",
+              "r_wadi.2:won@0 7s kd0 parries2",
+              "r_wadi.3:won@0 14s kd0 parries3",
+              "r_duel:won@0 17s kd0 parries2"
+            ],
+            "errors": []
+          }
+        ],
+        "masherW3": [
+          {
+            "seed": 1,
+            "tries": "w0/kd2/24s"
+          },
+          {
+            "seed": 2,
+            "tries": "d0/kd3/22s w1/kd0/12s"
+          },
+          {
+            "seed": 3,
+            "tries": "w0/kd2/25s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd2/23s"
+          },
+          {
+            "seed": 5,
+            "tries": "d0/kd3/23s w1/kd0/13s"
+          },
+          {
+            "seed": 6,
+            "tries": "d0/kd3/22s w1/kd0/13s"
+          }
+        ],
+        "masherDuel": [
+          {
+            "seed": 1,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 2,
+            "tries": "w0/kd2/27s"
+          },
+          {
+            "seed": 3,
+            "tries": "d0/kd3/26s w1/kd1/19s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 5,
+            "tries": "w0/kd2/27s"
+          },
+          {
+            "seed": 6,
+            "tries": "w0/kd2/28s"
+          }
+        ],
+        "maximumHelp": [
+          {
+            "kind": 1,
+            "seed": 7,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 1,
+            "seed": 8,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 8,
+            "tries": "w3/kd0/10s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          }
+        ]
+      }
+    },
+    "integratedWithoutOrbit": {
+      "raidersGitBlob": "10174b9ab1ce37b2ba31bd2c7786465a7bbaf525",
+      "humanoidGitBlob": "8acda8ba9bb28859ca61185596c4b8665ec515dd",
+      "combatGitBlob": "f21c74c6a25e9c58d5717d0b48e1e6635c1fc98d",
+      "runnerGitBlob": "77271cb278fc2522dc5e48fe8146557547833299",
+      "fixtureGitBlob": "1a3a27af4d86390d55d0f98059d187ae60e1792a",
+      "harnessSHA256": "ee8a16a792cf85f52722eafbc93de0429babf266d52a42ccf7a7f895ca246c30",
+      "rawReportSHA256": "3e5a2deba37c23a2fb41350931d6dfb0d9a6744dc49e0b16a9f1da2ae74fc541",
+      "pass": true,
+      "exitCode": 0,
+      "pageErrors": [],
+      "R05": {
+        "pass": true,
+        "wallSeconds": 20.53,
+        "branches": {
+          "spare": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "double",
+              "charge",
+              "thrust",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.spare",
+            "flag": "spare",
+            "saved": "spare",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          },
+          "ransom": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "slash",
+              "charge",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.ransom",
+            "flag": "ransom",
+            "saved": "ransom",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          }
+        }
+      },
+      "R06": {
+        "pass": true,
+        "wallSeconds": 118.88,
+        "summary": {
+          "fencerAllWonAtHelp0": true,
+          "masherLostWave3Seeds": "3/6",
+          "masherLostDuelSeeds": "1/6",
+          "masherThenWonWithHelp": true,
+          "masherWinsAtHelp3": true
+        },
+        "fencer": [
+          {
+            "seed": 1,
+            "fights": [
+              "r_wadi.1:won@0 6s kd0 parries1",
+              "r_wadi.2:won@0 7s kd0 parries2",
+              "r_wadi.3:won@0 13s kd0 parries3",
+              "r_duel:won@0 17s kd0 parries1"
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "fights": [
+              "r_wadi.1:won@0 5s kd0 parries1",
+              "r_wadi.2:won@0 7s kd0 parries2",
+              "r_wadi.3:won@0 14s kd0 parries3",
+              "r_duel:won@0 17s kd0 parries2"
+            ],
+            "errors": []
+          }
+        ],
+        "masherW3": [
+          {
+            "seed": 1,
+            "tries": "w0/kd2/24s"
+          },
+          {
+            "seed": 2,
+            "tries": "d0/kd3/22s w1/kd0/12s"
+          },
+          {
+            "seed": 3,
+            "tries": "w0/kd2/25s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd2/23s"
+          },
+          {
+            "seed": 5,
+            "tries": "d0/kd3/23s w1/kd0/13s"
+          },
+          {
+            "seed": 6,
+            "tries": "d0/kd3/22s w1/kd0/13s"
+          }
+        ],
+        "masherDuel": [
+          {
+            "seed": 1,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 2,
+            "tries": "w0/kd2/27s"
+          },
+          {
+            "seed": 3,
+            "tries": "d0/kd3/26s w1/kd1/19s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 5,
+            "tries": "w0/kd2/27s"
+          },
+          {
+            "seed": 6,
+            "tries": "w0/kd2/28s"
+          }
+        ],
+        "maximumHelp": [
+          {
+            "kind": 1,
+            "seed": 7,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 1,
+            "seed": 8,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 8,
+            "tries": "w3/kd0/10s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          }
+        ]
+      }
+    },
+    "integratedWithOrbit": {
+      "raidersGitBlob": "346c61604927a029f2f80c0908b4415ec534fe82",
+      "humanoidGitBlob": "8acda8ba9bb28859ca61185596c4b8665ec515dd",
+      "combatGitBlob": "f21c74c6a25e9c58d5717d0b48e1e6635c1fc98d",
+      "runnerGitBlob": "77271cb278fc2522dc5e48fe8146557547833299",
+      "fixtureGitBlob": "1a3a27af4d86390d55d0f98059d187ae60e1792a",
+      "harnessSHA256": "a4d1c48fecc8b00756dd9c7bb9e472a3153ce860c91fed90906f70d509f3c4a4",
+      "rawReportSHA256": "7bd5a1ae68f6ccc8219b59a929cfb37eddca02413010fe0ab90b2b7dfe1b70a1",
+      "pass": false,
+      "exitCode": 1,
+      "pageErrors": [],
+      "R05": {
+        "pass": true,
+        "wallSeconds": 16.83,
+        "branches": {
+          "spare": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "double",
+              "charge",
+              "thrust",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.spare",
+            "flag": "spare",
+            "saved": "spare",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          },
+          "ransom": {
+            "pass": true,
+            "leaderAttacks": [
+              "hitch",
+              "slash",
+              "charge",
+              "double"
+            ],
+            "circleFeints": 0,
+            "feinted": true,
+            "charged": true,
+            "leaderDown": true,
+            "yieldLine": true,
+            "choice": "r_duel.choice.ransom",
+            "flag": "ransom",
+            "saved": "ransom",
+            "haybah": 0,
+            "readLater": true,
+            "errors": []
+          }
+        }
+      },
+      "R06": {
+        "pass": false,
+        "wallSeconds": 137.66,
+        "summary": {
+          "fencerAllWonAtHelp0": true,
+          "masherLostWave3Seeds": "0/6",
+          "masherLostDuelSeeds": "0/6",
+          "masherThenWonWithHelp": true,
+          "masherWinsAtHelp3": true
+        },
+        "fencer": [
+          {
+            "seed": 1,
+            "fights": [
+              "r_wadi.1:won@0 6s kd0 parries1",
+              "r_wadi.2:won@0 6s kd0 parries2",
+              "r_wadi.3:won@0 11s kd0 parries3",
+              "r_duel:won@0 16s kd0 parries2"
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "fights": [
+              "r_wadi.1:won@0 5s kd0 parries1",
+              "r_wadi.2:won@0 7s kd0 parries2",
+              "r_wadi.3:won@0 15s kd0 parries4",
+              "r_duel:won@0 17s kd0 parries2"
+            ],
+            "errors": []
+          }
+        ],
+        "masherW3": [
+          {
+            "seed": 1,
+            "tries": "w0/kd2/22s"
+          },
+          {
+            "seed": 2,
+            "tries": "w0/kd2/22s"
+          },
+          {
+            "seed": 3,
+            "tries": "w0/kd1/21s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd1/22s"
+          },
+          {
+            "seed": 5,
+            "tries": "w0/kd2/26s"
+          },
+          {
+            "seed": 6,
+            "tries": "w0/kd1/18s"
+          }
+        ],
+        "masherDuel": [
+          {
+            "seed": 1,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 2,
+            "tries": "w0/kd2/26s"
+          },
+          {
+            "seed": 3,
+            "tries": "w0/kd2/26s"
+          },
+          {
+            "seed": 4,
+            "tries": "w0/kd1/24s"
+          },
+          {
+            "seed": 5,
+            "tries": "w0/kd2/27s"
+          },
+          {
+            "seed": 6,
+            "tries": "w0/kd2/26s"
+          }
+        ],
+        "maximumHelp": [
+          {
+            "kind": 1,
+            "seed": 7,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 1,
+            "seed": 8,
+            "tries": "w3/kd0/6s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 2,
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 7,
+            "tries": "w3/kd0/10s",
+            "won": true
+          },
+          {
+            "kind": 3,
+            "seed": 8,
+            "tries": "w3/kd0/11s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 7,
+            "tries": "w3/kd0/8s",
+            "won": true
+          },
+          {
+            "kind": "duel",
+            "seed": 8,
+            "tries": "w3/kd0/8s",
+            "won": true
+          }
+        ]
+      }
+    }
+  }
+}

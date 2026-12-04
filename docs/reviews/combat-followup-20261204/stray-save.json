@@ -1,0 +1,33 @@
+{
+  "source": "5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+  "scope": "Production world-save codec, primary/backup selection, legacy migration and actual activity completion. Isolated in-memory storage held seeded checkpoints. The browser scene is covered separately.",
+  "stage": "free",
+  "day": 2,
+  "phase": "morning",
+  "restoredLeg": 2,
+  "expected": "One scored catch with original seed, elapsed time and errors, one awarded journal deed, both written copies resume with no pending trail, repeat catch returns null.",
+  "columns": [
+    "entry",
+    "inputCopy",
+    "savedLeg",
+    "seed",
+    "seconds",
+    "errors",
+    "attemptId",
+    "award",
+    "writtenCopiesVerified",
+    "repeatAwards"
+  ],
+  "cases": [
+    ["fresh", "fresh", 2, 1899, 60, 0, 1, true, 2, 0],
+    ["v1 pre-camp", "a", 4, 1234, 67.5, 1, 1, true, 2, 0],
+    ["v1 pre-camp", "b", 4, 1234, 67.5, 1, 1, true, 2, 0],
+    ["v2 pre-camp", "a", 2, 1234, 67.5, 1, 1, true, 2, 0],
+    ["v2 pre-camp", "b", 2, 1234, 67.5, 1, 1, true, 2, 0],
+    ["v2 paired", "a", 2, 1899, 60, 0, 1, true, 2, 0],
+    ["v2 paired", "b", 2, 1899, 60, 0, 1, true, 2, 0],
+    ["v3 paired", "a", 2, 1899, 60, 0, 1, true, 2, 0],
+    ["v3 paired", "b", 2, 1899, 60, 0, 1, true, 2, 0]
+  ],
+  "pass": true
+}

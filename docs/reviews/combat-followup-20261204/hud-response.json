@@ -1,0 +1,97 @@
+{
+  "baseline": "8a496bc",
+  "viewport": [
+    568,
+    320
+  ],
+  "route": "/?try=combat&dev=1&seed=71&q=low",
+  "setup": "Chromium touch emulation, start the shove drill. Step its real sword AI until windup has 0.08 s left. Touch guard or dodge, release, inspect the rendered HUD. Switch to keyboard with an unmapped key and let 160 simulation ticks elapse. No counter state or HUD event is injected. The software renderer is disabled between native HUD samples.",
+  "before": [
+    {
+      "gesture": "guard",
+      "open": {
+        "device": "touch",
+        "action": "ادفع",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": true
+      },
+      "switched": {
+        "device": "keyboard",
+        "action": "ادفع",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": true
+      },
+      "closed": {
+        "device": "keyboard",
+        "action": "اكسر",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": false
+      }
+    },
+    {
+      "gesture": "dodge",
+      "open": {
+        "device": "touch",
+        "action": "ادفع",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": true
+      },
+      "switched": {
+        "device": "keyboard",
+        "action": "ادفع",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": true
+      },
+      "closed": {
+        "device": "keyboard",
+        "action": "اكسر",
+        "prompt": "بعد الصدّ: «رُدّ» أو «ادفع»",
+        "counter": false
+      }
+    }
+  ],
+  "after": [
+    {
+      "gesture": "guard",
+      "open": {
+        "device": "touch",
+        "action": "ادفع",
+        "prompt": "«رُدّ» بالسيف أو «ادفع»",
+        "counter": true
+      },
+      "switched": {
+        "device": "keyboard",
+        "action": "ادفع",
+        "prompt": "J للردّ أو L للدفع",
+        "counter": true
+      },
+      "closed": {
+        "device": "keyboard",
+        "action": "اكسر",
+        "prompt": null,
+        "counter": false
+      }
+    },
+    {
+      "gesture": "dodge",
+      "open": {
+        "device": "touch",
+        "action": "ادفع",
+        "prompt": "«رُدّ» بالسيف أو «ادفع»",
+        "counter": true
+      },
+      "switched": {
+        "device": "keyboard",
+        "action": "ادفع",
+        "prompt": "J للردّ أو L للدفع",
+        "counter": true
+      },
+      "closed": {
+        "device": "keyboard",
+        "action": "اكسر",
+        "prompt": null,
+        "counter": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "task": "Runtime API contract and production stubfill dependency inspection",
+  "at": "2026-12-04T22:07:23.493Z",
+  "harness": "/harness/harness.html?m=api&test=1",
+  "browserExecutable": "/tmp/chromium",
+  "rendererEvidence": "Automated Chromium with SwiftShader; no physical phone claim",
+  "harnessBundleSha256": "e40a6f3f32ef87373ec6e23e312c497ded8751ef58b6f209ded538a89312e2e0",
+  "ready": true,
+  "error": null,
+  "api": {
+    "missing": [],
+    "checked": 279
+  },
+  "currentCombatActionStatePresent": true,
+  "runtimeTree": {
+    "stubs": [
+      "G.loop.systems.23.sys.step",
+      "G.loop.systems.23.sys.step.prototype.constructor"
+    ],
+    "wrapped": [
+      "G.loop.systems.18.sys.fire"
+    ],
+    "objects": 10069,
+    "functions": 2476,
+    "getterCountNotInvoked": 139,
+    "errors": [],
+    "cappedPathCount": 142,
+    "cappedPathExamples": [
+      "G.scene.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0.children",
+      "G.scene.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0.up",
+      "G.scene.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0.position"
+    ],
+    "limits": {
+      "maxDepth": 24,
+      "maxObjects": 150000,
+      "gettersInvoked": false,
+      "domAndTypedArrayPayloadsTraversed": false
+    }
+  },
+  "instanceFactories": {
+    "fire": {
+      "stub": false,
+      "wrappedMarker": true,
+      "functionSource": "(...a) => {\n      const h3 = fire2(...a);\n      fill2(h3, \"fire\", { setBeacon() {\n      } });\n      return h3;\n    }"
+    },
+    "trail": {
+      "stub": false,
+      "wrappedMarker": false,
+      "functionSource": "(...a) => {\n      const h3 = trail(...a);\n      fill2(h3, \"trail\", { setVisible() {\n      }, setReveal() {\n      }, remove() {\n      } });\n      return h3;\n    }"
+    },
+    "npc": {
+      "stub": false,
+      "wrappedMarker": false,
+      "functionSource": "(...a) => {\n      const n = spawn(...a);\n      fill2(n, \"npc\", { followTrail() {\n      }, speak() {\n      }, lookAtPlayer() {\n      }, ride() {\n      }, unride() {\n      }, stop() {\n      }, follow() {\n      }, goTo: ok() });\n      if (n && n.actor) patchActor(n.actor);\n      return n;\n    }"
+    },
+    "camel": {
+      "stub": false,
+      "wrappedMarker": false,
+      "functionSource": "(...a) => {\n      const c2 = spawn(...a);\n      fill2(c2, \"camel\", { goTo: ok(), follow() {\n      }, flee: ok(), stop() {\n      }, pose: ok(), lookAt() {\n      }, setSpeed() {\n      }, gait: \"idle\", setTint() {\n      }, setScale() {\n      }, setVisible() {\n      }, face() {\n      } });\n      return c2;\n    }"
+    }
+  },
+  "instanceScans": {
+    "playerHumanoid": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 8206,
+      "functions": 1604,
+      "getterCountNotInvoked": 6,
+      "errors": [],
+      "cappedPathCount": 59,
+      "cappedPathExamples": [
+        "playerHumanoid.root.parent.children.50.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0",
+        "playerHumanoid.root.parent.children.50.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.1",
+        "playerHumanoid.root.parent.children.50.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.2"
+      ],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "existingNpc": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 8271,
+      "functions": 1621,
+      "getterCountNotInvoked": 10,
+      "errors": [],
+      "cappedPathCount": 81,
+      "cappedPathExamples": [
+        "existingNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children",
+        "existingNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.up",
+        "existingNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.position"
+      ],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "existingCamel": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 8270,
+      "functions": 1608,
+      "getterCountNotInvoked": 7,
+      "errors": [],
+      "cappedPathCount": 46,
+      "cappedPathExamples": [
+        "existingCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0",
+        "existingCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.1",
+        "existingCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.2"
+      ],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "fireHandle": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 5,
+      "functions": 3,
+      "getterCountNotInvoked": 0,
+      "errors": [],
+      "cappedPathCount": 0,
+      "cappedPathExamples": [],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "trailHandle": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 6,
+      "functions": 5,
+      "getterCountNotInvoked": 0,
+      "errors": [],
+      "cappedPathCount": 0,
+      "cappedPathExamples": [],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "spawnedNpc": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 9275,
+      "functions": 1771,
+      "getterCountNotInvoked": 10,
+      "errors": [],
+      "cappedPathCount": 130,
+      "cappedPathExamples": [
+        "spawnedNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children",
+        "spawnedNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.up",
+        "spawnedNpc.actor.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.position"
+      ],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    },
+    "spawnedCamel": {
+      "stubs": [],
+      "wrapped": [],
+      "objects": 9350,
+      "functions": 1784,
+      "getterCountNotInvoked": 7,
+      "errors": [],
+      "cappedPathCount": 69,
+      "cappedPathExamples": [
+        "spawnedCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.0",
+        "spawnedCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.1",
+        "spawnedCamel.root.parent.children.49.children.0.children.0.children.0.skeleton.bones.0.children.0.children.0.children.0.children.0.children.0.children.2"
+      ],
+      "limits": {
+        "maxDepth": 24,
+        "maxObjects": 150000,
+        "gettersInvoked": false,
+        "domAndTypedArrayPayloadsTraversed": false
+      }
+    }
+  },
+  "instanceErrors": [],
+  "harnessErrors": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "warnings": [
+    "[props] model \"camelsit\" unavailable — stand-in"
+  ],
+  "httpErrors": [],
+  "harnessBundleUnchanged": true,
+  "pass": true,
+  "inspectionScope": "Contract check covers the 279 fields and instance-handle methods defined by harness/api.js. Supplemental _stub enumeration walks own properties with cycle detection and explicit depth/object caps; getter values and inaccessible function closures are not exhaustive. The prototype.constructor path is an alias of its marked function, not a second fallback."
+}

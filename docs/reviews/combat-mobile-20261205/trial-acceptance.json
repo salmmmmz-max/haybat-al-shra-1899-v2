@@ -1,0 +1,354 @@
+{
+  "pass": true,
+  "viewport": [
+    568,
+    320
+  ],
+  "textScale": 1.3,
+  "renderer": "Chromium/SwiftShader, trusted browser touch; no physical iPhone or listening claim",
+  "results": [
+    {
+      "round": "guard-break",
+      "result": "ضبطت الحركة · ٢ من ٢ كسرت حراسته وهي مرفوعة."
+    },
+    {
+      "round": "held-guard-replay",
+      "result": "انتهت المحاولة. كسرت حراسته وهي مرفوعة."
+    },
+    {
+      "round": "earned-shove",
+      "result": "ضبطت الحركة · ٢ من ٢ دفعت خصمك وقت الفرصة."
+    },
+    {
+      "round": "three-foe-win",
+      "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٠ ضربات ضبطت توقيت الردّ وأصبت خصمك."
+    },
+    {
+      "round": "three-foe-defeat",
+      "result": "غلبوك هالمرة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٩ ضربات وصلتك الضربة. راقب إشارة الخصم قبل الصدّ."
+    },
+    {
+      "round": "defeat-retry",
+      "result": "غلبوك هالمرة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٩ ضربات وصلتك الضربة. راقب إشارة الخصم قبل الصدّ."
+    },
+    {
+      "round": "pause-change-drill",
+      "result": "returned to lesson selection during a live round"
+    }
+  ],
+  "persistentCopies": 4,
+  "starts": [
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "practice-exchange",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-shove",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    }
+  ],
+  "events": [
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "start",
+      "guarded": false
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "hit",
+      "guarded": true
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "start",
+      "guarded": false
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "hit",
+      "guarded": true
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-break",
+      "result": "ended"
+    },
+    {
+      "name": "start",
+      "id": "practice-exchange",
+      "poise": 100
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "start",
+      "guarded": false
+    },
+    {
+      "name": "technique",
+      "kind": "break",
+      "phase": "hit",
+      "guarded": true
+    },
+    {
+      "name": "end",
+      "id": "practice-exchange",
+      "result": "ended"
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-shove",
+      "poise": 100
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "technique",
+      "kind": "shove",
+      "phase": "start",
+      "guarded": false
+    },
+    {
+      "name": "technique",
+      "kind": "shove",
+      "phase": "hit",
+      "guarded": false
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "technique",
+      "kind": "shove",
+      "phase": "start",
+      "guarded": false
+    },
+    {
+      "name": "technique",
+      "kind": "shove",
+      "phase": "hit",
+      "guarded": false
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-shove",
+      "result": "ended"
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-1"
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-2"
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-0"
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-2"
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-0"
+    },
+    {
+      "name": "parry"
+    },
+    {
+      "name": "hit",
+      "kind": "counter",
+      "on": "trial-0"
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-spar",
+      "result": "won"
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-spar",
+      "result": "defeat"
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "hit",
+      "kind": "hit",
+      "on": "player"
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-spar",
+      "result": "defeat"
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    },
+    {
+      "name": "end",
+      "id": "combat-trial-break",
+      "result": "ended"
+    }
+  ],
+  "errors": []
+}

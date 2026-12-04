@@ -34,7 +34,7 @@ const LST = 18.0;                                        // the night sky's star
 // the wadi floor: gravel discs down the trough (surface only — the land itself is chapter 1's)
 const WADI = [5, 17, 29, 41, 53, 65, 77, 89, 101].map((z, i) => ({ x: 218 + (i % 3 - 1) * 2.5 + (z > 60 ? 4 : 0), z, r: 11 }));
 
-const OWN = { arrive: { x: -17, z: 10 }, camelSpot: { x: -21, z: 13.5 }, sleep: { x: 0.6, z: -2.4 },
+const OWN = { arrive: { x: -17, z: 10 }, camelSpot: { x: -21, z: 13.5 }, sleep: { x: 0.6, z: -2.4 }, sandLine: { x: -7, z: 7 },
   lookout: { x: -189, z: 95 }, wadi: { x: 222, z: 55 }, rocks: { x: 92, z: 101 }, ridgeStone: { x: 60, z: 52 } };
 export const LANDMARKS = { camp: { x: 0, z: 0 }, ridge: { x: 34, z: 56 }, lookout: OWN.lookout, wadi: OWN.wadi, rocks: OWN.rocks };
 
@@ -112,6 +112,10 @@ const BEATS = {
       radius: 3, onUse: () => W.openProgress(true) });
     if (W.progress.stage === 'free') I.add({ id: 'w_misfer', at: G.actors.npcs.get('misfer').pos,
       label: 'w.camp.askMisfer', radius: 3, onUse: () => W.openProgress('shoot') });
+    if (W.progress.stage === 'free' && !W.progress.camp.active && !W.progress.stray.active) {
+      I.add({ id: 'w_sand_line', at: L.poi('sandLine'), label: 'w.sandLine.play', radius: 3.2,
+        onUse: () => W.startSandLine() });
+    }
     if (W.progress.stage === 'free' && (guest.endingReady || guest.ended)) I.add({ id: 'w_guest_council',
       at: G.actors.npcs.get('mani').pos, label: guest.ended ? 'w.guest.revisitEnding' : 'w.guest.openCouncil',
       radius: 3, onUse: () => W.requestGuestEnding() });
@@ -135,6 +139,16 @@ const BEATS = {
     if (W.want !== 'sleep') return;
     if (pl.pose) pl.pose('sit');
     await d.fade(true, G.state.fastText ? 0.05 : 1.2);
+  },
+  async w_sand_line(G, L, d) {
+    const { runSandLine } = await d.wrap(import('./sand-line.js'));
+    let again;
+    do {
+      const result = await runSandLine(G, d, L.poi('sandLine'));
+      if (result.winner === 'exit') return;
+      const title = { player: 'w.sandLine.win', opponent: 'w.sandLine.loss', draw: 'w.sandLine.draw' }[result.winner];
+      again = await d.choice(title, [{ key: 'w.sandLine.again', value: true }, { key: 'w.sandLine.return', value: false }], result);
+    } while (again);
   },
   /** under black: the day advances (world.advanceDay saves), the morning is staged; w_free fades in on it */
   async w_sleep(G, L, d) {
@@ -226,6 +240,7 @@ export function makeRegion(L1) {
         showReturnedStray(G, L);
       }, run: BEATS.w_free },
       { id: 'w_sleep', startBlack: true, run: BEATS.w_sleep },
+      { id: 'w_sand_line', run: BEATS.w_sand_line },
     ],
   };
 }

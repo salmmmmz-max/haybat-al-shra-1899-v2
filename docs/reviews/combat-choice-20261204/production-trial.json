@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "build": "0.0.0-mx95tlai",
+  "viewport": [
+    568,
+    320
+  ],
+  "path": "/?try=combat",
+  "trustedTouch": true,
+  "steps": [
+    "start",
+    "choose guard-break lesson",
+    "visible technique button",
+    "tap technique"
+  ],
+  "devApiExposed": false,
+  "pageErrors": [],
+  "scope": "Production entry smoke in Chromium/SwiftShader; complete gameplay rounds validated separately."
+}

@@ -75,6 +75,20 @@ const broken = arg >= 0 ? process.argv[arg + 1] : null;
         await page.getByRole('button',{name:'رجوع للمضرب',exact:true}).tap();
         assert.equal(await board.count(),0);
         assert.equal(await page.evaluate(()=>__hs.G.input.locked),false);
+        const beforeSpar = await page.evaluate(() => {
+          __hs.G.state.autoPlay = false;
+          __hs.G.state.fastText = false;
+          return __hs.G.sys.world.progress;
+        });
+        await page.getByRole('button',{name:'يومي في المضرب',exact:true}).tap();
+        await board.getByRole('button',{name:'العب خط الرمل',exact:true}).tap();
+        const opened = await page.evaluate(() => __hs.until(G => G.state.beat === 'w_sand_line'
+          && document.querySelector('.choices:not(.hidden) button:not(.lock)'), 1800));
+        assert.notEqual(opened,-1,'camp board offers the friendly match');
+        await page.getByRole('button',{name:'انهِ المناوشة',exact:true}).tap();
+        assert.notEqual(await page.evaluate(()=>__hs.until(G=>G.state.beat==='w_free',300)),-1,'return to camp');
+        assert.deepEqual(await page.evaluate(()=>__hs.G.sys.world.progress),beforeSpar,'declining preserves camp progress');
+        reached.push('sand-line');
         assert.equal(await page.evaluate(()=>localStorage.getItem('hs1899.save.v1')),story);
         assert.deepEqual(errors,[]);
         results.push({viewport,textScale:1.3,activities,reached,tabs,overflow,errors,pass:true});

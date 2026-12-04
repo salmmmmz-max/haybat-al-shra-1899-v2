@@ -1,0 +1,175 @@
+{
+  "cases": [
+    {
+      "kind": "body",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [
+        {
+          "foe": "push-primary",
+          "other": "push-second",
+          "sinceHit": 0.3,
+          "preStepDistance": 0.877,
+          "postStepDistance": 0.8466
+        }
+      ],
+      "staggerCalls": [
+        2,
+        1,
+        0
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.041,
+      "minBodyDistance": 0.8466,
+      "minPropClearance": null,
+      "afterShovePropClearance": null,
+      "maxArenaRadius": 3.055858,
+      "displacement": 1.046221,
+      "pushDisplacement": 0.9074,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle",
+        "circle",
+        "guard"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "prop",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.041,
+      "minBodyDistance": null,
+      "minPropClearance": 0.001577,
+      "afterShovePropClearance": 0.000991,
+      "maxArenaRadius": 2.568401,
+      "displacement": 0.563312,
+      "pushDisplacement": 0.422666,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "arena",
+      "hz": 20,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.041,
+      "minBodyDistance": null,
+      "minPropClearance": null,
+      "afterShovePropClearance": null,
+      "maxArenaRadius": 2.5,
+      "displacement": 0.559,
+      "pushDisplacement": 0.559,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "body",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [
+        {
+          "foe": "push-primary",
+          "other": "push-second",
+          "sinceHit": 0.316667,
+          "preStepDistance": 0.817,
+          "postStepDistance": 0.815533
+        }
+      ],
+      "staggerCalls": [
+        2,
+        1,
+        0
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.047667,
+      "minBodyDistance": 0.815533,
+      "minPropClearance": null,
+      "afterShovePropClearance": null,
+      "maxArenaRadius": 2.849467,
+      "displacement": 0.9018,
+      "pushDisplacement": 0.9018,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle",
+        "circle",
+        "guard"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "prop",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.047667,
+      "minBodyDistance": null,
+      "minPropClearance": 0.000526,
+      "afterShovePropClearance": 0.00049,
+      "maxArenaRadius": 2.522209,
+      "displacement": 0.528574,
+      "pushDisplacement": 0.417066,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    },
+    {
+      "kind": "arena",
+      "hz": 60,
+      "parries": 1,
+      "shoves": 1,
+      "whiffs": 0,
+      "bumps": [],
+      "staggerCalls": [
+        2
+      ],
+      "hitsTaken": 0,
+      "contactDistance": 1.047667,
+      "minBodyDistance": null,
+      "minPropClearance": null,
+      "afterShovePropClearance": null,
+      "maxArenaRadius": 2.5,
+      "displacement": 0.552333,
+      "pushDisplacement": 0.552333,
+      "secondaryRecovered": true,
+      "finalStates": [
+        "circle"
+      ],
+      "pass": true
+    }
+  ],
+  "harnessErrors": [],
+  "scope": "Real production enemy AI, input sampler and combat/raider update. Controlled starting positions; no direct shove or counter writes. Software WebGL, not physical phone performance or animation quality.",
+  "browserErrors": []
+}
