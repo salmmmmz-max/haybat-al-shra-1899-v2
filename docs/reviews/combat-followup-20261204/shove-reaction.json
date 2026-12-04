@@ -1,0 +1,216 @@
+{
+  "baseline": "8a496bc",
+  "comparison": "Same seeded low-tier 844×390 native combat harness at 60 Hz, real input through a parry and shove, or a guard and guard break. Same baked GLBs on both builds. Basic and leader each begin face to face on the level test arena. Simulation time pauses with hitstop.",
+  "change": "The recipient uses its own hit upper body and backstep hips and legs. One lower-body cycle spans the requested push distance / push speed. Upon stopping against a body, prop, boundary or open sand the pose crosses back into the continuing hit. The track values are shared with the loaded asset.",
+  "ownerSheet": {
+    "url": "/reviews/combat-response.jpg",
+    "sha256": "3188ae7983a51479e4a18ce33a0614d600ea9e9bd494034a025790046ec32bb0",
+    "size": 146440,
+    "panels": "Native player camera at +0.160 and +0.360 s. Same moment from the side at +0.160 s. Lower panels use a diagnostic close camera on the first rendered shove and guard-break contacts."
+  },
+  "models": {
+    "dhari": {
+      "bytes": 1371192,
+      "sha256": "3fa7c4e8e4fbb6ce8d9c26ad88d2e158de5c11e63ed06a5eaeaf1b5e58e7d3a8"
+    },
+    "raider": {
+      "bytes": 821872,
+      "sha256": "30ad614e4905889bcdf083ee807f28d06806811dd5abcaf254f80c7de4411939"
+    },
+    "leader": {
+      "bytes": 1052024,
+      "sha256": "057812c1704e2f51cb16c86bd3f90d6891d0c574314b209c787ab911ec8c2544"
+    },
+    "sword": {
+      "bytes": 89584,
+      "sha256": "3ad5c2dbed47a230c29258b46ff7dc996ec3a09c6a0f906392c030022e4891c8"
+    }
+  },
+  "supportMethod": "At each tick, take the minimum rendered vertex height over local terrain for each foot, using indexed vertices with at least 50% combined Foot and ToeBase bone weight. A support interval is at least 3 consecutive samples at or below 15 mm above terrain. Within it, measure the largest horizontal distance of the toe joint from its interval start. Units cm; rows are [left,right]. Values describe slide during support, including penetration.",
+  "contactMethod": "Palm is the closest vertex pair on the hero’s left hand and the foe skin. Steel compares actual indexed blade triangles from local height 225 mm by the two transforms in the guard-break callback and the two frames either side of its first rendered tick. Relative grip checks 16 displayed mesh vertices per hand with right-hand weight ≥.999 and both sword-to-grip transforms, across both actions.",
+  "results": {
+    "raider": {
+      "before": {
+        "slideThrough400msCm": [
+          88.6,
+          131.0
+        ],
+        "slideThrough577msCm": [
+          88.6,
+          131.9
+        ],
+        "bootHeightRangeThrough400msCm": [
+          [
+            -2.63,
+            3.94
+          ],
+          [
+            -4.14,
+            0.03
+          ]
+        ],
+        "palmDecisionAndFirstRenderMm": [
+          49.2,
+          4.3
+        ],
+        "guardBreakBladeGapCm": 0,
+        "fiveRenderedBladeGapsCm": [
+          22.051,
+          0,
+          9.398,
+          11.027,
+          9.86
+        ]
+      },
+      "final": {
+        "slideThrough400msCm": [
+          24.7,
+          10.7
+        ],
+        "slideThrough577msCm": [
+          24.7,
+          26.2
+        ],
+        "bootHeightRangeThrough400msCm": [
+          [
+            -1.73,
+            5.16
+          ],
+          [
+            -4.34,
+            4.32
+          ]
+        ],
+        "palmDecisionAndFirstRenderMm": [
+          49.2,
+          3.0
+        ],
+        "guardBreakBladeGapCm": 0,
+        "fiveRenderedBladeGapsCm": [
+          22.051,
+          0,
+          9.398,
+          11.027,
+          9.86
+        ]
+      },
+      "paired": {
+        "renderedShoveAndGuardBreakFrames": [
+          58,
+          53
+        ],
+        "maxFoeRootPositionDeltaMm": 0.0,
+        "indexedBootVertices": [
+          502,
+          638
+        ],
+        "maxRightHandMeshDriftInPropSpaceMm": 0.0,
+        "maxSwordToGripMatrixElementDrift": 0.0
+      }
+    },
+    "leader": {
+      "before": {
+        "slideThrough400msCm": [
+          92.0,
+          130.0
+        ],
+        "slideThrough577msCm": [
+          92.0,
+          130.4
+        ],
+        "bootHeightRangeThrough400msCm": [
+          [
+            -3.6,
+            3.26
+          ],
+          [
+            -4.02,
+            0.09
+          ]
+        ],
+        "palmDecisionAndFirstRenderMm": [
+          9.2,
+          5.9
+        ],
+        "guardBreakBladeGapCm": 3.443,
+        "fiveRenderedBladeGapsCm": [
+          27.073,
+          3.417,
+          1.01,
+          3.259,
+          1.672
+        ]
+      },
+      "final": {
+        "slideThrough400msCm": [
+          null,
+          8.9
+        ],
+        "slideThrough577msCm": [
+          17.5,
+          17.3
+        ],
+        "bootHeightRangeThrough400msCm": [
+          [
+            1.68,
+            11.95
+          ],
+          [
+            -2.6,
+            10.84
+          ]
+        ],
+        "palmDecisionAndFirstRenderMm": [
+          9.2,
+          5.1
+        ],
+        "guardBreakBladeGapCm": 3.443,
+        "fiveRenderedBladeGapsCm": [
+          27.073,
+          3.417,
+          1.01,
+          3.259,
+          1.672
+        ]
+      },
+      "paired": {
+        "renderedShoveAndGuardBreakFrames": [
+          58,
+          53
+        ],
+        "maxFoeRootPositionDeltaMm": 0.0,
+        "indexedBootVertices": [
+          325,
+          245
+        ],
+        "maxRightHandMeshDriftInPropSpaceMm": 0.0,
+        "maxSwordToGripMatrixElementDrift": 0.0
+      }
+    }
+  },
+  "limits": "The open-sand recoil can still slide, penetrate, or briefly clear the sand. The leader’s left boot stays at least 1.68 cm up while being displaced in the chosen take; this gives no qualifying left support in that window. Vertex sampling of the palm is discrete; contact is driven by combat range. The capture uses the diagnostic arena and two headings fixed face to face. It does not establish footing on slopes or anatomical finger movement.",
+  "reproduce": [
+    "From game/ build with node tools/build.mjs --dev --harness. Use this revision’s capture and measurement tools for both the baseline and candidate.",
+    "node tools/capture_combat_techniques.cjs --chase --detail --out=/tmp/shove-raider",
+    "node tools/capture_combat_techniques.cjs --chase --no-photos --model=leader --out=/tmp/shove-leader",
+    "node tools/measure_sword_grip.mjs --contacts /tmp/shove-raider/motion.json",
+    "node tools/check_anim.cjs",
+    "node tools/accept_combat_shove.cjs /tmp/shove-collisions.json"
+  ],
+  "checks": {
+    "check_anim": "3/3 names, distinct and timing. The names check builds both derived clips from actual decoded GLB tracks.",
+    "shove_physics": "6/6 cases: body, prop, boundary at 20 and 60 Hz",
+    "nativeCapture": "Both final comparison-sheet and baseline comparison-sheet Chromium runs completed without page or resource errors.",
+    "dhariNativeClipPeakSeconds": {
+      "leftPalmShove": {
+        "contact": 0.729,
+        "handPeak": 0.726
+      },
+      "guardBreak": {
+        "contact": 0.825,
+        "handPeak": 0.794
+      },
+      "method": "Baked tracks decoded at 240 Hz. The complete game timing table drives the contact and compared interval."
+    }
+  }
+}

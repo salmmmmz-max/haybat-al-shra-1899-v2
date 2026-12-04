@@ -1,0 +1,81 @@
+{
+  "base": "8a496bcbf2895be634b62efcb552626ed1cf0385",
+  "check": "node tools/check_combat_trial.cjs on isolated integrated dev build",
+  "method": "Real UI touchscreen and actual combat; the test steps the development clock at 60 Hz, observes state and renders the spar screenshot.",
+  "viewport": [
+    568,
+    320
+  ],
+  "textScale": 1.3,
+  "results": [
+    {
+      "round": "guard-break",
+      "result": "ضبطت الحركة · ٢ من ٢"
+    },
+    {
+      "round": "earned-shove",
+      "result": "ضبطت الحركة · ٢ من ٢"
+    },
+    {
+      "round": "three-foe-win",
+      "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٠ ضربات"
+    },
+    {
+      "round": "three-foe-defeat",
+      "result": "غلبوك هالمرة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٨ ضربات"
+    },
+    {
+      "round": "defeat-retry",
+      "result": "غلبوك هالمرة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ١١ ضربات"
+    },
+    {
+      "round": "pause-change-drill",
+      "result": "returned to lesson selection during a live round"
+    }
+  ],
+  "starts": [
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-shove",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-spar",
+      "poise": 100
+    },
+    {
+      "name": "start",
+      "id": "combat-trial-break",
+      "poise": 100
+    }
+  ],
+  "persistentCopies": 4,
+  "errors": [],
+  "sourceSha256": {
+    "src/chapters/combat-trial.js": "08f24d73af13b4224192db3154993cb68fd4cc58c56366d8c02ee59540cad4fb",
+    "src/systems/combat.js": "ff966dafca9ca4d0b6538ebb83c79b1f0af79b7a1bc45dd9de8acba2a8697cd6",
+    "src/actors/raiders.js": "1d4a3cf85fff33d1f9aed9ec73f6c4fc2c6a6160183c427021ed00eb8fbf620d",
+    "src/core/input.js": "db0e0568fb44c79a380d0349acdb92b36b09ecd534e6cec84d928347c7e77248",
+    "src/ui/touch.js": "69c257eed2bef87dcd852f2251dc1fb633af3735fa1ad2b38b0fd8087804d832",
+    "src/ui/combat-hud.js": "ee2f199ab1f0147fa4b260731cb4e1400960fa066af5b5c16e330d61af155f73",
+    "src/ui/menus.js": "e42c5b0d7d039c8d87e8e6b597297dcf5aed05802e4f422588fbeca558c5ac4b",
+    "tools/check_combat_trial.cjs": "8fce1f3494fc73458771ce97f03b9a7970433f5a6dba9b03fac76a13e80a4098"
+  },
+  "testedRuntime": "d306f1d7f22708e36f611340e780496f58b9ca9a"
+}

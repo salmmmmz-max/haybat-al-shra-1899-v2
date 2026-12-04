@@ -1,0 +1,168 @@
+{
+  "baseline": "8a496bc",
+  "scope": "Production build of revised menu/runtime, on the same origin. Chromium/SwiftShader with trusted touch. This is not an iPhone install or a physical test.",
+  "source": {
+    "src/ui/menus.js": "29455d62431d07eccac6230dac19958eab471aa73735786e1dc0ce678152a6db",
+    "src/ui/app-panel.js": "92a32a7ff11cd676cabd8e5046214dc5cffc72bb7adb0fb752d8b3c563e75b82",
+    "src/ui/styles.css": "9bbdf32862892c986274cd0b1fa4d1aeefa37954e9c3a1c48e5b184c43560b05",
+    "tools/build.mjs": "3ccaf177a60df5f6c884d7c479c58e10a96e90ff9826c8dea0c6db0976e0167e"
+  },
+  "cases": [
+    {
+      "id": "updates",
+      "failures": [
+        {
+          "failure": "network",
+          "truthfulFailure": true,
+          "safeReopenOffered": true,
+          "retryNewVersionLabelRestored": true,
+          "retryRecovered": true
+        },
+        {
+          "failure": "html",
+          "truthfulFailure": true,
+          "safeReopenOffered": true,
+          "retryNewVersionLabelRestored": true,
+          "retryRecovered": true
+        },
+        {
+          "failure": "unauthorized",
+          "truthfulFailure": true,
+          "safeReopenOffered": true,
+          "retryNewVersionLabelRestored": true,
+          "retryRecovered": true
+        },
+        {
+          "failure": "timeout",
+          "truthfulFailure": true,
+          "safeReopenOffered": true,
+          "retryNewVersionLabelRestored": true,
+          "retryRecovered": true
+        }
+      ],
+      "saves": [
+        {
+          "entry": "story",
+          "blockedFailure": true,
+          "retryReloaded": true,
+          "progressRetained": true
+        },
+        {
+          "entry": "world",
+          "blockedFailure": true,
+          "retryReloaded": true,
+          "progressRetained": true
+        }
+      ],
+      "releaseFetches": 17,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "missing-chunk",
+      "failedChunks": 4,
+      "cases": [
+        {
+          "entry": "story",
+          "controls": [
+            {
+              "id": "app-reload",
+              "text": "أعد تحميل اللعبة",
+              "width": 300,
+              "height": 49,
+              "rect": {
+                "x": 134,
+                "y": 204.84375,
+                "width": 300,
+                "height": 49,
+                "top": 204.84375,
+                "right": 434,
+                "bottom": 253.84375,
+                "left": 134
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "",
+              "width": 44,
+              "height": 44,
+              "rect": {
+                "x": 488,
+                "y": 75.15625,
+                "width": 44,
+                "height": 44,
+                "top": 75.15625,
+                "right": 532,
+                "bottom": 119.15625,
+                "left": 488
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "fallbackWorks": true,
+          "backRestoresFocus": true,
+          "failedSaveBlocksReload": true,
+          "successfulSaveReloads": true
+        },
+        {
+          "entry": "world",
+          "controls": [
+            {
+              "id": "app-reload",
+              "text": "أعد تحميل اللعبة",
+              "width": 300,
+              "height": 49,
+              "rect": {
+                "x": 134,
+                "y": 204.84375,
+                "width": 300,
+                "height": 49,
+                "top": 204.84375,
+                "right": 434,
+                "bottom": 253.84375,
+                "left": 134
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "",
+              "width": 44,
+              "height": 44,
+              "rect": {
+                "x": 488,
+                "y": 75.15625,
+                "width": 44,
+                "height": 44,
+                "top": 75.15625,
+                "right": 532,
+                "bottom": 119.15625,
+                "left": 488
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "fallbackWorks": true,
+          "backRestoresFocus": true,
+          "failedSaveBlocksReload": true,
+          "successfulSaveReloads": true
+        }
+      ],
+      "errors": [],
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "baseline": "8a496bc",
+  "combatSourceGitBlob": "f21c74c6a25e9c58d5717d0b48e1e6635c1fc98d",
+  "browserFixtureGitBlob": "5fff451857c4870797f5284bd52e2c365eb2f046",
+  "unitFixtureGitBlob": "9f9bcdc3ca77fea6e93324e5e1335f0cfa3710aa",
+  "browser": {
+    "entry": "/harness/harness.html?m=combat&pose=1&test=1&q=medium",
+    "method": "Production sword AI performs a slash. A player input performs a forward-diagonal dodge just as the attack becomes active. The next input selects the first displayed shove or rising cut. World, player, raider, animation and combat clocks advance normally with hit-stop/slow motion enabled. Software Chromium, fixed 844\u00d7390 mobile viewport; rendering skipped during the timed simulation.",
+    "criteria": "Exactly one earned offer and one immediate press, then a corresponding shove/counter start and a single matching physical combat hit. No injected counter or shove state.",
+    "beforeFile": "early-evade-before.json",
+    "afterFile": "early-evade.json",
+    "offeredChoices": 8,
+    "beforeConnected": 0,
+    "afterConnected": 8,
+    "ratesHz": [
+      20,
+      30,
+      60,
+      120
+    ]
+  },
+  "overlapChecks": [
+    {
+      "repro": "Guard the first fighter, queue shove and parry another fighter before that shove begins.",
+      "before": "The queued shove started against the first fighter and cleared the subsequent parry.",
+      "after": "The first shove keeps its victim and the separate opportunity against the second fighter survives."
+    },
+    {
+      "repro": "Press shove in the last displayed opening, with another active opponent much closer on the flank.",
+      "before": "The parried fighter took the push heading of the bystander, almost 90 degrees off the contact line.",
+      "after": "The impulse is along the line from the player to the parried fighter, with the sampled stick offset."
+    }
+  ],
+  "regressions": {
+    "focusedCombatTestsPassed": 51,
+    "gameUnitTestsPassed": 217,
+    "existingShoveBodyPropArenaAt20And60Hz": 6
+  },
+  "reproduce": [
+    "cd game && node tools/build.mjs --dev --harness",
+    "node tools/accept_combat_shove.cjs /tmp/early-evade.json --early-evade",
+    "node tools/accept_combat_shove.cjs /tmp/shove-collisions.json",
+    "node --test tests/unit/combat-actions.test.js tests/unit/combat-technique.test.js",
+    "To reproduce the baseline, run the same browser fixture with its dev+harness bundle built from 8a496bc. The eight baseline cases are expected to fail."
+  ]
+}

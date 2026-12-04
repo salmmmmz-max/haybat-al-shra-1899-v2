@@ -1,0 +1,22 @@
+{
+  "testedCommit": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+  "build": "0.0.0-mx98gh3a",
+  "method": "check_trials.cjs --combat-only, production bundle; 568×320 CSS px, 130% text, software Chromium at DPR 0.5, trusted touchscreen; no developer API.",
+  "outcome": {
+    "check": "production-combat-navigation",
+    "pass": true,
+    "engine": "chromium",
+    "persistentCopies": 4,
+    "round": "٢/٢",
+    "restart": "٠/٢",
+    "changedDrill": "shove",
+    "resumedStory": "c2_ration",
+    "sessionSurvivedReload": true,
+    "blockedAndRetriedEntries": [
+      "practice",
+      "combat"
+    ]
+  },
+  "returnToStory": "The trial's main-menu choices and pause exit both returned to the ordinary title. Continue showed the chapter-two recap and then the campaign objective استرح في ظلّ الجال. The candidate campaign retained the saved character ID and prior choice. The other three permanent copies remained byte identical on resume.",
+  "pageErrors": []
+}

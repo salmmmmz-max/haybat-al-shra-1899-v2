@@ -1,0 +1,305 @@
+{
+  "releaseSource": "5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+  "runtimeCheckSource": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+  "baselineSource": "8a496bcbf2895be634b62efcb552626ed1cf0385",
+  "platform": "Node v22.23.5; Linux machine with four CPU cores, Playwright WebKit/Mesa and Chromium/SwiftShader using mobile touch viewports. Direct iPhone testing and device frame rates are outside this receipt.",
+  "finalMastering": {
+    "from": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+    "to": "60d14b33e7296caf7bdf90944c3350d28f8acc7d",
+    "changed": [
+      "game/assets.sources.json",
+      "app/public/assets/audio/sfx_hit_body_1.mp3",
+      "app/public/assets/manifest.json"
+    ],
+    "identicalAreas": [
+      "game/src",
+      "game/harness",
+      "game/tools",
+      "game/tests"
+    ],
+    "bodyCueBytes": 6313,
+    "bodyCueSha256": "cc99944012c9ad709c70ed6300cdc74abc231754c140a982fe4f1ceed1eea3e0",
+    "description": "The body-contact sound was remastered at the same encoded length. JavaScript, animations, scene geometry and controls are identical to the runtime acceptance pin."
+  },
+  "production": {
+    "source": "5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+    "build": "0.0.0-5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+    "bothEntryStampsMatch": true,
+    "releaseFeedId": "2026-12-04-combat-response",
+    "manifestCasePassed": true,
+    "bootGzipBytes": {
+      "story": 334877,
+      "world": 334512,
+      "perEntryLimit": 335000
+    },
+    "unitTests": {
+      "passed": 222,
+      "failed": 0,
+      "runnerExitCode": 0
+    }
+  },
+  "masteringPinStatic": {
+    "source": "60d14b33e7296caf7bdf90944c3350d28f8acc7d",
+    "build": "0.0.0-60d14b33e7296caf7bdf90944c3350d28f8acc7d",
+    "storyGzipBytes": 334875,
+    "worldGzipBytes": 334510,
+    "unitTestsPassed": 221,
+    "metadataPassed": true
+  },
+  "worldRepair": {
+    "from": "60d14b33e7296caf7bdf90944c3350d28f8acc7d",
+    "to": "5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+    "runtimeAndFixtureChanges": [
+      "game/harness/gate_budget.js",
+      "game/src/systems/world-progress.js",
+      "game/tests/unit/world-progress.test.js"
+    ],
+    "procedure": "Use a real paired camp attempt in the budget fixture, and reject a missing or mismatched camp attempt safely before assigning a reward. The story and combat runtime files are unchanged."
+  },
+  "runtimePinStatic": {
+    "source": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+    "build": "0.0.0-d306f1d7f22708e36f611340e780496f58b9ca9a",
+    "storyGzipBytes": 334875,
+    "worldGzipBytes": 334510,
+    "unitTestsPassed": 221,
+    "metadataPassed": true
+  },
+  "baseline": {
+    "unitTestsPassed": 211,
+    "storyGzipBytes": 334097,
+    "worldGzipBytes": 333771,
+    "combatCasesPassed": 21,
+    "localSceneCheck": "A stock sweep was retired after four scenes to reserve the renderer. A separate stock comparison measured shader program counts in free camp and at night.",
+    "worldShaderPrograms": {
+      "w1_free": 36,
+      "w1_night": 37
+    }
+  },
+  "combat": {
+    "source": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+    "runner": "accept_combat.cjs (Chromium, medium quality, stock in-page and related touch variants)",
+    "exitCode": 0,
+    "passed": [
+      "K-01",
+      "K-02",
+      "K-03",
+      "K-04",
+      "K-05",
+      "K-06",
+      "K-07",
+      "K-08",
+      "K-09",
+      "K-10",
+      "K-11",
+      "K-12",
+      "K-13",
+      "K-14",
+      "K-15",
+      "K-16",
+      "K-17",
+      "K-Target",
+      "K-04_touch",
+      "K-11_ua",
+      "K-12_layout"
+    ],
+    "errors": [],
+    "sourceCases": "game/harness/accept_combat.js",
+    "sourceCasesSha256": "183779949a259448d4d6a79dcfe78489f4319811f60f2c52f3055aea8d183587"
+  },
+  "shippingCombatNavigation": {
+    "source": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+    "command": "node tools/check_trials.cjs --combat-only --browser webkit",
+    "viewportCSS": [568, 320],
+    "devicePixelRatio": 0.5,
+    "textScale": 1.3,
+    "result": {
+      "check": "production-combat-navigation",
+      "pass": true,
+      "engine": "webkit",
+      "persistentCopies": 4,
+      "round": "٢/٢",
+      "restart": "٠/٢",
+      "changedDrill": "shove",
+      "resumedStory": "c2_ration",
+      "sessionSurvivedReload": true,
+      "blockedAndRetriedEntries": [
+        "practice",
+        "combat"
+      ]
+    },
+    "errors": []
+  },
+  "graphics": {
+    "engine": "Playwright WebKit with Mesa",
+    "gate": "game/tools/gate_budget.cjs --release --browser webkit",
+    "sampling": "Official mobile viewport, medium quality, every simulation frame. Wall seconds include software rendering and any contention.",
+    "peakOrder": [
+      "drawCalls",
+      "triangles",
+      "skinnedMeshesDrawn",
+      "allocatedWebGLTexturesMiB",
+      "shaderPrograms"
+    ],
+    "hardLimits": [120, 250000, 12, 64, null],
+    "programWarningThreshold": 32,
+    "integrated14": {
+      "source": "Integrated rehearsal snapshot based on 8a496bcbf2895be634b62efcb552626ed1cf0385",
+      "srcFingerprint": "2379ef9fb94abdd4c542d905ae3a4bae291065365572ee9cd3c790e0d890349c",
+      "frozenSrcFingerprint": "89b9deb1988880593ed31f7d33d853e90abae44ae227069bf3c453adbcb0bfea",
+      "changedRuntimeFiles": [
+        "game/src/actors/humanoid.js",
+        "game/src/audio/audio.js",
+        "game/src/ui/menus.js",
+        "game/src/ui/styles.css"
+      ],
+      "changedAssetFiles": [
+        "app/public/assets/audio/sfx_block_2.mp3",
+        "app/public/assets/audio/sfx_bodyfall_2.mp3",
+        "app/public/assets/audio/sfx_clash_3.mp3",
+        "app/public/assets/audio/sfx_dodge_1.mp3",
+        "app/public/assets/audio/sfx_evade_1.mp3",
+        "app/public/assets/audio/sfx_evade_2.mp3",
+        "app/public/assets/audio/sfx_hit_body_1.mp3",
+        "app/public/assets/manifest.json",
+        "app/public/assets/sound-markers.json"
+      ],
+      "differences": "The frozen revision extracts the same shove-recoil clip construction into a helper, adjusts audio decoding and seven sound files, and changes menu and HUD CSS. Only the two raid scenes exercise enemy shove animation in this scene set. Recipe changes do not introduce GPU textures.",
+      "cases": {
+        "c0_rifles": {
+          "peak": [60, 101244, 9, 16.1, 29],
+          "wallSeconds": 109,
+          "warnings": []
+        },
+        "c1_ridge": {
+          "peak": [47, 119870, 6, 25.4, 32],
+          "wallSeconds": 89,
+          "warnings": []
+        },
+        "c2_storm": {
+          "peak": [45, 110451, 5, 21.4, 29],
+          "wallSeconds": 60,
+          "warnings": []
+        },
+        "c3_wolves": {
+          "peak": [42, 177088, 6, 24.1, 30],
+          "wallSeconds": 131,
+          "warnings": []
+        },
+        "r_wave3": {
+          "peak": [45, 177161, 8, 29.4, 32],
+          "wallSeconds": 186,
+          "warnings": []
+        },
+        "r_duel": {
+          "peak": [51, 160544, 5, 29.4, 32],
+          "wallSeconds": 168,
+          "warnings": []
+        },
+        "c4_collapse": {
+          "peak": [52, 214760, 7, 25.4, 31],
+          "wallSeconds": 201,
+          "warnings": []
+        },
+        "c5_signal": {
+          "peak": [65, 155320, 9, 26.7, 30],
+          "wallSeconds": 113,
+          "warnings": []
+        },
+        "w1_free": {
+          "peak": [57, 176283, 7, 32.1, 36],
+          "wallSeconds": 91,
+          "warnings": ["programs 36 > study target 32"]
+        },
+        "w1_night": {
+          "peak": [48, 140052, 4, 32.1, 37],
+          "wallSeconds": 186,
+          "warnings": ["programs 37 > study target 32"]
+        },
+        "w1_ridge": {
+          "peak": [52, 123285, 7, 32.1, 36],
+          "wallSeconds": 49,
+          "warnings": ["programs 36 > study target 32"]
+        },
+        "w1_well": {
+          "peak": [43, 158885, 5, 32.1, 36],
+          "wallSeconds": 57,
+          "warnings": ["programs 36 > study target 32"]
+        },
+        "w1_stray": {
+          "peak": [29, 62404, 1, 32.1, 36],
+          "wallSeconds": 42,
+          "warnings": ["programs 36 > study target 32"]
+        },
+        "w1_catch": {
+          "peak": [30, 69764, 1, 32.1, 36],
+          "wallSeconds": 32,
+          "warnings": ["programs 36 > study target 32"]
+        }
+      },
+      "hardGraphicsLimitFailures": [],
+      "originalProcessExitCode": 1,
+      "originalScenarioPasses": 13,
+      "originalScenarioError": {
+        "id": "w1_catch",
+        "message": "Unpaired manual QA attempt reached finishStray with camp.active null; reading id raised a TypeError.",
+        "cause": "The old harness wrote stray.active directly. Valid saved attempts reconstruct camp.active before play."
+      }
+    },
+    "pinnedRaid": {
+      "source": "d306f1d7f22708e36f611340e780496f58b9ca9a",
+      "command": "node tools/gate_budget.cjs --release --browser webkit --only r_duel,r_wave3",
+      "cases": {
+        "r_wave3": {
+          "peak": [45, 177161, 8, 29.4, 32],
+          "wallSeconds": 146,
+          "warnings": []
+        },
+        "r_duel": {
+          "peak": [51, 160544, 5, 29.4, 32],
+          "wallSeconds": 135,
+          "warnings": []
+        }
+      },
+      "peaksMatchPublishedBaseline": true,
+      "publishedBaseline": "docs/reviews/combat-choice-20261204/scene-budget.json",
+      "errors": []
+    },
+    "pinnedWorld": {
+      "runtimeSource": "5974fb8ddb4085ee88c38cb18591203f0c161c8b",
+      "fixturePath": "game/harness/gate_budget.js",
+      "fixtureSha256": "ed3aa66dc5b18a88ccb2ddc5d2a1c95e93e355cc82952f18f4e604e880eea1d3",
+      "command": "node tools/gate_budget.cjs --release --browser webkit --only w1_stray,w1_catch",
+      "change": "Stage the actual camp activity with startStray, then set checkpoint and leg. Caps, route input, tick count and rendering samples are unchanged.",
+      "cases": {
+        "w1_stray": {
+          "peak": [29, 62404, 1, 32.1, 36],
+          "wallSeconds": 52,
+          "warnings": ["programs 36 > study target 32"]
+        },
+        "w1_catch": {
+          "peak": [36, 115754, 5, 32.1, 36],
+          "wallSeconds": 46,
+          "warnings": ["programs 36 > study target 32"]
+        }
+      },
+      "catchVisitedBeats": ["w_stray", "w_free"],
+      "errors": []
+    },
+    "combinedCoverage": {
+      "representedScenes": 14,
+      "latestApplicableChecksPassed": 14,
+      "hardLimitFailures": [],
+      "sourceScopes": "The two raid rows and two stray rows were rerun on the stated pins. The remaining ten rows are from the integrated rehearsal. Six world scenes exceeded the nonblocking program target (32)."
+    }
+  },
+  "rawResultSha256": {
+    "finalStatic": "21a49f6da1849ace409ace7410f55d2a806946fb463fba0b67fb7a6bd7141c27",
+    "finalUnitTAP": "c1eb698ed9b0597d518a1c04c06f9c252d0396f9ce219595bdf4c3d6f76efe96",
+    "inPageCombat": "567cca633fdb9e18504d0f441534052533fa60a36eb13e0b6ca07d6c94268de9",
+    "shippingCombatNavigation": "d81952a5c12920b2a0b318c1847cd83068922da7b50373e5e768cdbc07b20921",
+    "integrated14": "5bc101ace9a240e474cd958a6241c74b2196121330f73f39c525b813cdce8606",
+    "pinnedRaid": "9c3e51153f112b58a5d3ff1a758f49cdbe3e3cdd47ec66a8da9519ada1e46f4f",
+    "pinnedWorld": "a46baed3d38986fe384bae8ca2da7ae0810f0f397aa967f032cbc281c7ee14ae",
+    "stockCampShaderComparison": "e24b5877c636a53f0fd9c4571c0f6b4865d328cf43ba96696561e104c545c341"
+  }
+}
