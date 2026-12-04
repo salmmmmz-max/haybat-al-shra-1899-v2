@@ -36,6 +36,13 @@
             2.0
           ]
         },
+        "shove": {
+          "src": "hf_20261128_152446_efde90c0-fe74-44cd-ac17-2e63fdd464f3.glb",
+          "trim": [
+            0.4,
+            2.4
+          ]
+        },
         "recoil": {
           "src": "hf_20261128_151148_e0ac1a8a-5f1b-4610-a4c9-a0dff24e0a45.glb",
           "trim": [

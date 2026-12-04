@@ -311,6 +311,16 @@ export function installMotion(G, K) {
   on('combat:shout', e => voiceCue('warcry.mouth', foeActor(e), 0, foe(e), 1, 2, 1.4));
   // the whooshes ride the blows' hand-speed peaks (their contacts); combat:swing only says which blow of the combo it is
   on('combat:swing', e => { swingCombo = e.combo || 1; });
+  // The new shove's animation marker does not promise a hit. Only confirmed
+  // contact earns this body cue, and a broken raised guard uses metal instead.
+  on('combat:technique', e => {
+    if (e.phase !== 'hit' || !e.foe) return;
+    setWho(e.foe.id);
+    soften(G.actors.player.actor, .4);
+    cue(e.kind === 'shove' ? 'shove' : e.guarded ? 'clash' : 'hit.counter', 0, foe(e), .82);
+    if (!e.guarded) voiceCue('hurt.raider', foeActor(e), 0, foe(e), .8, 3, .28);
+  });
+  on('combat:bump', e => cue('shove', 0, e.other.pos, .48));
   on('combat:hit', e => {
     setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
     const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)

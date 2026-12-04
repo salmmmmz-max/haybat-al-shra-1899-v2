@@ -119,7 +119,7 @@ export function createTouch(G, root, ctx) {
       if (!moved) { if (Math.hypot(p.x - sx, p.y - sy) < 12) return; moved = true; px = p.x; py = p.y; }
       G.input.addLook((p.x - px) * lookX() * 0.6, -(p.y - py) * lookY() * 0.6); px = p.x; py = p.y;
     });
-    const rel = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('down'); up(); };
+    const rel = e => { if (e.pointerId !== id) return; id = null; b.classList.remove('down'); up(e); };
     b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel); b.addEventListener('lostpointercapture', rel);
     b.addEventListener('contextmenu', e => e.preventDefault());
     return () => { if (id !== null) { id = null; b.classList.remove('down'); up(); } };
@@ -166,6 +166,22 @@ export function createTouch(G, root, ctx) {
     G.input.dodgeFromMove(); dgB.classList.add('down'); ctx.vib(8);
   });
   dgB.addEventListener('pointerup', dgUp); dgB.addEventListener('pointercancel', dgUp); dgB.addEventListener('contextmenu', e => e.preventDefault());
+  // Direct sword technique: its thumb owns its pointer and never becomes a look gesture.
+  const techB = h('button', 'tb technique hidden', el), techTx = texter(h('span', 'l', techB)); kh(techB, 'L');
+  techB.type = 'button';
+  const techHide = flag(techB, 'hidden', true), techCounter = flag(techB, 'counter');
+  let techKind = null, techReady = null;
+  const canTech = () => touch.active && G.sys.combat?.ui.mode === 'melee' && G.sys.combat.technique?.ready;
+  const techRel = holdBtn(techB, () => { if (canTech()) G.input.setHeld('technique', true, 'ui'); }, e => {
+    if (e?.type === 'pointerup') G.input.setHeld('technique', false, 'ui'); else G.input.cancel('technique');
+  }, () => false);
+  // Assistive activation has no pointerdown; physical pointer clicks already acted on contact.
+  techB.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!e.detail && canTech()) G.input.tap('technique'); });
+  techB.addEventListener('keydown', e => {
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+      e.preventDefault(); e.stopPropagation(); if (!e.repeat && canTech()) G.input.tap('technique');
+    }
+  });
   // eye
   const eyeB = h('button', 'tb eye hidden', el); icon(ICONS.eye, '', eyeB); kh(eyeB, 'F');
   const eyeShow = flag(eyeB, 'hidden', true), eyeOn = flag(eyeB, 'on');
@@ -190,7 +206,7 @@ export function createTouch(G, root, ctx) {
     el, active: false,
     reset() {
       uncruise();
-      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel(); dgUp();
+      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel(); dgUp(); techRel();
     },
     update() {
       const m = G.state.mode;
@@ -202,6 +218,21 @@ export function createTouch(G, root, ctx) {
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
       const cu = CUI();
+      const technique = cu?.mode === 'melee' && S.combat.technique;
+      techHide(!technique);
+      if (!technique) techRel();
+      else {
+        const shove = technique.kind === 'shove';
+        if (technique.kind !== techKind) {
+          techKind = technique.kind;
+          techTx(t(shove ? 'combat.btn.shove' : 'combat.btn.break'));
+          techB.setAttribute('aria-label', t(shove ? 'combat.btn.shove' : 'combat.btn.breakLabel'));
+          techCounter(shove);
+        }
+        if (technique.ready !== techReady) {
+          techReady = technique.ready; techB.setAttribute('aria-disabled', String(!techReady));
+        }
+      }
       const duel = G.actors.wolves?.duelState;
       const responsiveWolf = !!(duel?.active && duel.responsive);
       if (cruise && ((cu && cu.guard) || responsiveWolf)) uncruise();

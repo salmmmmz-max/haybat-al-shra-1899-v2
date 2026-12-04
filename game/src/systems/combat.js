@@ -116,6 +116,12 @@ export const TIMING = {
     counter: { clip: 'counter', from: 0.82, hit: 1.06, speed: 1.3, settle: 0.3, follow: 0.25 },   // follow: clip speed after the impact (fix: at the settle the clip is at ≈ 1.14 s, before its spin)
     active: 0.1, chain: 0.5, after3: 0.45, buffer: 0.3, lunge: 0.35, cone: 70,
   },
+  technique: {
+    // Broad cut: interruptible preparation, then a committed recovery. The held guard opens, a committed attack does not.
+    break: { clip: 'slash2', from: 0.44, hit: 0.825, speed: 0.86, follow: 0.12, settle: 0.42, reach: 1.85, lunge: 0.35, damage: 30, opening: 0.68 },
+    // The left palm must reach the body. A bounded step closes distance; a far dodge opening is not a remote push.
+    shove: { clip: 'shove', from: 0.48, hit: 0.729, speed: 0.83, follow: 0.12, settle: 0.32, reach: 1.1, lunge: 0.9, damage: 12, opening: 0.7, push: 1.3 },
+  },
   // p6_motion: where each reaction clip starts and how fast it plays (clip seconds; measured contact frames in docs and NOTES):
   // parry — 148's sword hand is driven in at 0.30–0.40 s (peak 0.33): started just before it, the catch lands with the clash (and the
   // slow-mo stretches it) · (block: no clip — the guard held + humanoid.flinch, p6_motion fix) · recoil — mirrored Block8 flings
@@ -156,6 +162,7 @@ export function createCombat(G) {
   const juice = () => G.sys.juice;
   const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false };
   const ui = { mode: null, strike: null, guard: false, counter: false, counterFraction: 0, flick: false, qte: null, hold: null, offer: null };
+  const technique = { kind: 'break', ready: false };
   let fight = null, teach = null, offerFor = null, thirstX = 0;
   // ---- p4_combat E4-02 + C2-14: difficulty (save.settings.difficulty) and the help saved per fight (save.data.help: id → defeats;
   // a new journey starts a fresh save.data, «تحدٍّ» clears it and never adds to it)
@@ -177,7 +184,7 @@ export function createCombat(G) {
   const D = { st: 'ready', t: 0, combo: 0, step: null, hitDone: false, command: null, commandUntil: 0, queuedPower: 0, guardPress: -99, counterUntil: -99, counterDuration: 1,
     iframeUntil: -99, dodgeX: 0, dodgeZ: 0, queuedX: 0, queuedZ: 0, nextDodge: -99, lastHit: -99, vx: 0, vz: 0, downT: 0, slideX: 0, slideZ: 0, slid: 0,
     parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0,
-    isCounter: false, rx: 0, rz: 0 };
+    isCounter: false, technique: null, pushX: 0, pushZ: 0, rx: 0, rz: 0 };
   let ct = 0;
 
   // ------------------------------------------------------------------------------------------------ helpers
@@ -185,7 +192,7 @@ export function createCombat(G) {
   const active = F => !F.out && F.engaged && F.visible;
   function lockFoe() {
     if (!fight) return null;
-    const opening = D.st === 'strike' && D.isCounter && !D.hitDone ? fight.swingFoe : ct < D.counterUntil ? fight.counterFoe : null;
+    const opening = (D.st === 'technique' || D.st === 'strike' && D.isCounter) && !D.hitDone ? fight.swingFoe : ct < D.counterUntil ? fight.counterFoe : null;
     if (opening && active(opening)) return (fight.focus = opening);
     for (const a of fight.attackers) if (active(a)) return (fight.focus = a);
     let best = null, bd = 1e9; const p = pl().pos;
@@ -344,7 +351,7 @@ export function createCombat(G) {
       if (ct - D.guardPress <= TIMING.parry + 1e-3) {                       // PARRY
         f.stats.parries++; D.parryStreak++;
         J.bladeContact(F, pl(), 'parry'); J.hitStop(H.parry, F); J.slowmo(TIMING.slowmo[0], TIMING.slowmo[1]); J.shake(Tr.parry); J.haptic([12, 30, 12]);
-        F.stagger(TIMING.stagger); release(F);
+        F.stagger(TIMING.stagger, 0.2); release(F);   // a blade deflection opens his guard without throwing the body out of palm reach
         offerCounter(F, TIMING.counter, TIMING.foe.counter); D.st = 'parry'; D.t = 0;
         pl().actor.play('parry', { fade: 0.06, loop: false, from: TIMING.anim.parry.from, speed: TIMING.anim.parry.speed });   // p6_motion: the blade catch, not the guard
         ev('combat:parry', { foe: F });
@@ -411,7 +418,7 @@ export function createCombat(G) {
     // The opening rewards the press. Its power belongs to this swing even if the blade lands after the opening closes.
     const counter = k === 1 && D.queuedPower && TIMING.strike.counter;
     const S = counter || TIMING.strike.steps[k - 1], a = pl().actor;
-    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.command = null; P.combo = k; D.isCounter = !!counter;
+    D.st = 'strike'; D.t = 0; D.combo = k; D.step = S; D.hitDone = false; D.command = null; P.combo = k; D.isCounter = !!counter; D.technique = null;
     D.swingPower = counter ? D.queuedPower : 0;
     fight.swingFoe = counter ? fight.queuedFoe : null;
     if (counter && fight.swingFoe === fight.counterFoe) D.counterUntil = -99;
@@ -421,6 +428,38 @@ export function createCombat(G) {
     D.struckOnce = true; D.strikes++;
     if (fight.tutorial && teach === 'combat.teach.strike' && D.strikes >= 1) setTeach(null);
     ev('combat:swing', { combo: k });
+  }
+  function startTechnique() {
+    const shove = D.queuedPower && fight.queuedFoe && active(fight.queuedFoe), kind = shove ? 'shove' : 'break';
+    const target = shove ? fight.queuedFoe : lockFoe(), S = TIMING.technique[kind];
+    D.st = 'technique'; D.t = 0; D.combo = P.combo = 0; D.step = S; D.hitDone = false; D.command = null;
+    D.technique = kind; D.isCounter = false; D.pushX = D.queuedX; D.pushZ = D.queuedZ; fight.swingFoe = target;
+    if (shove) D.counterUntil = -99;                 // one earned opening: strike OR shove, never both
+    D.impact = (S.hit - S.from) / S.speed;
+    pl().actor.overlay(null); pl().actor.play(S.clip, { fade: 0.07, loop: false, from: S.from, speed: S.speed });
+    D.struckOnce = true; D.strikes++;
+    if (fight.tutorial && teach === 'combat.teach.strike') setTeach(null);
+    ev('combat:technique', { kind, phase: 'start', foe: target, guarded: false });
+  }
+  function techniqueBlow() {
+    const f = fight, F = f.swingFoe, p = pl().pos, S = D.step, kind = D.technique;
+    const dx = F ? F.pos.x - p.x : 0, dz = F ? F.pos.z - p.z : 0;
+    if (!F || !active(F) || Math.hypot(dx, dz) > S.reach || Math.abs(wrapPi(yawOf(dx, dz) - pl().yaw)) > TIMING.strike.cone * DEG / 2) {
+      ev('combat:technique', { kind, phase: 'whiff', foe: F, guarded: false }); return;
+    }
+    const guarded = kind === 'break' && F.state === 'guard' && F.t >= TIMING.foeGuardRaise;
+    const committed = F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || F.state === 'approach' && F.pattern;
+    const r = F.hurt(Math.round(S.damage * (kind === 'break' && committed ? TIMING.foe.armor : 1)));
+    f.stats.strikes++;
+    if (r !== 'down') {
+      if (guarded || kind === 'shove') {
+        F.riposteAt = 0; F.pendingGuard = 0; release(F);
+        if (kind === 'shove') F.shove(D.pushX, D.pushZ, S.push);
+        else F.stagger(S.opening);
+      } else if (r === 'armor' && F.flinch) F.flinch(dx, dz);
+    }
+    ev('combat:technique', { kind, phase: 'hit', foe: F, guarded });
+    if (r === 'down') foeDown(F);
   }
   function playerBlow() {
     const f = fight, F = bladeTarget(), J = juice();
@@ -483,14 +522,20 @@ export function createCombat(G) {
     const lockYaw = L ? yawOf(L.pos.x - p.x, L.pos.z - p.z) : Pl.yaw;
     // inputs (presses are buffered through a hit-stop)
     const strikeP = I.pressed('strike'), guardH = I.held('guard'), guardP = I.pressed('guard'), dodgeP = I.pressed('dodge');
+    const techniqueP = f.weapon === 'sword' && I.pressed('technique');
     // A single pending action survives hit-stop. A new press replaces an earlier decision; a held guard is still a stance.
     if (D.commandUntil < ct || guardP) D.command = null;
     if (guardP) D.guardPress = ct;
-    if (strikeP) {
-      D.command = 'strike'; D.commandUntil = ct + TIMING.strike.buffer;
+    if (strikeP || techniqueP) {
+      D.command = techniqueP ? 'technique' : 'strike'; D.commandUntil = ct + TIMING.strike.buffer;
       // Input arrived since the previous sample. The last rendered slice of the opening is playable, even at 20 Hz.
       D.queuedPower = counterOpen(lastSample) ? D.counterDmg : 0;
       f.queuedFoe = D.queuedPower ? f.counterFoe : null;
+      if (techniqueP) {
+        fwd(lockYaw, _f); right(lockYaw, _r);
+        const side = I.move.x * 0.85, length = Math.hypot(1, side);
+        D.queuedX = (_f.x + _r.x * side) / length; D.queuedZ = (_f.z + _r.z * side) / length;
+      }
     }
     if (dodgeP) {
       D.command = 'dodge'; D.commandUntil = ct + TIMING.dodge.buffer;
@@ -507,7 +552,7 @@ export function createCombat(G) {
     // poise regen
     if (ct - D.lastHit >= TIMING.poise.regenAfter && P.poise < P.maxPoise && D.st !== 'down') P.poise = Math.min(P.maxPoise, P.poise + TIMING.poise.regen * cdt);
     const canAct = D.st === 'ready' || D.st === 'guard';
-    let vx = 0, vz = 0, faceYaw = lockYaw, faceRate = 12;
+    let vx = 0, vz = 0, faceYaw = lockYaw, faceRate = 12, techniqueImpact = false;
     // dodge (from ready / guard / a strike's follow-through / recoil)
     const followThrough = D.st === 'strike' && D.hitDone && D.t > D.impact + 0.08;
     if (D.command === 'dodge' && ct >= D.nextDodge && (canAct || followThrough || D.st === 'recoil' || D.st === 'parry')) {
@@ -524,6 +569,7 @@ export function createCombat(G) {
       ev('combat:dodge', { x: wx, z: wz });
       if (f.tutorial && teach === 'combat.teach.dodge') setTeach(null);
     }
+    if (D.command === 'technique' && (canAct || followThrough && !D.isCounter || D.st === 'parry' && D.t > 0.06)) startTechnique();
     switch (D.st) {
       case 'ready': case 'guard': {
         const guarding = guardH;
@@ -574,6 +620,19 @@ export function createCombat(G) {
         if (D.t >= 0.28) { D.st = guardH ? 'guard' : 'ready'; D.t = 0; a.play(guardH ? 'guard' : 'stance', { fade: 0.25 }); }   // (fix: the guard over 0.25 s — the parry's hand is 0.49 m from it)
         break;
       }
+      case 'technique': {
+        const S = D.step; faceRate = D.t < D.impact ? 14 : 2;
+        if (L && !D.hitDone && cdt > 0) {
+          const d = Math.hypot(L.pos.x - p.x, L.pos.z - p.z), part = Math.max(0, Math.min(D.t, D.impact) - Math.max(0, D.t - cdt));
+          const step = Math.min(Math.max(0, d - (D.technique === 'shove' ? 1.04 : 1.45)), S.lunge * part / D.impact);
+          vx = Math.sin(lockYaw) * step / cdt; vz = Math.cos(lockYaw) * step / cdt;
+        }
+        if (!D.hitDone && D.t >= D.impact) techniqueImpact = true;
+        if (D.hitDone && D.t >= D.impact + S.settle) {
+          D.st = guardH ? 'guard' : 'ready'; D.t = 0; a.retime(0); a.play(guardH ? 'guard' : 'stance', { fade: 0.24 });
+        }
+        break;
+      }
       case 'recoil': { faceRate = 4; if (D.t >= 0.38) { D.st = 'ready'; D.t = 0; a.play('stance', { fade: 0.2 }); } break; }
       case 'hit': { faceRate = 3; if (D.t >= 0.45) { D.st = 'ready'; D.t = 0; a.play('stance', { fade: 0.2 }); } break; }
       case 'dodge': {
@@ -613,6 +672,7 @@ export function createCombat(G) {
     if (A) { const ex = p.x - A.cx, ez = p.z - A.cz, ed = Math.hypot(ex, ez); if (ed > A.r) { const k = Math.min(1, (ed - A.r) * 2); vx -= ex / ed * k * 2.5; vz -= ez / ed * k * 2.5; } }
     const yaw = faceRate > 0 ? dampAngle(Pl.yaw, faceYaw, faceRate, cdt) : Pl.yaw;
     Pl.drive(vx, vz, yaw, cdt);
+    if (techniqueImpact) { D.hitDone = true; techniqueBlow(); a.retime(D.step.follow); }
   }
 
   // ------------------------------------------------------------------------------------------------ start / finish
@@ -623,7 +683,7 @@ export function createCombat(G) {
     P.maxPoise = TIMING.poise.player; P.poise = P.maxPoise; P.knockdowns = 0; P.combo = 0; P.state = 'ready'; P.counter = false;
     Object.assign(D, { st: 'ready', t: 0, combo: 0, step: null, command: null, guardPress: -99, counterUntil: -99, iframeUntil: -99, nextDodge: -99,
       lastHit: -99, vx: 0, vz: 0, parryStreak: 0, struckOnce: false, strikes: 0, stopUntil: -99, dodgeAt: -99, nextPerfect: -99, counterDmg: 0,
-      isCounter: false, rx: 0, rz: 0 });
+      isCounter: false, technique: null, pushX: 0, pushZ: 0, rx: 0, rz: 0 });
     ct = 0;
     const Pl = pl(); f.prevItem = Pl.item;
     equipFor(f.weapon);
@@ -703,6 +763,12 @@ export function createCombat(G) {
     get active() { return fight; },
     get player() { return P; },
     get ui() { return ui; },
+    get technique() {
+      if (!fight || fight.weapon !== 'sword' || ui.mode !== 'melee') return null;
+      technique.kind = counterOpen(ct) ? 'shove' : 'break';
+      technique.ready = fight.state === 'fighting' && !fight.endResult && !ui.offer && G.state.mode === 'play' && D.st !== 'down' && D.st !== 'getup' && D.st !== 'idle';
+      return technique;
+    },
     get teach() { return teach; },
     get ownsButton() { return !!fight || !!QS.state; },
     get clock() { return ct; },

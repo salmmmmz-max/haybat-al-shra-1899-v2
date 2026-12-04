@@ -40,3 +40,45 @@ test('the dodge button uses a stick move or release received since the last fram
   input.sample();
   assert.equal(input.pressed('dodge'), true);
 });
+
+test('L acts independently of strike and cannot replay through a menu, blur, or cancelled touch', t => {
+  const previousWindow = globalThis.window;
+  globalThis.window = new EventTarget();
+  t.after(() => { if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow; });
+  const input = createInput({});
+  const key = (type, code) => window.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, repeat: false }));
+
+  key('keydown', 'KeyL'); input.sample();
+  assert.equal(input.pressed('technique'), true);
+  assert.equal(input.pressed('strike'), false);
+  key('keydown', 'KeyJ'); input.sample();
+  assert.equal(input.pressed('strike'), true, 'normal strike is immediate while technique is held');
+  assert.equal(input.pressed('technique'), false, 'holding L does not repeat');
+  key('keyup', 'KeyL'); key('keyup', 'KeyJ'); input.sample();
+
+  input.lock('menu'); key('keydown', 'KeyL'); input.sample();
+  input.unlock('menu'); input.sample();
+  assert.equal(input.held('technique'), false, 'a held key stays suppressed when the menu closes');
+  key('keyup', 'KeyL'); input.sample();
+  key('keydown', 'KeyL'); input.sample();
+  assert.equal(input.pressed('technique'), true);
+  key('keyup', 'KeyL'); input.sample();
+
+  key('keydown', 'KeyL'); input.setHeld('strike', true, 'ui');
+  window.dispatchEvent(new Event('blur')); input.sample();
+  assert.equal(input.pressed('technique'), false, 'blur cancels a keyboard press not yet sampled');
+  assert.equal(input.pressed('strike'), false, 'blur cancels a touch press not yet sampled');
+  assert.equal(input.held('technique'), false);
+  assert.equal(input.held('strike'), false);
+  key('keydown', 'KeyL'); input.sample();
+  assert.equal(input.pressed('technique'), true, 'a new press after blur works');
+  key('keyup', 'KeyL'); input.sample();
+
+  input.setHeld('technique', true); input.cancel('technique'); input.sample();
+  assert.equal(input.pressed('technique'), false, 'pointer cancellation before sampling is not a quick tap');
+  input.setHeld('technique', true); input.setHeld('technique', false); input.sample();
+  assert.equal(input.pressed('technique'), true, 'an ordinary quick tap still registers');
+  input.sample();
+  key('keydown', 'KeyL'); input.setHeld('technique', true); input.cancel('technique'); input.sample();
+  assert.equal(input.pressed('technique'), true, 'cancelling a touch preserves keyboard ownership');
+});

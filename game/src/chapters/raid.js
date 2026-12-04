@@ -20,6 +20,7 @@ import { buildPolyline, projectOnPolyline } from '../systems/tracks.js';
 import { SHADE_PARS_FRAGMENT, SHADE_FRAGMENT } from '../core/shade.js';
 import { createRifle } from '../systems/rifle.js';   // p6_motion: the matchlock's code rides in this chapter's chunk (installed before the first shot)
 import { runDuelPractice } from './duel-practice.js';
+import { runCombatTrial } from './combat-trial.js';
 
 const ORDER = ['r_alarm', 'r_pursuit', 'r_rifle', 'r_wadi', 'r_duel', 'r_return'];
 const SKY = { r_alarm: 'dawn', r_pursuit: 'dawn', r_rifle: 'morning', r_wadi: 'morning', r_duel: 'morning', r_return: 'morning' };
@@ -563,6 +564,7 @@ export default {
       async run(G, L, d) {
         const g = geo(L), A = G.actors, pl = A.player, C = G.sys.combat, R = A.raiders, cam = A.cam;
         if (G.opts.sessionSave === 'practice') return runDuelPractice(G, g, d);
+        if (G.opts.sessionSave === 'combat') return runCombatTrial(G, g, d);
         listenFight(G, d);
         const help = C.helpOf('r_duel'), spec = DUEL[Math.min(help, DUEL.length - 1)];
         // his poise is set per try (each lost try: fewer catches and charges, on top of the core's own help)

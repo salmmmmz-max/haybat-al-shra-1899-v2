@@ -266,8 +266,10 @@ export function createHud(G, root, ctx) {
   const occ = []; let nOcc = 0;
   for (let i = 0; i < 24; i++) occ.push({ l: 0, t: 0, r: 0, b: 0, w: 1 });
   const cand = { l: 0, t: 0, r: 0, b: 0 }, best = { x: 0, y: 0, w: 0, s: 0, wi: 0 };
+  const safe = { l: 12, r: 12, t: 12, b: 12 }; let safeDirty = true;
   const setPL = numAttr(promptEl, 'left', 2, true, 'px'), setPT = numAttr(promptEl, 'top', 2, true, 'px'), setPW = numAttr(promptEl, 'max-width', 1, true, 'px');
-  let tbs = null, stk = null, objectiveBounds = null;
+  let tbs = null, stk = null, objectiveBounds = null, combatPoise = null, combatResult = null, combatText = null;
+  const combatReadShown = () => combatPoise && !combatPoise.classList.contains('off') && !combatPoise.parentElement.classList.contains('off');
   const meas = [0, 1].map(() => { const e = h('div', 'prompt-w', el); e.setAttribute('aria-hidden', 'true'); e.style.cssText = 'visibility:hidden;pointer-events:none;transition:none'; h('span', 'gl', e); h('span', 'tx', e); return { e, nogl: flag(e, 'nogl'), mw: numAttr(e, 'max-width', 1, true, 'px'), w: 0, h: 0 }; });
   const widths = [0, 0]; let measAt = -1, measW = -1, measK = '', pWait = false, fresh = false, wantPlace = false, measV = 0, measRead = -1, nD = 0, occS = -1;
   /** what is on screen for the pill to avoid, from class flags only (no layout): the DOM rects are read again only when it changes */
@@ -275,6 +277,7 @@ export function createHud(G, root, ctx) {
     let g = (objBox.classList.contains('none') ? 0 : 1) * 2 + (hintEl.classList.contains('on') ? 1 : 0); g = g * 2 + (vis.strip ? 1 : 0);
     for (let i = 0; i < slots.length; i++) g = g * 2 + (slots[i].t > 0 ? 1 : 0);
     for (let i = 0; i < tbs.length; i++) { const c = tbs[i].classList; g = g * 2 + (c.contains('hidden') || c.contains('none') ? 0 : 1); }
+    g = g * 2 + (combatReadShown() ? 1 : 0);
     if (stk) g = g * 4 + (stk.closest('.touch.off') ? 0 : stk.classList.contains('on') ? 2 : 1);
     return g;
   }
@@ -305,18 +308,30 @@ export function createHud(G, root, ctx) {
     if (stripDirty && vis.strip && !el.classList.contains('off')) { stripW = strip.clientWidth; stripTop = strip.offsetTop; stripDirty = false; }
     if (ctx.dlgDirty && ctx.dlgEl && ctx.dlgOn) { dlgH = ctx.dlgEl.offsetHeight || 0; ctx.dlgDirty = false; }
     if (!pShown || !wasLive || !(wantPlace || pDirty || pWait)) return;   // review 3: nothing placed while the HUD is off (dialogue, cine)
+    if (safeDirty) {
+      const css = getComputedStyle(G.stage.el);
+      for (const side of ['l', 'r', 't', 'b']) safe[side] = 12 + (parseFloat(css.getPropertyValue('--sa-' + side)) || 0);
+      safeDirty = false;
+    }
     if (measAt >= G.time.frame) return;                    // the copies were written this frame: next frame
     if (measW !== G.stage.w || measK !== pKind) { measFill(!pG, pTx); return; }
     if (measRead !== measV) { measRead = measV; for (let i = 0; i < 2; i++) { const m = meas[i]; m.w = m.e.offsetWidth; m.h = m.e.offsetHeight; } }
     const O = G.sys.objectives;
-    if (!tbs) tbs = Array.from(root.querySelectorAll('.tb'));
+    if (!tbs) {
+      tbs = Array.from(root.querySelectorAll('.tb'));
+      combatPoise = root.querySelector('.chud .poise'); combatResult = combatPoise?.querySelector('.result');
+    }
     if (!stk) stk = root.querySelector('.touch .stick');
+    // textContent replaces the result's Text node; its identity catches changes/expiry without a per-frame string copy.
+    const resultText = combatResult?.firstChild;
+    if (resultText !== combatText) { combatText = resultText; occDirty = true; }
     const sg = occSig();
     if (occDirty || sg !== occS) {                                   // the rects of the HUD things on screen (only after a change)
       occDirty = false; occS = sg; nOcc = 0;
       objectiveBounds = objBox.classList.contains('none') ? null : occEl(objBox);
       if (hintEl.classList.contains('on')) occEl(hintEl);
       if (vis.strip) occEl(strip);
+      if (combatReadShown()) { occEl(combatPoise); if (combatText) occEl(combatResult); }
       for (let i = 0; i < slots.length; i++) if (slots[i].t > 0) occEl(slots[i].el, 6, 1);
       for (let i = 0; i < tbs.length; i++) { const b = tbs[i]; if (!b.classList.contains('hidden') && !b.classList.contains('none')) occEl(b, 8, 3); }
       if (stk && !stk.closest('.touch.off')) occEl(stk, 10, stk.classList.contains('on') ? 3 : 0.25);
@@ -336,7 +351,7 @@ export function createHud(G, root, ctx) {
   };
   function placePill() {
     const W = G.stage.w, H = G.stage.h;
-    const m = 12;
+    const l = safe.l, r = W - safe.r, t = safe.t, b = H - safe.b;
     // The riding lesson points toward a distant crest. On a small phone, keep the instructions in the sky
     // beside the written goal so Dhari, his mount and both thumb areas remain visible.
     const besideGoal = rideLesson && W <= 700 && H <= 350 && objectiveBounds;
@@ -347,18 +362,18 @@ export function createHud(G, root, ctx) {
       const sz = meas[best.wi];
       cand.l = best.x; cand.t = best.y; cand.r = best.x + sz.w; cand.b = best.y + sz.h;
       let a = 0; for (let i = 0; i < obstacles; i++) a += ovArea(cand, occ[i]);
-      if (a < 1 && cand.r <= W - 4 && cand.b <= H - 4) { if (pAge < 1) return; keepS = best.s; }
+      if (a < 1 && cand.l >= l && cand.r <= r && cand.t >= t && cand.b <= b) { if (pAge < 1) return; keepS = best.s; }
     }
     pNew = false; pAge = 0;
     let bs = Infinity, bx = 0, by = 0, bw = 0, bi = 0;
     for (let wi = 0; wi < 2; wi++) {
       const pw = meas[wi].w, ph = meas[wi].h;
-      const xp = besideGoal ? objectiveBounds.l - pw : pKind === 'L' ? m + 4 : pKind === 'R' ? W - pw - m - 4 : (W - pw) / 2;
-      const yp = besideGoal ? m : pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
+      const xp = besideGoal ? objectiveBounds.l - pw : pKind === 'L' ? l + 4 : pKind === 'R' ? r - pw - 4 : (l + r - pw) / 2;
+      const yp = besideGoal ? t : pKind === 'L' ? H - 110 - 56 - 14 - ph : pKind === 'R' ? H * 0.36 - ph / 2 : Math.max(H * 0.2, 56);
       for (let k = 0; k <= 40; k++) {
-        const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8, y = clamp(yp + dy, m, H - ph - m);
+        const dy = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 8, y = clamp(yp + dy, t, b - ph);
         for (let j = 0; j < 4; j++) {
-          const x = clamp(j === 0 ? xp : j === 1 ? (W - pw) / 2 : j === 2 ? m + 4 : W - pw - m - 4, m, W - pw - m);
+          const x = clamp(j === 0 ? xp : j === 1 ? (l + r - pw) / 2 : j === 2 ? l + 4 : r - pw - 4, l, r - pw);
           cand.l = x; cand.t = y; cand.r = x + pw; cand.b = y + ph;
           let a = 0; for (let i = 0; i < obstacles; i++) a += ovArea(cand, occ[i]) * occ[i].w;
           const sc = a * 50 + Math.abs(y - yp) + Math.abs(x - xp) * 0.6 + wi * 30;
@@ -519,7 +534,9 @@ export function createHud(G, root, ctx) {
   G.events.on('beat:reset', () => { resetGuardRead(); for (let i = 0; i < slots.length; i++) if (slots[i].t > 0 && !slots[i].load && !slots[i].sticky) cutToast(slots[i]); pOn(false); pShown = false; pWait = false; subT = 0; subOn(false); chipKey = null; });
   G.events.on('beat:start', cutBarks);
   G.events.on('dialogue:open', cutBarks);
-  G.events.on('resize', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; });
+  G.events.on('resize', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; safeDirty = true; });
   G.events.on('settings:changed', () => { pDirty = true; stripDirty = true; ctx.dlgDirty = true; measW = -1; occDirty = true; });   // the text size
+  const combatReadChanged = () => { pDirty = true; occDirty = true; };
+  for (const event of ['combat:start', 'combat:end', 'combat:hit', 'combat:parry', 'combat:evade', 'combat:technique']) G.events.on(event, combatReadChanged);
   return hud;
 }

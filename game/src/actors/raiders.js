@@ -53,6 +53,37 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 /** P7-TIMING: the yielded blade's fall (s) and its landing contact (one reused event object) */
 const DROP_T = 0.35, DROP = { actor: null, kind: 'drop', foot: null, clip: 'drop', layer: 'prop', in: 0, at: 0, x: 0, z: 0, model: 'sword' };
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
+const propStep = { x: 0, z: 0 };
+
+// Earliest contact of a moving body with a circular blocker. Swept, so a slow frame cannot push through a thin prop.
+export function pushContactFraction(x, z, vx, vz, cx, cz, radius) {
+  const dx = x - cx, dz = z - cz, a = vx * vx + vz * vz, b = dx * vx + dz * vz, c = dx * dx + dz * dz - radius * radius;
+  if (a < 1e-12 || b >= 0) return 1;
+  if (c <= 0) return 0;
+  const disc = b * b - a * c;
+  return disc < 0 ? 1 : clamp((-b - Math.sqrt(disc)) / a, 0, 1);
+}
+
+/** Swept ordinary movement with tangent sliding. Three contacts handle a corner without teleporting or looping. */
+export function slideAroundProps(x, z, vx, vz, colliders, out) {
+  for (let pass = 0; pass < 3; pass++) {
+    let fraction = 1, blocker = null;
+    for (const c of colliders) {
+      const t = pushContactFraction(x, z, vx, vz, c.x, c.z, c.r + 0.35);
+      if (t < fraction) { fraction = t; blocker = c; }
+    }
+    if (!blocker) { x += vx; z += vz; break; }
+    const travel = Math.max(0, fraction - 0.001 / (Math.hypot(vx, vz) || 1));
+    x += vx * travel; z += vz * travel;
+    const nx = x - blocker.x, nz = z - blocker.z, length = Math.hypot(nx, nz) || 1;
+    vx *= 1 - fraction; vz *= 1 - fraction;
+    const inward = Math.min(0, (vx * nx + vz * nz) / length);
+    vx -= inward * nx / length; vz -= inward * nz / length;
+    if (Math.hypot(vx, vz) < 1e-6) break;
+  }
+  out.x = x; out.z = z;
+  return out;
+}
 
 const CRES_VS = `
 attribute vec2 aUV; varying vec2 vUV;
@@ -237,6 +268,7 @@ export function createRaiders(G) {
         F.ringR = T().ring[0] + G.rng.next() * (T().ring[1] - T().ring[0]); F.orbit = G.rng.next() < 0.5 ? -1 : 1; F.orbitT = 1 + G.rng.next() * 2; F.feintT = 3 + G.rng.next() * 4;
         guardDecisionIn = guardRng.range(0.6, 1.2);
         F.aim = null; if (F.job) { F.job.state = 2; F.job = null; }
+        F.pushed = false; F.pushLeft = 0;
         actor.overlay(null); actor.play('stance', { fade: 0.3 });
       },
       disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
@@ -276,10 +308,18 @@ export function createRaiders(G) {
         F.stagger(0.35); return 'flinch';
       },
       lastStreakT: -99,
-      stagger(sec) {
+      stagger(sec, stepSpeed = 0.9) {
         if (F.out) return;
         hideTele(F); F.pattern = null; F.state = 'stagger'; F.t = 0; F.staggerT = sec;
+        F.pushed = false; F.pushLeft = 0; F.staggerStep = stepSpeed;
         actor.play('stagger', { fade: 0.06, loop: false, from: 0.04, speed: sec > 0.5 ? 1.0 : 1.5 });   // p6_motion: Hit_Reaction_1 (the heavy counter keeps 'hit')
+      },
+      shove(dx, dz, distance) {
+        if (F.out) return;
+        F.stagger(TIMING.technique.shove.opening);
+        const length = Math.hypot(dx, dz) || 1;
+        F.pushed = true; F.pushX = dx / length; F.pushZ = dz / length; F.pushLeft = distance; F.heavyT = 0;
+        actor.play('hit', { fade: 0.05, loop: false, from: 0, speed: 0.9 }); F.flinch(dx, dz, 12);
       },
       knockDown(dirX, dirZ) {
         hideTele(F); F.pattern = null; F.out = true; F.state = 'down'; F.t = 0; F.downT = 0; F.aim = null;
@@ -561,8 +601,11 @@ export function createRaiders(G) {
       }
       case 'guard': { F.guardT -= dt; faceRate = 9; if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); } break; }
       case 'stagger': {
-        faceRate = 0; want = F.t < 0.25 ? 0.9 : 0; mx = -dx / dist; mz = -dz / dist;   // pushed back half a step
-        if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
+        faceRate = 0; want = F.t < 0.25 ? (F.staggerStep ?? 0.9) : 0; mx = -dx / dist; mz = -dz / dist;   // parry opens the blade; a landed hit pushes the body
+        if (F.pushed) {
+          const s = Math.min(F.pushLeft, 3.2 * dt); F.pushLeft -= s;
+          want = dt > 0 ? s / dt : 0; mx = F.pushX; mz = F.pushZ;
+        } else if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
         if (F.t >= F.staggerT) {
           const g = F.pendingGuard; F.pendingGuard = 0; F.state = 'circle'; F.t = 0;
           if (!(g && F.guard(1.1))) F.actor.play('stance', { fade: 0.2 });   // he may come up guarding
@@ -577,6 +620,28 @@ export function createRaiders(G) {
       if (want < 0) { mx = -mx; mz = -mz; }
       const v = Math.abs(want);
       let nx = F.pos.x + mx * v * dt, nz = F.pos.z + mz * v * dt;
+      if (F.pushed && F.state === 'stagger') {
+        const sx = nx - F.pos.x, sz = nz - F.pos.z;
+        let fraction = 1, other = null;
+        for (const c of G.world.props.colliders) {
+          const t = pushContactFraction(F.pos.x, F.pos.z, sx, sz, c.x, c.z, c.r + 0.35);
+          if (t < fraction) { fraction = t; other = null; }
+        }
+        for (const o of all) if (o !== F && !o.out && o.visible && o.engaged === ctx) {
+          const t = pushContactFraction(F.pos.x, F.pos.z, sx, sz, o.pos.x, o.pos.z, 0.8);
+          if (t < fraction) { fraction = t; other = o; }
+        }
+        if (fraction < 1) {
+          nx = F.pos.x + sx * Math.max(0, fraction - 0.01); nz = F.pos.z + sz * Math.max(0, fraction - 0.01); F.pushLeft = 0;
+          if (other) {
+            other.pendingGuard = 0; other.riposteAt = 0; other.stagger(0.4); ctx.release(other);
+            ev('combat:bump', { foe: F, other });
+          }
+        }
+      } else {
+        slideAroundProps(F.pos.x, F.pos.z, nx - F.pos.x, nz - F.pos.z, G.world.props.colliders, propStep);
+        nx = propStep.x; nz = propStep.z;
+      }
       const ax = nx - tgt.x, az = nz - tgt.z, ad = Math.hypot(ax, az), minD = F.pattern === 'charge' ? 0.7 : 1.05;
       if (ad < minD && ad > 1e-3) { nx = tgt.x + ax / ad * minD; nz = tgt.z + az / ad * minD; }
       const A = ctx.arena;

@@ -15,6 +15,7 @@
  *   p2_combat: actions 'strike' (J · left mouse · pad X · the touch «اضرب»), 'guard' (K · right mouse · pad B · «صدّ»),
  *   'dodge' (Space · pad A · a flick on the right half) + input.dodgeDir {x, y} (stick space: x right, y forward; keyboard =
  *   WASD at the press, backwards when none). input.dodge(x, y) taps it from a device; feed({ dodge: {x, y} }) from tests.
+ *   'technique' (L · the sword-only touch «اكسر» / «ادفع») is independent of strike; neither waits for a long press.
  *   Outside a fight nothing reads them (Space keeps interact + skip).
  * Locks:
  *   input.lock(tag) / unlock(tag)       while any lock is active move/look read 0 and actions read false,
@@ -23,7 +24,7 @@
  */
 import { clamp } from './math.js';
 
-export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip', 'strike', 'guard', 'dodge'];
+export const ACTIONS = ['interact', 'firasa', 'run', 'drink', 'pause', 'skip', 'strike', 'guard', 'dodge', 'technique'];
 const ALWAYS = { pause: true, skip: true };
 const KEYMAP = {
   KeyE: 'interact', Space: 'interact', Enter: 'interact',
@@ -31,7 +32,7 @@ const KEYMAP = {
   ShiftLeft: 'run', ShiftRight: 'run',
   KeyR: 'drink',
   Escape: 'pause', KeyP: 'pause',
-  KeyJ: 'strike', KeyK: 'guard',
+  KeyJ: 'strike', KeyK: 'guard', KeyL: 'technique',
 };
 const KEYMAP2 = { Space: 'dodge' };          // p2_combat: a second action on the same key (Space = interact / skip AND dodge)
 const SKIP_KEYS = { Space: true, Enter: true, Escape: false };
@@ -62,6 +63,12 @@ export function createInput(G) {
     if (source === 'ui') device = 'touch';
   }
   function tap(action) { if (action in cur) sticky[action] = true; }
+  /** A cancelled gesture is not a quick tap; another device still holding the action keeps ownership. */
+  function cancel(action, source = 'ui') {
+    if (!(action in cur)) return;
+    srcHeld[source][action] = false;
+    if (!rawHeld(action)) sticky[action] = false;
+  }
   function setMove(x, y, source = 'ui') { const m = moves[source]; m.x = x; m.y = y; if (source === 'ui' && (x || y)) device = 'touch'; }
   function addLook(dx, dy) { lookAcc.x += dx; lookAcc.y += dy; }
   /** p2_combat: a dodge in a direction (stick space, any length; zero = backwards) */
@@ -162,7 +169,8 @@ export function createInput(G) {
     window.addEventListener('keyup', e => { keys[e.code] = false; const a = KEYMAP[e.code]; if (a) setHeld(a, false, 'key'); const a2 = KEYMAP2[e.code]; if (a2) setHeld(a2, false, 'key'); });
     window.addEventListener('blur', () => {
       for (const c in keys) keys[c] = false;
-      for (const a of ACTIONS) { srcHeld.key[a] = false; srcHeld.ui[a] = false; }
+      // A down followed by blur between ticks must not replay after focus returns.
+      for (const a of ACTIONS) { srcHeld.key[a] = false; srcHeld.ui[a] = false; sticky[a] = false; }
       moves.ui.x = moves.ui.y = 0; dragging = false;
     });
     const el = G.canvas;
@@ -197,7 +205,7 @@ export function createInput(G) {
     get moveMag() { return moveMag; },
     get device() { return device; },
     get locked() { return locks.size > 0; },
-    lock, unlock, sample, setHeld, tap, setMove, addLook, feed,
+    lock, unlock, sample, setHeld, tap, cancel, setMove, addLook, feed,
     /** release everything written by a source (e.g. when the touch UI hides) */
     clearSource(source) { for (const a of ACTIONS) srcHeld[source][a] = false; moves[source].x = moves[source].y = 0; },
   };

@@ -139,6 +139,7 @@ export function createMenus(G, root, ctx) {
   backBtn(chP.p, () => { close('chapters'); open(chapFrom, true); });
   const chGrid = h('div', 'chs', chP.body); let chapFrom = 'title';
   btn(chP.body, t('ui.duelPractice'), () => location.assign('?try=practice'));
+  btn(chP.body, t('ui.combatTrial'), () => leaveEntry('./?try=combat'));
   // ---------------------------------------------------------------- settings
   // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
   const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true); const grid = h('div', 'setgrid', sP.body);
@@ -279,7 +280,7 @@ export function createMenus(G, root, ctx) {
   // ---------------------------------------------------------------- pause
   const pause = layer('pause', 'dim'); const pP = panel(pause, t('ui.paused')); const pCol = h('div', 'col grid2', pP.body);   // 2×2 on short screens
   btn(pCol, t('ui.resume'), () => menus.showPause(false), 'primary');
-  const practice = G.opts.sessionSave === 'practice';
+  const practice = G.opts.sessionSave === 'practice' || G.opts.sessionSave === 'combat';
   const restartB = btn(pCol, t(practice ? 'ui.changeDrill' : 'ui.restartBeat'), () => {
     if (practice) G.state.practiceDrill = null;
     menus.showPause(false);
@@ -371,6 +372,7 @@ export function createMenus(G, root, ctx) {
       }, cont ? '' : 'primary');
       btn(tBtns, 'العالم', () => leaveEntry('world.html'));
       btn(tBtns, 'أنشطة المضرب', openActivities);
+      btn(tBtns, t('ui.combatTrial'), () => leaveEntry('./?try=combat'), 'combat-entry');
       btn(tBtns, t('ui.chapters'), () => openChapters('title'));
       btn(tBtns, t('ui.settings'), () => openSettings('title'));
       open('title');

@@ -119,7 +119,7 @@ export function createJuice(G) {
   const motionPreference = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const footPairs = new WeakMap(), left = new THREE.Vector3(), right = new THREE.Vector3();
   const heroBlade = new THREE.Ray(), foeBlade = new THREE.Line3();
-  const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3();
+  const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3(), techniqueAt = new THREE.Vector3();
 
   function emit(P, x, y, z, vx, vy, vz, life, size, grow, alpha, r, g, b, drag, grav) {
     const i = P.head; P.head = (P.head + 1) % P.n;
@@ -191,6 +191,7 @@ export function createJuice(G) {
       stats.sparks++;
     },
     bladeContact(foe, player, kind) {
+      const outgoing = kind === 'deflect' || kind === 'break';
       foe.tip(foeBlade.end);
       let at = foeBlade.end;
       const item = player.itemObject;
@@ -207,14 +208,14 @@ export function createJuice(G) {
           heroPoint.copy(heroEnd);
           foeBlade.closestPointToPoint(heroPoint, true, foePoint);
         }
-        at = kind === 'deflect' ? foePoint : heroPoint;
-        if (heroPoint.distanceToSquared(foePoint) < 0.04) at.lerp(kind === 'deflect' ? heroPoint : foePoint, 0.5);
+        at = outgoing ? foePoint : heroPoint;
+        if (heroPoint.distanceToSquared(foePoint) < 0.04) at.lerp(outgoing ? heroPoint : foePoint, 0.5);
       }
-      const from = kind === 'deflect' ? player.pos : foe.pos;
-      const to = kind === 'deflect' ? foe.pos : player.pos;
+      const from = outgoing ? player.pos : foe.pos;
+      const to = outgoing ? foe.pos : player.pos;
       const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz) || 1;
       const nx = dx / len, nz = dz / len, parry = kind === 'parry', blocked = kind === 'block';
-      const reduced = reducedMotion(), n = reduced ? 3 : parry ? 13 : blocked ? 5 : 7;
+      const reduced = reducedMotion(), n = reduced ? 3 : parry ? 13 : kind === 'break' ? 10 : blocked ? 5 : 7;
       const rnd = G.vrng.next;
       for (let i = 0; i < n; i++) {
         // A held guard sheds a short downward scrape. A deflection carries across the guard.
@@ -314,6 +315,29 @@ export function createJuice(G) {
     /** live particle counts (checks) */
     get live() { return { sparks: S.live, dust: D.live }; },
   };
+  // Technique feedback is earned only by resolved material contact, never by a button
+  // press. A palm push has cloth/sand; breaking a raised sword guard has metal.
+  G.events.on('combat:technique', e => {
+    if (e.phase !== 'hit' || !e.foe) return;
+    const p = G.actors.player, f = e.foe, shove = e.kind === 'shove';
+    if (e.guarded) J.bladeContact(f, p, 'break');
+    else {
+      const dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, k = .22 / (Math.hypot(dx, dz) || 1);
+      techniqueAt.set(f.pos.x + dx * k, f.pos.y + 1.15, f.pos.z + dz * k);
+      J.clothImpact(techniqueAt, p.pos, f.pos, !shove);
+    }
+    J.scuff(f.actor, p.actor.yaw);
+    if (!reducedMotion() && !motionPreference?.matches) {
+      J.hitStop(shove ? 40 : 65, f);
+      if (!G.save?.settings?.reduceShake) J.shake(shove ? .12 : .20);
+    }
+    J.haptic(shove ? 12 : 18);
+  });
+  G.events.on('combat:bump', e => {
+    techniqueAt.copy(e.other.pos); techniqueAt.y += 1.1;
+    J.clothImpact(techniqueAt, e.foe.pos, e.other.pos);
+    J.scuff(e.other.actor, e.foe.actor.yaw);
+  });
   // Only confirmed staff contact in the responsive duel earns this small impact.
   // The existing motion-audio listener owns the yelp and wood contact; do not layer another sound.
   G.events.on('wolf:repelled', e => {
