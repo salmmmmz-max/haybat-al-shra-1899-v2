@@ -1,0 +1,699 @@
+{
+  "method": "Real world.html dev entry, 844x390 Chromium software WebGL. Normal simulated look, movement, eye, hold and release inputs. Fixtures seed initial attempts only; no stage/result edits. Not a physical-phone or audio-perception test.",
+  "cases": {
+    "shoot-advanced": {
+      "pass": true,
+      "input": {
+        "id": "shoot",
+        "tier": 2,
+        "seed": 1899
+      },
+      "errors": [],
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_shoot",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 332.05,
+          "player": {
+            "x": 44,
+            "y": 1.57,
+            "z": 101,
+            "yaw": 1.71,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.shoot.readyGoal",
+          "interact": "w_camp_shoot_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 35,
+            "tris": 54370,
+            "textures": 26,
+            "geometries": 89
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 2,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false,
+          "reloading": false
+        },
+        "rules": {
+          "start": {
+            "x": 44,
+            "z": 101
+          },
+          "targets": [
+            {
+              "x": 87,
+              "z": 94.78178892377764,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 87,
+              "z": 108.20296620158479,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 100.75722286337987,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 115.35427589062601,
+              "height": 1.65,
+              "y": 2.8551699297685813
+            },
+            {
+              "x": 84,
+              "z": 86.78548962203786,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            }
+          ],
+          "radius": 0.95,
+          "steady": 1.4,
+          "maxErrors": 3,
+          "cleanTime": 150
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 87,
+            "z": 94.78178892377764,
+            "err": 0,
+            "at": 336.56666666668923
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 87,
+            "z": 108.20296620158479,
+            "err": 0,
+            "at": 344.08333333334906
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 83,
+            "z": 100.75722286337987,
+            "err": 0,
+            "at": 351.6000000000089
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 83,
+            "z": 115.35427589062601,
+            "err": 0,
+            "at": 359.1166666666687
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 84,
+            "z": 86.78548962203786,
+            "err": 0,
+            "at": 366.63333333332855
+          }
+        },
+        {
+          "pass": true,
+          "label": "persisted activity result",
+          "detail": {
+            "id": "shoot",
+            "attemptId": 1,
+            "tier": 2,
+            "seed": 1899,
+            "variant": "safe",
+            "elapsed": 37.58333333333248,
+            "errors": 0,
+            "damage": 0,
+            "assisted": false,
+            "completed": true,
+            "clean": true,
+            "awarded": true,
+            "reason": null,
+            "rank": 4,
+            "achievements": 12,
+            "rewards": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "props and camera clean up after activity",
+          "detail": {
+            "receipt": {
+              "id": "shoot",
+              "attemptId": 1,
+              "tier": 2,
+              "seed": 1899,
+              "variant": "safe",
+              "elapsed": 37.58333333333248,
+              "errors": 0,
+              "damage": 0,
+              "assisted": false,
+              "completed": true,
+              "clean": true,
+              "awarded": true,
+              "reason": null,
+              "rank": 4,
+              "achievements": 12,
+              "rewards": []
+            },
+            "state": {
+              "mode": "play",
+              "chapter": "w1",
+              "beat": "w_free",
+              "flags": {
+                "ration": "self",
+                "gaveWater": false,
+                "sawWolfPrint": false,
+                "leftRifle": false,
+                "haybah": 0,
+                "raid": null
+              },
+              "time": 373.02,
+              "player": {
+                "x": 44.3,
+                "y": 1.5,
+                "z": 104.3,
+                "yaw": -1.57,
+                "mode": "foot",
+                "speed": 0
+              },
+              "objective": null,
+              "interact": null,
+              "thirst": 100,
+              "sips": 0,
+              "render": {
+                "calls": 30,
+                "tris": 60051,
+                "textures": 27,
+                "geometries": 93
+              },
+              "errors": 0
+            },
+            "shots": [
+              {
+                "hit": true,
+                "x": 87,
+                "z": 94.78178892377764,
+                "err": 0,
+                "at": 336.56666666668923
+              },
+              {
+                "hit": true,
+                "x": 87,
+                "z": 108.20296620158479,
+                "err": 0,
+                "at": 344.08333333334906
+              },
+              {
+                "hit": true,
+                "x": 83,
+                "z": 100.75722286337987,
+                "err": 0,
+                "at": 351.6000000000089
+              },
+              {
+                "hit": true,
+                "x": 83,
+                "z": 115.35427589062601,
+                "err": 0,
+                "at": 359.1166666666687
+              },
+              {
+                "hit": true,
+                "x": 84,
+                "z": 86.78548962203786,
+                "err": 0,
+                "at": 366.63333333332855
+              }
+            ],
+            "found": [],
+            "travelled": 0,
+            "cameraSky": false,
+            "combatHook": false,
+            "rangeVisible": [
+              0,
+              0,
+              0
+            ],
+            "errors": [],
+            "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+          }
+        },
+        {
+          "pass": true,
+          "label": "no runtime errors",
+          "detail": {
+            "page": [],
+            "game": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "story save remains separate"
+        }
+      ],
+      "end": {
+        "receipt": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 2,
+          "seed": 1899,
+          "variant": "safe",
+          "elapsed": 37.58333333333248,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "completed": true,
+          "clean": true,
+          "awarded": true,
+          "reason": null,
+          "rank": 4,
+          "achievements": 12,
+          "rewards": []
+        },
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_free",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 373.02,
+          "player": {
+            "x": 44.3,
+            "y": 1.5,
+            "z": 104.3,
+            "yaw": -1.57,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": null,
+          "interact": null,
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 30,
+            "tris": 60051,
+            "textures": 27,
+            "geometries": 93
+          },
+          "errors": 0
+        },
+        "shots": [
+          {
+            "hit": true,
+            "x": 87,
+            "z": 94.78178892377764,
+            "err": 0,
+            "at": 336.56666666668923
+          },
+          {
+            "hit": true,
+            "x": 87,
+            "z": 108.20296620158479,
+            "err": 0,
+            "at": 344.08333333334906
+          },
+          {
+            "hit": true,
+            "x": 83,
+            "z": 100.75722286337987,
+            "err": 0,
+            "at": 351.6000000000089
+          },
+          {
+            "hit": true,
+            "x": 83,
+            "z": 115.35427589062601,
+            "err": 0,
+            "at": 359.1166666666687
+          },
+          {
+            "hit": true,
+            "x": 84,
+            "z": 86.78548962203786,
+            "err": 0,
+            "at": 366.63333333332855
+          }
+        ],
+        "found": [],
+        "travelled": 0,
+        "cameraSky": false,
+        "combatHook": false,
+        "rangeVisible": [
+          0,
+          0,
+          0
+        ],
+        "errors": [],
+        "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+      }
+    },
+    "stars-basic": {
+      "pass": true,
+      "input": {
+        "id": "stars",
+        "tier": 1,
+        "seed": 1899
+      },
+      "errors": [],
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_stars",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 177,
+          "player": {
+            "x": -169.65,
+            "y": 9.48,
+            "z": 121.27,
+            "yaw": -3.13,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.stars.readyGoal",
+          "interact": "w_camp_stars_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 31,
+            "tris": 52274,
+            "textures": 25,
+            "geometries": 88
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false
+        },
+        "rules": {
+          "start": {
+            "x": -169.65463322866708,
+            "z": 121.2716685901396
+          },
+          "lst": 6.1534703299170355,
+          "legs": [
+            {
+              "star": "polaris",
+              "from": {
+                "x": -169.65463322866708,
+                "z": 121.2716685901396
+              },
+              "to": {
+                "x": -170.18716642620095,
+                "z": 73.4627695790436
+              },
+              "direction": {
+                "x": -0.010437649985320702,
+                "y": 0.3490274827885877,
+                "z": -0.9370543590000775
+              },
+              "length": 47.811864806339145
+            }
+          ],
+          "corridor": 12,
+          "radius": 3.2,
+          "dwell": 0.8,
+          "tolerance": 7,
+          "cleanTime": 150
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "native star dwell advances discovery only",
+          "detail": {
+            "before": 0,
+            "after": 1,
+            "errors": 0,
+            "star": "polaris"
+          }
+        },
+        {
+          "pass": true,
+          "label": "real movement reaches the star cairn",
+          "detail": {
+            "before": 1,
+            "after": true,
+            "travelled": 44.718940165791025
+          }
+        },
+        {
+          "pass": true,
+          "label": "persisted activity result",
+          "detail": {
+            "id": "stars",
+            "attemptId": 1,
+            "tier": 1,
+            "seed": 1899,
+            "variant": "safe",
+            "elapsed": 24.166666666666575,
+            "errors": 0,
+            "damage": 0,
+            "assisted": false,
+            "completed": true,
+            "clean": true,
+            "awarded": true,
+            "reason": null,
+            "rank": 3,
+            "achievements": 3,
+            "rewards": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "props and camera clean up after activity",
+          "detail": {
+            "receipt": {
+              "id": "stars",
+              "attemptId": 1,
+              "tier": 1,
+              "seed": 1899,
+              "variant": "safe",
+              "elapsed": 24.166666666666575,
+              "errors": 0,
+              "damage": 0,
+              "assisted": false,
+              "completed": true,
+              "clean": true,
+              "awarded": true,
+              "reason": null,
+              "rank": 3,
+              "achievements": 3,
+              "rewards": []
+            },
+            "state": {
+              "mode": "play",
+              "chapter": "w1",
+              "beat": "w_free",
+              "flags": {
+                "ration": "self",
+                "gaveWater": false,
+                "sawWolfPrint": false,
+                "leftRifle": false,
+                "haybah": 0,
+                "raid": null
+              },
+              "time": 204.55,
+              "player": {
+                "x": 5.2,
+                "y": 1.48,
+                "z": -3.3,
+                "yaw": -1.57,
+                "mode": "foot",
+                "speed": 0
+              },
+              "objective": null,
+              "interact": null,
+              "thirst": 100,
+              "sips": 0,
+              "render": {
+                "calls": 41,
+                "tris": 71794,
+                "textures": 29,
+                "geometries": 92
+              },
+              "errors": 0
+            },
+            "shots": [],
+            "found": [
+              {
+                "id": "polaris",
+                "at": 181.0666666667029
+              }
+            ],
+            "travelled": 44.718940165791025,
+            "cameraSky": false,
+            "combatHook": false,
+            "rangeVisible": [
+              0,
+              0,
+              0
+            ],
+            "errors": [],
+            "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+          }
+        },
+        {
+          "pass": true,
+          "label": "no runtime errors",
+          "detail": {
+            "page": [],
+            "game": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "story save remains separate"
+        }
+      ],
+      "end": {
+        "receipt": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "elapsed": 24.166666666666575,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "completed": true,
+          "clean": true,
+          "awarded": true,
+          "reason": null,
+          "rank": 3,
+          "achievements": 3,
+          "rewards": []
+        },
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_free",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 204.55,
+          "player": {
+            "x": 5.2,
+            "y": 1.48,
+            "z": -3.3,
+            "yaw": -1.57,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": null,
+          "interact": null,
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 41,
+            "tris": 71794,
+            "textures": 29,
+            "geometries": 92
+          },
+          "errors": 0
+        },
+        "shots": [],
+        "found": [
+          {
+            "id": "polaris",
+            "at": 181.0666666667029
+          }
+        ],
+        "travelled": 44.718940165791025,
+        "cameraSky": false,
+        "combatHook": false,
+        "rangeVisible": [
+          0,
+          0,
+          0
+        ],
+        "errors": [],
+        "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+      }
+    }
+  }
+}

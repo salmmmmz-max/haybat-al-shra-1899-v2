@@ -180,3 +180,87 @@ test('reward writes are reversible on storage failure, stale tabs cannot undo th
   assert.equal(restored.save('menu'), false); assert.equal(st.map.get(COPY_KEYS[1]), future);
   assert.equal(st.map.get('hs1899.save.v1'), 'story unchanged');
 });
+
+test('shooting, racing and stars have independent deeds while shared skills never fall or farm', () => {
+  const w = world(), p = w.progress;
+  for (const id of ['shoot', 'race', 'stars']) {
+    assert.equal(startCampActivity(p, id, 4, { tier: 2 }), null, 'advanced starts locked');
+    assert.equal(complete(p, id).rank, 3);
+    assert.equal(complete(p, id, { tier: 2 }).rank, 5);
+    const count = p.camp.journal.length;
+    assert.equal(complete(p, id, { tier: 2 }).awarded, false);
+    assert.equal(p.camp.journal.length, count);
+  }
+  assert.deepEqual(p.skills, { firasa: 5, combat: 5, riding: 5 });
+  assert.equal(p.camp.rewards.companion, false, 'new activities do not silently replace the original deeds');
+  complete(p, 'ride', { errors: 1 }); complete(p, 'guard', { errors: 1 }); complete(p, 'stray', { errors: 1 });
+  assert.deepEqual(p.skills, { firasa: 5, combat: 5, riding: 5 }, 'a lower result in the matching activity cannot lower a skill');
+  assert.equal(p.camp.rewards.companion, true);
+  const restored = unseal(seal(w));
+  assert.deepEqual(restored.progress.skills, p.skills);
+  assert.equal(restored.progress.camp.rewards.companion, true);
+  assert.equal(campStatus(p).companionDone, 3);
+});
+
+test('new attempts retain failure reasons and exact pending checkpoints through portable saves', async () => {
+  const w = world();
+  for (const [id, tier, checkpoint] of [['shoot', 1, 2], ['stars', 1, 1]]) {
+    const run = startCampActivity(w.progress, id, w.progress.camp.nextAttempt, { tier });
+    Object.assign(run, { checkpoint, errors: 1, elapsed: 47.25, deferred: true });
+    if (id === 'shoot') run.reloading = true;
+    const restored = (await readCode({ sys: { world: true } }, await exportProgress(true, w))).data;
+    assert.deepEqual(restored.progress.camp.active, run);
+    if (id === 'shoot') {
+      const old = structuredClone(w); delete old.progress.camp.active.reloading;
+      assert.equal(unseal(seal(old)).progress.camp.active.reloading, false);
+      old.progress.camp.active.reloading = 'yes'; assert.equal(unseal(seal(old)), null);
+    }
+    run.deferred = false;
+    const failure = finishCampActivity(w.progress, { ...run, completed: false, reason: id === 'shoot' ? 'misses' : id === 'race' ? 'opponent' : 'timeout' });
+    assert.equal(failure.awarded, false); assert.equal(failure.clean, false);
+    assert.equal(w.progress.camp.activities[id].completed, 0);
+    assert.equal(unseal(seal(w)).progress.camp.activities[id].last.reason, failure.reason);
+  }
+});
+
+test('a running race resumes its opponent and rider momentum and rejects malformed motion', () => {
+  const w = world(), run = startCampActivity(w.progress, 'race', 73);
+  Object.assign(run, { checkpoint: 4, elapsed: 21.75, deferred: true,
+    race: { v: 1, phase: 'running', countdown: 0, opponentDistance: 90.2, opponentCheckpoint: 3,
+      opponentSpeed: 7.2, playerDistance: 98.4, lastX: 83, lastZ: 148,
+      motion: { speed: 7.8, yaw: 1.2, yawRate: 0.6, rideTier: 3, gallopT: 1.1 } } });
+  assert.deepEqual(unseal(seal(w)).progress.camp.active, run);
+  for (const change of [
+    r => { r.race.motion.speed = -1; }, r => { r.race.motion.rideTier = 4; },
+    r => { r.race.motion = null; }, r => { r.race.opponentCheckpoint = 13; },
+    r => { r.race.opponentDistance = Infinity; }, r => { r.race.lastX = 501; },
+    r => { r.race.phase = 'done'; }, r => { delete r.race; },
+  ]) {
+    const bad = structuredClone(w); change(bad.progress.camp.active);
+    assert.equal(unseal(seal(bad)), null);
+  }
+  const missing = structuredClone(w); delete missing.progress.camp.activities.stars;
+  assert.equal(unseal(seal(missing)), null, 'a partial v2 activity table is damage, not an older migration');
+  run.deferred = false;
+  const failure = finishCampActivity(w.progress, { ...run, completed: false, reason: 'opponent' });
+  assert.equal(failure.awarded, false); assert.equal(failure.reason, 'opponent');
+  assert.equal(unseal(seal(w)).progress.camp.activities.race.last.reason, 'opponent');
+});
+
+test('a race reached through assistance is practice and cannot award, replace the best, or complete a task', () => {
+  const w = world(), p = w.progress;
+  p.tasks.push({ id: 'race', done: false });
+  const practice = complete(p, 'race', { assisted: true });
+  assert.equal(practice.completed, true); assert.equal(practice.awarded, false);
+  assert.equal(practice.clean, false); assert.equal(practice.rank, 1);
+  assert.equal(p.camp.activities.race.best, null); assert.equal(p.camp.journal.length, 0);
+  assert.equal(p.tasks.find(t => t.id === 'race').done, false);
+  assert.equal(p.skills.riding, 1);
+  complete(p, 'race');
+  const best = { ...p.camp.activities.race.best };
+  const second = complete(p, 'race', { tier: 2, assisted: true, elapsed: 1 });
+  assert.equal(second.awarded, false); assert.equal(statusForActivity(p, 'race').rank, 3);
+  assert.deepEqual(p.camp.activities.race.best, best);
+  assert.equal(unseal(seal(w)).progress.camp.activities.race.last.assisted, true);
+  assert.deepEqual(unseal(seal(w)).progress.camp.activities.race.best, best);
+});

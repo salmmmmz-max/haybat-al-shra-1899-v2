@@ -1,0 +1,125 @@
+{
+  "renderer": "Chromium/SwiftShader; touch emulation; not a physical phone",
+  "results": [
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "textScale": 1.3,
+      "activities": [
+        "stray",
+        "ride",
+        "guard",
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "reached": [
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "tabs": [
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        }
+      ],
+      "overflow": false,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "textScale": 1.3,
+      "activities": [
+        "stray",
+        "ride",
+        "guard",
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "reached": [
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "tabs": [
+        {
+          "h": 44,
+          "w": 166,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 166,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 166,
+          "overflow": false
+        }
+      ],
+      "overflow": false,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textScale": 1.3,
+      "activities": [
+        "stray",
+        "ride",
+        "guard",
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "reached": [
+        "shoot",
+        "race",
+        "stars"
+      ],
+      "tabs": [
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        },
+        {
+          "h": 44,
+          "w": 178,
+          "overflow": false
+        }
+      ],
+      "overflow": false,
+      "errors": [],
+      "pass": true
+    }
+  ]
+}

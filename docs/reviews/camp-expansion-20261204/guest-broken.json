@@ -1,0 +1,6 @@
+{
+  "pass": false,
+  "broken": true,
+  "viewports": [],
+  "error": "AssertionError [ERR_ASSERTION]: night did not advance: unexpected save retry\n    at drive (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_guest_nights.cjs:111:81)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_guest_nights.cjs:153:24"
+}

@@ -1,0 +1,522 @@
+{
+  "method": "Real world.html dev entry, 844x390 Chromium software WebGL. Non-touch cases use bot steering through normal input.feed look/move/hold/release. Touch cases use trusted CDP touch pointers for ready plus the first aim/steady/release or sky/eye discovery; remaining shots and walking use the same bot steering. Fixtures seed initial attempts only; no stage/result edits. These are automated functional checks, not human timing, physical-phone performance or audio-perception tests.",
+  "cases": {
+    "shoot-touch": {
+      "pass": false,
+      "input": {
+        "id": "shoot",
+        "tier": 1,
+        "seed": 1899,
+        "mode": "trusted touch ready and first action; subsequent movement/shots use input.feed"
+      },
+      "sourceManifest": {
+        "src/chapters/camp-range.js": "dd14870c18a712b6768f5314949ce5997c79bc1357247dca9f92e4ff98338e60",
+        "src/content/camp-range.ar.js": "7e7e01e893cc1d8d0cd4c35873b0046b3761e69fcf8f281feca7dfdda1eca8d0",
+        "src/systems/camp-range-rules.js": "849dc79332f55cbfce59bb1a66c7e1b8e4afbd43e8dedb193ff0514b5db937c2",
+        "src/systems/camp-progress.js": "b7e466cd4c3f001e2c51680cf0f0e556cc4a7b4941dda77244bd32162584dbda",
+        "src/systems/worldsave.js": "72f94d9874f046f5c9c09c42af3eeb0a4a29c9c1782bf19f5a64680f19f6111d",
+        "src/systems/world-progress.js": "a3849532d2a6709da46ca26c28e8f3a4eba48b7cc6893d443075f0f5a8f9ef18",
+        "src/systems/world.js": "d5ac673c4d68c2ddf8110d9356287b16f24482a1d440b38561f386c83279a2ec",
+        "src/chapters/region1.js": "459c104976fae6edb6e9ce70afaa12918c66aae04f29050542929ccd8fb44c62",
+        "src/ui/world-panels.js": "bf4b7f303dff0c68a16cc5cf851bb8b81ec92cc43c89087f4f8c15bb84615ed9",
+        "src/actors/guest-look.js": "fdbcd88e09280dfccefdf93fe4a884a707b52940040b5078606422178decbd2f",
+        "tools/accept_camp_range.cjs": "05bce18cbad2fb7c7d736e3ef4fba2cf2bfbda75298fd70ab6dcd308164ddda6",
+        "../app/public/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "../app/public/world.css": "93d8c66cbb18b840c9e2869faddf412ba5dc9c9918ed3f06927f5121a665d988"
+      },
+      "errors": [],
+      "servedScripts": {
+        "/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "/chunks/chunk-RHVM3DUK.js": "d18e0745429986289e85247dd017a36681ff56c1b2cba064bec65ef02861deb6",
+        "/chunks/chunk-AMJDA3CS.js": "ff4944f0ecf33ed462e703633a3121ee07643b6a84606aca0e95bfeba8b8a5bd",
+        "/chunks/chunk-VNXNQJWP.js": "1224dbd3e51ccf30f2662db131954ec72902c2641b42d29de0485c7ffb28d950",
+        "/chunks/chunk-USVTJWHO.js": "7886a9c10d36db9c5df48dbf5ffb5d124d5a5cbd65249e7089722a9a648dd400",
+        "/chunks/chunk-JHC7JPV6.js": "a692e98b920f437f088d1c940a4eced01b9523e7a5259bca2ef49926e9b9cbc4",
+        "/chunks/chunk-WFCI3PNL.js": "17aafa5514fbbea9ea2be0f2a1c1a44127bd8c011727fb2854efeeec7077258e",
+        "/chunks/chunk-VBOXGFEE.js": "8d90554d8faa38e94ba187ef5bc9a8a0fa8e6d0dd68dc0419889a9385dea7b3c",
+        "/chunks/chunk-GK5YOV3M.js": "68aa72a244ea87e1b03c2908cec9edcacd786235a66f171121302cd834952850",
+        "/chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+        "/chunks/chunk-KL5C7XNI.js": "9859d6f1d97e1e18171a5c4cf5b73a8caecfe8dbd3652fa6fd07f64bce1649ad",
+        "/chunks/world-XIB56DOE.js": "410e5431b3e0a72ae1943d0edf51e89123e9dae3dd97292f40e8e3baa63c6ccf",
+        "/chunks/chunk-EX5MNQPI.js": "eb2cb380eda1b0f5148595a447ffbceec3075887123800e491aaa184b5951216",
+        "/chunks/chunk-42NHUJ25.js": "1c9ed669aa57e4fbee0ba737e6da62464ee1a85160b1f342808c532932bb5f09",
+        "/chunks/chunk-UUT4NTNX.js": "5adf3409e15c15da72250c01abe54a4da3fe4d96d263d47c751e347876e16380",
+        "/chunks/chunk-HAPIPNXH.js": "2d2f906393d2677ae844c94ef75b79ee443eeb69b422ce87b8d8a1d8f43276fc",
+        "/chunks/chunk-IGDZC62N.js": "bd5243b23737e295d888507371f41bf38ebaf39dca451ce7b981ccaa10ec4fec",
+        "/chunks/chunk-ESUMVEYJ.js": "df9607b8e5edfad0e948be6d961d0a7885b52c577f6eb3d233231b512af4df46",
+        "/chunks/chunk-H7CHAH3U.js": "cad6f33706eb3d6dc15a83196c7332ab777f17130b23170edb4efcc6cbe13dca",
+        "/chunks/testapi-T3JBE5K4.js": "a2832214eeade52d671359eb9fc66cad6b7d7b607dd8caafd72e05e91b43d567",
+        "/chunks/model-loader-YHJG2CMD.js": "f49c33df7dea49f6d39b570b351ddb1d78c26b8a798c9ef4b508763ea31f90ae",
+        "/chunks/animal-4TGVRKFD.js": "45d6d885a9f0b46168e014a6bbf88fd95eeaf7d593163a45b0faff94fe7ec8ec",
+        "/chunks/warm-models-CP4P53MQ.js": "1596bba81605eeb7fd25d5e61b1bbfbe7f37ed3b7b8994bd3ce3b322a17be107",
+        "/chunks/motion-CK4DJRRQ.js": "3488762f7aee5f43334ef35e93d765d306737cfaf6950a7645695009cbe911ca"
+      },
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_shoot",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 160.05,
+          "player": {
+            "x": 55,
+            "y": 1.21,
+            "z": 101,
+            "yaw": 1.97,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.shoot.readyGoal",
+          "interact": "w_camp_shoot_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 35,
+            "tris": 54234,
+            "textures": 26,
+            "geometries": 89
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false,
+          "reloading": false
+        },
+        "rules": {
+          "start": {
+            "x": 55,
+            "z": 101
+          },
+          "targets": [
+            {
+              "x": 84,
+              "z": 88.78548962203786,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 112.75722286337987,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 85,
+              "z": 101.78178892377764,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            }
+          ],
+          "radius": 1.1,
+          "steady": 1.05,
+          "maxErrors": 4,
+          "cleanTime": 110
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "trusted touch activates the ready button"
+        },
+        {
+          "pass": true,
+          "label": "trusted look drag, steady hold and release hit the target",
+          "detail": {
+            "last": {
+              "look": {
+                "x": 0.00047008269900117305,
+                "y": -0.0002939176487375371
+              },
+              "yaw": 1.9937763939418418,
+              "pitch": -0.006672946259698062,
+              "progress": 0,
+              "checkpoint": 0,
+              "hold": "combat.rifle.fire",
+              "error": 0.0005543968932670369,
+              "device": "touch"
+            },
+            "outcome": {
+              "hit": true,
+              "x": 84,
+              "z": 88.78548962203786,
+              "err": 0.03,
+              "at": 171.06666666669494
+            }
+          }
+        },
+        {
+          "pass": true,
+          "label": "action went through trusted touch pointer handlers",
+          "detail": [
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb ctx"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb ctx"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "pad"
+            }
+          ]
+        },
+        {
+          "pass": false,
+          "label": "guest has real native aim and reload motion, without clip fallback",
+          "detail": {
+            "held": {
+              "time": 171.03333333336158,
+              "model": "jaber",
+              "clip": "aim",
+              "clipTime": 1.091666666666668,
+              "hook": true,
+              "barrelDirection": [
+                0.7862225304443878,
+                0.460495354835603,
+                -0.41206572387964485
+              ],
+              "targetDot": 0.8895910913306779,
+              "modelClips": [
+                "walk",
+                "idle",
+                "talk",
+                "aim",
+                "lie",
+                "sit",
+                "ride"
+              ],
+              "motionClips": [
+                "walk",
+                "idle",
+                "talk",
+                "aim",
+                "lie",
+                "sit",
+                "ride",
+                "run",
+                "kneel",
+                "drink",
+                "steady",
+                "fall",
+                "getup",
+                "kick",
+                "bowlHold",
+                "bowlSip"
+              ]
+            },
+            "reload": {
+              "time": 172.5166666666961,
+              "model": "jaber",
+              "clip": "reload",
+              "clipTime": 0.9833333333333347,
+              "hook": true,
+              "barrelDirection": [
+                0.5222798481596261,
+                -0.7646541370923655,
+                -0.3775285563157945
+              ],
+              "targetDot": 0.3265532844548954,
+              "modelClips": [
+                "walk",
+                "idle",
+                "talk",
+                "aim",
+                "lie",
+                "sit",
+                "ride"
+              ],
+              "motionClips": [
+                "walk",
+                "idle",
+                "talk",
+                "aim",
+                "lie",
+                "sit",
+                "ride",
+                "run",
+                "kneel",
+                "drink",
+                "steady",
+                "fall",
+                "getup",
+                "kick",
+                "bowlHold",
+                "bowlSip"
+              ]
+            }
+          }
+        }
+      ],
+      "poseProbe": [
+        {
+          "time": 165.0333333333568,
+          "model": "jaber",
+          "clip": "aim",
+          "clipTime": 1.641666666666666,
+          "hook": true,
+          "barrelDirection": [
+            0.7289095162861688,
+            0.5422237418387399,
+            -0.4179525461746328
+          ],
+          "targetDot": 0.839969145968577,
+          "modelClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride"
+          ],
+          "motionClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride",
+            "run",
+            "kneel",
+            "drink",
+            "steady",
+            "fall",
+            "getup",
+            "kick",
+            "bowlHold",
+            "bowlSip"
+          ]
+        },
+        {
+          "time": 166.0333333333576,
+          "model": "jaber",
+          "clip": "aim",
+          "clipTime": 1.3916666666666668,
+          "hook": true,
+          "barrelDirection": [
+            0.7340357603963467,
+            0.5408268836329454,
+            -0.41072835840642113
+          ],
+          "targetDot": 0.8418736136478028,
+          "modelClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride"
+          ],
+          "motionClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride",
+            "run",
+            "kneel",
+            "drink",
+            "steady",
+            "fall",
+            "getup",
+            "kick",
+            "bowlHold",
+            "bowlSip"
+          ]
+        },
+        {
+          "time": 168.0333333333592,
+          "model": "jaber",
+          "clip": "aim",
+          "clipTime": 0.8916666666666686,
+          "hook": true,
+          "barrelDirection": [
+            0.8436182344592472,
+            0.3214241909264949,
+            -0.430110176553765
+          ],
+          "targetDot": 0.9479401723872,
+          "modelClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride"
+          ],
+          "motionClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride",
+            "run",
+            "kneel",
+            "drink",
+            "steady",
+            "fall",
+            "getup",
+            "kick",
+            "bowlHold",
+            "bowlSip"
+          ]
+        },
+        {
+          "time": 171.03333333336158,
+          "model": "jaber",
+          "clip": "aim",
+          "clipTime": 1.091666666666668,
+          "hook": true,
+          "barrelDirection": [
+            0.7862225304443878,
+            0.460495354835603,
+            -0.41206572387964485
+          ],
+          "targetDot": 0.8895910913306779,
+          "modelClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride"
+          ],
+          "motionClips": [
+            "walk",
+            "idle",
+            "talk",
+            "aim",
+            "lie",
+            "sit",
+            "ride",
+            "run",
+            "kneel",
+            "drink",
+            "steady",
+            "fall",
+            "getup",
+            "kick",
+            "bowlHold",
+            "bowlSip"
+          ]
+        }
+      ],
+      "heldPose": {
+        "time": 171.03333333336158,
+        "model": "jaber",
+        "clip": "aim",
+        "clipTime": 1.091666666666668,
+        "hook": true,
+        "barrelDirection": [
+          0.7862225304443878,
+          0.460495354835603,
+          -0.41206572387964485
+        ],
+        "targetDot": 0.8895910913306779,
+        "modelClips": [
+          "walk",
+          "idle",
+          "talk",
+          "aim",
+          "lie",
+          "sit",
+          "ride"
+        ],
+        "motionClips": [
+          "walk",
+          "idle",
+          "talk",
+          "aim",
+          "lie",
+          "sit",
+          "ride",
+          "run",
+          "kneel",
+          "drink",
+          "steady",
+          "fall",
+          "getup",
+          "kick",
+          "bowlHold",
+          "bowlSip"
+        ]
+      },
+      "reloadPose": {
+        "time": 172.5166666666961,
+        "model": "jaber",
+        "clip": "reload",
+        "clipTime": 0.9833333333333347,
+        "hook": true,
+        "barrelDirection": [
+          0.5222798481596261,
+          -0.7646541370923655,
+          -0.3775285563157945
+        ],
+        "targetDot": 0.3265532844548954,
+        "modelClips": [
+          "walk",
+          "idle",
+          "talk",
+          "aim",
+          "lie",
+          "sit",
+          "ride"
+        ],
+        "motionClips": [
+          "walk",
+          "idle",
+          "talk",
+          "aim",
+          "lie",
+          "sit",
+          "ride",
+          "run",
+          "kneel",
+          "drink",
+          "steady",
+          "fall",
+          "getup",
+          "kick",
+          "bowlHold",
+          "bowlSip"
+        ]
+      },
+      "error": "Error: guest has real native aim and reload motion, without clip fallback: {\"held\":{\"time\":171.03333333336158,\"model\":\"jaber\",\"clip\":\"aim\",\"clipTime\":1.091666666666668,\"hook\":true,\"barrelDirection\":[0.7862225304443878,0.460495354835603,-0.41206572387964485],\"targetDot\":0.8895910913306779,\"modelClips\":[\"walk\",\"idle\",\"talk\",\"aim\",\"lie\",\"sit\",\"ride\"],\"motionClips\":[\"walk\",\"idle\",\"talk\",\"aim\",\"lie\",\"sit\",\"ride\",\"run\",\"kneel\",\"drink\",\"steady\",\"fall\",\"getup\",\"kick\",\"bowlHold\",\"bowlSip\"]},\"reload\":{\"time\":172.5166666666961,\"model\":\"jaber\",\"clip\":\"reload\",\"clipTime\":0.9833333333333347,\"hook\":true,\"barrelDirection\":[0.5222798481596261,-0.7646541370923655,-0.3775285563157945],\"targetDot\":0.3265532844548954,\"modelClips\":[\"walk\",\"idle\",\"talk\",\"aim\",\"lie\",\"sit\",\"ride\"],\"motionClips\":[\"walk\",\"idle\",\"talk\",\"aim\",\"lie\",\"sit\",\"ride\",\"run\",\"kneel\",\"drink\",\"steady\",\"fall\",\"getup\",\"kick\",\"bowlHold\",\"bowlSip\"]}}\n    at check (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_range.cjs:51:121)\n    at touchFirstAction (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_range.cjs:229:13)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_range.cjs:275:26"
+    }
+  }
+}

@@ -3,15 +3,15 @@
  * entry never writes. Two copies (`hs1899.world.v1`, `hs1899.world.v1.b`), each sealed with a CRC-32 of its JSON; every save writes
  * both; a load takes the newest copy whose seal holds (a damaged copy falls back to the other, a missing or damaged pair starts fresh).
  * No wall clock and no identifier in it: copies are ordered by a save counter (`seq`).
- *   data = { v: 2, seq, profile: { settings }, character: { name, preset }, progress: see world-progress.js,
+ *   data = { v: 3, seq, profile: { settings }, character: { name, preset }, progress: see world-progress.js,
  *            world: { player, camel, wadha } }     (each place is { x, z, yaw } or null)
  *   createWorldSave({ store, events, defaults }) → { data, load() → { from: 'a'|'b'|'fresh', damaged: ['a'|'b'], newer }, save(reason) → bool,
  *     failing, last }
  *   A copy with a sound seal but a NEWER version (v > WORLD_VERSION: written by a later build) is not
  *   damaged and is never overwritten: this page plays from the newest readable copy (or fresh) without saving (save() → false,
  *   world:saveFailed once), so going back to an older build cannot wipe a newer save.
- *   v1 migrates to v2 without changing the storage keys. Older v1 pages already refuse to overwrite v2.
- *   seal(obj) → string · unseal(string, defaults) → obj | null · normalize(obj, defaults) → a clean v2 object | null · freshWorld()
+ *   v1/v2 migrate to v3 without changing storage keys. Older pages refuse to overwrite v3.
+ *   seal(obj) → string · unseal(string, defaults) → obj | null · normalize(obj, defaults) → a clean v3 object | null · freshWorld()
  *   defaults: the settings object whose keys and value types a saved settings block may carry (core/save.js DEFAULT_SETTINGS or the
  *   live settings — passed in: this module imports nothing the boot bundle has)
  * Events: world:saved { reason, seq } · world:saveFailed { reason, error, first }.
@@ -19,8 +19,9 @@
 import { crc32Text, hex8 } from './crc32.js';
 import { freshProgress, readSliceProgress } from './world-progress.js';
 import { readCamp } from './camp-progress.js';
+import { readGuestNights } from './guest-nights.js';
 
-export const WORLD_VERSION = 2;
+export const WORLD_VERSION = 3;
 export const WORLD_KEY = 'hs1899.world.v1';
 export const COPY_KEYS = [WORLD_KEY, WORLD_KEY + '.b'];
 export const PHASES = ['night', 'morning'];          // S1: the arrival night, then each morning after a sleep (S3 adds the rest)
@@ -40,10 +41,11 @@ const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= 
 const place = p => { if (!p || typeof p !== 'object') return null; const x = num(p.x, -5000, 5000), z = num(p.z, -5000, 5000), yaw = num(p.yaw, -100, 100); return x === null || z === null ? null : { x, z, yaw: yaw || 0 }; };
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 
-/** Read v1/v2, checking known fields and migrating to the current format. */
+/** Read v1/v2/v3, checking known fields and migrating to the current format. */
 export function normalize(o, defaults = {}) {
-  if (!plain(o) || (o.v !== 1 && o.v !== WORLD_VERSION)) return null;
+  if (!plain(o) || ![1, 2, WORLD_VERSION].includes(o.v)) return null;
   if (o.progress?.camp != null && !readCamp(o.progress.camp)) return null;
+  if (o.progress?.guest != null && !readGuestNights(o.progress.guest)) return null;
   const w = freshWorld();
   w.seq = num(o.seq, 0, 2 ** 52) || 0;
   if (plain(o.profile) && plain(o.profile.settings)) {
@@ -109,7 +111,7 @@ export function createWorldSave({ store = () => { try { return window.localStora
           for (const key of copyKeys) {
             const copy = opened(st.getItem(key));
             if (copy?.v > WORLD_VERSION) newer = true;
-            else if ((copy?.v === 1 || copy?.v === WORLD_VERSION) && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
+            else if ([1, 2, WORLD_VERSION].includes(copy?.v) && Number.isSafeInteger(copy.seq) && copy.seq > lastSeq) err = 'stale';
           }
         } catch (e) { err = e; }
       }

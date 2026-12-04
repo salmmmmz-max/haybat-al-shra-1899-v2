@@ -1,0 +1,20 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'stray',
+    'ride',
+    'guard',
+    'shoot',
+    'race',
+-   'stars'
+  ]
+
+    at /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_expansion_ui.cjs:52:16 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

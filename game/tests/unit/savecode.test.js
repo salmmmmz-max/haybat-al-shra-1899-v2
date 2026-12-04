@@ -84,7 +84,7 @@ test('a world code preserves an old tracking checkpoint and excludes profile and
   const legacy = (await readCode(worldGame, early)).data;
   assert.equal(legacy.progress.stage, 'legacy'); assert.equal(legacy.progress.day, 2);
   assert.equal((await readCode(storyGame, code)).error, 'unsupported');
-  assert.equal((await readCode(worldGame, await encode(TYPES.world, { v: 3 }))).error, 'newer');
+  assert.equal((await readCode(worldGame, await encode(TYPES.world, { v: freshWorld().v + 1 }))).error, 'newer');
   assert.equal((await readCode(worldGame, await encode(TYPES.world, { v: 1 }))).error, 'damaged');
   assert.equal((await readCode(storyGame, await encode(TYPES.story, { ...mid, chapter: 99 }))).error, 'damaged');
 });

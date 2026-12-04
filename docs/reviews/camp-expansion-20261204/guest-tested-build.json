@@ -1,0 +1,1174 @@
+{
+  "schema": 1,
+  "baseCommit": "197a488aec8c7aea9309cb7c616102cca237a908",
+  "branch": "codex/camp-expansion-20261204",
+  "sourceDefinition": "Hashes extracted from inline source maps of the tested dev world entry and its reachable JavaScript dependency graph. This records the compiled source, not a later workspace snapshot.",
+  "normalCommand": "NODE_PATH=\"$CODEX_PRIMARY_RUNTIME_NODE_MODULES\" node --require /tmp/haybat-system-browser.cjs tools/accept_guest_nights.cjs",
+  "negativeCommand": "NODE_PATH=\"$CODEX_PRIMARY_RUNTIME_NODE_MODULES\" node --require /tmp/haybat-system-browser.cjs tools/accept_guest_nights.cjs --broken --landscape-only --json .cache/guest-nights-broken.json --shots .cache/guest-nights-broken",
+  "negativeExpected": "exit 1: night did not advance: unexpected save retry",
+  "currentWorkspaceDeltas": [
+    {
+      "file": "game/src/content/camp-range.ar.js",
+      "testedSha256": "8493babc5578d69584fbc8a1ff7e444ba45d8ec5b1428565228b5847062b5f86",
+      "currentSha256": "7e7e01e893cc1d8d0cd4c35873b0046b3761e69fcf8f281feca7dfdda1eca8d0"
+    },
+    {
+      "file": "game/src/chapters/camp-range.js",
+      "testedSha256": "2a28f9b28884a57c4c99e2b621c89fb4d34c9124d216cce37240ec891fb9fea8",
+      "currentSha256": "dd14870c18a712b6768f5314949ce5997c79bc1357247dca9f92e4ff98338e60"
+    },
+    {
+      "file": "game/src/chapters/camp-race.js",
+      "testedSha256": "e3ba01afb512ba3286db86f6cba633a1b8dfb98567f9189a47b6892cc748460f",
+      "currentSha256": "ac62b62a0a0576eafe73df9a69001fb6540273e56175a43d50deeb7000ce65f8"
+    },
+    {
+      "file": "game/src/ui/world-panels.js",
+      "testedSha256": "4c0287fb963d9adde0ac26b68912d8190bced5f7ad7d7fb18477292b0df19ed8",
+      "currentSha256": "bf4b7f303dff0c68a16cc5cf851bb8b81ec92cc43c89087f4f8c15bb84615ed9"
+    }
+  ],
+  "knownDelta": "world-panels.js: the historical ending receipt was made neutral after testing; no interaction or save schema changed. The coordinated rebuild will contain it.",
+  "bundledFiles": {
+    "app/public/world.js": {
+      "bytes": 2354017,
+      "sha256": "68acaec180c88ff04e499dfb9755b46b015375c399bc05110d07d16227024cf4"
+    },
+    "app/public/chunks/testapi-T3JBE5K4.js": {
+      "bytes": 34653,
+      "sha256": "a2832214eeade52d671359eb9fc66cad6b7d7b607dd8caafd72e05e91b43d567"
+    },
+    "app/public/chunks/chunk-KL5C7XNI.js": {
+      "bytes": 3714273,
+      "sha256": "9859d6f1d97e1e18171a5c4cf5b73a8caecfe8dbd3652fa6fd07f64bce1649ad"
+    },
+    "app/public/chunks/chunk-GK5YOV3M.js": {
+      "bytes": 40254,
+      "sha256": "68aa72a244ea87e1b03c2908cec9edcacd786235a66f171121302cd834952850"
+    },
+    "app/public/chunks/chunk-VBOXGFEE.js": {
+      "bytes": 23452,
+      "sha256": "8d90554d8faa38e94ba187ef5bc9a8a0fa8e6d0dd68dc0419889a9385dea7b3c"
+    },
+    "app/public/chunks/raid-56TE4XYT.js": {
+      "bytes": 215090,
+      "sha256": "8019243027ca344f8d3e67750b35f7e3bb480122568e231a050e5cec9fafe532"
+    },
+    "app/public/chunks/chunk-IGDZC62N.js": {
+      "bytes": 10136,
+      "sha256": "bd5243b23737e295d888507371f41bf38ebaf39dca451ce7b981ccaa10ec4fec"
+    },
+    "app/public/chunks/chunk-JHC7JPV6.js": {
+      "bytes": 14552,
+      "sha256": "a692e98b920f437f088d1c940a4eced01b9523e7a5259bca2ef49926e9b9cbc4"
+    },
+    "app/public/chunks/chunk-USVTJWHO.js": {
+      "bytes": 53950,
+      "sha256": "7886a9c10d36db9c5df48dbf5ffb5d124d5a5cbd65249e7089722a9a648dd400"
+    },
+    "app/public/chunks/chunk-HAPIPNXH.js": {
+      "bytes": 32327,
+      "sha256": "2d2f906393d2677ae844c94ef75b79ee443eeb69b422ce87b8d8a1d8f43276fc"
+    },
+    "app/public/chunks/ch0-HS2LEDHV.js": {
+      "bytes": 56423,
+      "sha256": "06e9f8da781dfc4f18b078187ae5c950b9214f18bda5736c7873e1c53dfbadb1"
+    },
+    "app/public/chunks/chunk-42NHUJ25.js": {
+      "bytes": 16241,
+      "sha256": "1c9ed669aa57e4fbee0ba737e6da62464ee1a85160b1f342808c532932bb5f09"
+    },
+    "app/public/chunks/ch5-42CMEQSR.js": {
+      "bytes": 209845,
+      "sha256": "a73be07b807d8ba92ccaf36c5aaadeb6c3da73605cd7b8ddf655f657a5b14c33"
+    },
+    "app/public/chunks/chunk-WFCI3PNL.js": {
+      "bytes": 8508,
+      "sha256": "17aafa5514fbbea9ea2be0f2a1c1a44127bd8c011727fb2854efeeec7077258e"
+    },
+    "app/public/chunks/ch4-WJMPCFCA.js": {
+      "bytes": 197885,
+      "sha256": "1166187d1e938480d83df7f7000af4354b2dce7d78f107b5dc090def2b380bef"
+    },
+    "app/public/chunks/ch3-BL4RNPI5.js": {
+      "bytes": 151042,
+      "sha256": "92383a05322ffe012f63f9ff3ff2bf25be1197c3b55ed2e217d05cdff6f0bc49"
+    },
+    "app/public/chunks/chunk-UUT4NTNX.js": {
+      "bytes": 7337,
+      "sha256": "5adf3409e15c15da72250c01abe54a4da3fe4d96d263d47c751e347876e16380"
+    },
+    "app/public/chunks/ch2-VM3CT7OT.js": {
+      "bytes": 216678,
+      "sha256": "85465290698b5704ee12811136b9b594d2ec1075a6a2a1dcb33528a9738dd0d3"
+    },
+    "app/public/chunks/ch1-PARQSRGS.js": {
+      "bytes": 545,
+      "sha256": "203b1f84ac56815c375aa63f72e2ad33a79f570b4b0ccbfe467c1b06459c1bf5"
+    },
+    "app/public/chunks/chunk-ZIXVNYGL.js": {
+      "bytes": 556534,
+      "sha256": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973"
+    },
+    "app/public/chunks/animal-4TGVRKFD.js": {
+      "bytes": 208653,
+      "sha256": "45d6d885a9f0b46168e014a6bbf88fd95eeaf7d593163a45b0faff94fe7ec8ec"
+    },
+    "app/public/chunks/chunk-ESUMVEYJ.js": {
+      "bytes": 235057,
+      "sha256": "df9607b8e5edfad0e948be6d961d0a7885b52c577f6eb3d233231b512af4df46"
+    },
+    "app/public/chunks/perfpanel-OK2LDYSF.js": {
+      "bytes": 38944,
+      "sha256": "19564f53e3ebf3f16d0b57909d96b1374abe5bfc3214a6675d09a3d4f4a1a4c5"
+    },
+    "app/public/chunks/world-K5W2EOJT.js": {
+      "bytes": 657408,
+      "sha256": "9762b7223a026fc8131fc32fe97033f29675d0ca5469402e8a6892874f6a7586"
+    },
+    "app/public/chunks/tester-panel-YLZD7LJB.js": {
+      "bytes": 12802,
+      "sha256": "1140f179f4c1586d5b97fe05b0f995df128444e86dd7957690089763e89e2211"
+    },
+    "app/public/chunks/codec-IFGKM3HO.js": {
+      "bytes": 386,
+      "sha256": "304d36fc63b8dce90bd2fdd9bfb573b76cb86082ff9bacc4736f199bfae0d564"
+    },
+    "app/public/chunks/chunk-EX5MNQPI.js": {
+      "bytes": 2567,
+      "sha256": "eb2cb380eda1b0f5148595a447ffbceec3075887123800e491aaa184b5951216"
+    },
+    "app/public/chunks/chunk-ERPEQF7T.js": {
+      "bytes": 16047,
+      "sha256": "017a9b184561a807fdc249a8f7a133a3226337ab5606538faa4b7387a81212da"
+    },
+    "app/public/chunks/chunk-VNXNQJWP.js": {
+      "bytes": 19026,
+      "sha256": "1224dbd3e51ccf30f2662db131954ec72902c2641b42d29de0485c7ffb28d950"
+    },
+    "app/public/chunks/chunk-RHVM3DUK.js": {
+      "bytes": 41304,
+      "sha256": "d18e0745429986289e85247dd017a36681ff56c1b2cba064bec65ef02861deb6"
+    },
+    "app/public/chunks/chunk-H7CHAH3U.js": {
+      "bytes": 106258,
+      "sha256": "cad6f33706eb3d6dc15a83196c7332ab777f17130b23170edb4efcc6cbe13dca"
+    },
+    "app/public/chunks/settings-details-G6YOWW53.js": {
+      "bytes": 53689,
+      "sha256": "f2d4785a3ad0bf1e6d63bdfa6afee8ea1041ccedde190663b49658a91e74e36b"
+    },
+    "app/public/chunks/chunk-YO5HL5VS.js": {
+      "bytes": 9431,
+      "sha256": "9060d2a3bc562d66e5805f0a5abe44004c94d40523ad74b2652158d48fcd1a0b"
+    },
+    "app/public/chunks/motion-CK4DJRRQ.js": {
+      "bytes": 72495,
+      "sha256": "3488762f7aee5f43334ef35e93d765d306737cfaf6950a7645695009cbe911ca"
+    },
+    "app/public/chunks/warm-models-CP4P53MQ.js": {
+      "bytes": 9076,
+      "sha256": "1596bba81605eeb7fd25d5e61b1bbfbe7f37ed3b7b8994bd3ce3b322a17be107"
+    },
+    "app/public/chunks/count-preference-IQTRNIJZ.js": {
+      "bytes": 352,
+      "sha256": "7c5c1b06a7260377a84e4cb75b7804644a4ec99e8a8fc6af4304f21d78289e68"
+    },
+    "app/public/chunks/model-loader-YHJG2CMD.js": {
+      "bytes": 413782,
+      "sha256": "f49c33df7dea49f6d39b570b351ddb1d78c26b8a798c9ef4b508763ea31f90ae"
+    },
+    "app/public/chunks/chunk-AMJDA3CS.js": {
+      "bytes": 62336,
+      "sha256": "ff4944f0ecf33ed462e703633a3121ee07643b6a84606aca0e95bfeba8b8a5bd"
+    },
+    "app/public/world.html": {
+      "bytes": 4300,
+      "sha256": "9fb21219e62ef9f14bbc3566f571839c6d9b980a51ebde68a951a28f94d7c147"
+    },
+    "app/public/world.css": {
+      "bytes": 149305,
+      "sha256": "93d8c66cbb18b840c9e2869faddf412ba5dc9c9918ed3f06927f5121a665d988"
+    }
+  },
+  "bundledSources": {
+    "game/src/core/events.js": {
+      "sha256": "3a2815f80cd820d44e34d90d36c3af41ac3ed01671c16c2a0ebaae59382a363f",
+      "bytes": 1312,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/input.js": {
+      "sha256": "29d7e96be5439c8a087cbb97e63a42ffe3c3cdb371a0f21ac3378d8436641965",
+      "bytes": 11430,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/assets.js": {
+      "sha256": "6a77ceaf493c5669e05d8ef11f7a0e790bcefcbaf77c66cdfd74f464d67b4933",
+      "bytes": 13164,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/save.js": {
+      "sha256": "c4b0d7ab51f37ca10019f8f7cf53e062b15a8c3564010e13d108dca7b2e38bc1",
+      "bytes": 6456,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/quality.js": {
+      "sha256": "8be644d8a7c54d62eb2ff061c2d4b8e308505ecc0efbe110635ea429fa4a817c",
+      "bytes": 5281,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/loop.js": {
+      "sha256": "07216a1b436bde74b13cb25d08ae2c57819811991c0c0a08dcc3d90dca025ebc",
+      "bytes": 7373,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/scope.js": {
+      "sha256": "a5f810034c37d4e63daa7a7f0ea2564b69032f17696bd10919867e313efa4b67",
+      "bytes": 6106,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/net.js": {
+      "sha256": "bdac061b8fb97e673f4c21ad160f4463caf8f61cd48a8cd7dfbd42fc15e43330",
+      "bytes": 678,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/stage.js": {
+      "sha256": "38db72f31e21e5306f74fc81f1230487f6fa78a13aaabe7c78a02746cc7c0fd6",
+      "bytes": 3118,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/lod.js": {
+      "sha256": "2fe03184b755ac9aeb9ca0140bd3f97eecd5740cf33748fc56774c8cb332f33f",
+      "bytes": 1826,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/prewarm.js": {
+      "sha256": "cc505fe2dab49e105b3533a9231166403b173c26387c975c7d40890c20c9439d",
+      "bytes": 6597,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/strings.js": {
+      "sha256": "58e98c4a526315ae4feb709d7c3c3ca11ee581183da2159ee074a2652377215e",
+      "bytes": 848,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/strings.ui.ar.js": {
+      "sha256": "b2136fc299c187e9f5ee59e22a9e6b7d7c66acaad15e167496a20ec882cd5a80",
+      "bytes": 9303,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/noise.js": {
+      "sha256": "be586c0d1c710da3a8c58b9f0c9cda9d831d7d556ef50efd5f5b0151dd33c033",
+      "bytes": 2373,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/terrain.js": {
+      "sha256": "58337578713261f13aff64e6eb52468a80594d8c7c5a18b508c65dc11a0d4083",
+      "bytes": 15799,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/sky.js": {
+      "sha256": "7ca7635c203775e6d98dccc10ee419849c64fcd9026b1c795e024671ee321ef0",
+      "bytes": 18224,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/weather.js": {
+      "sha256": "73199837810a35179ea86faba74552905ebe3be31efdfa83883d46a310e1b76f",
+      "bytes": 16908,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/props.js": {
+      "sha256": "45dcc62ff664e6839730ad9df62cf82505e038dec455d659495970b63d732be6",
+      "bytes": 41166,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/decals.js": {
+      "sha256": "7184704c84ebd9b262f1e4ceaf14c2bc7205a8f1ccd5171bc4693ed76a091c3c",
+      "bytes": 14703,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world/level.js": {
+      "sha256": "97c88232eb2be79aa7d77017f01e3ac47ab95858450c59d2a6bdabc9ae550adf",
+      "bytes": 3879,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/camera.js": {
+      "sha256": "e76ef29cc931fa85b52b6f44ee67cd34d3e680529dfd4ad1a513f6cb587d43d4",
+      "bytes": 60559,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/npc.js": {
+      "sha256": "bb6dbbeda077c24aa1bbb5f92454d890d40afebf969dd5399ce26b07f39b178c",
+      "bytes": 12549,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/camels.js": {
+      "sha256": "d0b612711c7f2a21e012cf063a96852f00c491f25fa9329e1f0f22386382dc54",
+      "bytes": 8865,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/caravan.js": {
+      "sha256": "34d2d14e261bdd8ac2c273e2a7667e4d33665984af3479afd45a4aaa991ec46a",
+      "bytes": 9214,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/wolves.js": {
+      "sha256": "5db1cf32fba54cd6ff158a4c1b4d50074cfafde41b92a70e07429bdf2265b26e",
+      "bytes": 56046,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/combat.js": {
+      "sha256": "719a5d4331c0be599082d139bb44455dfbd56fdc55e65f4787da486b5abc387d",
+      "bytes": 55831,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/actors/raiders.js": {
+      "sha256": "521bf0840fc628c268224618d92c231e7402398229881a32899d0e8595314c22",
+      "bytes": 48588,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/interact.js": {
+      "sha256": "78e72782e0c681040fb81baccc649836fa5de1ee4bd25181da8eed36a491e5eb",
+      "bytes": 12222,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/firasa.js": {
+      "sha256": "34cab64545bdba6a424f1e1cbc29698f886c850b3577e8b716f4dff1ff241935",
+      "bytes": 13064,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/steady.js": {
+      "sha256": "7a270008e5b595186787e383ef1deca937fc211edce7ff0626c9a097534204ee",
+      "bytes": 12361,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/survival.js": {
+      "sha256": "c939009dddbebd71a35a6265f4da843c5c995635a470967755bbf6a1f94bdd0a",
+      "bytes": 17919,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/objectives.js": {
+      "sha256": "c878155277d70d135a0a6295f6922c8c4f273fbb56699777f66c314292ce2e63",
+      "bytes": 6582,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/stars.js": {
+      "sha256": "ad5f8477cf787c93911ee270ed65171fabc593b1f6784e2484ce5985f9edf12f",
+      "bytes": 3215,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/director.js": {
+      "sha256": "0e2687b8628d0c1eb536a0e0567abfb28fc0e6662d5c544449fc1c62a96c2428",
+      "bytes": 36348,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/shake.js": {
+      "sha256": "ca36e006af27b246919efb5ee78224bdf016b9101b146aaf2449059df650853f",
+      "bytes": 3500,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/systems/juice.js": {
+      "sha256": "3f4de097b3448a0ef0c15a521467461705dd9396deb519b58c2003b85984fc9b",
+      "bytes": 20203,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/audio/audio.js": {
+      "sha256": "bc78108461675f64a8269eac9b685fbb4d6ca516c3df925d8e9b6ad41026c746",
+      "bytes": 45895,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/art.js": {
+      "sha256": "063343e33cdf8251eb155d852cc9345c15efbc04dd03af3bf18e0a9e8c801cd8",
+      "bytes": 6933,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/hud.js": {
+      "sha256": "47d137b1cac1505cd9285c3dbe9202857ba75396839993892ac2756d97f3e708",
+      "bytes": 35599,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/touch.js": {
+      "sha256": "4bf23e77d0f2ccc025b044608fe7130d744681ab16dbd580efca544e3a04c605",
+      "bytes": 17477,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/dialogue.js": {
+      "sha256": "3fd5d7572c92f310ab64407407a106566e70a47e9d1c7876c094aef7a2a6eb14",
+      "bytes": 7111,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/cards.js": {
+      "sha256": "c14d653d72c3381468370dc50234da65ffacf73b7260600687f684000b5ba06b",
+      "bytes": 5527,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/menu-focus.js": {
+      "sha256": "276c34792ba12607ed9073e043b79ba7077ccf1d601ceaa1b24df520031d2931",
+      "bytes": 2130,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/menus.js": {
+      "sha256": "95aba2529da584385302dcde519c1478560d60001755f92a521391ebfcb20b92",
+      "bytes": 27324,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/combat-hud.js": {
+      "sha256": "3d7a074089112530c79883af9285c1337b542a067b115e6a44941281d7f69e84",
+      "bytes": 15264,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/ui/ui.js": {
+      "sha256": "c93645bf147bca47060d92b9aecc00ff9f27317915989245b0adc13973abdee7",
+      "bytes": 5942,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/dev/stubfill.js": {
+      "sha256": "5835a3deea57d17b8d488027afd644963dc37e5662926ec94f03ce70b2a6e1c9",
+      "bytes": 6083,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/core/game.js": {
+      "sha256": "90941985f3d0fba0ce048aa2cc16d75d5ed5ed05a83c178f84d83f83b0e8908f",
+      "bytes": 9098,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/world-main.js": {
+      "sha256": "47a82d6d213dc141b48d009a5cc3dda024ea52bff71cd901b0b1eef4a3a604de",
+      "bytes": 3022,
+      "bundles": [
+        "app/public/world.js"
+      ]
+    },
+    "game/src/dev/bot.js": {
+      "sha256": "d9a9515808f79e3acd23916bdcce2d89c561df0aafe9f2c1f1242f3dccde9ba0",
+      "bytes": 7675,
+      "bundles": [
+        "app/public/chunks/testapi-T3JBE5K4.js"
+      ]
+    },
+    "game/src/dev/testapi.js": {
+      "sha256": "afc1d97e8f9fa51a1c5ad0ed11dcb45e49704c67b8e088d509402a828d6f6827",
+      "bytes": 2928,
+      "bundles": [
+        "app/public/chunks/testapi-T3JBE5K4.js"
+      ]
+    },
+    "game/src/core/math.js": {
+      "sha256": "b21d47a6faf7fa7b7098da9b13fe65c33210ab3e24ce6852d3a5e48496d234bf",
+      "bytes": 3232,
+      "bundles": [
+        "app/public/chunks/chunk-GK5YOV3M.js"
+      ]
+    },
+    "game/src/chapters/levels.js": {
+      "sha256": "3a2db866f89c1f35aab024c28ee75a6f1a6be780ea2cd274a74d0d534cdca3a8",
+      "bytes": 8458,
+      "bundles": [
+        "app/public/chunks/chunk-GK5YOV3M.js"
+      ]
+    },
+    "game/src/content/story.ar.js": {
+      "sha256": "dcf04b09e0fc9f52abc20a9ee336ea2cecd31cbf73f13f09cab6bbcd5f765d89",
+      "bytes": 4404,
+      "bundles": [
+        "app/public/chunks/chunk-VBOXGFEE.js"
+      ]
+    },
+    "game/src/chapters/index.js": {
+      "sha256": "4cc57453f0f273962d1feeab2f46ac07c6b198a068935e119bb0b1df21e5f9a9",
+      "bytes": 5760,
+      "bundles": [
+        "app/public/chunks/chunk-VBOXGFEE.js"
+      ]
+    },
+    "game/src/content/story/raid.ar.js": {
+      "sha256": "974d39546d2e427587aa43bd9898bbc32f29f9bc041b7a436d532930b8ab0ede",
+      "bytes": 12784,
+      "bundles": [
+        "app/public/chunks/raid-56TE4XYT.js"
+      ]
+    },
+    "game/src/chapters/duel-practice.js": {
+      "sha256": "11dacd71ae8d9fa2115d3c7ca64e377078134504fdc1abd29e99178dc3107663",
+      "bytes": 2550,
+      "bundles": [
+        "app/public/chunks/raid-56TE4XYT.js"
+      ]
+    },
+    "game/src/chapters/raid.js": {
+      "sha256": "2bda7460b52c564955c057197f86cbe35f3b9e781394221fb3fe8624d2541377",
+      "bytes": 51685,
+      "bundles": [
+        "app/public/chunks/raid-56TE4XYT.js"
+      ]
+    },
+    "game/src/chapters/kit.js": {
+      "sha256": "6068f733667ba371c66087c5ce8746136cb2f9b521438be6904e07db5b91ccf6",
+      "bytes": 3496,
+      "bundles": [
+        "app/public/chunks/chunk-IGDZC62N.js"
+      ]
+    },
+    "game/src/actors/sword.js": {
+      "sha256": "db030c780df30cb507bec60b48073c2c01ad1317179ff6b0357f822528c741e2",
+      "bytes": 4453,
+      "bundles": [
+        "app/public/chunks/chunk-JHC7JPV6.js"
+      ]
+    },
+    "game/src/core/shade.js": {
+      "sha256": "bcf3254e6bdd8bf3ed97f49d2f0bde199e2450e51b11cc9ebf44ab206a120b3a",
+      "bytes": 3102,
+      "bundles": [
+        "app/public/chunks/chunk-USVTJWHO.js"
+      ]
+    },
+    "game/src/systems/tracks.js": {
+      "sha256": "752012355c0cd6b6d82b8644f626baf7b5493a71802972cd85afc8e2a92cc783",
+      "bytes": 14438,
+      "bundles": [
+        "app/public/chunks/chunk-USVTJWHO.js"
+      ]
+    },
+    "game/src/systems/rifle.js": {
+      "sha256": "2b670825c8096a38a677560999c1a6e67ae289c41bf3a4c78b693c7f77870642",
+      "bytes": 10286,
+      "bundles": [
+        "app/public/chunks/chunk-HAPIPNXH.js"
+      ]
+    },
+    "game/src/content/story/c0.ar.js": {
+      "sha256": "31cf4d67ac72ff9ff11a9d01a99be62db48b9d9cc87944f440a62c005d7c65fa",
+      "bytes": 1389,
+      "bundles": [
+        "app/public/chunks/ch0-HS2LEDHV.js"
+      ]
+    },
+    "game/src/chapters/ch0.js": {
+      "sha256": "a68641c520f3d2fbf68af18b28ba2121c32c271af738d2e39bbe6adebbe9596b",
+      "bytes": 17619,
+      "bundles": [
+        "app/public/chunks/ch0-HS2LEDHV.js"
+      ]
+    },
+    "game/src/chapters/walk-lib.js": {
+      "sha256": "2d65150640d58eed777ac10f9ca94816aa2c7dc253d1277a5548bfa063c9ee6d",
+      "bytes": 5548,
+      "bundles": [
+        "app/public/chunks/chunk-42NHUJ25.js"
+      ]
+    },
+    "game/src/content/story/c5.ar.js": {
+      "sha256": "5648538f2dff5eb286a05cc0fd8a404871cdf07ae605a9ef120a7da9d5df3081",
+      "bytes": 24288,
+      "bundles": [
+        "app/public/chunks/ch5-42CMEQSR.js"
+      ]
+    },
+    "game/src/chapters/ch5.js": {
+      "sha256": "3242ecc72d0b388f22068c224c67cdd3159dc848157ec788c7581cd711469afc",
+      "bytes": 45802,
+      "bundles": [
+        "app/public/chunks/ch5-42CMEQSR.js"
+      ]
+    },
+    "game/src/chapters/jambiya.js": {
+      "sha256": "72f4b7f43675d4271b8b1f15b9a30013a06e29d80c366e0251b5fca2f471fa4f",
+      "bytes": 3420,
+      "bundles": [
+        "app/public/chunks/chunk-WFCI3PNL.js"
+      ]
+    },
+    "game/src/content/story/c4.ar.js": {
+      "sha256": "9370c9b4400ec4a8c952b76dd3b80d1fd686d7c1c972b46ebb8dc56016a82d40",
+      "bytes": 12299,
+      "bundles": [
+        "app/public/chunks/ch4-WJMPCFCA.js"
+      ]
+    },
+    "game/src/chapters/ch4-fx.js": {
+      "sha256": "faedcbe22576373683fc1fefa584f8bacd4c2fc08afabf828e04fdf097158989",
+      "bytes": 8371,
+      "bundles": [
+        "app/public/chunks/ch4-WJMPCFCA.js"
+      ]
+    },
+    "game/src/chapters/ch4.js": {
+      "sha256": "7e6c54aeb3c06818dca235035b6037a50c78d251a9b2f52894dfc4a6477d6402",
+      "bytes": 42520,
+      "bundles": [
+        "app/public/chunks/ch4-WJMPCFCA.js"
+      ]
+    },
+    "game/src/content/story/c3.ar.js": {
+      "sha256": "ca300d303b6fb646720a89b6930fc9db4edbc48302ecf20264add7415df3875c",
+      "bytes": 14448,
+      "bundles": [
+        "app/public/chunks/ch3-BL4RNPI5.js"
+      ]
+    },
+    "game/src/chapters/ch3.js": {
+      "sha256": "b84fd67dc2ac933d38305468355531ce2639b1c140b48cd4cdbfc1334a7ee0a2",
+      "bytes": 37003,
+      "bundles": [
+        "app/public/chunks/ch3-BL4RNPI5.js"
+      ]
+    },
+    "game/src/systems/qte.js": {
+      "sha256": "e85279b1bb5164da8e37b527f71bf1f7e139003360c8cd3434fb63df6fe5d5cc",
+      "bytes": 2376,
+      "bundles": [
+        "app/public/chunks/chunk-UUT4NTNX.js"
+      ]
+    },
+    "game/src/content/story/c2.ar.js": {
+      "sha256": "3bc0555d89388031dcad8f51922428580959a1e038f4f8c842dfd31697923658",
+      "bytes": 14251,
+      "bundles": [
+        "app/public/chunks/ch2-VM3CT7OT.js"
+      ]
+    },
+    "game/src/chapters/ch2-lib.js": {
+      "sha256": "e106775a91eb6a902190fbf38a9e3f4770301e62f5d8f2f806e15c9886b962b2",
+      "bytes": 19808,
+      "bundles": [
+        "app/public/chunks/ch2-VM3CT7OT.js"
+      ]
+    },
+    "game/src/chapters/ch2.js": {
+      "sha256": "f5a168596412d25c236a6e1d6058cdbbcfca34d81a42e69c1777bcb404280731",
+      "bytes": 35768,
+      "bundles": [
+        "app/public/chunks/ch2-VM3CT7OT.js"
+      ]
+    },
+    "game/src/actors/quadruped.js": {
+      "sha256": "f5fd0154b674f740a15b983bedc3a33a261d8bb830506dcf60891277fd3d2afc",
+      "bytes": 58153,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/guest-tailoring.js": {
+      "sha256": "cc5aacda9d292bbc84e2472d0a5be9594db4893841a432169301eb8fa006073c",
+      "bytes": 2565,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/sword-hand.js": {
+      "sha256": "285d86fb853f01988be858e1f35f68bdcfe79fc571362d57c8ac10afe707b4f7",
+      "bytes": 6950,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/rifle-support.js": {
+      "sha256": "c34552b887325c13f04b7fb2242be4c85192a4f09cd6a585de3edf1995d0a814",
+      "bytes": 3313,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/humanoid.js": {
+      "sha256": "9ec05a219e9384e051addd35f767b6b4c2ef6536dffba1a7d2e32b480b636f58",
+      "bytes": 64422,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/ab.js": {
+      "sha256": "4f7120ae276b72471f3fa92a27e28df8a19aad39e65115b3b26a0a68a2feee05",
+      "bytes": 1538,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/player.js": {
+      "sha256": "35f60f642d2d87c36126ffc7c2bd1270dc33dbd219b3b744c21af193ddd00a83",
+      "bytes": 48098,
+      "bundles": [
+        "app/public/chunks/chunk-ZIXVNYGL.js"
+      ]
+    },
+    "game/src/actors/animal.js": {
+      "sha256": "a0d825bfbf69fae151ca4146418a4506ab039bd2a3db42098b66a5ca4b3c8d6b",
+      "bytes": 70734,
+      "bundles": [
+        "app/public/chunks/animal-4TGVRKFD.js"
+      ]
+    },
+    "game/src/content/story/c1.ar.js": {
+      "sha256": "32fbba986418e767b59b587cdfda512997ce4fd72b4d0f293fa58275126c236e",
+      "bytes": 11523,
+      "bundles": [
+        "app/public/chunks/chunk-ESUMVEYJ.js"
+      ]
+    },
+    "game/src/chapters/ch1.js": {
+      "sha256": "4a8f5e7f3c69d78d37ae4664bac9b5ac52a5e496c1d4b1ff067634713e01fd7a",
+      "bytes": 64432,
+      "bundles": [
+        "app/public/chunks/chunk-ESUMVEYJ.js"
+      ]
+    },
+    "game/src/dev/perfpanel.js": {
+      "sha256": "c1cb420877b9849357b8d3102e76c1d0543717f40bd739e77e07f40deaee7a0d",
+      "bytes": 13390,
+      "bundles": [
+        "app/public/chunks/perfpanel-OK2LDYSF.js"
+      ]
+    },
+    "game/src/content/world.ar.js": {
+      "sha256": "df634df4253e65aecdfb3b6e3220d7c15f8e0d30f8177d03e21beb885bf7a568",
+      "bytes": 5241,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/guest-opening.ar.js": {
+      "sha256": "df1d10c25b32f90f5ba58f80b676f5b7cd5b21ce4ade2869dc7e2a359956ac77",
+      "bytes": 2067,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/guest-wadha.ar.js": {
+      "sha256": "778a4397a3e4714dbfe8f7cbb9a4b6ae885e992e2cf1f272d9123fc8e6e27c8b",
+      "bytes": 3983,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/stray.ar.js": {
+      "sha256": "4efa390ac0723e038f625a4ce6dce348be0df9f69c48a6bead79944b4ab6db7b",
+      "bytes": 2754,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/guest-opening.js": {
+      "sha256": "a57cb779b809d048b0922bffac403d48d0b943adbc24193307fb05ef1ea170b1",
+      "bytes": 14334,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/guest-wadha.js": {
+      "sha256": "2f5c20d39954d35e0f6e6ee1bb5192a1f97fa297446b232ffe4468d4cf80af39",
+      "bytes": 6292,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/stray-trail.js": {
+      "sha256": "8de94226b3c9d7f0b9f573d7be8f7d65aa1094358d258fdd0d717a6421480aef",
+      "bytes": 4022,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/stray.js": {
+      "sha256": "577a2f5ee4e7414902fe5b258370ab46d5ca97ab453fded469dc4f34a30b09ae",
+      "bytes": 9156,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/camp-activity-rules.js": {
+      "sha256": "14685fcbb63b1e0a300d79151fa9c1adb2b4b49bc31cb0986f6d6dc7d0d53247",
+      "bytes": 1296,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/camp-activities.ar.js": {
+      "sha256": "f75b292fe2a392411d2e12970ad0dc6c8fd0637007fac1d13e75f8f80f83d2f7",
+      "bytes": 4030,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/camp-activities.js": {
+      "sha256": "f58f2f5613245868d3fe519bd11f7f1f322acd01da9d9c66ddea25162fff330c",
+      "bytes": 13256,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/camp-range-rules.js": {
+      "sha256": "849dc79332f55cbfce59bb1a66c7e1b8e4afbd43e8dedb193ff0514b5db937c2",
+      "bytes": 2832,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/camp-range.ar.js": {
+      "sha256": "8493babc5578d69584fbc8a1ff7e444ba45d8ec5b1428565228b5847062b5f86",
+      "bytes": 4526,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/camp-range.js": {
+      "sha256": "2a28f9b28884a57c4c99e2b621c89fb4d34c9124d216cce37240ec891fb9fea8",
+      "bytes": 17044,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/camp-race-rules.js": {
+      "sha256": "cf37dae9512eeac8322c3a210b3c5d4c9643db3b53714455261c5a7183cb65b6",
+      "bytes": 4666,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/camp-race.ar.js": {
+      "sha256": "ec61188681ad4e3c339c281c0d0ebc7efadba33bb50fd3b2f55837031070bce1",
+      "bytes": 1699,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/camp-race.js": {
+      "sha256": "e3ba01afb512ba3286db86f6cba633a1b8dfb98567f9189a47b6892cc748460f",
+      "bytes": 12555,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/camp-rewards.js": {
+      "sha256": "08c0436447b91ae38b87a96f3af2ca2d96d4910487ac3e6cbb09c4fa140d2e66",
+      "bytes": 4477,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/content/guest-nights.ar.js": {
+      "sha256": "bcd876086019995bc0a05e441019f4fb513da8f34886ddd0f5d6de7c6af873a7",
+      "bytes": 4384,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/guest-nights.js": {
+      "sha256": "3a77953fb415bf80410393bae5464d1938e505177b8e1e14bcf20ab700d0c20f",
+      "bytes": 9561,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/chapters/region1.js": {
+      "sha256": "459c104976fae6edb6e9ce70afaa12918c66aae04f29050542929ccd8fb44c62",
+      "bytes": 14447,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/tester.js": {
+      "sha256": "d4e02e8c9b63f6ffb4c3b5feb58a32849bb30244f5b1495bc894254933ac6d95",
+      "bytes": 4488,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/actors/guest-look.js": {
+      "sha256": "fdbcd88e09280dfccefdf93fe4a884a707b52940040b5078606422178decbd2f",
+      "bytes": 8420,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/ui/world-panels.js": {
+      "sha256": "4c0287fb963d9adde0ac26b68912d8190bced5f7ad7d7fb18477292b0df19ed8",
+      "bytes": 27082,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/systems/world.js": {
+      "sha256": "d5ac673c4d68c2ddf8110d9356287b16f24482a1d440b38561f386c83279a2ec",
+      "bytes": 22792,
+      "bundles": [
+        "app/public/chunks/world-K5W2EOJT.js"
+      ]
+    },
+    "game/src/ui/tester-panel.js": {
+      "sha256": "986f3ab265b3bc30ff1808f56396146b03195627bb5afb14b0af7b9d6577e5e6",
+      "bytes": 4141,
+      "bundles": [
+        "app/public/chunks/tester-panel-YLZD7LJB.js"
+      ]
+    },
+    "game/src/systems/crc32.js": {
+      "sha256": "ee0a675d940da8d2d84b541a3a9d5613edb2fc572459d66db5cd095e0a0395a8",
+      "bytes": 858,
+      "bundles": [
+        "app/public/chunks/chunk-EX5MNQPI.js"
+      ]
+    },
+    "game/src/systems/codec.js": {
+      "sha256": "74c2f2748b3c621949908da99a1de783a08be013efe0d279e40bdda35c87b482",
+      "bytes": 5133,
+      "bundles": [
+        "app/public/chunks/chunk-ERPEQF7T.js"
+      ]
+    },
+    "game/src/ui/dom.js": {
+      "sha256": "cb75df86614401b86e67afec09420f7df8f0e49e1172870d331b61cfd6c94022",
+      "bytes": 6354,
+      "bundles": [
+        "app/public/chunks/chunk-VNXNQJWP.js"
+      ]
+    },
+    "game/src/core/rng.js": {
+      "sha256": "4dc1d99402b3e0ee3aa4bef8bc0d9e84be642841ba0c74cef6236bf187056270",
+      "bytes": 1251,
+      "bundles": [
+        "app/public/chunks/chunk-RHVM3DUK.js"
+      ]
+    },
+    "game/src/world/stars-data.js": {
+      "sha256": "732a9f7b2e2b988e37d8029c8bff9e9e59125aab10b15156947f4b615e378d9c",
+      "bytes": 12450,
+      "bundles": [
+        "app/public/chunks/chunk-RHVM3DUK.js"
+      ]
+    },
+    "game/src/systems/camp-progress.js": {
+      "sha256": "b7e466cd4c3f001e2c51680cf0f0e556cc4a7b4941dda77244bd32162584dbda",
+      "bytes": 12890,
+      "bundles": [
+        "app/public/chunks/chunk-H7CHAH3U.js"
+      ]
+    },
+    "game/src/systems/guest-nights.js": {
+      "sha256": "b7c5f4df2b638acc941893f4d26e9d5e67d4982148b0c93d89171e0ccec10b56",
+      "bytes": 3334,
+      "bundles": [
+        "app/public/chunks/chunk-H7CHAH3U.js"
+      ]
+    },
+    "game/src/systems/world-progress.js": {
+      "sha256": "a3849532d2a6709da46ca26c28e8f3a4eba48b7cc6893d443075f0f5a8f9ef18",
+      "bytes": 10061,
+      "bundles": [
+        "app/public/chunks/chunk-H7CHAH3U.js"
+      ]
+    },
+    "game/src/systems/worldsave.js": {
+      "sha256": "72f94d9874f046f5c9c09c42af3eeb0a4a29c9c1782bf19f5a64680f19f6111d",
+      "bytes": 7842,
+      "bundles": [
+        "app/public/chunks/chunk-H7CHAH3U.js"
+      ]
+    },
+    "game/src/systems/savecode.js": {
+      "sha256": "54d39b1943f6e273c4547321bbd21db04b2757eeb07388849a803e24bf611635",
+      "bytes": 6542,
+      "bundles": [
+        "app/public/chunks/settings-details-G6YOWW53.js"
+      ]
+    },
+    "game/src/ui/save-code-panel.js": {
+      "sha256": "f82b4ba9ff57da61e71d011c827fd099ba23f77f90536cae28671f8cf16e36be",
+      "bytes": 5385,
+      "bundles": [
+        "app/public/chunks/settings-details-G6YOWW53.js"
+      ]
+    },
+    "game/src/ui/count-panel.js": {
+      "sha256": "926da5d65ef40e828f2c8338407489cd808ab5bc2a05625c7394ad9b9f5b4177",
+      "bytes": 2348,
+      "bundles": [
+        "app/public/chunks/settings-details-G6YOWW53.js"
+      ]
+    },
+    "game/src/ui/settings-details.js": {
+      "sha256": "10056abc929d307320c521b3a959f315c8960e96cc2368ba2f6cf761f12261d5",
+      "bytes": 2658,
+      "bundles": [
+        "app/public/chunks/settings-details-G6YOWW53.js"
+      ]
+    },
+    "game/src/systems/count-preference.js": {
+      "sha256": "1313545370ca0486414ff166ba63027c886bd4a4186875e6449e50bdc11ddc1c",
+      "bytes": 2942,
+      "bundles": [
+        "app/public/chunks/chunk-YO5HL5VS.js"
+      ]
+    },
+    "game/src/audio/motion.js": {
+      "sha256": "5a0bc3d673857ce877e183496706f9285cb487b86c9169b9af184de375675656",
+      "bytes": 23805,
+      "bundles": [
+        "app/public/chunks/motion-CK4DJRRQ.js"
+      ]
+    },
+    "game/src/core/warm-models.js": {
+      "sha256": "e1c1b7a321eb8c1a3d6567022aa90c63fbc91d6a10599153c59aa111472b3838",
+      "bytes": 2757,
+      "bundles": [
+        "app/public/chunks/warm-models-CP4P53MQ.js"
+      ]
+    },
+    "game/src/core/model-loader.js": {
+      "sha256": "2ce706ab9248d4669288aee109ddfe9a88c51c365a5eb076c14ff07605b8e8da",
+      "bytes": 1716,
+      "bundles": [
+        "app/public/chunks/model-loader-YHJG2CMD.js"
+      ]
+    }
+  },
+  "evidenceFiles": {
+    "guest-acceptance.json": {
+      "bytes": 13196,
+      "sha256": "99208b145aa1414a977f78ab0e9cafffcacc3a04faeb816a9ede394b69b565a8"
+    },
+    "guest-broken.json": {
+      "bytes": 371,
+      "sha256": "92f3693253702af5ac4a957923a03dd40d22e7202f7532a1a93b159bc09edae7"
+    },
+    "guest-core-tests.log": {
+      "bytes": 8289,
+      "sha256": "bb7c364d1cec0e00ef149f10d5a1f9cdb3a16a9a25f1d6b0d7eddae0109281e3"
+    },
+    "guest-retry-before.json": {
+      "bytes": 2027,
+      "sha256": "714340a106a949c479d993a0fac5a1b0437605376f0709a2773fd0675b028838"
+    },
+    "guest-water-choice-568.png": {
+      "bytes": 266249,
+      "sha256": "556984d57929ce19524a19a7a58f35a684405ec132a5040a89408633f91e05cb"
+    },
+    "guest-save-retry-568.png": {
+      "bytes": 273707,
+      "sha256": "3dad3f43ec5da2b7cf1e9f4d7fa991b60a16d6bab73644f42585faf50b6bfaeb"
+    },
+    "guest-well-mud-568.png": {
+      "bytes": 443248,
+      "sha256": "34c4efd6574ef4591b2ea8009ce0aa04bcdf0036784be1f6e934a157846784bf"
+    },
+    "guest-departure-568.png": {
+      "bytes": 55393,
+      "sha256": "cd9b57456ccfdc02eec11b619a4ec8befda99e673e35fcc7b810f889e95befaa"
+    },
+    "guest-water-choice-390.png": {
+      "bytes": 533757,
+      "sha256": "27d3325c6fa4856327c52b8b75da0776b7c596e5e0b22d282a95d73c01c7727f"
+    },
+    "guest-departure-390.png": {
+      "bytes": 69181,
+      "sha256": "3430f3e2e8077731ae3352b8b109ebb5c26c25a0ba6f954d300432b4cebc8167"
+    }
+  },
+  "testedRunner": {
+    "sourcePath": "game/tools/accept_guest_nights.cjs",
+    "snapshot": "guest-tested-runner.txt",
+    "bytes": 15067,
+    "sha256": "59ef47759a41eb5f20c524fdd69e0c167a24f7ca3a461c22c7061709dbd58c68"
+  },
+  "postTestUiDeltas": [
+    "The historical receipt became neutral: سمعت خبر الرحيل في مجلس مانع.",
+    "The button label changed from شاهد خاتمة الرحيل to ارجع لخيارات الرحيل; it reopens the saved card/options, not the plot.",
+    "Activity result ranks now explicitly say في هالنشاط; shared skill and save behavior did not change."
+  ],
+  "otherPendingSourceDeltas": "The range and race files listed in currentWorkspaceDeltas were being finalized by their owners during the guest run. Their gameplay requires their separate acceptance reports. Guest rules, scenes and world save source hashes match the tested bundle."
+}
