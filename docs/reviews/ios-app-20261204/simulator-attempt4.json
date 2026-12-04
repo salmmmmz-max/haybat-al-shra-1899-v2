@@ -1,0 +1,23 @@
+{
+  "status": "failed",
+  "visualReview": "required; screenshot capture does not prove the menu rendered",
+  "scope": "iOS simulator only; no physical-device, performance, or audio verification",
+  "startedAt": "2026-12-04T04:27:06.497290+00:00",
+  "deviceName": "iPhone 18 Pro Max",
+  "deviceUdid": "f15936ec-b17f-458f-a12e-785620dbe181",
+  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+  "sdkVersion": "27.1",
+  "bundleId": "com.salmmmmz.haybatalsahra",
+  "appVersion": "1.0",
+  "buildNumber": "1",
+  "sourceCommit": "9f9b9c7d6093a2a094a95e4ec4892700296982fb",
+  "error": "Command '('xcrun', 'simctl', 'bootstatus', 'f15936ec-b17f-458f-a12e-785620dbe181', '-b')' timed out after 120 seconds",
+  "finishedAt": "2026-12-04T04:29:47.761083+00:00",
+  "workflowRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47266459872",
+  "artifactId": 15809122289,
+  "installReached": false,
+  "launchReached": false,
+  "screenshotExists": false,
+  "shutdownExitCode": 0,
+  "interpretation": "Simulator boot exceeded 120 seconds before app installation. No more specific runtime diagnostic was emitted. Application rendering and gameplay remain unverified; this does not establish an application defect."
+}

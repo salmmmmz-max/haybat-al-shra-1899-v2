@@ -1,5 +1,5 @@
 {
-  "status": "native-source-compiles-runtime-validation-incomplete",
+  "status": "native-compilation-passed-runtime-validation-blocked",
   "baseCommit": "895db4a937f1c2441ed55d735baf897871429948",
   "localBuild": "0.0.0-mx8g608l",
   "unitTests": {
@@ -80,11 +80,12 @@
     "status": "passed-simulator-compilation",
     "firstRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263167468",
     "firstFailure": "Cannot override the non-open prefersHomeIndicatorAutoHidden property in Capacitor 9. Removed override; configured the built-in SystemBars plugin with hidden=true.",
-    "testedCommit": "e2d88d2266805675b135ca842cd5fd31155c9340",
-    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47265610053",
-    "jobId": 144815352995,
+    "testedCommit": "9f9b9c7d6093a2a094a95e4ec4892700296982fb",
+    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47266459872",
+    "jobId": 144818156079,
     "packageStep": "passed",
-    "scope": "Unsigned iOS simulator app only; not an installable iPhone IPA."
+    "scope": "Xcode compilation and packaging passed. Full workflow failed during simulator boot. Simulator-only app; not an installable iPhone IPA.",
+    "workflowConclusion": "failure"
   },
   "signing": "not-configured",
   "testflight": "not-uploaded",
@@ -97,14 +98,37 @@
     "mobile/ios/App/App/Info.plist": "cd09caf041bf7aa5ad3cb84815feef8b021e586c80d0b451ae71a031074f5558"
   },
   "simulatorSmoke": {
-    "status": "retry-after-cold-install-timeout",
-    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47265610053",
-    "testedCommit": "e2d88d2266805675b135ca842cd5fd31155c9340",
+    "status": "blocked-by-simulator-boot-timeout",
+    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47266459872",
+    "testedCommit": "9f9b9c7d6093a2a094a95e4ec4892700296982fb",
+    "artifactId": 15809122289,
+    "evidence": "simulator-attempt4.json",
+    "device": "iPhone 18 Pro Max",
+    "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+    "sdkVersion": "27.1",
+    "cause": "bootstatus timed out after 120 seconds before install or launch. No more specific runtime error or boot progress was emitted.",
+    "installReached": false,
+    "launchReached": false,
+    "screenshotExists": false,
     "menuRendered": "not-verified",
-    "cause": "Boot succeeded on a conventional iPhone 18 Pro Max / general iOS 27.0 runtime. simctl install exceeded 45 seconds. A failure screenshot shows the game icon and Arabic label on SpringBoard; launch was not attempted.",
-    "artifactId": 15808317580,
-    "evidence": "simulator-attempt3.json",
-    "fix": "Allow 120 seconds for cold install and 60 seconds for launch, within an 8-minute smoke step. All install/launch/screenshot success requirements remain enforced.",
-    "localValidation": "Actual run-2 device inventory selects iPhone 18 Pro Max on iOS 27.0 for SDK 27.1, and general iOS 27.2 for SDK 27.2. A missing compatible runtime fails. Partial timeout output is preserved."
+    "previousAttempt": "simulator-attempt3.json",
+    "previousVisualEvidence": "Reviewed the prior attempt screenshot: the game icon and Arabic label appeared on SpringBoard after install exceeded 45 seconds; no launch or gameplay was verified.",
+    "newInstallTimeoutExercised": false,
+    "nextStep": "Obtain a responsive iOS simulator environment before repeating the launch check; keep all runtime acceptance checks open.",
+    "localSelectionValidation": "Actual device inventory selects iPhone 18 Pro Max on general iOS 27.0 for SDK 27.1, and general iOS 27.2 for SDK 27.2. Incompatible inventories fail. Timeout diagnostics are preserved."
+  },
+  "cloudBundle": {
+    "build": "0.0.0-9f9b9c7d6093a2a094a95e4ec4892700296982fb",
+    "manifestAssets": 195,
+    "fileCount": 278,
+    "bytes": 21526776
+  },
+  "acceptance": {
+    "simulatorIcon": "visually-confirmed-in-attempt3",
+    "gameMenu": "not-verified",
+    "nativeTouchAndScroll": "not-verified",
+    "nativeAudioAndBackgroundResume": "not-verified",
+    "saveTransferAndUpgradePersistence": "not-verified",
+    "physicalIPhonePerformance": "not-verified"
   }
 }
