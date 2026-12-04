@@ -1,0 +1,23 @@
+{
+  "status": "failed",
+  "visualReview": "Reviewed simulator-failure.png: SpringBoard shows the game icon (camel rider) and Arabic label هيبة الصحراء. No game screen or successful launch is claimed.",
+  "scope": "iOS simulator only; no physical-device, performance, or audio verification",
+  "startedAt": "2026-12-04T04:19:45.390710+00:00",
+  "deviceName": "iPhone 18 Pro Max",
+  "deviceUdid": "f15936ec-b17f-458f-a12e-785620dbe181",
+  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+  "sdkVersion": "27.1",
+  "bundleId": "com.salmmmmz.haybatalsahra",
+  "appVersion": "1.0",
+  "buildNumber": "1",
+  "sourceCommit": "e2d88d2266805675b135ca842cd5fd31155c9340",
+  "error": "Command '('xcrun', 'simctl', 'install', 'f15936ec-b17f-458f-a12e-785620dbe181', '/Users/runner/work/haybat-al-shra-1899-v2/haybat-al-shra-1899-v2/mobile/.build/simulator/Build/Products/Debug-iphonesimulator/App.app')' timed out after 45 seconds",
+  "finishedAt": "2026-12-04T04:22:17.055274+00:00",
+  "workflowRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47265610053",
+  "artifactId": 15808317580,
+  "bootSucceeded": true,
+  "installCommandSucceeded": false,
+  "launchReached": false,
+  "screenshotExists": true,
+  "screenshotSha256": "afc64e61b143d01446abc0523c8b507172d01859e317920b7253b12eed1fad70"
+}
