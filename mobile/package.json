@@ -1,0 +1,24 @@
+{
+  "name": "haybat-alsahra-ios",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bundled iOS container for Haybat Al Sahra. Apple signing is configured separately.",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "pack": "node scripts/pack.mjs",
+    "icon": "node scripts/icon.mjs",
+    "ios:sync": "npm run icon && npm run pack && cap sync ios",
+    "ios:open": "cap open ios",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.0.0",
+    "@capacitor/ios": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.0.0"
+  }
+}

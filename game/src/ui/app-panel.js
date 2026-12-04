@@ -12,6 +12,7 @@ function validRelease(data) {
 }
 
 export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, close, btn, h, cue, reloadGame }) {
+  const nativeApp = window.Capacitor?.isNativePlatform?.() === true;
   const sheet = screens.app || layer('app', 'dim app-sheet');
   sheet.replaceChildren();
   const view = panel(sheet, 'اللعبة والتحديثات');
@@ -34,7 +35,7 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
     return section;
   });
   let selected = 0;
-  const buttons = ['وش تغيّر؟', 'ثبت اللعبة', 'نقل الحفظ'].map((label, i) => {
+  const buttons = ['وش تغيّر؟', nativeApp ? 'عن التطبيق' : 'ثبت اللعبة', 'نقل الحفظ'].map((label, i) => {
     const button = h('button', '', tabs, label);
     button.id = 'app-tab-' + ids[i]; button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', sections[i].id);
@@ -54,11 +55,11 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
 
   const changes = sections[0];
   const shortBuild = BUILD === 'dev' ? 'نسخة التطوير' : BUILD.split('-').pop().slice(0, 7);
-  h('p', 'app-version', changes, 'النسخة المفتوحة: ' + shortBuild);
+  h('p', 'app-version', changes, (nativeApp ? 'النسخة المثبّتة: ' : 'النسخة المفتوحة: ') + shortBuild);
   const status = h('p', 'app-status', changes);
   status.id = 'app-update-status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
   const actions = h('div', 'col pair app-actions', changes);
-  const check = btn(actions, 'افحص التحديث', checkRelease); check.id = 'app-check';
+  const check = btn(actions, nativeApp ? 'أعد قراءة السجل' : 'افحص التحديث', checkRelease); check.id = 'app-check';
   const update = btn(actions, 'حمّل التحديث', () => reloadGame(error), 'primary hidden');
   update.id = 'app-update';
   const error = h('p', 'app-status hidden', changes); error.id = 'app-update-error'; error.setAttribute('role', 'alert');
@@ -67,7 +68,7 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
     controller?.abort(); controller = new AbortController();
     const request = controller, timer = setTimeout(() => request.abort(), 8000);
     check.disabled = true; update.classList.add('hidden'); update.textContent = 'حمّل التحديث'; error.classList.add('hidden');
-    status.textContent = 'نشيّك على آخر تحديث…';
+    status.textContent = nativeApp ? 'نقرأ سجل النسخة المثبّتة…' : 'نشيّك على آخر تحديث…';
     try {
       const response = await fetch('/app-release.json', { cache: 'no-store', credentials: 'same-origin', signal: request.signal });
       if (!response.ok) throw new Error('release unavailable');
@@ -75,9 +76,10 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
       if (!validRelease(data)) throw new Error('invalid release');
       if (closed || controller !== request) return;
       const current = data.build === BUILD;
-      status.textContent = current ? 'عندك آخر نسخة.' : 'فيه تحديث جديد. حمّله من هنا بعد حفظ تقدّمك.';
+      status.textContent = nativeApp ? 'هذا سجل النسخة المثبّتة. تلقى تحديثات التطبيق في TestFlight.'
+        : current ? 'عندك آخر نسخة.' : 'فيه تحديث جديد. حمّله من هنا بعد حفظ تقدّمك.';
       update.textContent = 'حمّل التحديث';
-      update.classList.toggle('hidden', current);
+      update.classList.toggle('hidden', nativeApp || current);
       list.replaceChildren();
       for (const release of data.releases) {
         const article = h('article', 'app-release', list);
@@ -88,8 +90,9 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
       }
     } catch {
       if (closed || controller !== request) return;
-      status.textContent = 'ما قدرنا نتأكد من آخر تحديث. شيّك على النت وجرّب مرة ثانية، أو أعد فتح اللعبة. قد يطلب منك تسجيل الدخول بعد إعادة الفتح.';
-      update.textContent = 'أعد فتح اللعبة'; update.classList.remove('hidden');
+      status.textContent = nativeApp ? 'ما قدرنا نقرأ سجل النسخة المثبّتة. جرّب «أعد قراءة السجل». تحديث التطبيق يكون من TestFlight.'
+        : 'ما قدرنا نتأكد من آخر تحديث. شيّك على النت وجرّب مرة ثانية، أو أعد فتح اللعبة. قد يطلب منك تسجيل الدخول بعد إعادة الفتح.';
+      if (!nativeApp) { update.textContent = 'أعد فتح اللعبة'; update.classList.remove('hidden'); }
     } finally {
       clearTimeout(timer);
       if (!closed && controller === request) { check.disabled = false; if (selected === 0) cue(view.body); }
@@ -98,8 +101,12 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
 
   const install = sections[1];
   const standalone = navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
-  h('p', 'app-status', install, standalone ? 'أنت فاتح اللعبة من أيقونتها.' : 'ثبّتها مرة من Safari. بعدها افتحها من أيقونتها، بدون شريط العنوان وأزرار المتصفح.');
-  if (!standalone) {
+  h('p', 'app-status', install, nativeApp ? 'أنت داخل تطبيق هيبة الصحراء على الآيفون.'
+    : standalone ? 'أنت فاتح اللعبة من أيقونتها.' : 'ثبّتها مرة من Safari. بعدها افتحها من أيقونتها، بدون شريط العنوان وأزرار المتصفح.');
+  if (nativeApp) {
+    h('p', '', install, 'اللعبة وأصولها موجودة داخل التطبيق. افتح TestFlight إذا تبي تشيّك على تحديث جديد.');
+    h('p', '', install, 'إذا عندك تقدّم في Safari أو أيقونة الويب، افتح «نقل الحفظ» لنقله إلى التطبيق.');
+  } else if (!standalone) {
     const steps = h('ol', '', install);
     for (const step of [
       'افتح مدخل اللعبة الثابت في Safari، وسجّل دخولك إذا طلب.',
@@ -109,14 +116,15 @@ export function openAppPanel(G, opener, { screens, layer, panel, backBtn, open, 
     ]) h('li', '', steps, step);
     h('p', '', install, 'إذا عندك تقدّم بالرابط القديم أو في Safari، افتح «نقل الحفظ» قبل ما تكمل من الأيقونة. الحفظ ما ينتقل تلقائيًا.');
   }
-  if (location.origin !== new URL(STABLE_URL).origin) {
+  if (!nativeApp && location.origin !== new URL(STABLE_URL).origin) {
     const link = h('a', 'app-link', install, 'افتح مدخل اللعبة الثابت');
     link.href = STABLE_URL; link.target = '_blank'; link.rel = 'noopener';
   }
-  h('p', 'app-version', install, 'تحتاج نت لفتح اللعبة والتحديثات. علامة السحب والساعة من الآيفون قد تبقى.');
+  if (!nativeApp) h('p', 'app-version', install, 'تحتاج نت لفتح اللعبة والتحديثات. علامة السحب والساعة من الآيفون قد تبقى.');
 
   const save = sections[2];
-  h('p', '', save, 'حفظ الرابط القديم وحفظ Safari وحفظ الأيقونة أماكن منفصلة. تنقل تقدّمك مرة وحدة برمز الحفظ.');
+  h('p', '', save, nativeApp ? 'حفظ Safari وحفظ أيقونة الويب وحفظ التطبيق أماكن منفصلة. تنقل تقدّمك مرة وحدة برمز الحفظ.'
+    : 'حفظ الرابط القديم وحفظ Safari وحفظ الأيقونة أماكن منفصلة. تنقل تقدّمك مرة وحدة برمز الحفظ.');
   const saveSteps = h('ol', '', save);
   for (const step of [
     'افتح الرحلة من مكان حفظها القديم: «رحلة ضاري» أو «العالم».',

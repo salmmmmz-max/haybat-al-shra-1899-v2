@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** Production app-home acceptance: trusted touch, manifest identity and safe update failures.
  * Build the current source first. No __hs API, fake gameplay scene or service worker is used.
- * --only metadata|ui-568|ui-390|updates|missing-chunk|standalone selects a concrete failed check for a rerun (comma-separated allowed).
- * --out FILE preserves a selected rerun separately from the complete acceptance record. */
+ * --only metadata|ui-568|ui-390|updates|missing-chunk|standalone|native selects checks (comma-separated allowed).
+ * --dir DIR keeps new screenshots/reports separate from prior evidence; --out FILE overrides the report path.
+ * --browser PATH uses an explicitly selected installed Chromium executable. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,8 +11,8 @@ const crypto = require('node:crypto');
 const { chromium } = require('playwright');
 const GAME = path.resolve(__dirname, '..');
 const PUB = path.resolve(GAME, '../app/public');
-const OUT = path.resolve(GAME, '../docs/reviews/app-home-20261204');
 const opt = (key, fallback) => { const i = process.argv.indexOf('--' + key); return i < 0 ? fallback : process.argv[i + 1]; };
+const OUT = path.resolve(opt('dir', path.resolve(GAME, '../docs/reviews/app-home-20261204')));
 const only = opt('only', null);
 const outFile = path.resolve(opt('out', path.join(OUT, 'app-acceptance.json')));
 const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
@@ -31,7 +32,7 @@ const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/6
   const source = Object.fromEntries(sourceFiles.map(f => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(GAME, f))).digest('hex')]));
   let browser;
   const report = () => {
-    fs.writeFileSync(outFile, JSON.stringify({ pass: results.every(r => r.pass), build: release.build,
+    fs.writeFileSync(outFile, JSON.stringify({ pass: results.length > 0 && results.every(r => r.pass), build: release.build,
       renderer: 'Chromium/SwiftShader; trusted browser touch input; no physical iPhone/Safari installation or OS chrome claim',
       source, cases: results }, null, 2) + '\n');
   };
@@ -41,13 +42,15 @@ const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/6
     catch (error) { results.push({ id, pass: false, error: String(error.stack || error) }); console.error('FAIL ' + id + '\n' + error.stack); }
     report();
   };
-  async function makePage(viewport, standalone = false) {
+  async function makePage(viewport, standalone = false, nativeApp = false) {
     const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, userAgent: ua });
     await context.addInitScript(() => {
       window.__appTrustedTouches = 0;
       document.addEventListener('pointerdown', e => { if (e.isTrusted && e.pointerType === 'touch') window.__appTrustedTouches++; }, true);
     });
     if (standalone) await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }));
+    // Only the UI's bridge detection is simulated. This is not a WKWebView/iPhone acceptance test.
+    if (nativeApp) await context.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; });
     const page = await context.newPage(), errors = [];
     page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(60000);
     const blank = origin + '/__app_accept_blank';
@@ -148,7 +151,7 @@ const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/6
       assert.ok(sourceFiles.every(f => !/serviceWorker\.register/.test(fs.readFileSync(path.join(GAME, f), 'utf8'))));
       return { entries, manifest, icons, releaseCount: release.releases.length };
     });
-    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    browser = await chromium.launch({ executablePath: opt('browser', undefined), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     for (const viewport of [{width: 568, height: 320}, {width: 390, height: 844}]) {
       await run('ui-' + viewport.width, async () => {
         const {context, page, errors, menu, button, read, toTitle, openApp} = await makePage(viewport);
@@ -293,6 +296,47 @@ const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/6
         }
         assert.ok(failedChunks>=2);assert.deepEqual(errors,[]);return{failedChunks,cases,errors};
       }finally{await context.close();}
+    });
+    await run('native', async () => {
+      const { context, page, errors, menu, read, toTitle, openApp } = await makePage({ width: 568, height: 320 }, false, true);
+      try {
+        const external = [], rows = [];
+        page.on('request', req => { if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin) external.push(req.url()); });
+        let broken = false;
+        await context.route('**/app-release.json', route => broken
+          ? route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing local release' })
+          : route.continue());
+        for (const entry of ['story', 'world']) {
+          await page.goto(origin + (entry === 'story' ? '/?q=low' : '/world.html?q=low'));
+          if (entry === 'world') { await page.getByRole('button', { name: 'يومي في المضرب', exact: true }).waitFor(); await toTitle(); }
+          const key = entry === 'story' ? STORY_KEY : COPY_KEYS[0], before = await read(key);
+          await openApp();
+          const status = await page.locator('#app-update-status').innerText();
+          assert.match(status, /النسخة المثبّتة/); assert.match(status, /TestFlight/);
+          assert.doesNotMatch(status, /عندك آخر نسخة/, 'a bundled release file cannot prove it is the newest distributed app');
+          assert.equal(await page.locator('#app-update').isVisible(), false);
+          await page.locator('#app-tab-install').tap();
+          assert.equal(await page.locator('#app-tab-install').innerText(), 'عن التطبيق');
+          assert.doesNotMatch(await menu('app').innerText(), /إضافة إلى الشاشة الرئيسية/);
+          assert.equal(await menu('app').locator('a[href*="vercel.app"]').count(), 0, 'native help stays in the installed app');
+          const tabs = await fitControls(menu('app').locator('[role="tab"]'));
+          await page.screenshot({ path: path.join(OUT, 'native-' + entry + '-about-568.png') });
+          await page.locator('#app-tab-save').tap();
+          assert.match(await menu('app').innerText(), /حفظ التطبيق/);
+          await page.locator('#app-tab-changes').tap();
+          broken = true; await page.locator('#app-check').tap();
+          await page.waitForFunction(() => !document.querySelector('#app-check').disabled);
+          assert.match(await page.locator('#app-update-status').innerText(), /TestFlight/);
+          assert.equal(await page.locator('#app-update').isVisible(), false, 'a missing local file must not offer a web update');
+          broken = false; await page.locator('#app-check').tap();
+          await page.waitForFunction(() => !document.querySelector('#app-check').disabled);
+          assert.match(await page.locator('#app-update-status').innerText(), /هذا سجل/);
+          await backToTitle(page, menu); assert.equal(await read(key), before);
+          rows.push({ entry, tabs, bundledReleaseExplained: true, missingReleaseRecovered: true, saveUnchanged: true });
+        }
+        assert.deepEqual(external, []); assert.deepEqual(errors, []);
+        return { capacitorBridgeSimulated: true, physicalIOSVerified: false, rows, externalRequests: external, errors };
+      } finally { await context.close(); }
     });
     await run('standalone', async () => {
       const {context,page,errors,menu,openApp}=await makePage({width:390,height:844},true);

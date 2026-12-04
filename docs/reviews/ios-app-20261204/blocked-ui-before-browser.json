@@ -1,0 +1,14 @@
+{
+  "pass": false,
+  "build": "0.0.0-mx8fyxux",
+  "renderer": "Chromium/SwiftShader; trusted browser touch input; no physical iPhone/Safari installation or OS chrome claim",
+  "source": {
+    "src/ui/menus.js": "ba16c72cd330f6131ecb591a99e6a286b33fa213d8184a4cf123090cbe8ba894",
+    "src/ui/app-panel.js": "0c24506a0ec97de8ff0e3a50909c8f9da1f1b6d1cf85e819ab788f586f6d004c",
+    "src/ui/styles.css": "8cc395bcb6ecf6b41072b1b70754bddf7a02aeb7e22342ec93a5678e61a9dd38",
+    "tools/build.mjs": "3ccaf177a60df5f6c884d7c479c58e10a96e90ff9826c8dea0c6db0976e0167e"
+  },
+  "cases": [],
+  "status": "blocked-before-browser-launch",
+  "reason": "No installed Chromium executable; Playwright browser download returned HTTP 403. No native UI pass or iPhone performance is claimed."
+}
