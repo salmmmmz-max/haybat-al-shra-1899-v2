@@ -57,7 +57,7 @@ export function createCombatHud(G, root, ctx) {
   const result = h('span', 'result', poise);
   result.setAttribute('role', 'status');
   result.setAttribute('aria-atomic', 'true');
-  let resultUntil = 0;
+  let resultUntil = 0, lastQueued = null;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const calm = () => reduced.matches || G.save.settings.reduceMotion || G.save.settings.reduceShake;
   const calmClass = flag(root, 'calm-combat');
@@ -89,6 +89,7 @@ export function createCombatHud(G, root, ctx) {
   G.events.on('combat:parry', () => { feedback('combat.read.parry'); flashFx('parry', 0.7, 360); hintTechnique(2); });
   G.events.on('combat:technique', e => {
     if (e.phase === 'whiff') feedback('combat.read.miss');
+    else if (e.phase === 'cancel') feedback('combat.read.cancel');
     else if (e.phase === 'hit' && (e.kind === 'shove' || e.guarded)) feedback(e.kind === 'shove' ? 'combat.read.shove' : 'combat.read.break');
   });
   G.events.on('combat:end', () => { result.textContent = ''; resultUntil = techniqueUntil = techniquePending = 0; });
@@ -111,6 +112,9 @@ export function createCombatHud(G, root, ctx) {
     update() {
       const C = G.sys.combat; if (!C) return;
       calmClass(calm());
+      const queued = C.actionState?.('strike')?.queuedAction || null;
+      if (queued && queued !== lastQueued) feedback(queued === 'dodge' ? 'combat.read.queuedDodge' : 'combat.read.queued');
+      lastQueued = queued;
       if (resultUntil && G.time.now >= resultUntil) { result.textContent = ''; resultUntil = 0; }
       const play = G.state.mode === 'play', ui = C.ui, fight = C.active;
       const solo = fight && fight.foes.length === 1 && fight.foes[0];

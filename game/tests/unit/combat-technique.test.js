@@ -206,3 +206,151 @@ test('after a shove, ordinary movement slides around the same rock and can move 
   slideAroundProps(start.x, start.z, -0.5, 0.5, [rock], out);
   assert.ok(Math.abs(out.x - start.x + 0.5) < 1e-8 && Math.abs(out.z - start.z - 0.5) < 1e-8, 'an escaping move keeps its full distance');
 });
+
+function beginTechnique(h, kind, keepGuard = false) {
+  if (kind === 'shove') { h.step({ hold: ['guard'] }); h.incoming(); }
+  else if (keepGuard) h.step({ hold: ['guard'] });
+  h.step({ press: ['technique'], hold: keepGuard ? ['guard'] : [] });
+  for (let n = 0; n < 30 && h.C.player.state !== 'technique'; n++) h.step();
+  assert.equal(h.C.player.state, 'technique');
+  assert.equal(h.techniqueEvents('start').at(-1).data.kind, kind);
+  return h.C.clock;
+}
+
+for (const hz of [20, 30, 60, 120]) {
+  test(`one accepted follow-up survives the whole heavy cut and runs once at ${hz} Hz`, () => {
+    for (const action of ['strike', 'technique']) {
+      const h = encounter(hz), view = h.C.actionState(action);
+      assert.equal(view.state, 'ready');
+      assert.equal(view.recovery, 1);
+      beginTechnique(h, 'break');
+      assert.equal(h.C.actionState(action), view, 'the UI view is reused');
+      assert.equal(view.state, 'recovering');
+      assert.equal(view.ready, false);
+      assert.equal(view.acceptsInput, true);
+      h.step({ press: [action] });
+      assert.equal(h.C.actionState(action).state, 'queued');
+      assert.equal(h.C.technique.queuedAction, action);
+      h.advance(0.4);
+      assert.equal(h.C.actionState(action).state, 'queued', 'the accepted press outlives the old 300 ms timeout');
+      assert.ok(view.recovery > 0 && view.recovery < 1);
+      h.advance(2);
+      assert.equal(h.techniqueEvents('start').length, action === 'technique' ? 2 : 1);
+      assert.equal(h.events.filter(e => e.name === 'combat:swing').length, action === 'strike' ? 1 : 0);
+      assert.equal(h.C.actionState(action).state, 'ready');
+      assert.equal(view.queuedAction, null);
+      assert.equal(view.recovery, 1);
+    }
+  });
+
+  test(`a new early defence can cancel either technique without refunding the shove at ${hz} Hz`, () => {
+    for (const kind of ['break', 'shove']) for (const defend of ['guard', 'dodge']) {
+      const h = encounter(hz); beginTechnique(h, kind);
+      h.advance(0.05);
+      h.step(defend === 'guard' ? { hold: ['guard'] } : { dodge: { x: 1, y: 0 } });
+      assert.equal(h.C.player.state, defend);
+      assert.equal(h.techniqueEvents('cancel').length, 1);
+      h.advance(1);
+      assert.equal(h.techniqueEvents('hit').length, 0);
+      assert.equal(h.damage.length, 0);
+      assert.equal(h.C.ui.counter, false, 'cancelling the earned shove does not restore its spent opening');
+      assert.equal(h.C.technique.queuedAction, null);
+    }
+  });
+
+  test(`the last displayed preparation slice can cancel but committed defence waits at ${hz} Hz`, () => {
+    for (const kind of ['break', 'shove']) {
+      const h = encounter(hz), start = beginTechnique(h, kind), S = TIMING.technique[kind];
+      while (h.C.clock - start + h.dt < S.cancel - 1e-8) h.step();
+      h.step({ hold: ['guard'] });
+      assert.equal(h.C.player.state, 'guard', 'a displayed cancellable pose accepts a fresh defence');
+      assert.equal(h.techniqueEvents('cancel').length, 1);
+
+      const late = encounter(hz), lateStart = beginTechnique(late, kind);
+      while (late.C.clock - lateStart < S.cancel + 1e-8) late.step();
+      late.step({ dodge: { x: 1, y: 0 } });
+      assert.equal(late.C.player.state, 'technique');
+      assert.equal(late.C.technique.queuedAction, 'dodge');
+      assert.equal(late.techniqueEvents('cancel').length, 0);
+      const full = (S.hit - S.from) / S.speed + S.settle;
+      while (late.C.clock - lateStart + late.dt < full - 1e-8) {
+        late.step();
+        assert.equal(late.events.filter(e => e.name === 'combat:dodge').length, 0, 'no defensive cancel during contact or recovery');
+      }
+      late.advance(0.6);
+      assert.equal(late.techniqueEvents('hit').length, 1);
+      assert.equal(late.events.filter(e => e.name === 'combat:dodge').length, 1);
+      assert.equal(late.C.technique.queuedAction, null);
+
+      const danger = encounter(hz); beginTechnique(danger, kind); danger.advance(S.cancel + 0.01);
+      danger.step({ hold: ['guard'] }); danger.incoming();
+      assert.equal(danger.C.player.poise, 100 - TIMING.poise.hit, 'a late guard cannot rescue a committed technique');
+      assert.equal(danger.techniqueEvents('cancel').length, 0);
+      danger.advance(0.8);
+      assert.equal(danger.techniqueEvents('hit').length, 0, 'the incoming blow interrupts the technique');
+    }
+  });
+
+  test(`a held guard never cancels preparation and a newer decision replaces one follow-up at ${hz} Hz`, () => {
+    const held = encounter(hz); beginTechnique(held, 'break', true); held.advance(1);
+    assert.equal(held.techniqueEvents('cancel').length, 0);
+    assert.equal(held.techniqueEvents('hit').length, 1);
+
+    const h = encounter(hz); beginTechnique(h, 'break'); h.advance(0.25);
+    h.step({ press: ['technique'] });
+    h.step({ press: ['strike'] });
+    assert.equal(h.C.actionState('strike').state, 'queued');
+    assert.equal(h.C.technique.state, 'recovering');
+    assert.equal(h.C.technique.queuedAction, 'strike');
+    h.advance(2);
+    assert.equal(h.techniqueEvents('start').length, 1);
+    assert.equal(h.events.filter(e => e.name === 'combat:swing').length, 1);
+  });
+}
+
+test('queued follow-ups are discarded by pointer cancellation, pause, injury and encounter end', () => {
+  for (const reason of ['pointer', 'pause', 'hit', 'end']) {
+    const h = encounter(); beginTechnique(h, 'break');
+    h.step({ press: ['strike'] });
+    assert.equal(h.C.actionState('strike').state, 'queued');
+    if (reason === 'pointer') {
+      h.C.cancelPending('technique');
+      assert.equal(h.C.actionState('strike').state, 'queued', 'an unrelated pointer cannot cancel another action');
+      h.C.cancelPending('strike');
+    } else if (reason === 'pause') {
+      h.G.state.mode = 'dialogue'; h.step();
+      assert.equal(h.C.actionState('strike').state, 'locked');
+      h.G.state.mode = 'play';
+    } else if (reason === 'hit') h.incoming();
+    else {
+      h.fight.end();
+      assert.equal(h.C.actionState('strike'), null);
+      assert.equal(h.C.technique, null);
+      continue;
+    }
+    assert.equal(h.C.actionState('strike').queuedAction, null);
+    h.advance(1.5);
+    assert.equal(h.events.filter(e => e.name === 'combat:swing').length, 0);
+    assert.equal(h.techniqueEvents('start').length, 1);
+    if (reason === 'hit') assert.equal(h.techniqueEvents('hit').length, 0);
+  }
+});
+
+test('blur and a hidden document flush a queued decision without requiring a simulation tick', t => {
+  const oldWindow = globalThis.window, oldDocument = globalThis.document;
+  globalThis.window = new EventTarget(); globalThis.document = new EventTarget();
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window; else globalThis.window = oldWindow;
+    if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
+  });
+  for (const hidden of [false, true]) {
+    document.hidden = false;
+    const h = encounter(); beginTechnique(h, 'break'); h.step({ press: ['strike'] });
+    assert.equal(h.C.actionState('strike').state, 'queued');
+    if (hidden) { document.hidden = true; document.dispatchEvent(new Event('visibilitychange')); }
+    else window.dispatchEvent(new Event('blur'));
+    assert.equal(h.C.actionState('strike').queuedAction, null);
+    document.hidden = false; h.advance(1.5);
+    assert.equal(h.events.filter(e => e.name === 'combat:swing').length, 0);
+  }
+});

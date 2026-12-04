@@ -32,9 +32,12 @@
  *   G.sys.combat.ui  { mode: null|'melee'|'rifle'|'qte', strike: labelKey|null, guard: bool, counter: bool, counterFraction: 0..1, flick: bool, qte }
  *     (touch.js / combat-hud.js read it) · ownsButton (interact.js yields the context button) · teach (tutorial key | null)
  *   G.sys.combat.helpOf(id) · G.sys.combat.TIMING
- *   One follow-up is buffered during committed moves and hit-stop. A new strike, dodge or guard press replaces it. A dodge wins
+ *   actionState('strike'|'technique') returns a stable button view: state ready/recovering/queued/locked, ready, acceptsInput,
+ *   recovery (completion 0→1), queuedAction and kind. cancelPending(action?) discards only the accepted follow-up.
+ *   One follow-up is buffered through the current move's legal recovery and hit-stop. A new strike, technique, dodge or guard press replaces it. A dodge wins
  *   simultaneous presses within one sample and keeps the direction of the flick. A strike pressed while the counter is displayed
- *   spends that opening on its committed swing, even when contact comes later.
+ *   spends that opening on its committed swing, even when contact comes later. A NEW guard/dodge press may cancel only the first
+ *   0.16 s of a guard break or 0.10 s of a shove; later preparation, contact and recovery remain committed. Cancellation never refunds a spent opening.
  *
  * The fight only runs in mode 'play' with Dhari not scripted (a dialogue, a cinematic or player.setScripted(true) freezes both sides). Dhari in a fight (player.combat hook — player.js
  * just calls hook.update): stick relative to the lock (up = toward the foe,
@@ -119,9 +122,9 @@ export const TIMING = {
   },
   technique: {
     // Broad cut: interruptible preparation, then a committed recovery. The held guard opens, a committed attack does not.
-    break: { clip: 'slash2', from: 0.44, hit: 0.825, speed: 0.86, follow: 0.12, settle: 0.42, reach: 1.85, lunge: 0.35, damage: 30, opening: 0.68 },
+    break: { clip: 'slash2', from: 0.44, hit: 0.825, speed: 0.86, follow: 0.12, settle: 0.42, cancel: 0.16, reach: 1.85, lunge: 0.35, damage: 30, opening: 0.68 },
     // The left palm must reach the body. A bounded step closes distance; a far dodge opening is not a remote push.
-    shove: { clip: 'shove', from: 0.48, hit: 0.729, speed: 0.83, follow: 0.12, settle: 0.32, reach: 1.1, lunge: 0.9, damage: 12, opening: 0.7, push: 1.3 },
+    shove: { clip: 'shove', from: 0.48, hit: 0.729, speed: 0.83, follow: 0.12, settle: 0.32, cancel: 0.10, reach: 1.1, lunge: 0.9, damage: 12, opening: 0.7, push: 1.3 },
   },
   // p6_motion: where each reaction clip starts and how fast it plays (clip seconds; measured contact frames in docs and NOTES):
   // parry — 148's sword hand is driven in at 0.30–0.40 s (peak 0.33): started just before it, the catch lands with the clash (and the
@@ -163,7 +166,8 @@ export function createCombat(G) {
   const juice = () => G.sys.juice;
   const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false, stepSide: 0 };
   const ui = { mode: null, strike: null, guard: false, counter: false, counterFraction: 0, flick: false, qte: null, hold: null, offer: null };
-  const technique = { kind: 'break', ready: false };
+  const technique = { kind: 'break', state: 'locked', ready: false, acceptsInput: false, recovery: 0, queuedAction: null };
+  const strikeAction = { kind: 'strike', state: 'locked', ready: false, acceptsInput: false, recovery: 0, queuedAction: null };
   let fight = null, teach = null, offerFor = null, thirstX = 0;
   // ---- p4_combat E4-02 + C2-14: difficulty (save.settings.difficulty) and the help saved per fight (save.data.help: id → defeats;
   // a new journey starts a fresh save.data, «تحدٍّ» clears it and never adds to it)
@@ -192,6 +196,62 @@ export function createCombat(G) {
   // ------------------------------------------------------------------------------------------------ helpers
   const pl = () => G.actors.player;
   const active = F => !F.out && F.engaged && F.visible;
+  const controlsLive = () => !!(fight && fight.state === 'fighting' && !fight.endResult && !ui.offer && G.state.mode === 'play' && G.time.scale !== 0 && !G.input.locked && pl().mode !== 'scripted');
+  /** The current action's full duration, including its committed recovery. */
+  function actionDuration() {
+    if (D.st === 'strike') return D.impact + (D.isCounter ? D.step.settle : D.combo === 3 ? TIMING.strike.after3 : TIMING.strike.chain);
+    if (D.st === 'technique') return D.impact + D.step.settle;
+    if (D.st === 'dodge') return TIMING.dodge.time;
+    if (D.st === 'parry') return 0.28;
+    if (D.st === 'recoil') return 0.38;
+    return 0;
+  }
+  /** Delay until this single follow-up is legal; a longer action must not eat its accepted input. */
+  function actionDelay(action) {
+    if (D.st === 'ready' || D.st === 'guard') return 0;
+    let at = actionDuration();
+    if (D.st === 'strike') {
+      if (action === 'dodge' || action === 'technique' && !D.isCounter) at = D.impact + (sideStep.side ? COUNTER_STEP.guardAfterHit : 0.08);
+      else if (action === 'strike' && !D.isCounter && D.combo < 3) at = D.impact + 0.15;
+    } else if (D.st === 'parry') at = action === 'dodge' ? 0 : 0.06;
+    else if (D.st === 'recoil' && action === 'dodge') at = 0;
+    else if (!at) return Infinity; // hit, down, get-up and idle never accept a delayed attack
+    return Math.max(0, at - D.t);
+  }
+  function canStartOffense(action) {
+    if (D.st === 'ready' || D.st === 'guard') return true;
+    if (D.st === 'parry') return D.t > 0.06;
+    return D.st === 'strike' && D.hitDone && !D.isCounter && (action === 'technique'
+      ? D.t > D.impact + (sideStep.side ? COUNTER_STEP.guardAfterHit : 0.08)
+      : D.combo < 3 && D.t >= D.impact + 0.15);
+  }
+  function cancelPending(action) {
+    if (action && D.command !== action) return false;
+    const had = !!D.command;
+    D.command = null; D.commandUntil = -99; D.queuedPower = 0; D.queuedSide = 0;
+    if (fight) fight.queuedFoe = null;
+    return had;
+  }
+  function queue(action) {
+    const buffer = action === 'dodge' ? TIMING.dodge.buffer : TIMING.strike.buffer;
+    D.command = action;
+    D.commandUntil = ct + actionDelay(action) + buffer;
+  }
+  /** Stable button views. recovery is completion 0→1, not time remaining; queuedAction is shared intent. */
+  function actionState(action) {
+    if (!fight || ui.mode !== 'melee' || action !== 'strike' && action !== 'technique' || action === 'technique' && fight.weapon !== 'sword') return null;
+    const view = action === 'technique' ? technique : strikeAction, live = controlsLive(), delay = actionDelay(action);
+    const pending = live && D.command && D.commandUntil >= ct ? D.command : null;
+    const earned = pending === action ? D.queuedPower && fight.queuedFoe && active(fight.queuedFoe) : counterOpen(ct);
+    view.kind = action === 'technique' ? earned ? 'shove' : 'break' : earned ? 'counter' : 'strike';
+    view.acceptsInput = live && Number.isFinite(delay);
+    view.state = !view.acceptsInput ? 'locked' : pending === action ? 'queued' : canStartOffense(action) ? 'ready' : 'recovering';
+    view.ready = view.state === 'ready';
+    const duration = actionDuration();
+    view.recovery = !view.acceptsInput ? 0 : view.ready || !duration ? 1 : clamp(D.t / duration, 0, 1);
+    view.queuedAction = pending;
+    return view;
+  }
   function lockFoe() {
     if (!fight) return null;
     const opening = (D.st === 'technique' || D.st === 'strike' && D.isCounter) && !D.hitDone ? fight.swingFoe : ct < D.counterUntil ? fight.counterFoe : null;
@@ -385,7 +445,7 @@ export function createCombat(G) {
   function hurt(n) { P.poise = Math.max(fight.sparring ? 1 : 0, P.poise - n); D.lastHit = ct; }
   function takeHit(F, dmg, isCharge) {
     const f = fight, J = juice(), p = pl().pos, dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz) || 1;
-    D.command = null; D.counterUntil = -99;
+    cancelPending(); D.counterUntil = -99;
     f.stats.hits++; D.parryStreak = 0;
     hurt(dmg);
     J.hitStop(TIMING.hitStop.taken); J.shake(isCharge ? TIMING.trauma.charge : TIMING.trauma.taken); J.haptic(isCharge ? 70 : 40);
@@ -397,6 +457,7 @@ export function createCombat(G) {
   }
   function knockdown(F) {
     const f = fight, a = pl().actor, p = pl().pos;
+    cancelPending();
     f.stats.knockdowns++; P.knockdowns = f.stats.knockdowns;
     D.st = 'down'; D.t = 0; D.downT = 0; D.step = null; D.slid = 0;
     let dx = F ? p.x - F.pos.x : -Math.sin(pl().yaw), dz = F ? p.z - F.pos.z : -Math.cos(pl().yaw); const l = Math.hypot(dx, dz) || 1; D.slideX = dx / l; D.slideZ = dz / l;
@@ -429,6 +490,7 @@ export function createCombat(G) {
       sideStep.begin(D.queuedSide, D.queuedX, D.queuedZ, fight.swingFoe, fight);
       P.stepSide = D.queuedSide;
     }
+    cancelPending();
     a.overlay(null);
     a.play(S.clip, { fade: 0.06, loop: false, from: S.from, speed: S.speed });
     D.impact = (S.hit - S.from) / S.speed;
@@ -442,6 +504,7 @@ export function createCombat(G) {
     D.st = 'technique'; D.t = 0; D.combo = P.combo = 0; D.step = S; D.hitDone = false; D.command = null;
     D.technique = kind; D.isCounter = false; D.pushX = D.queuedX; D.pushZ = D.queuedZ; fight.swingFoe = target;
     if (shove && target === fight.counterFoe) D.counterUntil = -99;                 // one earned opening: strike OR shove, never both
+    cancelPending();
     D.impact = (S.hit - S.from) / S.speed;
     pl().actor.overlay(null); pl().actor.play(S.clip, { fade: 0.07, loop: false, from: S.from, speed: S.speed });
     D.struckOnce = true; D.strikes++;
@@ -515,7 +578,7 @@ export function createCombat(G) {
     update(dt, readPresses = true) {
       const a = pl().actor;
       if (!fight) return false;
-      if (G.state.mode !== 'play') return true;  // dialogue and cinematics freeze the stance and its buffered decision
+      if (G.state.mode !== 'play') { cancelPending(); return true; } // freeze the pose, discard an old thumb decision
       const cdt = juice() ? juice().dt(dt) : dt;
       const lastSample = ct;
       ct += cdt;
@@ -535,14 +598,18 @@ export function createCombat(G) {
     const L = lockFoe();
     const lockYaw = L ? yawOf(L.pos.x - p.x, L.pos.z - p.z) : Pl.yaw;
     // inputs (presses are buffered through a hit-stop)
-    const guardH = I.held('guard'), guardP = readPresses && I.pressed('guard');
-    const strikeP = readPresses && I.pressed('strike'), dodgeP = readPresses && I.pressed('dodge');
-    const techniqueP = readPresses && f.weapon === 'sword' && I.pressed('technique');
+    const live = controlsLive(), accepting = live && Number.isFinite(actionDelay('strike'));
+    if (!live) cancelPending();
+    const guardH = I.held('guard'), guardP = accepting && readPresses && I.pressed('guard');
+    const strikeP = accepting && readPresses && I.pressed('strike'), dodgeP = accepting && readPresses && I.pressed('dodge');
+    const techniqueP = accepting && readPresses && f.weapon === 'sword' && I.pressed('technique');
+    // Judge the pose the player last saw, before this slice advances it (also at 20 Hz).
+    const earlyTechnique = D.st === 'technique' && !D.hitDone && D.t < D.step.cancel - 1e-8;
     // A single pending action survives hit-stop. A new press replaces an earlier decision; a held guard is still a stance.
-    if (D.commandUntil < ct || guardP) D.command = null;
+    if (D.commandUntil < ct || guardP) cancelPending();
     if (guardP) D.guardPress = ct;
     if (strikeP || techniqueP) {
-      D.command = techniqueP ? 'technique' : 'strike'; D.commandUntil = ct + TIMING.strike.buffer;
+      queue(techniqueP ? 'technique' : 'strike');
       // Input arrived since the previous sample. The last rendered slice of the opening is playable, even at 20 Hz.
       D.queuedPower = counterOpen(lastSample) ? D.counterDmg : 0;
       f.queuedFoe = D.queuedPower ? f.counterFoe : null;
@@ -563,13 +630,24 @@ export function createCombat(G) {
       }
     }
     if (dodgeP) {
-      D.command = 'dodge'; D.commandUntil = ct + TIMING.dodge.buffer;
+      queue('dodge');
       const cy = G.actors.cam ? G.actors.cam.yaw : Pl.yaw, dd = I.dodgeDir;
       fwd(cy, _f); right(cy, _r);
       const length = Math.hypot(dd.x, dd.y) || 1;
       D.queuedX = (_f.x * dd.y + _r.x * dd.x) / length; D.queuedZ = (_f.z * dd.y + _r.z * dd.x) / length;
     }
     D.t += cdt;
+    // Only a NEW defensive press can change the early preparation. A held guard cannot
+    // rescue a heavy cut, and its later swing/contact/recovery remain fully committed.
+    const cancelDodge = dodgeP && ct >= D.nextDodge;
+    if (earlyTechnique && (cancelDodge || guardP && !dodgeP)) {
+      const kind = D.technique, foe = f.swingFoe;
+      D.st = cancelDodge ? 'ready' : 'guard'; D.t = 0; D.step = null; D.technique = null; D.isCounter = false; D.hitDone = false;
+      D.combo = P.combo = 0; f.swingFoe = null;
+      if (!cancelDodge) { cancelPending(); a.overlay(null); a.play('guard', { fade: 0.08 }); }
+      else { D.queuedPower = 0; D.queuedSide = 0; f.queuedFoe = null; }
+      ev('combat:technique', { kind, phase: 'cancel', foe, guarded: false });
+    }
     if (f.endResult === 'won' && D.st !== 'down' && D.st !== 'getup') {   // the last foe is falling: stand easy
       Pl.drive(0, 0, dampAngle(Pl.yaw, lockYaw, 4, cdt), cdt); if (D.st !== 'idle') { a.overlay(null); a.play('stance', { fade: 0.4 }); D.st = 'idle'; }
       return;
@@ -582,8 +660,8 @@ export function createCombat(G) {
     const recoverAfterHit = sideStep.side ? COUNTER_STEP.guardAfterHit : 0.08;
     const followThrough = D.st === 'strike' && D.hitDone && D.t > D.impact + recoverAfterHit;
     if (D.command === 'dodge' && ct >= D.nextDodge && (canAct || followThrough || D.st === 'recoil' || D.st === 'parry')) {
-      D.command = null;
       const wx = D.queuedX, wz = D.queuedZ;
+      cancelPending();
       D.st = 'dodge'; D.t = cdt; D.dodgeX = wx; D.dodgeZ = wz; D.iframeUntil = ct + TIMING.dodge.iframes; D.step = null;
       D.dodgeAt = ct; D.fromX = p.x; D.fromZ = p.z;                       // C2-05: where the dodge began (the «التنحّي» test)
       // p6_motion: the clip by the dodge's direction against his facing — back (Stand_Dodge_2's back-step), his left (156 mirrored), his
@@ -750,6 +828,7 @@ export function createCombat(G) {
   }
   function finish(result, now) {
     const f = fight; if (!f) return;
+    cancelPending();
     f.state = result === 'won' ? 'won' : result === 'defeat' ? 'defeat' : 'ended';
     if (result === 'defeat' && f.adaptive && mode() !== 'challenge') {   // E4-02: the help is saved per fight (save.data.help)
       const h = saved(); h[f.id] = (h[f.id] || 0) + 1;
@@ -799,12 +878,8 @@ export function createCombat(G) {
     get active() { return fight; },
     get player() { return P; },
     get ui() { return ui; },
-    get technique() {
-      if (!fight || fight.weapon !== 'sword' || ui.mode !== 'melee') return null;
-      technique.kind = counterOpen(ct) ? 'shove' : 'break';
-      technique.ready = fight.state === 'fighting' && !fight.endResult && !ui.offer && G.state.mode === 'play' && D.st !== 'down' && D.st !== 'getup' && D.st !== 'idle';
-      return technique;
-    },
+    get technique() { return actionState('technique'); },
+    actionState, cancelPending,
     get teach() { return teach; },
     get ownsButton() { return !!fight || !!QS.state; },
     get clock() { return ct; },
@@ -849,6 +924,7 @@ export function createCombat(G) {
       }
       const f = fight;
       if (!f) return;
+      if (!controlsLive()) cancelPending();
       if (f.state === 'fighting' && G.state.mode === 'play' && pl().mode !== 'scripted') {
         director(dt);
         // the lock point the camera aims at: the attacker / the nearest foe, smoothed (token hand-overs never snap the view)
@@ -867,5 +943,8 @@ export function createCombat(G) {
     if (f.tutorial && f.firstTele) { f.firstTele = false; setTeach('combat.teach.guard'); f.teachT = 9; }
     else f.firstTele = false;
   });
+  G.events.on('state:mode', e => { if (e.mode !== 'play') cancelPending(); });
+  if (typeof window !== 'undefined') window.addEventListener('blur', () => cancelPending());
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) cancelPending(); });
   return C;
 }

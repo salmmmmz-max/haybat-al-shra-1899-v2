@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addStory } from '../content/story.ar.js';
 import strings from '../content/sand-line.ar.js';
-import { outsideOnSand, ringWinner, SAND_RADIUS, SAND_TARGET } from '../systems/sand-line-rules.js';
+import { outsideOnSand, ringWinner, SAND_RADIUS, SAND_TARGET, createSandTactics } from '../systems/sand-line-rules.js';
 import { h } from '../ui/dom.js';
 
 const PARTNER = 'sand-line-partner';
@@ -100,8 +100,9 @@ export async function runSandLine(G, d, centre) {
       }
       cam.yaw = Math.PI; cam.snap();
       fight = C.start({ id: 'sand-line', weapon: 'sword', foes: [partner], adaptive: false, sparring: true,
-        arena: { cx: centre.x, cz: centre.z, r: SAND_RADIUS + 1.4 }, patterns: { leader: { slash: 1 } } });
+        arena: { cx: centre.x, cz: centre.z, r: SAND_RADIUS + 1.4 }, patterns: { leader: { slash: 1, thrust: 0 } } });
       partner.ringR = 1.65; // a partner stays within reach instead of waiting at the raid's 2.5–4 m distance
+      partner.ringTactics = createSandTactics(centre, partner, player, fight.patterns.leader);
       d.objective('ring.score', { vars: score, mark: 'never', hints: [] });
       if (!score.player && !score.opponent) G.ui.hud.toast(G.t('ring.hint'), 4);
       // A landed hit displaces the player. A blocked/parried/evaded contact cannot give the rival this push.
@@ -123,6 +124,8 @@ export async function runSandLine(G, d, centre) {
             holdingPoint = true; G.setMode('dialogue'); G.input.lock('sand-line-point');
             return won;
           }
+          // Choose before the combat director grants an attack; actor ticks advance its combat-time movement.
+          partner.ringTactics.update(0);
           if (elapsed >= 45) return 'time';
         });
       } finally { off(); }

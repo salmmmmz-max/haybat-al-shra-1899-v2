@@ -1,0 +1,112 @@
+{
+  "dateLocal": "2026-12-05",
+  "timezone": "Asia/Qatar",
+  "baseCommit": "33a3f730775bd7986fa91f85a23c97e977d919a8",
+  "reviewBranch": "codex/combat-choice-20261204",
+  "pr": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/pull/11",
+  "sourceSha256": "b199ab291d7e90b0b0fdbbd5fbe622ff8cc5cb100bbe7c54063f2279131c95aa",
+  "sourceHashScope": "sorted game/src files (relative path, NUL, bytes), then release-notes.json bytes",
+  "localProductionBuild": "0.0.0-mx9jlgdv",
+  "latestRelease": "2026-12-05-combat-mobile",
+  "unit": {
+    "baseline": 239,
+    "pass": 264,
+    "fail": 0,
+    "skipped": 0,
+    "command": "cd game && npm test"
+  },
+  "automatedScene": {
+    "browser": "Chromium / SwiftShader",
+    "clock": "stepped simulation; bot reads game state",
+    "rates": [
+      {
+        "hz": 60,
+        "pass": true,
+        "technique": 12,
+        "position": 3,
+        "rounds": [
+          {
+            "play": "guard-and-shove bot",
+            "result": "فزت بمناوشة خط الرمل · ٢ — ٠"
+          },
+          {
+            "play": "idle rematch",
+            "result": "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+          }
+        ],
+        "preservedSaveCopies": 4,
+        "errors": []
+      },
+      {
+        "hz": 20,
+        "pass": true,
+        "technique": 12,
+        "position": 3,
+        "rounds": [
+          {
+            "play": "guard-and-shove bot",
+            "result": "فزت بمناوشة خط الرمل · ٢ — ٠"
+          },
+          {
+            "play": "idle rematch",
+            "result": "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+          }
+        ],
+        "preservedSaveCopies": 4,
+        "errors": []
+      }
+    ],
+    "reports": [
+      "combat-mobile.json",
+      "hz20/combat-mobile.json"
+    ]
+  },
+  "regressions": {
+    "baseline": "baseline-trial.json",
+    "actualTrial": "trial-acceptance.json",
+    "touch": "technique-controls.json",
+    "api": {
+      "pass": true,
+      "checked": 279,
+      "missing": [],
+      "report": "api-contract.json"
+    },
+    "production": [
+      "production-entry.json",
+      "production-combat.json"
+    ]
+  },
+  "budget": {
+    "static": "static-budget.json",
+    "scene": "scene-budget.json",
+    "unchangedLimits": true,
+    "storyGzip": 334456,
+    "worldGzip": 334025,
+    "entryCap": 335000,
+    "sceneScope": [
+      "r_wave3"
+    ]
+  },
+  "bundleHashes": {
+    "app/public/game.js": "8cc6384906f518b31c192dd4d6550dbae727497e066c0df8322cfccea0bf4de1",
+    "app/public/world.js": "8cda8d9bca1ce2c67cc67f0d787cccb5a85f397e62e63292a5534fff56f14833",
+    "app/public/game.css": "9bae5901baa7df5953fc205bdee15b292a3088cd4b2e7d8315c4c088ebcc8471",
+    "app/public/world.css": "cb8a4888e9a701f89d74c67570452326a78af4d98352f3b02ec144c7fa433b25",
+    "app/public/index.html": "0f7c1d6013151ab5740c68a1c166ff77f0cef20185785d7d4dce3f7a769bed8e",
+    "app/public/world.html": "dbead36c4c00ba5f8c8bd14b44541c32e9785671cded40d23502bdd2b63373f9"
+  },
+  "previewDelivery": {
+    "url": "https://haybat-al-shra-1899-v2-play.vercel.app/?try=combat",
+    "projectId": "prj_jysqTkpvl31K3PKYqf2lf3HmlBTW",
+    "teamId": "team_DOOV8lwGBE3QaXONnvMUunpI",
+    "requiredTarget": null,
+    "requiredProtection": "all_except_custom_domains",
+    "note": "Prepared before the Git push. Final deployment SHA/READY status and stable alias are checked at delivery, separately from this pre-deployment test report."
+  },
+  "limits": [
+    "No physical iPhone/Android performance or touch-latency claim",
+    "No human fun or listening approval",
+    "Cloud review browser had WebGL disabled; repo automated tests used the already installed local Chromium/SwiftShader runtime",
+    "Screenshots were visually inspected as selected motion samples, not continuous human play"
+  ]
+}

@@ -171,7 +171,7 @@ export function createGame(canvas, opts = {}) {
   });
   // A chapter can finish loading after the player has switched apps.
   G.events.on('state:mode', () => { if (document.hidden) G.ui.pauseJourney(); });
-  fillContractStubs(G);            // any contract API a module lacks becomes a marked no-op (never overrides real code)
+  if (__DEV__) fillContractStubs(G); // contract diagnostics stay in development; production uses the implemented APIs
 
   const L = G.loop;
   L.add(G.sys.director, ORDER.director);

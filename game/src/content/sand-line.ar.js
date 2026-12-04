@@ -7,7 +7,7 @@ export default { text: {
   'ring.again': 'أعد المحاولة',
   'ring.leave': 'انهِ المناوشة',
   'ring.score': 'خط الرمل · لك {player} — لرفيقك {opponent} · أول من يصل إلى ٢ يفوز',
-  'ring.hint': 'صدّ في وقته، ثم ادفع رفيقك نحو الخط. انتبه لقدميك.',
+  'ring.hint': 'خذ الوسط. عند الخط يحرس رفيقك؛ اكسر حراسته، وبعد الصد ادفعه.',
   'ring.point.player': 'النقطة لك! قدما رفيقك خارج الخط. النتيجة {player} — {opponent}.',
   'ring.point.opponent': 'النقطة لرفيقك. قدماك خارج الخط. النتيجة {player} — {opponent}.',
   'ring.draw': 'خرجتما معًا. ما حُسبت نقطة. النتيجة {player} — {opponent}.',

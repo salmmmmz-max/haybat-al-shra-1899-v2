@@ -433,6 +433,7 @@ export function createRaiders(G) {
     const Tm = T(), r = Tm.tele[F.style] || Tm.tele.basic, ctx = F.engaged;
     let t = r[0] + G.rng.next() * (r[1] - r[0]);
     if (ctx) t += (ctx.teleAdd ? ctx.teleAdd(F) : 0);
+    if (F.ringTactics && F.pattern === 'thrust') t += F.ringTactics.telegraph;
     return t;
   }
   function beginWindup(F, windup) {
@@ -479,6 +480,7 @@ export function createRaiders(G) {
     if (!ctx) { if (F.aim) { const p = pointOf(F.aim.root ? F.aim.root : F.aim); F.actor.face(yawOf(p.x - F.pos.x, p.z - F.pos.z), 6); } return; }
     const tgt = ctx.target(), dx = tgt.x - F.pos.x, dz = tgt.z - F.pos.z, dist = Math.hypot(dx, dz) || 1e-3, toT = yawOf(dx, dz);
     F.t += dt;
+    if (F.ringTactics) F.ringTactics.update(dt);
     let want = 0, mx = 0, mz = 0, faceYaw = toT, faceRate = 7;
     switch (F.state) {
       case 'approach': {
@@ -594,7 +596,15 @@ export function createRaiders(G) {
         if (F.t >= Tm.recover) { F.pattern = null; F.state = 'circle'; F.t = 0; ctx.release(F); }
         break;
       }
-      case 'guard': { F.guardT -= dt; faceRate = 9; if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); } break; }
+      case 'guard': {
+        F.guardT -= dt; faceRate = 9;
+        if (F.guardT <= 0) { F.state = 'circle'; F.t = 0; F.actor.play('stance', { fade: 0.25 }); }
+        else if (F.ringTactics?.recovering) {
+          const step = F.ringTactics; want = Math.hypot(step.x, step.z);
+          if (want) { mx = step.x / want; mz = step.z / want; }
+        }
+        break;
+      }
       case 'stagger': {
         faceRate = 0; want = F.t < 0.25 ? (F.staggerStep ?? 0.9) : 0; mx = -dx / dist; mz = -dz / dist;   // parry opens the blade; a landed hit pushes the body
         if (F.pushed) {
@@ -652,8 +662,16 @@ export function createRaiders(G) {
       else if (Math.abs(rel) > 2.0) { faceYaw = toT + clamp(wrapPi(rel - Math.PI), -0.6, 0.6); F.back = true; }
       else { faceYaw = toT + clamp(rel, -0.87, 0.87) * Math.min(1, F.moveV / 0.5); F.back = false; }
     } else { F.moveV = damp(F.moveV, 0, 10, dt); F.back = false; }
+    const movingGuard = F.state === 'guard' && F.ringTactics?.recovering && want > 0;
+    if (F.ringTactics && F.actor.overlayClip === 'guard' && !movingGuard) {
+      F.actor.overlay(null, { fade: .06 });
+      if (F.state === 'guard') F.actor.play('guard', { fade: .1 });
+    }
     const locoOK = F.state === 'approach' || F.state === 'circle' || (F.state === 'strike' && F.pattern === 'charge' && !F.charge.sh) || (F.state === 'feint' && (F.t < 0.3 || F.t > 0.55)) || F.state === 'stagger';
-    if (locoOK && F.state !== 'stagger' && F.state !== 'feint') {
+    if (movingGuard) {
+      F.actor.locomotion(F.back ? -F.moveV : F.moveV);
+      if (F.actor.overlayClip !== 'guard') F.actor.overlay('guard', { fade: .1 });
+    } else if (locoOK && F.state !== 'stagger' && F.state !== 'feint') {
       if (F.moveV > 0.12 || F.state === 'approach' || F.pattern === 'charge') { F.actor.locomotion(F.back ? -F.moveV : F.moveV); if (F.actor.overlayClip !== 'stance' && F.moveV < 2.5) F.actor.overlay('stance', { fade: 0.3 }); else if (F.moveV >= 2.5 && F.actor.overlayClip) F.actor.overlay(null, { fade: 0.2 }); }
       else if (F.actor.clip !== 'stance') { F.actor.overlay(null, { fade: 0.25 }); F.actor.play('stance', { fade: 0.3 }); }
     } else if (F.actor.overlayClip && (F.state === 'windup' || F.state === 'strike' || F.state === 'guard' || F.state === 'recover' || F.state === 'chain')) F.actor.overlay(null, { fade: 0.1 });

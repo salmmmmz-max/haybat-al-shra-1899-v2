@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
+const OUT = process.env.HS_TRIAL_OUT || path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
 
 (async () => {
   const { createServer } = await import('./serve.mjs');
@@ -14,7 +14,8 @@ const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204')
   let browser;
   const results = [], errors = [];
   try {
-    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    browser = await chromium.launch({ executablePath: process.env.HS_CHROMIUM_EXECUTABLE || undefined,
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     const origin = 'http://127.0.0.1:' + server.address().port;
     const story = readStory({ v: 2, id: 'combat-trial-check', chapter: 2, beat: 'c2_ration', unlocked: 4,
       settings: { textScale: 1.3, quality: 'low' } });

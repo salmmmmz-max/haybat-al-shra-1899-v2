@@ -102,11 +102,26 @@ test('L acts independently of strike and cannot replay through a menu, blur, or 
   assert.equal(input.pressed('technique'), true, 'a new press after blur works');
   key('keyup', 'KeyL'); input.sample();
 
-  input.setHeld('technique', true); input.cancel('technique'); input.sample();
+  input.setHeld('technique', true); assert.equal(input.cancel('technique'), false); input.sample();
   assert.equal(input.pressed('technique'), false, 'pointer cancellation before sampling is not a quick tap');
   input.setHeld('technique', true); input.setHeld('technique', false); input.sample();
   assert.equal(input.pressed('technique'), true, 'an ordinary quick tap still registers');
   input.sample();
-  key('keydown', 'KeyL'); input.setHeld('technique', true); input.cancel('technique'); input.sample();
+  key('keydown', 'KeyL'); input.setHeld('technique', true); assert.equal(input.cancel('technique'), true); input.sample();
   assert.equal(input.pressed('technique'), true, 'cancelling a touch preserves keyboard ownership');
+});
+
+test('cancelling an older gesture preserves a newer dodge and its direction, even after that key is released', () => {
+  const input = createInput({});
+  const old = input.dodge(1, 0);
+  input.sample();
+  input.dodge(-1, 0); input.setHeld('dodge', true, 'key'); input.setHeld('dodge', false, 'key');
+  assert.equal(input.cancel('dodge', 'ui', old), true, 'the older gesture cannot revoke the newer decision');
+  input.sample();
+  assert.equal(input.pressed('dodge'), true);
+  assert.deepEqual(input.dodgeDir, { x: -1, y: 0 });
+  const current = input.dodgeFromMove();
+  assert.equal(input.cancel('dodge', 'ui', current), false, 'the current cancelled gesture releases the queued action');
+  input.sample();
+  assert.equal(input.pressed('dodge'), false, 'a cancelled touch is not a tap');
 });

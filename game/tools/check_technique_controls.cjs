@@ -26,7 +26,7 @@ const sample = page => page.evaluate(() => {
     down: document.querySelector('.tb.technique').classList.contains('down'), look: window.techProbe.look };
 });
 
-async function openTrial(page, choice) {
+async function openTrial(page, drill) {
   await page.goto(origin + '/?try=combat&dev=1&seed=71&q=low');
   await page.getByRole('button', { name: 'ابدأ المنازلة', exact: true }).tap({ timeout: 120000 });
   await page.evaluate(() => { __G.loop.render = false; }); // real DOM + simulation; draw the game on the screenshot frames
@@ -58,7 +58,9 @@ async function openTrial(page, choice) {
       throw Error('Timed out advancing to ' + condition);
     };
   });
-  await choices.nth(choice).tap();
+  const labels = { break: 'كسر الحراسة', shove: 'دفعة بعد الصدّ' };
+  assert.ok(labels[drill], 'unknown controls drill: ' + drill);
+  await page.getByRole('button', { name: labels[drill], exact: true }).tap();
   await page.evaluate(() => advanceTechnique('fight'));
   await tick(page, 2);
 }
@@ -203,7 +205,7 @@ async function layouts(page, viewport) {
 }
 
 async function counterStep(page, cdp, viewport) {
-  await openTrial(page, 1);
+  await openTrial(page, 'shove');
   await page.evaluate(() => advanceTechnique('tell'));
   const guard = await center(page, '.tb.guard');
   await touch(cdp, 'touchStart', [[1, guard]]);
@@ -232,7 +234,7 @@ async function counterStep(page, cdp, viewport) {
 }
 
 async function counter(page, cdp, viewport) {
-  await openTrial(page, 1);
+  await openTrial(page, 'shove');
   await page.evaluate(() => advanceTechnique('tell'));
   const g = await center(page, '.tb.guard');
   await touch(cdp, 'touchStart', [[1, g]]);
@@ -278,7 +280,7 @@ async function guide(page, viewport, initialDevice) {
 }
 
 async function gamepad(page) {
-  await openTrial(page, 1);
+  await openTrial(page, 'shove');
   await page.evaluate(() => {
     const pad = { connected: true, mapping: 'standard', index: 0, axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -350,12 +352,13 @@ async function main() {
   server = createServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
   try {
-    browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+    browser = await chromium.launch({ executablePath: process.env.HS_CHROMIUM_EXECUTABLE || undefined,
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     for (const viewport of VIEWPORTS) {
       const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, locale: 'ar-SA', deviceScaleFactor: 1 });
       const page = await context.newPage(); page.on('pageerror', e => report.pageErrors.push(e.message));
       const cdp = await context.newCDPSession(page);
-      await openTrial(page, 0); await controls(page, cdp, viewport); await layouts(page, viewport);
+      await openTrial(page, 'break'); await controls(page, cdp, viewport); await layouts(page, viewport);
       await page.locator('.tb.pause').tap(); await tick(page, 2); await guide(page, viewport, 0);
       await counter(page, cdp, viewport);
       await counterStep(page, cdp, viewport);

@@ -462,6 +462,15 @@
 .tb.dodge.down { background: radial-gradient(circle at 35% 30%, #fffaf0, #f0dca0); box-shadow: 0 0 14px #fff1c0aa, 0 3px 12px #0009; }
 .tb.technique { width: 64px; height: 52px; right: calc(var(--sa-r) + 130px); bottom: calc(var(--sa-b) + 10px); font-size: calc(15px * var(--ts)); background: #e2c896; }
 .tb.technique[aria-disabled="true"] { opacity: .45; }
+.tb .ring.action-progress { inset: 3px; pointer-events: none; }
+.tb .action-progress .trk { stroke: transparent; }
+.tb .action-progress .bar { stroke: #6a5435; }
+.tb.ctx .action-progress .bar { stroke: #f2d8a7; }
+.tb[data-action-state="recovering"] { filter: saturate(.65); }
+.tb[data-action-state="queued"], .tb.dodge.queued { box-shadow: 0 0 0 2px #f3cf72, 0 3px 10px #231408aa; }
+#ui .tb[data-action-state="queued"] .action-progress .bar { stroke: #c68b20; stroke-dasharray: 3 4; }
+#ui .tb.ctx[data-action-state="queued"] .action-progress .bar { stroke: #ffe2a0; }
+.tb[data-action-state="locked"] { opacity: .5; }
 .chud .flash.evade { background: radial-gradient(ellipse at center, transparent 58%, #fff4d0 100%); }
 #ui.calm-combat .tb.ctx.qte, #ui.calm-combat .poise.low .fill { animation: none; }
 #ui.calm-combat .tb.ctx.qte { outline: 3px solid #fff1c0; }

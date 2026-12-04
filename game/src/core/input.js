@@ -10,7 +10,8 @@
  *   input.setMove(x, y, source='ui')    persistent until changed (touch stick)
  *   input.addLook(dxRad, dyRad)         accumulates until the next tick
  *   input.setHeld(action, on, source='ui')   a quick down+up between two ticks still registers as one press
- *   input.tap(action)                   one-tick press
+ *   input.tap(action)                   one-tick press; returns a gesture token, as setHeld/dodge do
+ *   input.cancel(action, source='ui', token?) cancels that gesture; true means another/newer press still owns it
  *   input.feed({ move, look, hold:[…], press:[…] })   convenience for tests/bot: `hold` REPLACES the set held by source 'feed'
  *   p2_combat: actions 'strike' (J · left mouse · pad X · the touch «اضرب»), 'guard' (K · right mouse · pad B · «صدّ»),
  *   'dodge' (Space · pad A · a flick on the right half) + input.dodgeDir {x, y} (stick space: x right, y forward; keyboard =
@@ -44,9 +45,9 @@ export function createInput(G) {
   const moves = { ui: { x: 0, y: 0 }, key: { x: 0, y: 0 }, pad: { x: 0, y: 0 }, feed: { x: 0, y: 0 } };
   /** per-source held flags */
   const srcHeld = { ui: {}, key: {}, pad: {}, feed: {} };
-  const sticky = {};            // went down since last sample
+  const sticky = {}, tokens = {};            // went down since last sample; gesture ownership
   const cur = {}, prev = {}, pressed = {}, released = {}, suppressed = {};
-  for (const a of ACTIONS) { cur[a] = prev[a] = pressed[a] = released[a] = suppressed[a] = false; sticky[a] = false; }
+  for (const a of ACTIONS) { cur[a] = prev[a] = pressed[a] = released[a] = suppressed[a] = false; sticky[a] = false; tokens[a] = 0; }
   const locks = new Set();
   const keys = {};
   let device = (typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0)) ? 'touch' : 'keyboard';
@@ -75,6 +76,7 @@ export function createInput(G) {
     }
     srcHeld[source][action] = !!on;
     if (source === 'ui') device = 'touch';
+    return tokens[action];
   }
   function tap(action) {
     if (!(action in cur)) return;
@@ -84,25 +86,27 @@ export function createInput(G) {
       const x = moveX(), y = moveY(), scale = Math.max(1, Math.hypot(x, y));
       strikeMove.x = x / scale; strikeMove.y = y / scale;
     }
+    return ++tokens[action];
   }
-  /** A cancelled gesture is not a quick tap; another device still holding the action keeps ownership. */
-  function cancel(action, source = 'ui') {
+  /** A cancelled gesture is not a quick tap. Returns true when another source or newer press owns the action. */
+  function cancel(action, source = 'ui', token) {
     if (!(action in cur)) return;
     srcHeld[source][action] = false;
-    if (!rawHeld(action)) sticky[action] = false;
+    const owned = rawHeld(action) || token !== undefined && token !== tokens[action];
+    if (!owned) sticky[action] = false;
+    return owned;
   }
   function setMove(x, y, source = 'ui') { const m = moves[source]; m.x = x; m.y = y; if (source === 'ui' && (x || y)) device = 'touch'; }
   function addLook(dx, dy) { lookAcc.x += dx; lookAcc.y += dy; }
   /** p2_combat: a dodge in a direction (stick space, any length; zero = backwards) */
-  function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } tap('dodge'); }
+  function dodge(x, y) { const l = Math.hypot(x, y); if (l > 1e-6) { dodgeDir.x = x / l; dodgeDir.y = y / l; } else { dodgeDir.x = 0; dodgeDir.y = -1; } return tap('dodge'); }
 
   const moveX = () => moves.ui.x + moves.key.x + moves.pad.x + moves.feed.x;
   const moveY = () => moves.ui.y + moves.key.y + moves.pad.y + moves.feed.y;
   // Two thumbs can steer and tap (or release and tap) between simulation frames.
   function dodgeFromMove() {
     const x = moveX(), y = moveY();
-    if (Math.hypot(x, y) > 0.3) dodge(x, y);
-    else dodge(0, -1);
+    return Math.hypot(x, y) > 0.3 ? dodge(x, y) : dodge(0, -1);
   }
 
   function feed(f) {

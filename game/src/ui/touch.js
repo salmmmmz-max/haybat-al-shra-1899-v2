@@ -25,8 +25,11 @@ export function createTouch(G, root, ctx) {
   const lookX = () => Math.PI / G.stage.w, lookY = () => Math.PI / 1.5 / G.stage.h;
 
   let moveId = null, lookId = null, ox = 0, oy = 0, lx = 0, ly = 0, run = false, used = false;
-  let fT0 = 0, fsx = 0, fsy = 0, flicked = false, accX = 0, accY = 0;      // p2_combat: the flick of the look pointer
+  let fT0 = 0, fsx = 0, fsy = 0, flicked = false, flickToken = null, accX = 0, accY = 0;      // p2_combat: the flick of the look pointer
   const CUI = () => G.sys.combat && G.sys.combat.ui;
+  const cancelDodge = token => {
+    if (token !== null && !G.input.cancel('dodge', 'ui', token)) G.sys.combat?.cancelPending?.('dodge');
+  };
   const stOn = flag(stick, 'on'), stRun = flag(stick, 'run'), stHint = flag(stick, 'hint', true), stArm = flag(stick, 'arm'), stCruise = flag(stick, 'cruise');
   let cruise = false, overT = -1, armed = false, cruiseTaught = false;     // M1-08
   // A stable stop target below pause / the tester label: active only during cruise, clear of the default stick even on a 320 px stage.
@@ -61,7 +64,7 @@ export function createTouch(G, root, ctx) {
     const p = G.stage.toLocal(e.clientX, e.clientY, _pt);
     if (p.x < G.stage.w * 0.45 && moveId === null) {
       moveId = e.pointerId; ox = p.x; oy = p.y; placeStick(ox, oy); knob.style.transform = ''; stOn(true); stHint(false); used = true; overT = -1; armed = false; stArm(false);
-    } else if (lookId === null) { lookId = e.pointerId; lx = p.x; ly = p.y; fsx = p.x; fsy = p.y; fT0 = e.timeStamp; flicked = false; accX = accY = 0; }
+    } else if (lookId === null) { lookId = e.pointerId; lx = p.x; ly = p.y; fsx = p.x; fsy = p.y; fT0 = e.timeStamp; flicked = false; flickToken = null; accX = accY = 0; }
   });
   pad.addEventListener('pointermove', e => {
     if (e.pointerId !== moveId && e.pointerId !== lookId) return;
@@ -84,14 +87,17 @@ export function createTouch(G, root, ctx) {
       if (flicked) return;
       const cu = CUI();
       if (cu && cu.flick && e.timeStamp - fT0 <= FLICK_MS && Math.hypot(p.x - fsx, p.y - fsy) >= FLICK_PX) {   // p2_combat: a flick = dodge
-        flicked = true; G.input.addLook(-accX, -accY); G.input.dodge(p.x - fsx, -(p.y - fsy)); return;
+        flicked = true; G.input.addLook(-accX, -accY); flickToken = G.input.dodge(p.x - fsx, -(p.y - fsy)); return;
       }
       const ax = (p.x - lx) * lookX(), ay = -(p.y - ly) * lookY(); G.input.addLook(ax, ay); accX += ax; accY += ay; lx = p.x; ly = p.y;
     }
   });
   const end = e => {
     if (e.pointerId === moveId) { const lock = overT >= 0 && G.time.now - overT >= LOCK_ARM && e.type === 'pointerup' && !cruise; endMove(); if (lock) setCruise(true); }
-    if (e.pointerId === lookId) lookId = null;
+    if (e.pointerId === lookId) {
+      if (e.type !== 'pointerup') cancelDodge(flickToken);
+      lookId = null; flickToken = null;
+    }
   };
   function endMove() {
     moveId = null; armed = false; overT = -1; stArm(false);
@@ -132,54 +138,83 @@ export function createTouch(G, root, ctx) {
     return node;
   };
 
+  // The label keeps its meaning while a quiet inner ring shows recovery or one saved follow-up.
+  function actionView(button, radius) {
+    const meter = ring(button, 'action-progress', radius, 2.5), hide = flag(meter.el, 'hidden', true);
+    let shown = '';
+    return action => {
+      const state = action?.state || '';
+      if (state !== shown) {
+        shown = state; button.dataset.actionState = state;
+        button.setAttribute('aria-busy', String(state === 'recovering' || state === 'queued'));
+      }
+      hide(state !== 'recovering' && state !== 'queued');
+      meter.set(state === 'queued' ? 1 : action?.recovery || 0);
+    };
+  }
+
   // context button
   const ctxB = h('button', 'tb ctx none', el);
   const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true), ctxK = h('span', 'kh', ctxB, 'E');
-  let ctxAct = 'interact', ctxAttacking = false;
+  const ctxAction = actionView(ctxB, 34);
+  let ctxAct = 'interact', ctxAttacking = false, ctxToken = null;
   const ctxRel = holdBtn(ctxB, () => {
     const cu = CUI(); ctxAct = cu && cu.strike ? 'strike' : 'interact';
     // The staff uses interact, but its attack thumb must stay as steady as a sword's.
     // Remember the gesture at contact even if a grapple takes the button while it is held.
     ctxAttacking = ctxAct === 'strike' || G.sys.interact?.verb?.kind === 'swing';
-    G.input.setHeld(ctxAct, true, 'ui');
-  }, () => { G.input.setHeld(ctxAct, false, 'ui'); ctxAttacking = false; }, () => !ctxAttacking);
+    if (ctxAct === 'strike' && G.sys.combat.actionState?.('strike')?.acceptsInput === false) return;
+    ctxToken = G.input.setHeld(ctxAct, true, 'ui');
+  }, e => {
+    if (ctxAct === 'strike' && e?.type !== 'pointerup') {
+      if (ctxToken !== null && !G.input.cancel('strike', 'ui', ctxToken)) G.sys.combat?.cancelPending?.('strike');
+    } else G.input.setHeld(ctxAct, false, 'ui');
+    ctxAttacking = false; ctxToken = null;
+  }, () => !ctxAttacking);
   const ctxCounter = flag(ctxB, 'counter'), ctxQte = flag(ctxB, 'qte'), ctxLock = flag(ctxB, 'locked');
   const ctxWolfWindow = flag(ctxB, 'wolf-window'), ctxWolfRecover = flag(ctxB, 'wolf-recover');
   let ctxDisabled = false;
   // p2_combat: «صدّ» (guard, hold) where the eye sits
   const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K', 'B'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
   const guardTell = ring(grdB, 'tell', 30, 3), showGuardTell = flag(grdB, 'incoming');
-  let guardStart = 0, guardSwiped = false;
+  let guardStart = 0, guardSwiped = false, guardToken = null, guardDodgeToken = null;
   const grdShow = flag(grdB, 'hidden', true);
   const grdRel = holdBtn(grdB, e => {
-    guardStart = e.timeStamp; guardSwiped = false;
-    G.input.setHeld('guard', true, 'ui');
-  }, () => G.input.setHeld('guard', false, 'ui'), (e, p, startX, startY) => {
+    guardStart = e.timeStamp; guardSwiped = false; guardDodgeToken = null;
+    guardToken = G.input.setHeld('guard', true, 'ui');
+  }, e => {
+    if (e?.type === 'pointerup') G.input.setHeld('guard', false, 'ui');
+    else { if (guardToken !== null) G.input.cancel('guard', 'ui', guardToken); cancelDodge(guardDodgeToken); }
+    guardToken = guardDodgeToken = null;
+  }, (e, p, startX, startY) => {
     if (e.timeStamp - guardStart > FLICK_MS) return true;
     const dx = p.x - startX, dy = p.y - startY;
     if (!guardSwiped && Math.hypot(dx, dy) >= FLICK_PX) {
       guardSwiped = true;
-      G.input.dodge(dx, -dy);
+      guardDodgeToken = G.input.dodge(dx, -dy);
     }
     return false;
   });
   // Toward the stick, or backwards when it rests.
   const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣', 'A'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));
   const dodgeTell = ring(dgB, 'tell', 24, 3), showDodgeTell = flag(dgB, 'incoming');
-  const dgShow = flag(dgB, 'hidden', true), dgUp = () => dgB.classList.remove('down');
-  dgB.addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation();
-    G.input.dodgeFromMove(); dgB.classList.add('down'); ctx.vib(8);
-  });
-  dgB.addEventListener('pointerup', dgUp); dgB.addEventListener('pointercancel', dgUp); dgB.addEventListener('contextmenu', e => e.preventDefault());
+  const dgShow = flag(dgB, 'hidden', true), dgQueued = flag(dgB, 'queued');
+  let dodgeToken = null;
+  const dgUp = holdBtn(dgB, () => { dodgeToken = G.input.dodgeFromMove(); }, e => {
+    if (e?.type !== 'pointerup') cancelDodge(dodgeToken);
+    dodgeToken = null;
+  }, () => false);
   // Direct sword technique: its thumb owns its pointer and never becomes a look gesture.
   const techB = h('button', 'tb technique hidden', el), techTx = texter(h('span', 'l', techB)); kh(techB, 'L', 'LT');
+  const techAction = actionView(techB, 24);
   techB.type = 'button';
   const techHide = flag(techB, 'hidden', true), techCounter = flag(techB, 'counter');
-  let techKind = null, techReady = null;
-  const canTech = () => touch.active && G.sys.combat?.ui.mode === 'melee' && G.sys.combat.technique?.ready;
-  const techRel = holdBtn(techB, () => { if (canTech()) G.input.setHeld('technique', true, 'ui'); }, e => {
-    if (e?.type === 'pointerup') G.input.setHeld('technique', false, 'ui'); else G.input.cancel('technique');
+  let techKind = null, techReady = null, techToken = null;
+  const canTech = () => touch.active && G.sys.combat?.ui.mode === 'melee' && G.sys.combat.technique?.acceptsInput;
+  const techRel = holdBtn(techB, () => { if (canTech()) techToken = G.input.setHeld('technique', true, 'ui'); }, e => {
+    if (e?.type === 'pointerup') G.input.setHeld('technique', false, 'ui');
+    else if (techToken !== null && !G.input.cancel('technique', 'ui', techToken)) G.sys.combat?.cancelPending?.('technique');
+    techToken = null;
   }, () => false);
   // Assistive activation has no pointerdown; physical pointer clicks already acted on contact.
   techB.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!e.detail && canTech()) G.input.tap('technique'); });
@@ -211,8 +246,9 @@ export function createTouch(G, root, ctx) {
   const touch = {
     el, active: false,
     reset() {
+      G.sys.combat?.cancelPending?.();
       uncruise();
-      if (moveId !== null) endMove(); lookId = null; ctxRel(); eyeRel(); skRel(); grdRel(); dgUp(); techRel();
+      if (moveId !== null) endMove(); cancelDodge(flickToken); lookId = null; flickToken = null; ctxRel(); eyeRel(); skRel(); grdRel(); dgUp(); techRel();
     },
     update() {
       const m = G.state.mode;
@@ -229,7 +265,11 @@ export function createTouch(G, root, ctx) {
       const S = G.sys, v = S.interact && S.interact.verb, req = S.steady && S.steady.activeRequest;
       let label = '', prog = 0;
       const cu = CUI();
+      const strikeAction = cu?.mode === 'melee' ? S.combat.actionState?.('strike') : null;
+      ctxAction(strikeAction);
+      dgQueued(strikeAction?.queuedAction === 'dodge');
       const technique = cu?.mode === 'melee' && S.combat.technique;
+      techAction(technique);
       techHide(!technique);
       if (!technique) techRel();
       else {
@@ -240,15 +280,18 @@ export function createTouch(G, root, ctx) {
           techB.setAttribute('aria-label', t(shove ? 'combat.btn.shove' : 'combat.btn.breakLabel'));
           techCounter(shove);
         }
-        if (technique.ready !== techReady) {
-          techReady = technique.ready; techB.setAttribute('aria-disabled', String(!techReady));
+        if (technique.acceptsInput !== techReady) {
+          techReady = technique.acceptsInput; techB.setAttribute('aria-disabled', String(!techReady));
         }
       }
       const duel = G.actors.wolves?.duelState;
       const responsiveWolf = !!(duel?.active && duel.responsive);
       if (cruise && ((cu && cu.guard) || responsiveWolf)) uncruise();
       const counter = !!(cu && cu.strike && cu.counter && !cu.qte);
-      if (cu && cu.strike) { label = t(counter ? 'combat.btn.counter' : cu.strike); prog = counter ? cu.counterFraction : 0; }
+      if (cu && cu.strike) {
+        label = t(counter || strikeAction?.state === 'queued' && strikeAction.kind === 'counter' ? 'combat.btn.counter' : cu.strike);
+        prog = counter ? cu.counterFraction : 0;
+      }
       else if (v && v.kind) { label = t(v.labelKey); prog = v.progress || 0; }
       else if (req && req.labelKey) { label = t(req.labelKey); prog = S.steady.progress || 0; }
       else if (cu && cu.hold) label = t(cu.hold);                      // the matchlock: «أطلق» after the hold filled
@@ -277,8 +320,9 @@ export function createTouch(G, root, ctx) {
       ctxWolfRecover(recovery > 0);
       if (wolfSwing && recovery > 0) prog = recovery;
       ctxLock(swingLocked);
-      if (swingLocked !== ctxDisabled) {
-        ctxDisabled = swingLocked;
+      const actionLocked = swingLocked || strikeAction?.acceptsInput === false;
+      if (actionLocked !== ctxDisabled) {
+        ctxDisabled = actionLocked;
         if (ctxDisabled) ctxB.setAttribute('aria-disabled', 'true'); else ctxB.removeAttribute('aria-disabled');
       }
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);

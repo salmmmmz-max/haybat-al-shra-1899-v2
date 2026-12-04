@@ -1,0 +1,1 @@
+{"gate":"budget","browser":"chromium","pass":true,"items":{"r_wave3":{"label":"raid wave 3","pass":true,"calls":45,"tris":177161,"skinned":8,"texMB":29.4,"programs":32,"at":{"calls":"r_wadi/play@315","tris":"r_wadi/play@748","skinned":"r_wadi/play@314","texMB":"r_duel/play@1799"},"fails":[],"warns":[],"beats":["r_wadi","r_duel"],"sim":30.8,"loadTexMB":29.4}}}
