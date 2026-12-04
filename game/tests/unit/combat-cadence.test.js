@@ -52,3 +52,13 @@ test('a regular frame preserves normal ordering and a failing callback restores 
   assert.equal(s.time.now, 1 / 60 + 1 / 20);
   assert.equal(s.time.dt, 1 / 20);
 });
+
+test('quantized display intervals preserve the ordinary 60 Hz path and all elapsed time', () => {
+  for (const [dt, count] of [[1 / 59.94, 1], [0.016, 1], [0.0167, 1], [0.017, 1], [0.02, 2], [0.0334, 2], [0.05, 3], [0.1, 3]]) {
+    const s = scene();
+    s.loop.tick(dt);
+    assert.equal(s.slices.length, count);
+    assert.ok(Math.abs(s.slices.reduce((sum, slice) => sum + slice.dt, 0) - dt) < 1e-12);
+    assert.equal(s.time.now, dt);
+  }
+});

@@ -25,6 +25,7 @@ export const ORDER = {
 };
 
 const PERIODS = [1000 / 144, 1000 / 120, 1000 / 90, 1000 / 60, 1000 / 30];
+const COMBAT_STEP = 1 / 60, FRAME_JITTER = 0.001;
 /** snap a measured period to the nearest common display period (within 12 %) */
 export const snapPeriod = ms => { for (const p of PERIODS) if (Math.abs(ms - p) < p * 0.12) return p; return ms; };
 
@@ -74,8 +75,9 @@ export function createLoop(G) {
     coupled = { members: ordered, first: ordered[0], active };
   }
   function advanceCoupled(dt, owner) {
-    // rAF already clamps to 50 ms. Keep even scripted long ticks bounded.
-    const count = Math.min(3, Math.ceil(dt * 60 - 1e-8)), step = dt / count;
+    // A 16.7 or 33.4 ms rAF interval is still one or two reference steps. Keep its full elapsed time.
+    // rAF clamps to 50 ms; scripted long ticks get at most three updates too.
+    const count = Math.min(3, Math.ceil((dt - FRAME_JITTER) / COMBAT_STEP)), step = dt / count;
     const t = G.time, end = t.now;
     let done = 0;
     try {
@@ -109,7 +111,7 @@ export function createLoop(G) {
     for (let i = 0; i < systems.length; i++) {
       const s = systems[i].sys;
       if (!s.update || (paused && !s.runWhenPaused)) continue;
-      if (coupled && s === coupled.first && !paused && dt > 1 / 60 + 1e-8) {
+      if (coupled && s === coupled.first && !paused && dt > COMBAT_STEP + FRAME_JITTER) {
         const owner = coupled.active();
         if (owner) remaining = advanceCoupled(dt, owner);
       }
