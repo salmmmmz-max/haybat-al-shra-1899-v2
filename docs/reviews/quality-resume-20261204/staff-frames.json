@@ -1,0 +1,647 @@
+{
+  "method": "Real c1_ridge staff rest, movement and swing. Close-camera illustrations; scene timing and visible world counts differ between variants. Not an equal-world-state performance benchmark.",
+  "variants": {
+    "before": {
+      "state": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_ridge",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 5.7,
+        "player": {
+          "x": 8,
+          "y": 4.26,
+          "z": 145,
+          "yaw": -0.89,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_ridge.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 25,
+          "tris": 42956,
+          "textures": 19,
+          "geometries": 73
+        },
+        "errors": 0
+      },
+      "errors": [],
+      "frames": [
+        {
+          "phase": "rest",
+          "clip": "idle",
+          "clipTime": 5.349999999999986,
+          "overlay": null,
+          "parent": "socket:handR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 5.7,
+            "player": {
+              "x": 8,
+              "y": 4.26,
+              "z": 145,
+              "yaw": -0.89,
+              "mode": "foot",
+              "speed": 0
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 25,
+              "tris": 42956,
+              "textures": 19,
+              "geometries": 73
+            },
+            "errors": 0
+          },
+          "right": [
+            7.860320755271291,
+            5.176514834448408,
+            144.6874764748819
+          ],
+          "left": [
+            8.20400484234839,
+            5.2031851628028845,
+            145.1815771342629
+          ],
+          "handle": [
+            -0.01717987898308593,
+            1.2495036116888516e-09,
+            -0.07301448726984462
+          ],
+          "axis": [
+            -0.4756973821572596,
+            0.7956832324699517,
+            0.37496692410784616
+          ],
+          "gripAxis": [
+            -0.6868309154369292,
+            -0.059333563075290224,
+            0.7243913458158238
+          ],
+          "support": [
+            0.5735736717338966,
+            -0.01170948493118118,
+            -0.01300472904959804
+          ],
+          "weaponMatrix": [
+            0.5415194295617134,
+            -0.07101343019017048,
+            0.8376834711583259,
+            0,
+            -0.4756973205646423,
+            0.7956831294460237,
+            0.3749668755576646,
+            0,
+            -0.6931584242980863,
+            -0.6015356947423168,
+            0.39709706972978265,
+            0,
+            7.878819046716031,
+            5.245410827589938,
+            144.7106587587371,
+            1
+          ],
+          "render": {
+            "calls": 25,
+            "triangles": 42956
+          },
+          "shots": []
+        },
+        {
+          "phase": "move",
+          "clip": "walk",
+          "clipTime": 0.47372359230928085,
+          "overlay": null,
+          "parent": "socket:handR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 6.03,
+            "player": {
+              "x": 7.57,
+              "y": 4.31,
+              "z": 145.03,
+              "yaw": -1.54,
+              "mode": "foot",
+              "speed": 1.78
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 29,
+              "tris": 63875,
+              "textures": 19,
+              "geometries": 74
+            },
+            "errors": 0
+          },
+          "right": [
+            7.513753512311411,
+            5.16833651452345,
+            144.6783024616984
+          ],
+          "left": [
+            7.5933334619509925,
+            5.185530945908913,
+            145.31788814475604
+          ],
+          "handle": [
+            -0.017179878983100142,
+            1.2494894008341364e-09,
+            -0.0730144872698162
+          ],
+          "axis": [
+            -0.3128340877717853,
+            0.9447871499879995,
+            -0.09752986591577031
+          ],
+          "gripAxis": [
+            -0.9601856626924186,
+            0.27199180909199994,
+            0.06374910938030497
+          ],
+          "support": [
+            0.5921467135985949,
+            -0.12574135574862133,
+            -0.12914074267491316
+          ],
+          "weaponMatrix": [
+            -0.1709072937322823,
+            0.04501432490217519,
+            0.9842582086733587,
+            0,
+            -0.3128340496389005,
+            0.9447870348232494,
+            -0.09752985402737553,
+            0,
+            -0.9343047975484639,
+            -0.32457806807329725,
+            -0.14738900351689183,
+            0,
+            7.534542661298525,
+            5.235758411238653,
+            144.70376541971,
+            1
+          ],
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "shots": []
+        },
+        {
+          "phase": "swing",
+          "clip": "idle",
+          "clipTime": 5.883333333333318,
+          "overlay": null,
+          "parent": "socket:handR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 6.23,
+            "player": {
+              "x": 7.47,
+              "y": 4.32,
+              "z": 145.07,
+              "yaw": -0.95,
+              "mode": "foot",
+              "speed": 0.11
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 29,
+              "tris": 63875,
+              "textures": 21,
+              "geometries": 77
+            },
+            "errors": 0
+          },
+          "right": [
+            7.105013799231443,
+            5.691382673587248,
+            144.9110617913799
+          ],
+          "left": [
+            7.550197205604084,
+            5.240196196301496,
+            145.35057652928242
+          ],
+          "handle": [
+            -0.017179878983071713,
+            1.249489400834136e-09,
+            -0.07301448726981617
+          ],
+          "axis": [
+            -0.18400506382191242,
+            0.13089045031139093,
+            -0.9741713537695385
+          ],
+          "gripAxis": [
+            -0.21334679294000725,
+            0.8885942985879882,
+            -0.40605826978296466
+          ],
+          "support": [
+            0.1295203954923609,
+            -0.6238471141474803,
+            -0.45221313392847395
+          ],
+          "weaponMatrix": [
+            0.8944600640787883,
+            0.4332174275688344,
+            -0.11074145943502522,
+            0,
+            -0.18400504196579218,
+            0.13089043476422413,
+            -0.9741712380574716,
+            0,
+            -0.40753303123918394,
+            0.891734404771489,
+            0.19679045175012666,
+            0,
+            7.1352635806974885,
+            5.668995333559322,
+            144.84617711827136,
+            1
+          ],
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "shots": []
+        }
+      ],
+      "pageErrors": []
+    },
+    "after": {
+      "state": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_ridge",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 5.62,
+        "player": {
+          "x": 8,
+          "y": 4.26,
+          "z": 145,
+          "yaw": -0.89,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_ridge.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 25,
+          "tris": 42956,
+          "textures": 19,
+          "geometries": 73
+        },
+        "errors": 0
+      },
+      "errors": [],
+      "frames": [
+        {
+          "phase": "rest",
+          "clip": "idle",
+          "clipTime": 5.349999999999986,
+          "overlay": null,
+          "parent": "socket:gripR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 5.62,
+            "player": {
+              "x": 8,
+              "y": 4.26,
+              "z": 145,
+              "yaw": -0.89,
+              "mode": "foot",
+              "speed": 0
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 25,
+              "tris": 42956,
+              "textures": 19,
+              "geometries": 73
+            },
+            "errors": 0
+          },
+          "right": [
+            7.860320755271291,
+            5.176514834448408,
+            144.6874764748819
+          ],
+          "left": [
+            8.20400484234839,
+            5.2031851628028845,
+            145.1815771342629
+          ],
+          "handle": [
+            0.0484999999999758,
+            0,
+            0.04500000000000171
+          ],
+          "axis": [
+            -0.6868309154369292,
+            -0.059333563075290224,
+            0.7243913458158238
+          ],
+          "gripAxis": [
+            -0.6868309154369292,
+            -0.059333563075290224,
+            0.7243913458158238
+          ],
+          "support": [
+            0.4064664094777869,
+            0.12028694323213077,
+            -0.42116777822315055
+          ],
+          "weaponMatrix": [
+            0.6090390421253628,
+            -0.5909033670467314,
+            0.5290599510043988,
+            0,
+            -0.6868308276581208,
+            -0.05933355549230386,
+            0.724391253236693,
+            0,
+            -0.39665428636900435,
+            -0.8045573840984089,
+            -0.44198720130539915,
+            0,
+            7.872009705927765,
+            5.111650938862214,
+            144.69324645844685,
+            1
+          ],
+          "render": {
+            "calls": 25,
+            "triangles": 42956
+          },
+          "shots": []
+        },
+        {
+          "phase": "move",
+          "clip": "walk",
+          "clipTime": 0.3701959100090654,
+          "overlay": null,
+          "parent": "socket:gripR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 5.95,
+            "player": {
+              "x": 7.57,
+              "y": 4.31,
+              "z": 145.03,
+              "yaw": -1.54,
+              "mode": "foot",
+              "speed": 1.78
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 29,
+              "tris": 63875,
+              "textures": 19,
+              "geometries": 75
+            },
+            "errors": 0
+          },
+          "right": [
+            7.47025164830201,
+            5.17199234853986,
+            144.6770122910254
+          ],
+          "left": [
+            7.647153325347305,
+            5.178228594542578,
+            145.31736309508705
+          ],
+          "handle": [
+            0.04850000000003263,
+            1.7763568394002505e-15,
+            0.045000000000001705
+          ],
+          "axis": [
+            -0.9435552902379252,
+            0.305177162670069,
+            0.12872573032875453
+          ],
+          "gripAxis": [
+            -0.9435552902379252,
+            0.305177162670069,
+            0.12872573032875453
+          ],
+          "support": [
+            0.46838324036438905,
+            -0.08258372185135698,
+            -0.4541380439473812
+          ],
+          "weaponMatrix": [
+            -0.06550205650044594,
+            -0.5529021510090018,
+            0.8306675376513382,
+            0,
+            -0.9435551854877127,
+            0.3051771287903664,
+            0.1287257160380736,
+            0,
+            -0.32467353069501514,
+            -0.7753489787444359,
+            -0.5416834917747598,
+            0,
+            7.452464489680462,
+            5.110285890172423,
+            144.69292390947163,
+            1
+          ],
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "shots": []
+        },
+        {
+          "phase": "swing",
+          "clip": "idle",
+          "clipTime": 5.883333333333318,
+          "overlay": null,
+          "parent": "socket:gripR",
+          "item": "staff",
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "flags": {
+              "ration": "self",
+              "gaveWater": false,
+              "sawWolfPrint": false,
+              "leftRifle": false,
+              "haybah": 0,
+              "raid": null
+            },
+            "time": 6.15,
+            "player": {
+              "x": 7.47,
+              "y": 4.32,
+              "z": 145.07,
+              "yaw": -0.95,
+              "mode": "foot",
+              "speed": 0.11
+            },
+            "objective": "c1_ridge.obj",
+            "interact": null,
+            "thirst": 100,
+            "sips": 0,
+            "render": {
+              "calls": 29,
+              "tris": 63875,
+              "textures": 21,
+              "geometries": 78
+            },
+            "errors": 0
+          },
+          "right": [
+            7.10087614042378,
+            5.699125330302012,
+            144.91580623511896
+          ],
+          "left": [
+            7.601582345600633,
+            5.229261805631335,
+            145.3217934543423
+          ],
+          "handle": [
+            0.04850000000000422,
+            -7.105427357601003e-15,
+            0.04500000000000171
+          ],
+          "axis": [
+            -0.21299132352315908,
+            0.8882637132165535,
+            -0.40696716315520304
+          ],
+          "gripAxis": [
+            -0.21299132352315908,
+            0.8882637132165535,
+            -0.40696716315520304
+          ],
+          "support": [
+            0.3439342930056171,
+            -0.6892323497167397,
+            -0.13019564980494638
+          ],
+          "weaponMatrix": [
+            0.7717344664936588,
+            0.4083947469237174,
+            0.48748278586145927,
+            0,
+            -0.21299129728425004,
+            0.8882636037892284,
+            -0.40696711301994776,
+            0,
+            -0.5992165474502199,
+            0.2102409885996403,
+            0.772488300910326,
+            0,
+            7.1113405174134625,
+            5.7283933200147965,
+            144.9742111237742,
+            1
+          ],
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "shots": []
+        }
+      ],
+      "pageErrors": []
+    }
+  }
+}

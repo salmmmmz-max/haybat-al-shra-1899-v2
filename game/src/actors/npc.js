@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid, humanoidMeasure } from './humanoid.js';
+import { attachHandItem, pointHandItem } from './sword.js';
 import { yawOf, turnToward, damp, clamp, angleDelta, DEG } from '../core/math.js';
 
 const _o = { x: 0, z: 0 }, _v = new THREE.Vector3(), _n = new THREE.Vector3(), _n2 = new THREE.Vector3(), _tp = { x: 0, z: 0 };
@@ -18,7 +19,7 @@ export function createNpcs(G) {
     actor.place(o.x || 0, o.z || 0, o.yaw || 0);
     actor.play(o.clip || 'idle', { fade: 0 });
     let mode = 'idle', tx = 0, tz = 0, stopD = 0.4, spd = 1.6, followT = null, followDist = 1.6, followSpeed = 2.2, behind = 2.5;
-    let look = false, riding = null, speed = 0, job = null, best = 1e9, stuck = 0, speaking = false, jid = 0;
+    let look = false, riding = null, speed = 0, job = null, best = 1e9, stuck = 0, speaking = false, jid = 0, rifleHold = 0;
     const finish = v => { if (job) { job.v = v; job = null; } };
 
     /** move along (dx,dz) at speed sp for dt: turn, avoid props / player circle, stay on the terrain */
@@ -99,6 +100,15 @@ export function createNpcs(G) {
           }
         }
         actor.update(dt);
+        if (actor.userData?.rifle && (actor.clip === 'aim' || rifleHold)) {
+          rifleHold = damp(rifleHold, actor.clip === 'aim' ? 1 : 0, 12, dt);
+          if (rifleHold < .001) { rifleHold = 0; attachHandItem(actor, modelId, actor.userData.rifle, 0, .02); actor.supportRifle(null); }
+          else {
+            actor.socket('handL').getWorldPosition(_v);
+            pointHandItem(actor, modelId, actor.userData.rifle, _v, 0, .02, rifleHold);
+            actor.supportRifle(actor.userData.rifle, .24, rifleHold);
+          }
+        }
       },
       dispose() { finish(false); actor.dispose(); },
     };

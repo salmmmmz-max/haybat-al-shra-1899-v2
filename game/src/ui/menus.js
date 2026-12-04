@@ -48,7 +48,30 @@ export function createMenus(G, root, ctx) {
   const title = layer('title', 'title');
   const tt = h('div', 'tt', title), titleHead = h('h1', '', tt, t('ui.title')); h('div', 'sadu', tt);
   const titleSub = h('p', '', tt, t('ui.subtitle'));
+  const titleError = h('p', 'entry-error hidden', tt);
+  titleError.setAttribute('role', 'alert');
   const tBtns = h('div', 'btns', title);
+  // The world keeps its own journey. A short activity visit has a separate, clearly named save.
+  const activities = layer('activities', 'dim'); const aP = panel(activities, 'أنشطة المضرب');
+  backBtn(aP.p, () => { close('activities'); open('title', true); });
+  h('p', 'entry-copy', aP.body, 'جرّب الشارد، درب الراحلة وحراسة المراح. هذي تجربة مستقلة، ما تغيّر تقدّمك في العالم.');
+  const activityError = h('p', 'entry-error hidden', aP.body);
+  activityError.setAttribute('role', 'alert');
+  const aCol = h('div', 'col pair', aP.body);
+  btn(aCol, 'جرّب الأنشطة', () => leaveEntry('world.html?try=camp'), 'primary');
+  btn(aCol, 'ادخل العالم', () => leaveEntry('world.html'));
+  function openActivities() { activityError.classList.add('hidden'); close('title'); open('activities'); }
+  function leaveEntry(path) {
+    const world = G.sys.world;
+    const saved = world ? world.save('leave') : !G.save.failing || G.save.commit();
+    if (!saved) {
+      const error = activities.classList.contains('on') ? activityError : titleError;
+      error.textContent = 'ما قدرنا نحفظ تقدّمك. جرّب مرة ثانية قبل المغادرة.';
+      error.classList.remove('hidden');
+      return;
+    }
+    location.assign(path);
+  }
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
   const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col pair', cfP.body);
@@ -284,12 +307,16 @@ export function createMenus(G, root, ctx) {
     get pauseOpen() { return pauseOpen; },
     get settingsOpen() { return set.classList.contains('on') || !!screens[settingsDetailScreen]?.classList.contains('on'); },
     showTitle() {
-      menus.hideAll(); tBtns.textContent = '';
+      menus.hideAll(); tBtns.textContent = ''; titleError.classList.add('hidden');
       const world = G.sys.world;
-      titleHead.textContent = world ? G.t('w.menu.title') : t('ui.title');
-      titleSub.textContent = world?.resumeLine() || t('ui.subtitle');
+      tBtns.classList.toggle('world-options', !!world);
+      titleHead.textContent = world?.trial ? 'أنشطة المضرب' : world ? G.t('w.menu.title') : t('ui.title');
+      titleSub.textContent = world?.trial ? 'تجربة مستقلة عن رحلتك في العالم' : world?.resumeLine() || t('ui.subtitle');
       if (world) {
-        btn(tBtns, G.t('w.menu.continue'), () => { menus.hideAll(); world.start(); }, 'primary');
+        btn(tBtns, world.trial ? 'أكمل التجربة' : G.t('w.menu.continue'), () => { menus.hideAll(); world.start(); }, 'primary');
+        if (world.trial) btn(tBtns, 'ادخل العالم', () => leaveEntry('world.html'));
+        else btn(tBtns, 'أنشطة المضرب', openActivities);
+        btn(tBtns, 'رحلة ضاري', () => leaveEntry('./'));
         btn(tBtns, t('ui.settings'), () => openSettings('title'));
         open('title'); return;
       }
@@ -302,6 +329,8 @@ export function createMenus(G, root, ctx) {
         }
         menus.hideAll(); G.events.emit('ui:start', { continue: false });
       }, cont ? '' : 'primary');
+      btn(tBtns, 'العالم', () => leaveEntry('world.html'));
+      btn(tBtns, 'أنشطة المضرب', openActivities);
       btn(tBtns, t('ui.chapters'), () => openChapters('title'));
       btn(tBtns, t('ui.settings'), () => openSettings('title'));
       open('title');
@@ -343,6 +372,7 @@ export function createMenus(G, root, ctx) {
       const on = id => screens[id].classList.contains('on');
       if (backFromDetail?.()) return true;
       if (on('settings')) { close('settings'); open(settingsFrom, true); return true; }
+      if (on('activities')) { close('activities'); open('title', true); return true; }
       if (on('chapters')) { close('chapters'); open(chapFrom, true); return true; }
       if (on('confirm')) { close('confirm'); open('title', true); return true; }
       if (on('confirmCh')) { close('confirmCh'); open('chapters', true); return true; }

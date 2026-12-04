@@ -1,0 +1,31 @@
+{
+  "baseCommit": "4d2c4436c769ad09b3b568813de6e7cf96db0aad",
+  "branch": "codex/resume-quality-20261204",
+  "sourceFingerprintSha256": "8f3fe689187bad589495ac43d1b69cfb0372ce5a33dbcb5d9dc28ae6d55ebbf6",
+  "runtime": "Chromium158.0.8127.0, software WebGL2; touch emulation, no physical iPhone/Safari claim",
+  "unit": {
+    "pass": 170,
+    "fail": 0,
+    "skipped": 0
+  },
+  "story": "story-final.json",
+  "productionBudget": "budget.json",
+  "navigation": "entry-production.json",
+  "worldSave": "world-dev.json",
+  "walkingAudio": "sync.json",
+  "notes": [
+    "Navigation/world checks ran on the unchanged navigation implementation before the final rifle support/depth additions.",
+    "Final unit and chapter6/7/5 checks ran after the measured rifle offsets.",
+    "Steady audio contact rows are the pass gate; start/stop blend rows are informational.",
+    "Final unit/build checks include object-based native/fallback detection. Native chapter captures and story checks preceded that detection-only edge fix, with unchanged native behavior."
+  ],
+  "testedCodeCommit": "ada398af387ee1c76026eb99be051dd2e1962689",
+  "delivery": {
+    "status": "explicitly_authorized_review_upload",
+    "publicRepository": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2",
+    "approvalDate": "2026-12-04",
+    "approvedScope": "Upload source changes and review evidence on codex/resume-quality-20261204; create a protected Vercel preview.",
+    "tracking": "The pull request for this branch records the final delivery commit, deployment URL, and observed build status.",
+    "excluded": "No merge or promotion to production."
+  }
+}

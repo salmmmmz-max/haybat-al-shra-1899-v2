@@ -6,6 +6,7 @@
  */
 import { yawTo, cast } from './kit.js';
 import { bearingDeg, yawOf } from '../core/math.js';
+import { attachHandItem } from '../actors/sword.js';
 
 export const THAMER_TINT = 0x8a7a70;
 export const MEN_TINTS = [0x8a7a70, 0x7c6e66, 0x95857a, 0x7a6a60, 0x8f7f72, 0x84756a];
@@ -35,7 +36,7 @@ export function rifleman(G, i, p, face, clip) {
   n.lookAtPlayer(false);
   const a = n.actor;
   if (!a.userData) a.userData = {};
-  if (!a.userData.rifle && a.socket && !isStub(a.socket)) { const r = rifleMesh(G); r.scale.setScalar(0.9); a.socket('handR').add(r); a.userData.rifle = r; }
+  if (!a.userData.rifle && a.socket && !isStub(a.socket)) { const r = rifleMesh(G); r.scale.setScalar(0.9); attachHandItem(a, 'jaber', r, 0, .02); a.userData.rifle = r; }
   return n;
 }
 

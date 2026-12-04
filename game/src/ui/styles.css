@@ -228,26 +228,29 @@
 .tb.pause .ic { width: 50%; height: 50%; }
 /* rotate hint (phone held upright, until the first touch): above the title menu (z 80, below loading 90), in the free band over the
    title buttons — centred it sat under the menu's gradient right on the subtitle «الربع الخالي — ١٨٩٩» and both read as one smudge */
-.rot-hint { position: absolute; left: 50%; bottom: calc(var(--sa-b) + min(92px, var(--sh) * 0.25)); transform: translateX(-50%); z-index: 85; display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-radius: 40px; background: #1c120bdd; color: var(--ivory);
-  font-weight: 700; font-size: 1.15em; transition: opacity .5s; pointer-events: auto; }   /* p1_ui ب١: a tap on it only dismisses it (ui.js) */
-.rot-hint .ic { width: 30px; height: 30px; animation: rot 2s ease-in-out infinite; } @keyframes rot { 0%,30% { transform: rotate(0); } 70%,100% { transform: rotate(-90deg); } }
+.rot-hint { position: absolute; left: 50%; bottom: calc(var(--sa-b) + min(92px, var(--sh) * 0.25)); transform: translateX(-50%); z-index: 85; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 40px; background: #1c120bdd; color: var(--ivory);
+  font-weight: 700; font-size: 1em; transition: opacity .5s; pointer-events: auto; }   /* p1_ui ب١: a tap on it only dismisses it (ui.js) */
+.rot-hint .ic { width: 24px; height: 24px; animation: rot 2s ease-in-out infinite; } @keyframes rot { 0%,30% { transform: rotate(0); } 70%,100% { transform: rotate(-90deg); } }
 
 /* ------------------------------------------------------------ menus */
 .menu { position: absolute; inset: 0; z-index: 80; pointer-events: auto; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .3s ease; }
 .menu.on { opacity: 1; }
-.menu.title { flex-direction: column; justify-content: space-between; padding: calc(var(--sa-t) + 18px) 24px calc(var(--sa-b) + 22px);
+.menu.title { flex-direction: column; justify-content: space-between; gap: 10px; padding: calc(var(--sa-t) + 12px) 24px calc(var(--sa-b) + 16px);
   background: linear-gradient(#1a0f0acc 0%, #1a0f0a22 38%, #1a0f0a55 58%, #1a0f0ae6 100%); }
-.menu .tt { text-align: center; color: var(--ivory); margin-top: calc(var(--sh) * 0.04); }
-.menu .tt h1 { margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: clamp(44px, calc(var(--sh) * 0.22), 104px); line-height: 1.2; text-shadow: 0 3px 22px #000, 0 0 30px #e9b44c55; }
-.menu .tt .sadu { width: min(300px, 50%); margin: 6px auto 8px; }
+.menu .tt { text-align: center; color: var(--ivory); margin-top: calc(var(--sh) * 0.02); }
+.menu .tt h1 { margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: clamp(44px, calc(var(--sh) * 0.18), 104px); line-height: 1.2; text-shadow: 0 3px 22px #000, 0 0 30px #e9b44c55; }
+.menu .tt .sadu { width: min(300px, 50%); height: 10px; background-size: auto 10px; margin: 4px auto; }
 .menu .tt p { margin: 0; font-size: 1.2em; letter-spacing: .04em; text-shadow: 0 2px 10px #000; color: #f6e7c3; }
 .menu .btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .menu .btns .opt { min-width: 150px; min-height: 50px; }
-/* p1_ui ب١: the title's buttons stay on one row (upright phones draw a 568–915 px wide stage): they shrink, never wrap under the rotate hint */
-.menu.title .btns { flex-wrap: nowrap; gap: 10px; }
-.menu.title .btns .opt { flex: 0 1 auto; min-width: 110px; padding: 8px 16px; white-space: nowrap; }
-#ui.w-narrow .menu.title .btns .opt { font-size: 1.04em; padding: 8px 8px; min-width: 96px; }
-#ui.ts-l .menu.title .btns { flex-wrap: wrap; } #ui.ts-l .menu.title .btns .opt { flex: 0 0 auto; min-width: 150px; }
+/* Both journeys and the activity visit stay reachable on the smallest landscape phone, including large text. */
+.menu.title .btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(700px, 100%); }
+.menu.title .btns.world-options { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(500px, 100%); }
+.menu.title .btns .opt { min-width: 0; padding: 8px 10px; white-space: normal; line-height: 1.1; }
+#ui.w-narrow .menu.title .btns .opt { font-size: 1em; padding: 8px 4px; }
+.entry-copy { margin: 0; text-align: center; line-height: 1.7; }
+.entry-error { margin: 4px 0 0; font-size: .9em; text-align: center; line-height: 1.4; }
+.menu .tt .entry-error { color: #ffde9d; font-size: .9em; letter-spacing: 0; }
 .menu.dim { background: #0b0806b0; }
 .panel { position: relative; width: min(calc(var(--sw) - var(--sa-l) - var(--sa-r) - 40px), 560px); max-height: calc(var(--sh) - var(--sa-t) - var(--sa-b) - 24px); display: flex; flex-direction: column;
   background: linear-gradient(#f4e8cf, #ead9b5); border: 2px solid var(--brown); border-radius: 4px; box-shadow: 0 10px 40px #000a, inset 0 0 0 4px #f4e8cf, inset 0 0 0 5px #4a302055; transform: translateY(10px); transition: transform .3s ease; }
