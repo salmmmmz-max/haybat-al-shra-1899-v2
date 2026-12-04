@@ -53,6 +53,18 @@
         }
       ]
     },
+    "step.brace": {
+      "row": "Side counter and final grounded ring foot",
+      "layers": [
+        {
+          "pool": "sfx_wolf_paw",
+          "rate": 0.85,
+          "gain": 0.76,
+          "j": 0.2,
+          "g": 0.7
+        }
+      ]
+    },
     "pad.camel": {
       "row": "A9",
       "layers": [

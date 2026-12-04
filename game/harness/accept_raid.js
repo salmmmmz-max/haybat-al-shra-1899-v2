@@ -15,7 +15,10 @@
  *        the real-time frame pacing (RAF, ≤ +10 %) is measured by tools/accept_raid.cjs and joined into R-07 there
  *   R-08 ch2 / ch3 unchanged: L2 rebuilt without the `raid` terrain features is identical where they play; their staged
  *        actors stand on identical ground; ch2 / ch3 bot runs clean
+ *   R-09 Wadha's lane: earn and retry wave two, hold the passage, pause, restore the crossing, and advance to the duel
  */
+import { checkPassage } from './wadha-passage-check.mjs';
+
 export const assets = [];
 const DT = 1 / 60;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -341,7 +344,8 @@ async function check(G, params) {
       ch2: { beats: b2.log.length, end: b2.beat, errors: b2.errors }, ch3: { beats: b3.log.length, end: b3.beat, errors: b3.errors } } };
   }
 
-  const ALL = { 'R-01': R01, 'R-03': R03, 'R-04': R04, 'R-05': R05, 'R-06': R06, 'R-07': R07, 'R-08': R08 };
+  const ALL = { 'R-01': R01, 'R-03': R03, 'R-04': R04, 'R-05': R05, 'R-06': R06, 'R-07': R07, 'R-08': R08,
+    'R-09': () => checkPassage(G, { runTo, cleanSave, resetHelp }) };
   for (const id of Object.keys(ALL)) {
     if (!want(id)) continue;
     const t = performance.now();

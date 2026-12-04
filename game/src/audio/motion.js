@@ -316,6 +316,16 @@ export function installMotion(G, K) {
   on('combat:shout', e => voiceCue('warcry.mouth', foeActor(e), 0, foe(e), 1, 2, 1.4));
   // the whooshes ride the blows' hand-speed peaks (their contacts); combat:swing only says which blow of the combo it is
   on('combat:swing', e => { swingCombo = e.combo || 1; });
+  function groundedFoot(e) {
+    if (!fresh(e.actor, 'plant', G.time.now)) return;
+    const surface = G.world.terrain.surfaceAt(e.x, e.z);
+    setWho(e.actor === G.actors.player.actor ? 'hero' : e.actor.root.name);
+    // These short, dry takes are recordings of feet on sand, played near their original pace.
+    cue(surface === 'gravel' ? 'step.gravel' : 'step.brace', 0, e, 0.58, 0, 5);
+    curK = '';
+  }
+  on('combat:stepPlant', groundedFoot);
+  on('combat:ringPoint', groundedFoot);
   // The new shove's animation marker does not promise a hit. Only confirmed
   // contact earns this body cue, and a broken raised guard uses metal instead.
   on('combat:technique', e => {

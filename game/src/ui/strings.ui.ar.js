@@ -32,12 +32,6 @@ export const UI_STRINGS = {
   'ui.ch.1': 'الوضحا', 'ui.ch.2': 'المسير', 'ui.ch.3': 'ليلة سهيل', 'ui.ch.4': 'حق الملح', 'ui.ch.5': 'الهيبة', 'ui.ch.6': 'الافتتاحية', 'ui.ch.7': 'الفزعة',
   'ui.chNum': 'الفصل', 'ui.chPrologue': 'قبل الحكاية',
   'ui.ord.1': 'الأول', 'ui.ord.2': 'الثاني', 'ui.ord.3': 'الثالث', 'ui.ord.4': 'الرابع', 'ui.ord.5': 'الخامس', 'ui.ord.6': 'السادس', 'ui.ord.7': 'السابع',
-  'ui.set.quality': 'جودة الرسوم', 'ui.set.auto': 'تلقائي', 'ui.set.low': 'منخفضة', 'ui.set.medium': 'متوسطة', 'ui.set.high': 'عالية',
-  'ui.set.master': 'الصوت العام', 'ui.set.music': 'الموسيقى', 'ui.set.sfx': 'المؤثرات',
-  'ui.set.sens': 'حساسية النظر', 'ui.set.invert': 'عكس المحور العمودي', 'ui.set.eye': 'زر الفراسة',
-  'ui.set.eyeHold': 'ضغط مستمر', 'ui.set.eyeToggle': 'نقرة تبديل',
-  'ui.set.text': 'حجم الخط', 'ui.set.textS': 'عادي', 'ui.set.textM': 'كبير', 'ui.set.textL': 'أكبر',
-  'ui.set.haptics': 'الاهتزاز', 'ui.on': 'يعمل', 'ui.off': 'متوقف',
   'steady.hold': 'اثبُت', 'steady.brace': 'اثبُت', 'steady.walk': 'امشِ بثبات',
   'verb.use': 'استعمل', 'verb.talk': 'حدّث', 'verb.inspect': 'تفحّص', 'verb.mount': 'اركب', 'verb.dismount': 'انزل',
   'verb.pull': 'اسحب', 'verb.swing': 'لوّح', 'verb.staffStrike': 'اضرب', 'verb.steady': 'اثبُت', 'verb.light': 'أشعل', 'verb.take': 'خذ',
@@ -105,22 +99,12 @@ export const UI_STRINGS = {
   // --- p4_base ---
   'ui.lic': 'الرخص',   // the end-credits link to THIRD_PARTY_NOTICES.txt (OSS-01)
   // --- p4_stable ---
-  'ui.set.fps': 'وضع التوفير: ٣٠ إطارًا في الثانية', 'ui.set.fps30': '٣٠',   // PF-03: the «battery» 30 fps toggle (fps = its aria-label / title)
   'ui.glRestore': 'جارٍ استعادة الرسوم…',   // PF-17: the WebGL context was lost and is coming back
   // --- p4_move ---
-  'ui.set.camFollow': 'الكاميرا تتبع الحركة',   // M1-09: the automatic follow behind the hero / the camel
-  'ui.set.reduceMotion': 'تقليل الحركة',         // M1-07: the FOV stays still at speed
   'ui.cruise.stop': 'أوقف السير',
   'ui.cruise.help': 'السير التلقائي يعمل. اضغط «أوقف السير» أو اسحب للخلف.',
-  'ui.set.tabAV': 'الصورة والصوت',               // the two settings tabs, only where the list does not fit (smallest phones, big text)
-  'ui.set.tabCtl': 'التحكم والكاميرا',
   // --- p4_combat ---
   'combat.btn.dodge': 'تنحَّ',                                  // C2-08: the combat-only dodge button (above-left of «صدّ»)
-  'ui.set.difficulty': 'القتال', 'ui.set.diffStory': 'قصة', 'ui.set.diffBalanced': 'متوازن', 'ui.set.diffChallenge': 'تحدٍّ',   // E4-02 + C2-14
-  'ui.set.reduceShake': 'تقليل الاهتزاز',                       // C2-12: no camera shake
-  'ui.set.autoAdvance': 'تقدّم الحوار تلقائيًا', 'ui.set.textSpeed': 'سرعة النص',   // E4-06
-  'ui.set.slow': 'بطيء', 'ui.set.normal': 'عادي', 'ui.set.fast': 'سريع',
-  'ui.set.tabStory': 'القصة والقتال',                           // the third settings tab, only where the list does not fit
   'ui.recap': 'السالفة',                                         // E4-06: the card on every continue
   'combat.offer.story': 'خفّفها عليّ (قصة)', 'combat.offer.keep': 'أكمل كما أنا',   // E4-02: the answers to the grandfather's offer
   'combat.evade': 'تنحّيت!',                                     // C2-05: the perfect dodge (a short HUD word)

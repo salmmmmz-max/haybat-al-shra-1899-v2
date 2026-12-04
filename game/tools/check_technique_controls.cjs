@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const OUT = process.env.HS_CONTROLS_OUT || path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
-const report = { pass: false, controls: [], techniqueTouch: [], counter: [], layouts: [], hidden: [], guides: [], pageErrors: [] };
+const report = { pass: false, controls: [], techniqueTouch: [], counter: [], counterSteps: [], layouts: [], hidden: [], guides: [], pageErrors: [] };
 const VIEWPORTS = [{ width: 568, height: 320 }, { width: 390, height: 844 }];
 let browser, server, origin;
 
@@ -202,6 +202,35 @@ async function layouts(page, viewport) {
   if (outcome?.phase === 'whiff') assert.equal(action.feedback, 'ما وصلت الضربة');
 }
 
+async function counterStep(page, cdp, viewport) {
+  await openTrial(page, 1);
+  await page.evaluate(() => advanceTechnique('tell'));
+  const guard = await center(page, '.tb.guard');
+  await touch(cdp, 'touchStart', [[1, guard]]);
+  await page.evaluate(() => advanceTechnique('counter'));
+  await touch(cdp, 'touchEnd');
+  const side = viewport.width > viewport.height ? 1 : -1;
+  const points = await page.evaluate(side => {
+    const { w, h, rotated } = __G.stage;
+    const point = x => rotated ? { x: h * 0.3, y: x } : { x, y: h * 0.7 };
+    const x = w * 0.22;
+    window.stepResponses = [];
+    __G.events.on('combat:hit', e => { if (e.kind === 'counter') stepResponses.push({ on: e.on, side: e.stepSide }); });
+    document.querySelector('.tb.ctx').addEventListener('pointerdown', e => { techProbe.strikeTrusted = e.isTrusted; }, { once: true });
+    return [point(x), point(x + side * 66)];
+  }, side);
+  const strike = await center(page, '.tb.ctx');
+  await touch(cdp, 'touchStart', [[1, points[0]]]);
+  await touch(cdp, 'touchMove', [[1, points[1]]]);
+  await touch(cdp, 'touchStart', [[1, points[1]], [2, strike]]);
+  // Both thumbs can lift before the next simulation sample. The side belongs to strike-down.
+  await touch(cdp, 'touchEnd');
+  await tick(page, 90);
+  const outcome = await page.evaluate(() => ({ hits: stepResponses, trusted: techProbe.strikeTrusted }));
+  assert.ok(outcome.trusted); assert.deepEqual(outcome.hits.map(h => h.side), [side]);
+  report.counterSteps.push({ viewport, side, ...outcome });
+}
+
 async function counter(page, cdp, viewport) {
   await openTrial(page, 1);
   await page.evaluate(() => advanceTechnique('tell'));
@@ -329,6 +358,7 @@ async function main() {
       await openTrial(page, 0); await controls(page, cdp, viewport); await layouts(page, viewport);
       await page.locator('.tb.pause').tap(); await tick(page, 2); await guide(page, viewport, 0);
       await counter(page, cdp, viewport);
+      await counterStep(page, cdp, viewport);
       if (viewport === VIEWPORTS[0]) await gamepad(page);
       await context.close();
     }

@@ -412,6 +412,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     up.getWorldPosition(_h); kn.getWorldPosition(_k); ft.getWorldPosition(_f);
     ft.getWorldQuaternion(_qf);                                           // keep the clip's foot orientation through the IK
     _t.copy(_f); _t.y += (footOff[i] - pelvis) * ikW;
+    if (actor.stepFootTarget) actor.stepFootTarget(i, _t, _qf);
     const a = _h.distanceTo(_k), b = _k.distanceTo(_f), s1 = (a + b) * 0.999, s0 = Math.min(Math.max((a + b) * 0.95, _h.distanceTo(_f)), s1 - 1e-3);
     let d = Math.max(_h.distanceTo(_t), Math.abs(a - b) + 1e-3);
     if (d > s0) d = s0 + (s1 - s0) * (1 - Math.exp(-(d - s0) / (s1 - s0)));   // soft reach beyond the clip's own: no knee snap
@@ -786,6 +787,7 @@ export function createHumanoid(G, modelId, opts = {}) {
         if (r) { const t = r.L.time, ts = r.L.timeScale; if (ts >= 0 && t >= pp.b) r.L.timeScale = r.U.timeScale = -pp.rate; else if (ts < 0 && t <= pp.a) r.L.timeScale = r.U.timeScale = pp.rate; }
       }
       if (mkNames.length) contacts(step);
+      if (actor.stepPose) actor.stepPose();
       if (legs) { footIK(step, c); seatFit(step); }
       if (arm) armLayer(step);
 

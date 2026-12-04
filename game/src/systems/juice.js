@@ -149,6 +149,17 @@ export function createJuice(G) {
     g.position.needsUpdate = true; g.aSize.needsUpdate = true; g.aAlpha.needsUpdate = true; g.aColor.needsUpdate = true;
   }
 
+  function scuffAt(x, z, yaw) {
+    const ground = G.world.terrain.heightAt(x, z), dx = Math.sin(yaw), dz = Math.cos(yaw);
+    const reduced = reducedMotion(), rnd = G.vrng.next;
+    for (let i = 0; i < (reduced ? 2 : 4); i++) {
+      const speed = 0.2 + rnd() * 0.45, cross = (rnd() - 0.5) * 0.4;
+      emit(D, x, ground + 0.025, z, -dx * speed + dz * cross, 0.1 + rnd() * 0.2, -dz * speed - dx * cross,
+        0.14 + rnd() * 0.07, 0.065 + rnd() * 0.04, 0.18, 0.48, 0.8, 0.68, 0.5, 3.1, 1);
+    }
+    stats.dust++;
+  }
+
   const shaker = createShake(G, () => J.enabled);
   const J = {
     get scale() { return scale; },
@@ -260,14 +271,7 @@ export function createJuice(G) {
         if (Math.min(lh, rh) > 0.18) return;
         foot = lh <= rh ? left : right;
       }
-      const ground = terrain.heightAt(foot.x, foot.z), dx = Math.sin(yaw), dz = Math.cos(yaw);
-      const reduced = reducedMotion(), rnd = G.vrng.next;
-      for (let i = 0; i < (reduced ? 2 : 4); i++) {
-        const speed = 0.2 + rnd() * 0.45, cross = (rnd() - 0.5) * 0.4;
-        emit(D, foot.x, ground + 0.025, foot.z, -dx * speed + dz * cross, 0.1 + rnd() * 0.2, -dz * speed - dx * cross,
-          0.14 + rnd() * 0.07, 0.065 + rnd() * 0.04, 0.18, 0.48, 0.8, 0.68, 0.5, 3.1, 1);
-      }
-      stats.dust++;
+      scuffAt(foot.x, foot.z, yaw);
     },
     dust(at, strength = 0.5) {
       const y0 = typeof at.y === 'number' ? at.y : G.world.terrain.heightAt(at.x, at.z);
@@ -315,6 +319,17 @@ export function createJuice(G) {
     /** live particle counts (checks) */
     get live() { return { sparks: S.live, dust: D.live }; },
   };
+  // A lateral landing can itself be the final foot outside the ring.
+  const lastPlant = new WeakMap();
+  function groundedFoot(e) {
+    if (G.time.now - lastPlant.get(e.actor) < 0.08) return;
+    lastPlant.set(e.actor, G.time.now);
+    const surface = G.world.terrain.surfaceAt(e.x, e.z), yaw = e.actor.yaw;
+    G.world.decals?.print(e.x, e.z, yaw, 'hero', { atFoot: true, sd: e.foot === 'right' ? 1 : 0, vis: surface === 'gravel' ? 0.3 : 1 });
+    if (surface !== 'gravel') scuffAt(e.x, e.z, yaw);
+  }
+  G.events.on('combat:stepPlant', groundedFoot);
+  G.events.on('combat:ringPoint', groundedFoot);
   // Technique feedback is earned only by resolved material contact, never by a button
   // press. A palm push has cloth/sand; breaking a raised sword guard has metal.
   G.events.on('combat:technique', e => {

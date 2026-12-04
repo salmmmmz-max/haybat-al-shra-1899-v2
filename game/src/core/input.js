@@ -39,7 +39,7 @@ const SKIP_KEYS = { Space: true, Enter: true, Escape: false };
 
 export function createInput(G) {
   const move = { x: 0, y: 0 }, look = { x: 0, y: 0 }, dodgeDir = { x: 0, y: -1 };
-  const lookAcc = { x: 0, y: 0 };
+  const lookAcc = { x: 0, y: 0 }, strikeMove = { x: 0, y: 0 };
   /** per-source persistent move vectors */
   const moves = { ui: { x: 0, y: 0 }, key: { x: 0, y: 0 }, pad: { x: 0, y: 0 }, feed: { x: 0, y: 0 } };
   /** per-source held flags */
@@ -55,18 +55,36 @@ export function createInput(G) {
 
   const settings = () => (G.save && G.save.settings) || { sens: 1, invertY: false };
 
+  function readKeys() {
+    // keyboard move
+    const k = moves.key;
+    k.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    k.y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    // digital sources are normalised: 0.6 = walk, 1.0 while 'run' is held
+    const kl = Math.hypot(k.x, k.y);
+    if (kl > 0) { const km = (srcHeld.key.run ? 1 : 0.6) / kl; k.x *= km; k.y *= km; }
+  }
+
   function rawHeld(a) { return !!(srcHeld.ui[a] || srcHeld.key[a] || srcHeld.pad[a] || srcHeld.feed[a]); }
 
   function setHeld(action, on, source = 'ui') {
     if (!(action in cur)) return;
     if (on && !srcHeld[source][action]) {
-      sticky[action] = true;
+      tap(action);
       if (source === 'pad') device = 'gamepad';
     }
     srcHeld[source][action] = !!on;
     if (source === 'ui') device = 'touch';
   }
-  function tap(action) { if (action in cur) sticky[action] = true; }
+  function tap(action) {
+    if (!(action in cur)) return;
+    sticky[action] = true;
+    if (action === 'strike') {
+      readKeys();
+      const x = moveX(), y = moveY(), scale = Math.max(1, Math.hypot(x, y));
+      strikeMove.x = x / scale; strikeMove.y = y / scale;
+    }
+  }
   /** A cancelled gesture is not a quick tap; another device still holding the action keeps ownership. */
   function cancel(action, source = 'ui') {
     if (!(action in cur)) return;
@@ -122,13 +140,7 @@ export function createInput(G) {
   /** Called once per tick by the loop. */
   function sample(dt = 1 / 60) {
     pollPad(dt);
-    // keyboard move
-    const k = moves.key;
-    k.x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-    k.y = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-    // digital sources are normalised: 0.6 = walk, 1.0 while 'run' is held
-    const kl = Math.hypot(k.x, k.y);
-    if (kl > 0) { const km = (srcHeld.key.run ? 1 : 0.6) / kl; k.x *= km; k.y *= km; }
+    readKeys();
     let mx = moveX(), my = moveY();
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
@@ -206,7 +218,7 @@ export function createInput(G) {
   }
 
   return {
-    move, look, dodgeDir, dodge, dodgeFromMove,
+    move, look, dodgeDir, dodge, dodgeFromMove, strikeMove,
     held: a => cur[a] === true,
     pressed: a => pressed[a] === true,
     released: a => released[a] === true,

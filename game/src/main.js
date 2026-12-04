@@ -29,6 +29,8 @@ async function boot() {
   let G;
   try { G = createGame(canvas, { test: TEST, dev: DEV, sessionSave: trial?.sessionSave, seed: +(q.get('seed') || 1899) }); }
   catch (e) { fatal(e); return; }
+  const drill = q.get('drill');
+  if (trial?.name === 'combat' && ['sand', 'step', 'wadi'].includes(drill)) G.state.practiceDrill = drill;
   listenForAudioGesture(G.audio);
 
   window.addEventListener('error', e => G.events.emit('error', { message: String(e.message) }));
@@ -69,7 +71,8 @@ async function boot() {
     const backToStory = () => location.replace(location.pathname);
     G.events.on('state:mode', ({ mode }) => { if (mode === 'title') backToStory(); });
     do {
-      const result = await G.sys.director.runBeat(trial.beat, { chapter: trial.chapter });
+      const beat = trial.name === 'combat' && G.state.practiceDrill === 'wadi' ? 'r_wadi' : trial.beat;
+      const result = await G.sys.director.runBeat(beat, { chapter: trial.chapter });
       if (result === 'error') { fatal(trial.name + ' trial'); return; }
       if (result !== 'done') return;
     } while ((trial.name === 'practice' || trial.name === 'combat') && G.state.practiceDrill !== 'exit');

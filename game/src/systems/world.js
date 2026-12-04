@@ -124,6 +124,15 @@ export function installWorld(G, { tester = false, flags, levels }) {
       api.want = 'ending';
       return true;
     },
+    startSandLine() {
+      const p = api.progress;
+      if (G.state.beat !== 'w_free' || G.state.mode !== 'play' || G.time.scale === 0 || p.stage !== 'free' ||
+          api.want || p.camp.active || p.stray.active) return false;
+      // Resuming the world during a friendly bout returns to this place. Its score belongs to the bout.
+      if (!api.save('camp:sand-line')) return false;
+      api.want = 'sand-line';
+      return true;
+    },
     finishGuestEnding() {
       const previous = api.progress, next = cloneProgress(previous);
       if (!finishGuestEnding(next)) return false;
@@ -357,6 +366,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
           }
           errors = 0;
           next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep'
+            : next === 'w_free' && api.want === 'sand-line' ? 'w_sand_line'
             : next === 'w_free' && api.want === 'ending' ? 'w_guest_ending' : nextStage();
         }
       })().catch(e => {

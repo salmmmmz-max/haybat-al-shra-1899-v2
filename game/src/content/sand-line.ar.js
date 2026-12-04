@@ -1,0 +1,18 @@
+export default { text: {
+  'ring.loading': 'يتجهز رفيقك لخط الرمل…',
+  'ring.missing': 'ما اكتمل تحميل المتدرّب. نجرّب مرّة ثانية؟',
+  'ring.intro': 'مناوشة ودّية. اللي تطلع قدماه من خط الرمل يخسر النقطة. أول من يأخذ نقطتين يفوز.',
+  'ring.start': 'ابدأ المناوشة',
+  'ring.partnerPoise': 'ثبات رفيقك',
+  'ring.again': 'أعد المحاولة',
+  'ring.leave': 'انهِ المناوشة',
+  'ring.score': 'خط الرمل · لك {player} — لرفيقك {opponent} · أول من يصل إلى ٢ يفوز',
+  'ring.hint': 'صدّ في وقته، ثم ادفع رفيقك نحو الخط. انتبه لقدميك.',
+  'ring.point.player': 'النقطة لك! قدما رفيقك خارج الخط. النتيجة {player} — {opponent}.',
+  'ring.point.opponent': 'النقطة لرفيقك. قدماك خارج الخط. النتيجة {player} — {opponent}.',
+  'ring.draw': 'خرجتما معًا. ما حُسبت نقطة. النتيجة {player} — {opponent}.',
+  'ring.time': 'انتهى وقت الجولة من دون نقطة. النتيجة {player} — {opponent}.',
+  'ring.next': 'ارجع إلى وسط الدائرة',
+  'ring.won': 'فزت بمناوشة خط الرمل · {player} — {opponent}',
+  'ring.lost': 'فاز رفيقك بمناوشة خط الرمل · {player} — {opponent}',
+} };

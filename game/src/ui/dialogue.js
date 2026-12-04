@@ -49,6 +49,7 @@ export function createDialogue(G, root, ctx) {
     finishTyping() { shown = full.length; tA.textContent = full; tB.textContent = ''; done(true); },
     choices(prompt, options) {
       box.textContent = ''; opts = []; chosen = false; holdIdx = -1; boxOn = true; holdHint = null; tap.classList.add('hidden');
+      box.classList.toggle('many-options', options.length >= 4);
       if (prompt) h('div', 'prompt', box, prompt);
       options.forEach((o, i) => {
         const b = h('button', 'opt lock' + (o.confirm ? ' confirm' : ''), box); h('i', 'fill', b); h('span', 'lbl', b, o.label);

@@ -3,7 +3,7 @@
  * Acceptance checks p2_raid («الفزعة», chapter 7) in a phone context (Playwright, software GL, 844×390 touch, quality medium).
  *   node tools/build.mjs --dev --harness && node tools/accept_raid.cjs [--only R-02,R-05] [--explorer] [--verbose]
  * Prints ONE JSON line { items: { … } } on stdout; exit 0 only if every item passes. Diagnostics → stderr.
- *   R-01, R-03 … R-08   the in-page checks (harness/accept_raid.js; see its header)
+ *   R-01, R-03 … R-09   the in-page checks (harness/accept_raid.js; see its header)
  *   R-02  dead time ≤ 90 s: the human-like playtest driver (styles `player` and `impatient`, the same hands as .cache/playtest/driver.cjs:
  *         the stick toward the objective, dialogue tapped every 1.3 s / 0.2 s, the impatient one pushing the stick through dialogue and
  *         cinematics) plays the raid from its first beat to the hand-over into ch4 in real dialogue pacing (fast text off); every event
@@ -191,7 +191,7 @@ async function pacing() {
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   try {
     // ---- the in-page items (one page, one after another)
-    const inpage = ['R-01', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07', 'R-08'].filter(want);
+    const inpage = ['R-01', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07', 'R-08', 'R-09'].filter(want);
     if (inpage.length) {
       const page = await open(`/harness/harness.html?m=accept_raid&test=1&q=medium&only=${inpage.join(',')}`);
       await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 180000 });

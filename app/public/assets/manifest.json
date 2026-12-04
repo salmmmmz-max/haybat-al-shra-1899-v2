@@ -6290,6 +6290,25 @@
     }
    ]
   },
+  "step.brace": {
+   "L": [
+    {
+     "p": "sfx_wolf_paw",
+     "ids": [
+      "sfx_wolf_paw_1",
+      "sfx_wolf_paw_2"
+     ],
+     "pk": [
+      12,
+      14
+     ],
+     "gain": 0.76,
+     "rate": 0.85,
+     "j": 0.2,
+     "g": 0.7
+    }
+   ]
+  },
   "pad.camel": {
    "L": [
     {

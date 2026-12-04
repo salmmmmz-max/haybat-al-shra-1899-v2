@@ -74,6 +74,12 @@ const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204')
     await advance('choice');
     assert.match(await summary(), /ضبطت الحركة · ٢ من ٢/);
     results.push({ round: 'guard-break', result: await summary() });
+    assert.match(await summary(), /كسرت حراسته وهي مرفوعة/);
+    await choose('جرّب نفس الهجمة', 'fight');
+    await advance('breakReady'); await frames(2); await page.locator('.tb.technique').tap();
+    await advance('hit', ++hits); await advance('choice');
+    assert.match(await summary(), /انتهت المحاولة.*كسرت حراسته وهي مرفوعة/);
+    results.push({ round: 'held-guard-replay', result: await summary() });
     await choose('غيّر التدريب', 'choice');
     await choose('دفعة بعد الصدّ', 'fight');
     async function parry() {
@@ -121,11 +127,11 @@ const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204')
     await frames(2); // the pause button queues an input; the stopped test clock must sample it
     await page.locator('.menu.on[data-id="pause"]').getByRole('button', { name: 'غيّر التدريب', exact: true }).tap();
     await advance('choice');
-    assert.match(await summary(), /جرّب كسر الحراسة والدفعة/);
+    assert.match(await summary(), /اختر تدريبك/);
     results.push({ round: 'pause-change-drill', result: 'returned to lesson selection during a live round' });
     const events = await page.evaluate(() => trialEvents);
     const starts = events.filter(e => e.name === 'start');
-    assert.equal(starts.length, 6);
+    assert.equal(starts.length, 7);
     assert.ok(starts.every(e => e.poise === 100));
     const stored = await page.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(persistent));
     assert.deepEqual(stored, persistent, 'complete rounds preserve both story and both world saves');

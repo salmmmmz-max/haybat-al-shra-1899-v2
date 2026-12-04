@@ -44,7 +44,7 @@ function validFlags(values) {
 export function storyPayload(data) {
   const copy = fields(data, ['v', 'chapter', 'beat', 'flags', 'cp', 'done', 'finished', 'unlocked', 'help', 'storyOffered']);
   if (copy.flags) copy.flags = flags(copy.flags);
-  if (copy.cp) copy.cp = { ...fields(copy.cp, ['beat', 'thirst', 'sips', 'choices']), flags: flags(copy.cp.flags) };
+  if (copy.cp) copy.cp = { ...fields(copy.cp, ['beat', 'thirst', 'sips', 'choices', 'step']), flags: flags(copy.cp.flags) };
   if (data.stats) copy.stats = fields(data.stats, ['playSeconds', 'retries']);
   return copy;
 }
@@ -61,6 +61,7 @@ function storySnapshot(value, readStory) {
       (value.stats != null && !plain(value.stats))) return null;
   for (const key of ['done', 'finished', 'storyOffered']) if (value[key] != null && typeof value[key] !== 'boolean') return null;
   const cp = value.cp;
+  if (cp?.step !== undefined && (value.chapter !== 7 || cp.beat !== 'r_wadi' || !['pair', 'three', 'rescued'].includes(cp.step))) return null;
   if (cp != null && (!plain(cp) || !value.beat || cp.beat !== value.beat || !Number.isFinite(cp.thirst) ||
       cp.thirst < 0 || cp.thirst > 100 || !Number.isFinite(cp.sips) || cp.sips < -1 || !plain(cp.flags) || !validChoices(cp))) return null;
   if (!Object.entries(value.help || {}).every(([key, n]) => /^[a-z][a-z0-9._-]*$/i.test(key) &&

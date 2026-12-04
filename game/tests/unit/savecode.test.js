@@ -13,6 +13,18 @@ const storyGame = { sys: {}, save: { readStory } }, worldGame = { sys: { world: 
 const mid = { v: 2, chapter: 3, beat: 'c3_fire', unlocked: 4, flags: { ration: 'elder' },
   help: { ridgeWolf: 2 }, cp: { beat: 'c3_fire', thirst: 44.7, sips: 1, flags: { ration: 'elder' } } };
 
+test('Wadi wave checkpoints survive export, including the route taken past the pair', async () => {
+  for (const step of [undefined, 'pair', 'three', 'rescued']) {
+    const journey = { ...mid, chapter: 7, beat: 'r_wadi', cp: { ...mid.cp, beat: 'r_wadi', step } };
+    const decoded = await readCode(storyGame, await exportProgress(false, journey));
+    assert.equal(decoded.data.cp.step, step);
+  }
+  for (const [beat, step] of [['c3_fire', 'pair'], ['r_wadi', 'unearned']]) {
+    const journey = { ...mid, beat, cp: { ...mid.cp, beat, step } };
+    assert.equal((await readCode(storyGame, await encode(TYPES.story, journey))).error, 'damaged');
+  }
+});
+
 test('story export includes progress alone: new, checkpoint, finished, and v1 migration', async () => {
   for (const fields of [{ chapter: 0 }, mid, { chapter: 5, done: true, unlocked: 7 }]) {
     const data = readStory({ v: 2, ...fields });

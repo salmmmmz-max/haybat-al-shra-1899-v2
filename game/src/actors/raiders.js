@@ -26,8 +26,10 @@
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
 import { attachSword, attachHandItem, handPalm, makeStandInSword, RIFLE_PALM } from './sword.js';
-import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
+import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp, pushContactFraction } from '../core/math.js';
 import { TIMING } from '../systems/combat.js';
+
+export { pushContactFraction } from '../core/math.js';
 
 const MAXF = 4;
 const SHOVE_SPEED = 3.2, SHOVE_RECOIL_RATE = 0.9;
@@ -55,15 +57,6 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 const DROP_T = 0.35, DROP = { actor: null, kind: 'drop', foot: null, clip: 'drop', layer: 'prop', in: 0, at: 0, x: 0, z: 0, model: 'sword' };
 const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 const propStep = { x: 0, z: 0 };
-
-// Earliest contact of a moving body with a circular blocker. Swept, so a slow frame cannot push through a thin prop.
-export function pushContactFraction(x, z, vx, vz, cx, cz, radius) {
-  const dx = x - cx, dz = z - cz, a = vx * vx + vz * vz, b = dx * vx + dz * vz, c = dx * dx + dz * dz - radius * radius;
-  if (a < 1e-12 || b >= 0) return 1;
-  if (c <= 0) return 0;
-  const disc = b * b - a * c;
-  return disc < 0 ? 1 : clamp((-b - Math.sqrt(disc)) / a, 0, 1);
-}
 
 /** Swept ordinary movement with tangent sliding. Three contacts handle a corner without teleporting or looping. */
 export function slideAroundProps(x, z, vx, vz, colliders, out) {
@@ -274,9 +267,10 @@ export function createRaiders(G) {
       },
       disengage() { F.engaged = null; freeSlot(F); if (!F.out) { F.state = 'idle'; actor.play('idle', { fade: 0.5 }); actor.lookAt(null); } },
       get busy() { return F.state === 'windup' || F.state === 'strike' || F.state === 'chain' || F.state === 'recover' || (F.state === 'approach' && !!F.pattern); },
-      attack(pattern) {
+      attack(pattern, windup) {
         if (F.out || !F.engaged) return false;
         F.pattern = pattern; F.state = 'approach'; F.t = 0; F.charge = null; F.struck = 0;
+        if (windup !== undefined) beginWindup(F, windup);
         return true;
       },
       feint() { if (F.out || F.busy || F.state === 'guard' || F.state === 'stagger') return; F.state = 'feint'; F.t = 0; actor.play('slash', { fade: 0.15, loop: false, from: CLIP.slash.from, speed: 0.9 }); ev('combat:feint', { foe: F }); },
@@ -299,7 +293,7 @@ export function createRaiders(G) {
       /** poise damage; returns 'down' | 'flinch' | 'armor' */
       hurt(dmg) {
         if (F.out) return 'out';
-        F.poise = Math.max(0, F.poise - dmg); F.lastHitT = G.time.now;
+        F.poise = Math.max(F.engaged?.sparring ? 1 : 0, F.poise - dmg); F.lastHitT = G.time.now;
         F.streak = G.time.now - F.lastStreakT < 2.2 ? F.streak + 1 : 1; F.lastStreakT = G.time.now;
         if (F.poise <= 0) return 'down';
         // A hit during his guard raise deals full poise damage. If he is still standing, his blade keeps rising.
@@ -441,9 +435,9 @@ export function createRaiders(G) {
     if (ctx) t += (ctx.teleAdd ? ctx.teleAdd(F) : 0);
     return t;
   }
-  function beginWindup(F) {
+  function beginWindup(F, windup) {
     const Tm = T(), pat = F.pattern, ctx = F.engaged;
-    F.state = 'windup'; F.t = 0; F.tele = pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0);
+    F.state = 'windup'; F.t = 0; F.tele = windup ?? (pat === 'charge' ? Tm.charge.crouch + (ctx && ctx.teleAdd ? ctx.teleAdd(F) : 0) : teleOf(F) + (pat === 'hitch' ? Tm.hitch : 0));
     F.hits = pat === 'double' ? 2 : 1; F.struck = 0;
     strikeSpec(F, pat === 'thrust' ? 'thrust' : 'slash');
     const tgt = ctx.target();
@@ -746,6 +740,15 @@ export function createRaiders(G) {
         const F = all[i]; if (!F.visible && F.state === 'flee' && !F.job) continue;
         if (F.state === 'yielded' && G.time.now - F.yieldT > 2.5 && !F.lifted) continue;   // p2_raid: his sit has settled — the pose holds, no more animation cost
         const d = F.engaged ? (G.state.mode === 'play' && G.actors.player.mode !== 'scripted' ? juiceDt(dt) : 0) : dt;   // a dialogue / cinematic / scripted hero freezes a fight
+        if (F.stepContact) {
+          // Hold the pose Dhari reached until the combat clock resumes, then play the full recoil.
+          if (F.stepContact.at === G.time.now || !d) {
+            const mesh = F.actor.root.children[0];
+            if (mesh) mesh.position.x = F.stepContact.meshX; // feel adds this frame's shake to the unshaken pose
+            feel(F, dt); continue;
+          }
+          F.stepContact = null;
+        }
         const wasStriking = F.state === 'strike';
         if (d > 0) tickFoe(F, d);
         if (F.jaw && F.shoutAge != null) {

@@ -22,18 +22,21 @@ export function createCombatHud(G, root, ctx) {
   const trk = h('div', 'trk', poise), fill = h('i', 'fill', trk);
   const poiseOff = flag(poise, 'off', true), poiseLow = flag(poise, 'low');
   const leader = h('div', 'leader', poise); leader.hidden = true;
-  const name = h('div', 'name', leader); h('b', '', name, G.story.names.leader);
+  const name = h('div', 'name', leader), foeName = h('b', '', name);
   const value = h('span', 'value', name);
   const leaderTrack = h('div', 'trk', leader), loss = h('i', 'loss', leaderTrack), remaining = h('i', 'remaining', leaderTrack);
   leaderTrack.setAttribute('role', 'progressbar');
-  leaderTrack.setAttribute('aria-label', G.t('combat.poise.leader'));
   let leaderFoe = null, lastPoise = -1, lossUntil = 0;
   function showLeader(foe) {
     if (foe !== leaderFoe) {
       leaderFoe = foe; lastPoise = -1; lossUntil = 0;
       leader.hidden = !foe;
       playerName.textContent = G.t(foe ? 'combat.poise.dhari' : 'combat.poise');
-      if (foe) leaderTrack.setAttribute('aria-valuemax', String(foe.maxPoise));
+      if (foe) {
+        foeName.textContent = foe.poiseLabel || G.story.names.leader;
+        leaderTrack.setAttribute('aria-label', foe.poiseLabel || G.t('combat.poise.leader'));
+        leaderTrack.setAttribute('aria-valuemax', String(foe.maxPoise));
+      }
     }
     if (!foe) return;
     if (foe.poise !== lastPoise) {

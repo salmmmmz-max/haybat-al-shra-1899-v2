@@ -63,6 +63,7 @@
  *   (balanced) → ui.offer at the retry (the fight holds) → C.answerOffer(accept) → combat:offer {accept}.
  */
 import * as THREE from 'three';
+import { COUNTER_STEP, createCounterStep } from './counter-step.js';
 import { yawOf, wrapPi, clamp, damp, dampAngle, DEG, fwd, right, smoothstep, pointOf } from '../core/math.js';
 
 /**
@@ -160,7 +161,7 @@ const swallow = p => { if (p && p.catch) p.catch(() => {}); return p; };
 export function createCombat(G) {
   const ev = (n, p) => G.events.emit(n, p);
   const juice = () => G.sys.juice;
-  const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false };
+  const P = { poise: 100, maxPoise: 100, state: 'idle', knockdowns: 0, combo: 0, counter: false, stepSide: 0 };
   const ui = { mode: null, strike: null, guard: false, counter: false, counterFraction: 0, flick: false, qte: null, hold: null, offer: null };
   const technique = { kind: 'break', ready: false };
   let fight = null, teach = null, offerFor = null, thirstX = 0;
@@ -186,6 +187,7 @@ export function createCombat(G) {
     parryStreak: 0, struckOnce: false, strikes: 0, dodged: false, stopUntil: -99, dodgeAt: -99, fromX: 0, fromZ: 0, nextPerfect: -99, counterDmg: 0,
     isCounter: false, technique: null, pushX: 0, pushZ: 0, rx: 0, rz: 0 };
   let ct = 0;
+  const sideStep = createCounterStep(G);
 
   // ------------------------------------------------------------------------------------------------ helpers
   const pl = () => G.actors.player;
@@ -228,7 +230,7 @@ export function createCombat(G) {
     const id = o.id || 'fight', adaptive = o.adaptive !== false, help = adaptive ? helpOf(id) : assistOf().help;
     const f = {
       id, help, adaptive, patterns: o.patterns, weapon: o.weapon || 'sword', arena: o.arena || null, tutorial: !!o.tutorial, onDown: o.onDown || null,
-      maxAttackers: help > 0 ? 1 : Math.max(1, o.maxAttackers || 1),
+      sparring: !!o.sparring, maxAttackers: help > 0 ? 1 : Math.max(1, o.maxAttackers || 1),
       foes: [], attackers: [], state: 'fighting', result: null, t0: G.time.now, nextAttack: 0, lastAttacker: null,
       stats: { downs: 0, knockdowns: 0, parries: 0, blocks: 0, hits: 0, strikes: 0 },
       firstTele: true, teachT: 0, fled: false, endT: -1, endResult: null, done: null, prevItem: null, cleanup: [],
@@ -237,9 +239,10 @@ export function createCombat(G) {
         f.foes.push(F); F.riposteAt = 0; F.engage(ctx);
       },
       end() { finish('ended', true); },
+      win() { if (fight === f && !f.endResult && f.foes.every(foe => foe.out)) finish('won', false); },
     };
     const ctx = {
-      target: () => pl().pos,
+      sparring: f.sparring, target: () => pl().pos,
       get arena() { return f.arena; },
       poiseOf: F => Math.round(F.maxPoise * helpPoiseK(f.help)),
       teleAdd: F => TIMING.helpTele * f.help + (f.stats.downs >= 2 ? TIMING.moraleTele : 0) + (f.tutorial && f.firstTele ? 0.35 : 0) + (F.style === 'leader' ? 0 : 0),
@@ -379,7 +382,7 @@ export function createCombat(G) {
     }
     takeHit(F, TIMING.poise.hit, false);
   }
-  function hurt(n) { P.poise = Math.max(0, P.poise - n); D.lastHit = ct; }
+  function hurt(n) { P.poise = Math.max(fight.sparring ? 1 : 0, P.poise - n); D.lastHit = ct; }
   function takeHit(F, dmg, isCharge) {
     const f = fight, J = juice(), p = pl().pos, dx = p.x - F.pos.x, dz = p.z - F.pos.z, d = Math.hypot(dx, dz) || 1;
     D.command = null; D.counterUntil = -99;
@@ -387,7 +390,7 @@ export function createCombat(G) {
     hurt(dmg);
     J.hitStop(TIMING.hitStop.taken); J.shake(isCharge ? TIMING.trauma.charge : TIMING.trauma.taken); J.haptic(isCharge ? 70 : 40);
     ev('combat:hit', { on: 'player', kind: 'hit', foe: F });
-    if (P.poise <= 0 || isCharge) { P.poise = 0; knockdown(F); return; }
+    if (P.poise <= 0 || (isCharge && !f.sparring)) { P.poise = 0; knockdown(F); return; }
     D.st = 'hit'; D.t = 0; D.step = null;
     pl().actor.play('hit', { fade: 0.06, loop: false, from: 0.05, speed: 1.5 });
     pl().push(dx / d * 2.2, dz / d * 2.2);
@@ -422,12 +425,16 @@ export function createCombat(G) {
     D.swingPower = counter ? D.queuedPower : 0;
     fight.swingFoe = counter ? fight.queuedFoe : null;
     if (counter && fight.swingFoe === fight.counterFoe) D.counterUntil = -99;
+    if (counter && D.queuedSide && fight.swingFoe && active(fight.swingFoe)) {
+      sideStep.begin(D.queuedSide, D.queuedX, D.queuedZ, fight.swingFoe, fight);
+      P.stepSide = D.queuedSide;
+    }
     a.overlay(null);
     a.play(S.clip, { fade: 0.06, loop: false, from: S.from, speed: S.speed });
     D.impact = (S.hit - S.from) / S.speed;
     D.struckOnce = true; D.strikes++;
     if (fight.tutorial && teach === 'combat.teach.strike' && D.strikes >= 1) setTeach(null);
-    ev('combat:swing', { combo: k });
+    ev('combat:swing', { combo: k, stepSide: P.stepSide });
   }
   function startTechnique() {
     const shove = D.queuedPower && fight.queuedFoe && active(fight.queuedFoe), kind = shove ? 'shove' : 'break';
@@ -464,7 +471,7 @@ export function createCombat(G) {
   function playerBlow() {
     const f = fight, F = bladeTarget(), J = juice();
     if (!F) {                                                              // C2-02(e): a blow at the air — a dull whoosh and a little sand
-      J.scuff(pl().actor, pl().yaw);
+      if (!sideStep.side) J.scuff(pl().actor, pl().yaw);
       ev('combat:whiff', { foe: null, by: 'player' });
       return;
     }
@@ -490,15 +497,17 @@ export function createCombat(G) {
     _v.x -= 0.12 * bx / reach; _v.z -= 0.12 * bz / reach;
     if (F.flash && !G.save?.settings?.reduceMotion) F.flash(TIMING.flash, _v);
     J.clothImpact(_v, p, F.pos, counter);
+    if (counter && P.stepSide && J.enabled) F.stepContact = { at: G.time.now, meshX: F.actor.root.children[0]?.position.x || 0 };
     if (counter && r !== 'down' && F.heavy) F.heavy(bx, bz);
     else if (r === 'armor' && F.flinch) F.flinch(bx, bz);                // (b) the committed foe: an additive spine flinch away from the blow
-    ev('combat:hit', { on: F.id, kind: counter ? 'counter' : 'hit', foe: F });
+    ev('combat:hit', { on: F.id, kind: counter ? 'counter' : 'hit', foe: F, stepSide: counter ? P.stepSide : 0 });
     if (r === 'down') foeDown(F);
     else if (!counter && r === 'flinch') {
       // he may raise his guard against the next blow — likelier after two in a row (a guarded blow costs Dhari his combo)
       const p = F.streak >= 2 ? (F.style === 'leader' ? 0.8 : 0.6) : (F.style === 'leader' ? 0.4 : 0.25);
       if (G.rng.next() < p) { F.pendingGuard = 0.18; F.streak = 0; }
     }
+    return counter;
   }
 
   // ------------------------------------------------------------------------------------------------ the hook (player.update)
@@ -510,8 +519,13 @@ export function createCombat(G) {
       const cdt = juice() ? juice().dt(dt) : dt;
       const lastSample = ct;
       ct += cdt;
-      stepPlayer(dt, cdt, lastSample, readPresses);
-      a.update(cdt);
+      const holdContactPose = stepPlayer(dt, cdt, lastSample, readPresses);
+      if (sideStep.releasing || sideStep.side && D.st !== 'strike') {
+        sideStep.release(cdt, D.st === 'guard' || D.st === 'ready'); P.stepSide = 0;
+      }
+      // The step can close the distance this tick. Show the cut that landed for its first hit-stop frame.
+      a.update(holdContactPose ? 0 : cdt);
+      if (sideStep.side) sideStep.afterPose();
       return true;
     },
   };
@@ -532,6 +546,13 @@ export function createCombat(G) {
       // Input arrived since the previous sample. The last rendered slice of the opening is playable, even at 20 Hz.
       D.queuedPower = counterOpen(lastSample) ? D.counterDmg : 0;
       f.queuedFoe = D.queuedPower ? f.counterFoe : null;
+      D.queuedSide = 0;
+      const aim = I.strikeMove || I.move;
+      if (!techniqueP && f.weapon === 'sword' && f.queuedFoe && Math.abs(aim.x) >= 0.55 && Math.abs(aim.x) > Math.abs(aim.y) * 1.2) {
+        const target = f.queuedFoe.pos;
+        D.queuedSide = Math.sign(aim.x); right(yawOf(target.x - p.x, target.z - p.z), _r);
+        D.queuedX = _r.x; D.queuedZ = _r.z;
+      }
       // A perfect evade can open before its step finishes. Keep the chosen response through that opening.
       if (D.queuedPower && D.st === 'dodge') D.commandUntil = Math.max(D.commandUntil, D.counterUntil);
       if (techniqueP && f.queuedFoe) {
@@ -556,9 +577,10 @@ export function createCombat(G) {
     // poise regen
     if (ct - D.lastHit >= TIMING.poise.regenAfter && P.poise < P.maxPoise && D.st !== 'down') P.poise = Math.min(P.maxPoise, P.poise + TIMING.poise.regen * cdt);
     const canAct = D.st === 'ready' || D.st === 'guard';
-    let vx = 0, vz = 0, faceYaw = lockYaw, faceRate = 12, techniqueImpact = false;
+    let vx = 0, vz = 0, faceYaw = lockYaw, faceRate = 12, techniqueImpact = false, sideImpact = false;
     // dodge (from ready / guard / a strike's follow-through / recoil)
-    const followThrough = D.st === 'strike' && D.hitDone && D.t > D.impact + 0.08;
+    const recoverAfterHit = sideStep.side ? COUNTER_STEP.guardAfterHit : 0.08;
+    const followThrough = D.st === 'strike' && D.hitDone && D.t > D.impact + recoverAfterHit;
     if (D.command === 'dodge' && ct >= D.nextDodge && (canAct || followThrough || D.st === 'recoil' || D.st === 'parry')) {
       D.command = null;
       const wx = D.queuedX, wz = D.queuedZ;
@@ -606,14 +628,17 @@ export function createCombat(G) {
       case 'strike': {
         const S = D.step; faceRate = D.t < D.impact ? 22 : 4;
         // a short lunge into reach while the blade comes round
-        if (L && D.t < D.impact) { const ld = Math.hypot(L.pos.x - p.x, L.pos.z - p.z); if (ld > 1.45) { const k = TIMING.strike.lunge / D.impact; vx = Math.sin(lockYaw) * k; vz = Math.cos(lockYaw) * k; } }
-        if (!D.hitDone && D.t >= D.impact) { D.hitDone = true; playerBlow(); if (D.st !== 'strike') break; if (D.isCounter) a.retime(S.follow); }
+        if (sideStep.side) {
+          _r.x = _r.z = 0; sideStep.advance(f, D.t, cdt, _r); vx = _r.x; vz = _r.z;
+        } else if (L && D.t < D.impact) { const ld = Math.hypot(L.pos.x - p.x, L.pos.z - p.z); if (ld > 1.45) { const k = TIMING.strike.lunge / D.impact; vx = Math.sin(lockYaw) * k; vz = Math.cos(lockYaw) * k; } }
+        if (sideStep.side && !D.hitDone && D.t >= D.impact) sideImpact = true;
+        else if (!D.hitDone && D.t >= D.impact) { D.hitDone = true; playerBlow(); if (D.st !== 'strike') break; if (D.isCounter) a.retime(S.follow); }
         const chainAt = D.impact + 0.15, endAt = D.impact + (D.isCounter ? S.settle : D.combo === 3 ? TIMING.strike.after3 : TIMING.strike.chain);
         const chaining = D.combo < 3 && !D.isCounter && D.command === 'strike';
         if (D.hitDone && chaining && D.t >= chainAt) { startStrike(D.combo + 1); break; }
         // p6_motion fix: the counter's follow-through is slowed, then frozen as it fades out over 0.5 s: past ≈ 1.2 s its body spins round,
         // and a blend across that spin flipped the hips ≈ 120° in one frame (the cut alone turns them ≈ 120° from the stance)
-        if (D.hitDone && guardH && !chaining && D.t > D.impact + 0.08) { D.st = 'guard'; D.t = 0; if (D.isCounter) a.retime(0); a.play('guard', { fade: D.isCounter ? 0.3 : 0.08 }); break; }
+        if (D.hitDone && guardH && !chaining && D.t > D.impact + recoverAfterHit) { D.st = 'guard'; D.t = 0; if (D.isCounter) a.retime(0); a.play('guard', { fade: D.isCounter ? 0.3 : 0.08 }); break; }
         if (D.t >= endAt) { D.st = 'ready'; D.t = 0; D.combo = 0; P.combo = 0; if (D.isCounter) a.retime(0); a.play('stance', { fade: D.isCounter ? 0.5 : 0.25 }); }
         void S;
         break;
@@ -676,6 +701,12 @@ export function createCombat(G) {
     if (A) { const ex = p.x - A.cx, ez = p.z - A.cz, ed = Math.hypot(ex, ez); if (ed > A.r) { const k = Math.min(1, (ed - A.r) * 2); vx -= ex / ed * k * 2.5; vz -= ez / ed * k * 2.5; } }
     const yaw = faceRate > 0 ? dampAngle(Pl.yaw, faceYaw, faceRate, cdt) : Pl.yaw;
     Pl.drive(vx, vz, yaw, cdt);
+    if (sideImpact) {
+      D.hitDone = true;
+      const landedCounter = playerBlow();
+      if (D.st === 'strike') a.retime(D.step.follow);
+      return landedCounter;
+    }
     if (techniqueImpact) { D.hitDone = true; techniqueBlow(); a.retime(D.step.follow); }
   }
 
@@ -727,6 +758,7 @@ export function createCombat(G) {
       if (G.save && G.save.commit) G.save.commit();
     }
     const Pl = pl();
+    sideStep.clear(); P.stepSide = 0;
     const out = { result, ...f.stats, seconds: +(G.time.now - f.t0).toFixed(2) };
     for (const F of f.foes) if (!F.out) F.disengage(); else F.engaged = null;
     f.attackers.length = 0;
