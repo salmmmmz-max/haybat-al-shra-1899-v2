@@ -146,7 +146,7 @@ export function createMenus(G, root, ctx) {
   // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
   const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true);
   backBtn(sP.p, () => { close('settings'); open(settingsFrom, true); });
-  let controls, backFromDetail, settingsDetailScreen;
+  let controls, settingsFailures = 0, backFromDetail, settingsDetailScreen;
   function detailButton(parent, from, id, title) {
     const button = btn(parent, title, async () => {
       try {
@@ -200,7 +200,9 @@ export function createMenus(G, root, ctx) {
     open('settings');
     try {
       if (!controls) {
-        const { createSettingsControls } = await import('./settings-controls.js');
+        const retry = settingsFailures && document.querySelector('script[data-settings-controls]')?.dataset.settingsControls;
+        const module = retry ? import(new URL(retry + '?retry=' + settingsFailures, document.baseURI).href) : import('./settings-controls.js');
+        const { createSettingsControls } = await module.catch(error => { settingsFailures++; throw error; });
         controls ??= createSettingsControls(G, ctx, sP, detailButton);
       }
       if (set.classList.contains('on')) {

@@ -1,0 +1,125 @@
+{
+  "scope": "Production story title, mobile touch, 844×390. One failed settings chunk, connection restored before second tap. Separate uninterrupted context.",
+  "baselineCommit": "0880e89ff3de46529975b55ee2b91d2f8e5617ef",
+  "candidate": "Same source base plus the retry changes to build.mjs and menus.js. Both isolated builds stamped 0.0.0-0880e89ff3de46529975b55ee2b91d2f8e5617ef.",
+  "candidateSourceBlobIds": {
+    "game/tools/build.mjs": "665330ae9dab60d3b512fc116464969c55aa1642",
+    "game/src/ui/menus.js": "afd2d274902a42009479f2d97955d4f776bdb656"
+  },
+  "asset": "chunks/settings-controls-NAWW3NCK.js",
+  "assetSha256": "2fd48e3218a7c87eeac53eea383819b4792e2dc109c400450299c283f966b71f",
+  "checks": [
+    {
+      "engine": "webkit 26.5",
+      "variant": "before",
+      "failedFirstOpen": true,
+      "secondTapOpened": false,
+      "reloadNeeded": true,
+      "chunkRequests": [
+        {
+          "tap": 1,
+          "result": "abort",
+          "query": ""
+        },
+        {
+          "tap": 3,
+          "result": "continue",
+          "query": ""
+        }
+      ],
+      "uninterruptedFirstTapOpened": true,
+      "backFocusAndReopen": true,
+      "fourRawSaveCopiesUnchanged": true
+    },
+    {
+      "engine": "webkit 26.5",
+      "variant": "candidate",
+      "failedFirstOpen": true,
+      "secondTapOpened": true,
+      "reloadNeeded": false,
+      "chunkRequests": [
+        {
+          "tap": 1,
+          "result": "abort",
+          "query": ""
+        },
+        {
+          "tap": 2,
+          "result": "continue",
+          "query": "?retry=1"
+        }
+      ],
+      "uninterruptedFirstTapOpened": true,
+      "backFocusAndReopen": true,
+      "fourRawSaveCopiesUnchanged": true
+    },
+    {
+      "engine": "chromium 156.0.8078.79",
+      "variant": "before",
+      "failedFirstOpen": true,
+      "secondTapOpened": true,
+      "reloadNeeded": false,
+      "chunkRequests": [
+        {
+          "tap": 1,
+          "result": "abort",
+          "query": ""
+        },
+        {
+          "tap": 2,
+          "result": "continue",
+          "query": ""
+        }
+      ],
+      "uninterruptedFirstTapOpened": true,
+      "backFocusAndReopen": true,
+      "fourRawSaveCopiesUnchanged": true
+    },
+    {
+      "engine": "chromium 156.0.8078.79",
+      "variant": "candidate",
+      "failedFirstOpen": true,
+      "secondTapOpened": true,
+      "reloadNeeded": false,
+      "chunkRequests": [
+        {
+          "tap": 1,
+          "result": "abort",
+          "query": ""
+        },
+        {
+          "tap": 2,
+          "result": "continue",
+          "query": "?retry=1"
+        }
+      ],
+      "uninterruptedFirstTapOpened": true,
+      "backFocusAndReopen": true,
+      "fourRawSaveCopiesUnchanged": true
+    }
+  ],
+  "candidateRegression": {
+    "commands": [
+      "node tools/check_settings_retry.cjs",
+      "node tools/check_settings_retry.cjs --webkit"
+    ],
+    "bothPassed": true,
+    "documentTimeOriginRetained": true,
+    "bothEntryPagesServeBothRecoveryChunks": true,
+    "checkedStorageKeys": [
+      "hs1899.save.v1",
+      "hs1899.save.bak",
+      "hs1899.world.v1",
+      "hs1899.world.v1.b"
+    ],
+    "storyNavigationControl": {
+      "fixture": "Story route from tools/accept_menu_navigation.cjs",
+      "viewport": [
+        568,
+        320
+      ],
+      "engine": "Chromium",
+      "passed": true
+    }
+  }
+}

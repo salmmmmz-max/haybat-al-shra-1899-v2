@@ -1,0 +1,192 @@
+{
+  "basis": "0880e89 integrated gameplay and the subsequent Arabic copy correction, 2026-12-04 UTC",
+  "route": "/?try=combat&drill=wadi",
+  "chapterSourceSha256": {
+    "game/src/chapters/raid.js": "b42365ba3e8ad4d861d27d2b7191178d8505293f50c7135db86020bc0f59de6f",
+    "game/src/chapters/wadha-passage.js": "557372e4c4ccf23d893fe9892dcf4c719bdb87775720445b74204cce8e7d3e46",
+    "game/src/content/story/raid.ar.js": "b8cbd5e450d35ded0d74f1938d9c9541396b5dd94e59e6a351d34bec22ad1a83"
+  },
+  "story": {
+    "reproduce": "node tools/build.mjs --dev --harness && node tools/accept_raid.cjs --only R-01,R-03,R-05,R-09",
+    "checks": {
+      "R-01": true,
+      "R-03": true,
+      "R-05": true,
+      "R-09": true,
+      "pageErrors": true
+    },
+    "openingToEndingFromChapter3": {
+      "pass": true,
+      "mode": "end",
+      "minutes": 4.1,
+      "around": [
+        "c3_suhail",
+        "r_alarm",
+        "r_return",
+        "c4_stranger"
+      ],
+      "beats": 24,
+      "errors": [],
+      "timedOut": false
+    },
+    "leaderDecisions": {
+      "spare": "spare",
+      "ransom": "ransom"
+    },
+    "ordinaryWaves": {
+      "fromWadi": {
+        "before": [
+          1,
+          2,
+          3
+        ],
+        "after": [
+          1,
+          2,
+          3
+        ],
+        "maxEngaged": 3,
+        "outFoughtAgain": []
+      },
+      "afterTwoMisses": {
+        "before": [
+          1,
+          2,
+          3
+        ],
+        "after": [
+          1,
+          2,
+          3
+        ],
+        "maxEngaged": 3,
+        "outFoughtAgain": []
+      }
+    },
+    "rescueAndRecovery": {
+      "earnedPair": true,
+      "retried": true,
+      "idleHeld": true,
+      "walking": true,
+      "paused": true,
+      "actor": "wadha",
+      "skinned": true,
+      "activePair": [
+        "w1",
+        "w2"
+      ],
+      "fled": [
+        "w1",
+        "w2"
+      ],
+      "crossedMetres": 5.37,
+      "bells": 1,
+      "checkpoint": "rescued",
+      "restoredAtShelter": true,
+      "duel": true,
+      "waves": [
+        "r_wadi.1",
+        "r_wadi.2",
+        "r_wadi.2",
+        "r_wadi.3",
+        "r_wadi.3"
+      ],
+      "results": [
+        [
+          "r_wadi.1",
+          "won"
+        ],
+        [
+          "r_wadi.2",
+          "defeat"
+        ],
+        [
+          "r_wadi.2",
+          "won"
+        ],
+        [
+          "r_wadi.3",
+          "ended"
+        ],
+        [
+          "r_wadi.3",
+          "won"
+        ]
+      ]
+    }
+  },
+  "touchRescue": {
+    "browser": "Chromium, 844×390, medium, software WebGL. Ordinary trial entry on a development build. Native trusted start tap and one continuous virtual-stick drag. Simulated time advanced in 1/60 s steps. The driver read positions to aim the stick; all movement entered through browser touch.",
+    "events": [
+      [
+        "goal",
+        "r_wadi.passage.obj"
+      ],
+      [
+        "goal",
+        "r_wadi.clear.obj"
+      ],
+      [
+        "goal",
+        "r_wadi.escort.obj"
+      ],
+      [
+        "bell",
+        -123.64949544275106
+      ],
+      [
+        "flee",
+        "w1"
+      ],
+      [
+        "flee",
+        "w2"
+      ],
+      [
+        "r_wadi.2",
+        "won"
+      ]
+    ],
+    "trustedPointerMoves": 115,
+    "untrustedPointerMoves": 0,
+    "result": "عبرت الوضحا من الدرب اللي فتحته لها",
+    "hero": true,
+    "wideShot": true,
+    "visibleCrossing": true,
+    "errors": [],
+    "ordinaryReplayResult": "ردّيت الرجلين عن الحلال",
+    "trustedStrikeTaps": 34
+  },
+  "regularCamera": [
+    "wadha-passage-intro.jpg",
+    "wadha-passage-play.jpg",
+    "wadha-passage-crossing.jpg"
+  ],
+  "cameraMethod": "Game screenshots at the authored introduction and during actual play. Only the development diagnostic overlay was hidden.",
+  "portableSave": "game/tests/unit/savecode.test.js covers the older beat-only save, both ordinary wave checkpoints, the rescue checkpoint, and rejected unrelated/malformed steps.",
+  "releaseTouch": {
+    "firstRun": "Production build without __hs or __G. Trusted quick-start and menu selection, then 68 strike taps won the ordinary two-raider fight.",
+    "outcome": "Ordinary victory over both raiders.",
+    "label": "ردّيت الرجلين عن الحلال",
+    "webkitNavigation": {
+      "scope": "Independent production --encounters-only check, test commit before copy correction. Ordinary menu entry, direct link and return to the existing campaign in WPE WebKit.",
+      "viewports": 2,
+      "persistentCopies": 4,
+      "deviceTouchPoints": 0
+    },
+    "ordinaryRoundWithReplay": {
+      "pass": true,
+      "round": "won",
+      "engine": "WPE WebKit",
+      "direct": true,
+      "replay": true,
+      "returnedToSavedCampaign": true,
+      "trustedStrikeTaps": 46,
+      "persistentCopies": 4,
+      "errors": [],
+      "result": "ردّيت الرجلين عن الحلال"
+    }
+  },
+  "limits": "Browser automation and software rendering. This exercise did not assess physical handset performance, player preference, or the perceived quality of the bell on a phone speaker.",
+  "isolatedPractice": "Both raiders now wait at their ordinary encounter positions on entry and replay. The story keeps the full walk out of the herd."
+}

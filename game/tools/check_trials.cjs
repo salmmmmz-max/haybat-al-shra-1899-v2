@@ -113,24 +113,31 @@ async function check() {
       await choices.locator('.opt:not(.lock)').filter({ hasText: 'خطّ الرمل' }).waitFor();
       const labels = ['خطّ الرمل', 'ردّ مع خطوة', 'افتح طريق الوضحا', 'كسر الحراسة', 'دفعة بعد الصدّ', 'منازلة ثلاثة', 'القائمة الرئيسية'];
       const touchPoints = await page.evaluate(() => navigator.maxTouchPoints);
-      for (const view of [{ width: 568, height: 320 }, { width: 320, height: 568 }]) {
-        await page.setViewportSize(view);
+      const notch = { left: 47, bottom: 21 };
+      for (const view of [{ width: 568, height: 320 }, { width: 568, height: 320, ...notch }, { width: 320, height: 568 }]) {
+        const { width, height, left = 0, bottom = 0 } = view;
+        await page.setViewportSize({ width, height });
         await page.waitForFunction(({ w, h, rot }) => {
           const stage = document.getElementById('stage');
           return stage.offsetWidth === (rot ? h : w) && stage.offsetHeight === (rot ? w : h)
             && stage.classList.contains('rot') === rot;
-        }, { w: view.width, h: view.height, rot: touchPoints > 0 && view.width < view.height });
+        }, { w: width, h: height, rot: touchPoints > 0 && width < height });
+        await page.locator('#stage').evaluate((stage, { left, bottom }) => {
+          for (const [name, value] of [['--sa-l', left], ['--sa-b', bottom]]) {
+            if (value) stage.style.setProperty(name, value + 'px');
+            else stage.style.removeProperty(name);
+          }
+        }, { left, bottom });
         for (const label of labels) {
           const target = pick(label);
           await target.waitFor();
-          const reachable = await target.evaluate(b => {
+          const reachable = await target.evaluate((b, { left, bottom }) => {
             const r = b.getBoundingClientRect();
             const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-            if (Math.min(r.width, r.height) >= 43 && r.top >= 0 && r.left >= 0 &&
-              r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && b.contains(at)) return true;
-            return { rect: r.toJSON(), viewport: [innerWidth, innerHeight], at: at?.className, button: b.className };
-
-          });
+            if (Math.min(r.width, r.height) >= 43 && r.top >= 0 && r.left >= left &&
+              r.right <= innerWidth && r.bottom <= innerHeight - bottom && b.contains(at)) return true;
+            return { rect: r.toJSON(), viewport: [innerWidth, innerHeight], left, bottom, at: at?.className, button: b.className };
+          }, { left, bottom });
           assert.equal(reachable, true, label + ' at ' + view.width + ' ' + JSON.stringify(reachable));
         }
       }
@@ -150,7 +157,8 @@ async function check() {
       await isolation();
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({ check: 'production-combat-encounters', pass: true, engine,
-        direct: ['sand', 'step', 'wadi'], options: labels.length, orientations: 2, nativeTouchPoints: touchPoints, persistentCopies: Object.keys(seeds).length }));
+        direct: ['sand', 'step', 'wadi'], options: labels.length, orientations: 2, simulatedLandscapeInsets: notch,
+        nativeTouchPoints: touchPoints, persistentCopies: Object.keys(seeds).length }));
       return;
     }
 
