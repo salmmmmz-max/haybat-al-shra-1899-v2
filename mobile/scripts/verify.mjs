@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { inspectBundle, inspectConfiguration } from './bundle.mjs';
+
+const mobile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const config = JSON.parse(fs.readFileSync(path.join(mobile, 'capacitor.config.json'), 'utf8'));
+inspectConfiguration(config);
+const packaged = inspectBundle(path.join(mobile, 'www'));
+const native = inspectBundle(path.join(mobile, 'ios/App/App/public'));
+const nativeConfig = JSON.parse(fs.readFileSync(path.join(mobile, 'ios/App/App/capacitor.config.json'), 'utf8'));
+inspectConfiguration(nativeConfig);
+assert.equal(native.build, packaged.build, 'Native copy has the wrong build. Run ios:sync.');
+const nativeFiles = new Map(native.files.map(file => [file.path, file]));
+for (const file of packaged.files) assert.equal(nativeFiles.get(file.path)?.sha256, file.sha256, `Native copy differs: ${file.path}`);
+const icon = fs.readFileSync(path.join(mobile, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
+assert.equal(icon.subarray(1, 4).toString(), 'PNG', 'App icon must be PNG.');
+assert.equal(icon.readUInt32BE(16), 1024, 'App icon width must be 1024.');
+assert.equal(icon.readUInt32BE(20), 1024, 'App icon height must be 1024.');
+assert.equal(icon[25], 2, 'App icon must be opaque RGB, without an alpha channel.');
+const plist = fs.readFileSync(path.join(mobile, 'ios/App/App/Info.plist'), 'utf8');
+const phoneOrientations = plist.match(/<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/)?.[1] || '';
+assert.ok(phoneOrientations.includes('UIInterfaceOrientationLandscapeLeft') && phoneOrientations.includes('UIInterfaceOrientationLandscapeRight'));
+assert.ok(!phoneOrientations.includes('Portrait'), 'Phone orientation must stay landscape.');
+assert.ok(fs.existsSync(path.join(mobile, 'ios/App/App.xcodeproj/xcshareddata/xcschemes/App.xcscheme')), 'The App scheme must be shared for cloud builds.');
+console.log(`iOS package verified: ${native.build}; ${packaged.fileCount} game files match; ${native.manifestAssets} assets are local; 1024px icon; landscape; capacitor://localhost.`);
+console.log('This verifies the source package, not Xcode compilation, signing, installation, or device performance.');

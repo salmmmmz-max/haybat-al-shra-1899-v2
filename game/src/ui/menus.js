@@ -66,7 +66,9 @@ export function createMenus(G, root, ctx) {
       if (!title.classList.contains('on')) return;
       const sheet = screens.app || layer('app', 'dim app-sheet'); sheet.replaceChildren();
       const view = panel(sheet, 'إعادة فتح اللعبة'); view.body.id = 'app-reload-fallback';
-      h('p', 'entry-copy', view.body, 'ما قدرنا نفتح التحديثات. جرّب إعادة تحميل اللعبة؛ قد يطلب منك تسجيل الدخول.');
+      h('p', 'entry-copy', view.body, window.Capacitor?.isNativePlatform?.() === true
+        ? 'ما قدرنا نفتح تفاصيل النسخة. تقدر ترجع للعبة أو تعيد فتحها. تلقى تحديثات التطبيق في TestFlight.'
+        : 'ما قدرنا نفتح التحديثات. جرّب إعادة تحميل اللعبة؛ قد يطلب منك تسجيل الدخول.');
       backFromApp = () => {
         if (!sheet.classList.contains('on')) return false;
         close('app'); open('title', true); appEntry.focus({ preventScroll: true }); return true;
@@ -80,7 +82,7 @@ export function createMenus(G, root, ctx) {
     finally { appEntry.disabled = false; }
   }, 'app-entry');
   appEntry.id = 'app-entry';
-  appEntry.setAttribute('aria-label', 'وش تغيّر؟ وتثبيت اللعبة');
+  appEntry.setAttribute('aria-label', window.Capacitor?.isNativePlatform?.() === true ? 'وش تغيّر؟ وعن التطبيق' : 'وش تغيّر؟ وتثبيت اللعبة');
   const tBtns = h('div', 'btns', title);
   // The world keeps its own journey. A short activity visit has a separate, clearly named save.
   const activities = layer('activities', 'dim'); const aP = panel(activities, 'أنشطة المضرب');

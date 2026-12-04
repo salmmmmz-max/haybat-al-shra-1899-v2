@@ -1,0 +1,20 @@
+{
+  "appId": "com.salmmmmz.haybatalsahra",
+  "appName": "هيبة الصحراء",
+  "webDir": "www",
+  "server": {
+    "hostname": "localhost",
+    "iosScheme": "capacitor"
+  },
+  "ios": {
+    "backgroundColor": "#0b0806",
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true
+    }
+  }
+}
