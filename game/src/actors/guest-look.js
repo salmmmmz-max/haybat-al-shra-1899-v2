@@ -1,5 +1,5 @@
 /** World guest. Jaber keeps his own idle, walk, ride and talk. The missing guest actions
- * use Dhari's clips on the same named skeleton, translated between the two bind poses
+ * and the player's native rifle motion use Dhari's clips, translated between bind poses
  * with the same rotations as tools/assets.mjs/mergeClip. Story actors keep their maps. */
 import { guestGeometryVariant } from './guest-tailoring.js';
 
@@ -14,9 +14,11 @@ export function guestArtUrl(name, extension = 'webp') {
 
 function lendMoves(G, source, target) {
   const models = G.assets.manifest.models, markers = G.assets.manifest.markers;
-  const motion = { animations: [...target.animations], root: { ...models.jaber.root }, markers: { ...markers?.jaber } };
+  // Native player rifle timing follows Dhari's Side_Shot, not Jaber's authored aim.
+  // Replace it only in this guest motion map; the NPC's source clips stay intact.
+  const motion = { animations: target.animations.filter(c => c.name !== 'aim'), root: { ...models.jaber.root }, markers: { ...markers?.jaber } };
   const existing = new Set(motion.animations.map(c => c.name));
-  const wanted = ['run', 'steady', 'drink', 'kneel', 'fall', 'getup', 'kick'];
+  const wanted = ['run', 'steady', 'drink', 'kneel', 'fall', 'getup', 'kick', 'aim', 'reload'];
   source.scene.updateMatrixWorld(true);
   target.scene.updateMatrixWorld(true);
   const srcHips = source.scene.getObjectByName('Hips'), dstHips = target.scene.getObjectByName('Hips');

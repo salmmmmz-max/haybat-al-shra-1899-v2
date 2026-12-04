@@ -1,0 +1,63 @@
+{
+  "method": "Functional snapshots extracted directly from source maps of the tested shared dev bundle. The only later race change hides the controls prompt after six elapsed race seconds.",
+  "functionalSources": {
+    "src/actors/player.js": {
+      "sha256": "35f60f642d2d87c36126ffc7c2bd1270dc33dbd219b3b744c21af193ddd00a83",
+      "bundle": "chunks/chunk-ZIXVNYGL.js"
+    },
+    "src/systems/camp-race-rules.js": {
+      "sha256": "cf37dae9512eeac8322c3a210b3c5d4c9643db3b53714455261c5a7183cb65b6",
+      "bundle": "chunks/world-K5W2EOJT.js"
+    },
+    "src/content/camp-race.ar.js": {
+      "sha256": "ec61188681ad4e3c339c281c0d0ebc7efadba33bb50fd3b2f55837031070bce1",
+      "bundle": "chunks/world-K5W2EOJT.js"
+    },
+    "src/chapters/camp-race.js": {
+      "sha256": "e3ba01afb512ba3286db86f6cba633a1b8dfb98567f9189a47b6892cc748460f",
+      "bundle": "chunks/world-K5W2EOJT.js"
+    }
+  },
+  "currentSources": {
+    "src/chapters/camp-race.js": "ac62b62a0a0576eafe73df9a69001fb6540273e56175a43d50deeb7000ce65f8",
+    "src/systems/camp-race-rules.js": "cf37dae9512eeac8322c3a210b3c5d4c9643db3b53714455261c5a7183cb65b6",
+    "src/actors/player.js": "35f60f642d2d87c36126ffc7c2bd1270dc33dbd219b3b744c21af193ddd00a83",
+    "src/content/camp-race.ar.js": "ec61188681ad4e3c339c281c0d0ebc7efadba33bb50fd3b2f55837031070bce1"
+  },
+  "servedFiles": {
+    "world.js": "68acaec180c88ff04e499dfb9755b46b015375c399bc05110d07d16227024cf4",
+    "chunks/chunk-R4WEMTPO.js": "7d1f7b422eee0615c92c7d990ea0fbd586ed1596c66793f13df8087dbeccd382",
+    "chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+    "chunks/world-K5W2EOJT.js": "9762b7223a026fc8131fc32fe97033f29675d0ca5469402e8a6892874f6a7586"
+  },
+  "delta": {
+    "src/chapters/camp-race.js": "changed: six-second controls prompt only",
+    "src/systems/camp-race-rules.js": "unchanged",
+    "src/actors/player.js": "unchanged",
+    "src/content/camp-race.ar.js": "unchanged"
+  },
+  "visualSources": {
+    "src/actors/player.js": {
+      "sha256": "35f60f642d2d87c36126ffc7c2bd1270dc33dbd219b3b744c21af193ddd00a83",
+      "bundle": "chunks/chunk-ZIXVNYGL.js"
+    },
+    "src/systems/camp-race-rules.js": {
+      "sha256": "cf37dae9512eeac8322c3a210b3c5d4c9643db3b53714455261c5a7183cb65b6",
+      "bundle": "chunks/world-XIB56DOE.js"
+    },
+    "src/content/camp-race.ar.js": {
+      "sha256": "ec61188681ad4e3c339c281c0d0ebc7efadba33bb50fd3b2f55837031070bce1",
+      "bundle": "chunks/world-XIB56DOE.js"
+    },
+    "src/chapters/camp-race.js": {
+      "sha256": "ac62b62a0a0576eafe73df9a69001fb6540273e56175a43d50deeb7000ce65f8",
+      "bundle": "chunks/world-XIB56DOE.js"
+    }
+  },
+  "visualServedFiles": {
+    "world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+    "chunks/chunk-R4WEMTPO.js": "7d1f7b422eee0615c92c7d990ea0fbd586ed1596c66793f13df8087dbeccd382",
+    "chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+    "chunks/world-XIB56DOE.js": "410e5431b3e0a72ae1943d0edf51e89123e9dae3dd97292f40e8e3baa63c6ccf"
+  }
+}

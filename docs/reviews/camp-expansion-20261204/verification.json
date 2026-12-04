@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-04",
+  "project": "هيبة الصحراء 1899",
+  "baseCommit": "197a488aec8c7aea9309cb7c616102cca237a908",
+  "branch": "codex/camp-expansion-20261204",
+  "status": "implemented_and_verified_in_browser",
+  "pass": true,
+  "scope": [
+    "shooting_basic_and_advanced",
+    "visible_camel_race_basic_and_advanced",
+    "star_navigation_basic_and_advanced",
+    "three_guest_nights_ending_and_replay"
+  ],
+  "source": {
+    "sha256Manifest": "source-sha256.json",
+    "files": 141,
+    "matchesFinalProductionBuild": true,
+    "componentAttribution": [
+      "range-REVIEW.ar.md",
+      "race/race-source-hashes.json",
+      "guest-tested-build.json"
+    ],
+    "notes": [
+      "Full gameplay and subsequent visual-only changes are distinguished in each component report.",
+      "Final trusted rifle touch and star movement check ran after the guest-only aim/reload map change.",
+      "Race rules, player riding API and original guest walk/ride clips did not change after race acceptance."
+    ]
+  },
+  "checks": {
+    "unit": {
+      "pass": true,
+      "tests": 191,
+      "file": "unit.json"
+    },
+    "board": {
+      "pass": true,
+      "viewports": 3,
+      "textScale": 1.3,
+      "file": "ui.json",
+      "negativeControl": "ui-negative-control.log"
+    },
+    "race": {
+      "pass": true,
+      "cases": 3,
+      "assertions": 36,
+      "file": "race/race-acceptance.json",
+      "finalHud": "race/race-visual-basic.json"
+    },
+    "range": {
+      "pass": true,
+      "cases": [
+        {
+          "case": "shoot-advanced",
+          "pass": true,
+          "file": "range-acceptance-shoot-advanced_stars-basic.json"
+        },
+        {
+          "case": "stars-basic",
+          "pass": true,
+          "file": "range-acceptance-shoot-advanced_stars-basic.json"
+        },
+        {
+          "case": "shoot-basic",
+          "pass": true,
+          "file": "range-acceptance-shoot-basic_shoot-fail.json"
+        },
+        {
+          "case": "shoot-fail",
+          "pass": true,
+          "file": "range-acceptance-shoot-basic_shoot-fail.json"
+        },
+        {
+          "case": "stars-advanced",
+          "pass": true,
+          "file": "range-acceptance-stars-advanced_shoot-touch_stars-touch.json"
+        },
+        {
+          "case": "stars-recovery",
+          "pass": true,
+          "file": "range-acceptance-stars-advanced_stars-recovery_shoot-touch_stars-touch.json"
+        },
+        {
+          "case": "shoot-touch",
+          "pass": true,
+          "file": "range-acceptance-shoot-touch_stars-touch.json"
+        },
+        {
+          "case": "stars-touch",
+          "pass": true,
+          "file": "range-acceptance-shoot-touch_stars-touch.json"
+        }
+      ],
+      "interpretation": "range-REVIEW.ar.md"
+    },
+    "guestNights": {
+      "pass": true,
+      "viewports": 2,
+      "file": "guest-acceptance.json",
+      "negativeControl": "guest-broken.json",
+      "review": "guest-review.md"
+    },
+    "worldRegression": {
+      "pass": true,
+      "file": "world-regressions.json",
+      "items": [
+        "W5.desktop",
+        "W8.desktop",
+        "W13.desktop",
+        "W12"
+      ]
+    },
+    "storyRegression": {
+      "pass": true,
+      "file": "story-regressions.json",
+      "items": [
+        "S-1:6",
+        "S-2:6",
+        "S-1:7",
+        "S-2:7",
+        "S-1:5",
+        "S-2:5",
+        "S-4:5"
+      ]
+    },
+    "productionBuild": {
+      "pass": true,
+      "file": "budget.json",
+      "bootCapBytesGzip": 335000
+    },
+    "productionNavigation": {
+      "pass": true,
+      "viewports": 2,
+      "file": "entry-production.json",
+      "testedSourceManifest": "entry-source-sha256.json",
+      "finalSourceDelta": [
+        "game/src/actors/guest-look.js"
+      ],
+      "deltaExplanation": "Only the guest-specific aim/reload animation mapping changed after this navigation run; native rifle touch and normal guest walking were rerun afterwards. UI, route, save and riding code did not change."
+    }
+  },
+  "historicalOrNegativeEvidence": [
+    {
+      "path": "race/before-course-clearance",
+      "status": "superseded",
+      "reason": "Course encountered real world colliders; both routes moved 30 m west and all three outcomes were replayed successfully."
+    },
+    {
+      "path": "guest-retry-before.json",
+      "status": "superseded",
+      "reason": "Failed night save could not be retried while cine/scripted; ordinary context retry now passes."
+    },
+    {
+      "path": "guest-broken.json",
+      "status": "expected_failure",
+      "reason": "Deliberately disabled advanceDay; acceptance rejected the first night without continuing the narrative."
+    },
+    {
+      "path": "ui-negative-control.log",
+      "status": "expected_failure",
+      "reason": "Deliberately removed the stars activity; board acceptance rejected it."
+    },
+    {
+      "path": "range-acceptance-shoot-advanced.json",
+      "status": "superseded",
+      "reason": "Initial test steering used controller rather than rendered camera axes. Corrected driver passed five native hits; old fastText attribution is insufficient."
+    },
+    {
+      "path": "range-acceptance-stars-advanced_stars-recovery_shoot-touch_stars-touch.json",
+      "status": "mixed",
+      "reason": "stars-advanced and stars-recovery pass. Touch evidence logger omitted stopped events in bubble phase; capture-phase reruns passed and replace only those failed cases."
+    },
+    {
+      "path": "range-rifle-before.json",
+      "status": "expected_failure",
+      "reason": "Matched visual negative control confirms guest reload clip absent before the guest-only animation mapping fix."
+    }
+  ],
+  "visualReview": {
+    "reviewedByImplementationAndIndependentAgents": true,
+    "representativeFinalFrames": [
+      "board-after-568.png",
+      "guest-water-choice-568.png",
+      "guest-save-retry-568.png",
+      "race/visual-basic-chase.png",
+      "range-shoot-touch-aim.png",
+      "range-shoot-touch-reload.png",
+      "range-stars-touch-sky.png",
+      "range-stars-sky-canopus.png"
+    ],
+    "racePeak": {
+      "drawCalls": 58,
+      "triangles": 123167,
+      "drawCallLimit": 120,
+      "triangleLimit": 250000,
+      "scope": "Recorded race acceptance frames, not device performance"
+    }
+  },
+  "limits": [
+    "Chromium with software WebGL and emulated touch; no physical iPhone/Safari acceptance.",
+    "No human listening or thermal/performance claim.",
+    "Automated analog steering and trusted touch actions are explicitly separated in reports; simulation time is not human playtime.",
+    "Animal-motion, prior grip/audio and other physical-device acceptance items remain deferred by owner request.",
+    "Region 2, grazing, horses and caravan trade are future content and are not claimed as implemented."
+  ],
+  "delivery": {
+    "policy": "source_and_evidence_in_draft_PR_with_protected_preview",
+    "productionMerge": false,
+    "productionPromotion": false,
+    "exactCommitAndPreview": "Recorded in the draft pull request for this branch after Git tree verification."
+  }
+}

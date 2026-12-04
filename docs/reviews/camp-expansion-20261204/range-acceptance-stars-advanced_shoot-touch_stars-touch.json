@@ -1,0 +1,1245 @@
+{
+  "method": "Real world.html dev entry, 844x390 Chromium software WebGL. Non-touch cases use bot steering through normal input.feed look/move/hold/release. Touch cases use trusted CDP touch pointers for ready plus the first aim/steady/release or sky/eye discovery; remaining shots and walking use the same bot steering. Fixtures seed initial attempts only; no stage/result edits. These are automated functional checks, not human timing, physical-phone performance or audio-perception tests.",
+  "cases": {
+    "stars-advanced": {
+      "pass": true,
+      "input": {
+        "id": "stars",
+        "tier": 2,
+        "seed": 1899,
+        "mode": "normal input.feed bot steering"
+      },
+      "sourceManifest": {
+        "src/chapters/camp-range.js": "dd14870c18a712b6768f5314949ce5997c79bc1357247dca9f92e4ff98338e60",
+        "src/content/camp-range.ar.js": "7e7e01e893cc1d8d0cd4c35873b0046b3761e69fcf8f281feca7dfdda1eca8d0",
+        "src/systems/camp-range-rules.js": "849dc79332f55cbfce59bb1a66c7e1b8e4afbd43e8dedb193ff0514b5db937c2",
+        "src/systems/camp-progress.js": "b7e466cd4c3f001e2c51680cf0f0e556cc4a7b4941dda77244bd32162584dbda",
+        "src/systems/worldsave.js": "72f94d9874f046f5c9c09c42af3eeb0a4a29c9c1782bf19f5a64680f19f6111d",
+        "src/systems/world-progress.js": "a3849532d2a6709da46ca26c28e8f3a4eba48b7cc6893d443075f0f5a8f9ef18",
+        "src/systems/world.js": "d5ac673c4d68c2ddf8110d9356287b16f24482a1d440b38561f386c83279a2ec",
+        "src/chapters/region1.js": "459c104976fae6edb6e9ce70afaa12918c66aae04f29050542929ccd8fb44c62",
+        "src/ui/world-panels.js": "bf4b7f303dff0c68a16cc5cf851bb8b81ec92cc43c89087f4f8c15bb84615ed9",
+        "tools/accept_camp_range.cjs": "c010b894738e70d1a6dc3a9cb17971dd5169f125094238e3b74d1d0bf88efc0f",
+        "../app/public/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "../app/public/world.css": "93d8c66cbb18b840c9e2869faddf412ba5dc9c9918ed3f06927f5121a665d988"
+      },
+      "errors": [],
+      "servedScripts": {
+        "/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "/chunks/chunk-USVTJWHO.js": "7886a9c10d36db9c5df48dbf5ffb5d124d5a5cbd65249e7089722a9a648dd400",
+        "/chunks/chunk-RHVM3DUK.js": "d18e0745429986289e85247dd017a36681ff56c1b2cba064bec65ef02861deb6",
+        "/chunks/chunk-VNXNQJWP.js": "1224dbd3e51ccf30f2662db131954ec72902c2641b42d29de0485c7ffb28d950",
+        "/chunks/chunk-AMJDA3CS.js": "ff4944f0ecf33ed462e703633a3121ee07643b6a84606aca0e95bfeba8b8a5bd",
+        "/chunks/chunk-WFCI3PNL.js": "17aafa5514fbbea9ea2be0f2a1c1a44127bd8c011727fb2854efeeec7077258e",
+        "/chunks/chunk-JHC7JPV6.js": "a692e98b920f437f088d1c940a4eced01b9523e7a5259bca2ef49926e9b9cbc4",
+        "/chunks/chunk-VBOXGFEE.js": "8d90554d8faa38e94ba187ef5bc9a8a0fa8e6d0dd68dc0419889a9385dea7b3c",
+        "/chunks/chunk-GK5YOV3M.js": "68aa72a244ea87e1b03c2908cec9edcacd786235a66f171121302cd834952850",
+        "/chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+        "/chunks/chunk-KL5C7XNI.js": "9859d6f1d97e1e18171a5c4cf5b73a8caecfe8dbd3652fa6fd07f64bce1649ad",
+        "/chunks/world-XIB56DOE.js": "410e5431b3e0a72ae1943d0edf51e89123e9dae3dd97292f40e8e3baa63c6ccf",
+        "/chunks/chunk-EX5MNQPI.js": "eb2cb380eda1b0f5148595a447ffbceec3075887123800e491aaa184b5951216",
+        "/chunks/chunk-HAPIPNXH.js": "2d2f906393d2677ae844c94ef75b79ee443eeb69b422ce87b8d8a1d8f43276fc",
+        "/chunks/chunk-H7CHAH3U.js": "cad6f33706eb3d6dc15a83196c7332ab777f17130b23170edb4efcc6cbe13dca",
+        "/chunks/chunk-UUT4NTNX.js": "5adf3409e15c15da72250c01abe54a4da3fe4d96d263d47c751e347876e16380",
+        "/chunks/chunk-42NHUJ25.js": "1c9ed669aa57e4fbee0ba737e6da62464ee1a85160b1f342808c532932bb5f09",
+        "/chunks/chunk-ESUMVEYJ.js": "df9607b8e5edfad0e948be6d961d0a7885b52c577f6eb3d233231b512af4df46",
+        "/chunks/chunk-IGDZC62N.js": "bd5243b23737e295d888507371f41bf38ebaf39dca451ce7b981ccaa10ec4fec",
+        "/chunks/testapi-T3JBE5K4.js": "a2832214eeade52d671359eb9fc66cad6b7d7b607dd8caafd72e05e91b43d567",
+        "/chunks/model-loader-YHJG2CMD.js": "f49c33df7dea49f6d39b570b351ddb1d78c26b8a798c9ef4b508763ea31f90ae",
+        "/chunks/animal-4TGVRKFD.js": "45d6d885a9f0b46168e014a6bbf88fd95eeaf7d593163a45b0faff94fe7ec8ec",
+        "/chunks/warm-models-CP4P53MQ.js": "1596bba81605eeb7fd25d5e61b1bbfbe7f37ed3b7b8994bd3ce3b322a17be107"
+      },
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_stars",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 301,
+          "player": {
+            "x": -169.65,
+            "y": 9.48,
+            "z": 121.27,
+            "yaw": -3.13,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.stars.readyGoal",
+          "interact": "w_camp_stars_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 31,
+            "tris": 52274,
+            "textures": 25,
+            "geometries": 87
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 2,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false
+        },
+        "rules": {
+          "start": {
+            "x": -169.65463322866708,
+            "z": 121.2716685901396
+          },
+          "lst": 6.1534703299170355,
+          "legs": [
+            {
+              "star": "polaris",
+              "from": {
+                "x": -169.65463322866708,
+                "z": 121.2716685901396
+              },
+              "to": {
+                "x": -170.24285691220174,
+                "z": 68.46307973168616
+              },
+              "direction": {
+                "x": -0.010437649985320702,
+                "y": 0.3490274827885877,
+                "z": -0.9370543590000775
+              },
+              "length": 52.811864806339145
+            },
+            {
+              "star": "canopus",
+              "from": {
+                "x": -170.24285691220174,
+                "z": 68.46307973168616
+              },
+              "to": {
+                "x": -168.0638461349926,
+                "z": 121.83572127246143
+              },
+              "direction": {
+                "x": 0.038961056933258506,
+                "y": 0.29626348130170044,
+                "z": 0.9543112624765782
+              },
+              "length": 53.41710356250405
+            }
+          ],
+          "corridor": 8,
+          "radius": 3.2,
+          "dwell": 1.1,
+          "tolerance": 5,
+          "cleanTime": 230
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "untimed ready explanation cannot pre-walk the course",
+          "detail": {
+            "before": {
+              "x": -169.65463322866708,
+              "z": 121.2716685901396
+            },
+            "after": {
+              "x": -169.65463322866708,
+              "z": 121.2716685901396
+            },
+            "elapsed": 0
+          }
+        },
+        {
+          "pass": true,
+          "label": "actual sky and eye dwell are visible before discovery",
+          "detail": {
+            "star": "polaris",
+            "progress": 0.1969696969696969,
+            "cameraSky": true,
+            "dir": {
+              "x": -0.010437649968780742,
+              "y": 0.34902749360452107,
+              "z": -0.9370543546235641
+            }
+          }
+        },
+        {
+          "pass": true,
+          "label": "native star dwell advances discovery only",
+          "detail": {
+            "before": 0,
+            "after": 1,
+            "errors": 0,
+            "star": "polaris"
+          }
+        },
+        {
+          "pass": true,
+          "label": "walking approaches the cairn before completing the checkpoint",
+          "detail": {
+            "before": 1,
+            "after": 1,
+            "travelled": 44.88560502529737
+          }
+        },
+        {
+          "pass": true,
+          "label": "real movement reaches the star cairn",
+          "detail": {
+            "before": 1,
+            "after": 2,
+            "travelled": 49.6973414949295
+          }
+        },
+        {
+          "pass": true,
+          "label": "actual sky and eye dwell are visible before discovery",
+          "detail": {
+            "star": "canopus",
+            "progress": 0.1969696969696969,
+            "cameraSky": true,
+            "dir": {
+              "x": 0.03896105651454397,
+              "y": 0.296263484893526,
+              "z": 0.954311263377448
+            }
+          }
+        },
+        {
+          "pass": true,
+          "label": "native star dwell advances discovery only",
+          "detail": {
+            "before": 2,
+            "after": 3,
+            "errors": 0,
+            "star": "canopus"
+          }
+        },
+        {
+          "pass": true,
+          "label": "real movement reaches the star cairn",
+          "detail": {
+            "before": 3,
+            "after": true,
+            "travelled": 97.24492728439748
+          }
+        },
+        {
+          "pass": true,
+          "label": "persisted activity result",
+          "detail": {
+            "id": "stars",
+            "attemptId": 1,
+            "tier": 2,
+            "seed": 1899,
+            "variant": "safe",
+            "elapsed": 54.69999999999818,
+            "errors": 0,
+            "damage": 0,
+            "assisted": false,
+            "completed": true,
+            "clean": true,
+            "awarded": true,
+            "reason": null,
+            "rank": 4,
+            "achievements": 12,
+            "rewards": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "props and camera clean up after activity",
+          "detail": {
+            "receipt": {
+              "id": "stars",
+              "attemptId": 1,
+              "tier": 2,
+              "seed": 1899,
+              "variant": "safe",
+              "elapsed": 54.69999999999818,
+              "errors": 0,
+              "damage": 0,
+              "assisted": false,
+              "completed": true,
+              "clean": true,
+              "awarded": true,
+              "reason": null,
+              "rank": 4,
+              "achievements": 12,
+              "rewards": []
+            },
+            "state": {
+              "mode": "play",
+              "chapter": "w1",
+              "beat": "w_free",
+              "flags": {
+                "ration": "self",
+                "gaveWater": false,
+                "sawWolfPrint": false,
+                "leftRifle": false,
+                "haybah": 0,
+                "raid": null
+              },
+              "time": 360.58,
+              "player": {
+                "x": 5.2,
+                "y": 1.48,
+                "z": -3.3,
+                "yaw": -1.57,
+                "mode": "foot",
+                "speed": 0
+              },
+              "objective": null,
+              "interact": null,
+              "thirst": 100,
+              "sips": 0,
+              "render": {
+                "calls": 41,
+                "tris": 71794,
+                "textures": 29,
+                "geometries": 91
+              },
+              "errors": 0
+            },
+            "shots": [],
+            "found": [
+              {
+                "id": "polaris",
+                "at": 306.96666666671615
+              },
+              {
+                "id": "canopus",
+                "at": 335.63333333335675
+              }
+            ],
+            "travelled": 97.24492728439748,
+            "cameraSky": false,
+            "combatHook": false,
+            "rangeVisible": [
+              0,
+              0,
+              0
+            ],
+            "errors": [],
+            "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+          }
+        },
+        {
+          "pass": true,
+          "label": "no runtime errors",
+          "detail": {
+            "page": [],
+            "game": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "story save remains separate"
+        }
+      ],
+      "end": {
+        "receipt": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 2,
+          "seed": 1899,
+          "variant": "safe",
+          "elapsed": 54.69999999999818,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "completed": true,
+          "clean": true,
+          "awarded": true,
+          "reason": null,
+          "rank": 4,
+          "achievements": 12,
+          "rewards": []
+        },
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_free",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 360.58,
+          "player": {
+            "x": 5.2,
+            "y": 1.48,
+            "z": -3.3,
+            "yaw": -1.57,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": null,
+          "interact": null,
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 41,
+            "tris": 71794,
+            "textures": 29,
+            "geometries": 91
+          },
+          "errors": 0
+        },
+        "shots": [],
+        "found": [
+          {
+            "id": "polaris",
+            "at": 306.96666666671615
+          },
+          {
+            "id": "canopus",
+            "at": 335.63333333335675
+          }
+        ],
+        "travelled": 97.24492728439748,
+        "cameraSky": false,
+        "combatHook": false,
+        "rangeVisible": [
+          0,
+          0,
+          0
+        ],
+        "errors": [],
+        "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+      }
+    },
+    "shoot-touch": {
+      "pass": true,
+      "input": {
+        "id": "shoot",
+        "tier": 1,
+        "seed": 1899,
+        "mode": "trusted touch ready and first action; subsequent movement/shots use input.feed"
+      },
+      "sourceManifest": {
+        "src/chapters/camp-range.js": "dd14870c18a712b6768f5314949ce5997c79bc1357247dca9f92e4ff98338e60",
+        "src/content/camp-range.ar.js": "7e7e01e893cc1d8d0cd4c35873b0046b3761e69fcf8f281feca7dfdda1eca8d0",
+        "src/systems/camp-range-rules.js": "849dc79332f55cbfce59bb1a66c7e1b8e4afbd43e8dedb193ff0514b5db937c2",
+        "src/systems/camp-progress.js": "b7e466cd4c3f001e2c51680cf0f0e556cc4a7b4941dda77244bd32162584dbda",
+        "src/systems/worldsave.js": "72f94d9874f046f5c9c09c42af3eeb0a4a29c9c1782bf19f5a64680f19f6111d",
+        "src/systems/world-progress.js": "a3849532d2a6709da46ca26c28e8f3a4eba48b7cc6893d443075f0f5a8f9ef18",
+        "src/systems/world.js": "d5ac673c4d68c2ddf8110d9356287b16f24482a1d440b38561f386c83279a2ec",
+        "src/chapters/region1.js": "459c104976fae6edb6e9ce70afaa12918c66aae04f29050542929ccd8fb44c62",
+        "src/ui/world-panels.js": "bf4b7f303dff0c68a16cc5cf851bb8b81ec92cc43c89087f4f8c15bb84615ed9",
+        "tools/accept_camp_range.cjs": "c010b894738e70d1a6dc3a9cb17971dd5169f125094238e3b74d1d0bf88efc0f",
+        "../app/public/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "../app/public/world.css": "93d8c66cbb18b840c9e2869faddf412ba5dc9c9918ed3f06927f5121a665d988"
+      },
+      "errors": [],
+      "servedScripts": {
+        "/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "/chunks/chunk-RHVM3DUK.js": "d18e0745429986289e85247dd017a36681ff56c1b2cba064bec65ef02861deb6",
+        "/chunks/chunk-USVTJWHO.js": "7886a9c10d36db9c5df48dbf5ffb5d124d5a5cbd65249e7089722a9a648dd400",
+        "/chunks/chunk-AMJDA3CS.js": "ff4944f0ecf33ed462e703633a3121ee07643b6a84606aca0e95bfeba8b8a5bd",
+        "/chunks/chunk-VNXNQJWP.js": "1224dbd3e51ccf30f2662db131954ec72902c2641b42d29de0485c7ffb28d950",
+        "/chunks/chunk-JHC7JPV6.js": "a692e98b920f437f088d1c940a4eced01b9523e7a5259bca2ef49926e9b9cbc4",
+        "/chunks/chunk-VBOXGFEE.js": "8d90554d8faa38e94ba187ef5bc9a8a0fa8e6d0dd68dc0419889a9385dea7b3c",
+        "/chunks/chunk-WFCI3PNL.js": "17aafa5514fbbea9ea2be0f2a1c1a44127bd8c011727fb2854efeeec7077258e",
+        "/chunks/chunk-GK5YOV3M.js": "68aa72a244ea87e1b03c2908cec9edcacd786235a66f171121302cd834952850",
+        "/chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+        "/chunks/chunk-KL5C7XNI.js": "9859d6f1d97e1e18171a5c4cf5b73a8caecfe8dbd3652fa6fd07f64bce1649ad",
+        "/chunks/world-XIB56DOE.js": "410e5431b3e0a72ae1943d0edf51e89123e9dae3dd97292f40e8e3baa63c6ccf",
+        "/chunks/chunk-42NHUJ25.js": "1c9ed669aa57e4fbee0ba737e6da62464ee1a85160b1f342808c532932bb5f09",
+        "/chunks/chunk-HAPIPNXH.js": "2d2f906393d2677ae844c94ef75b79ee443eeb69b422ce87b8d8a1d8f43276fc",
+        "/chunks/chunk-H7CHAH3U.js": "cad6f33706eb3d6dc15a83196c7332ab777f17130b23170edb4efcc6cbe13dca",
+        "/chunks/chunk-EX5MNQPI.js": "eb2cb380eda1b0f5148595a447ffbceec3075887123800e491aaa184b5951216",
+        "/chunks/chunk-ESUMVEYJ.js": "df9607b8e5edfad0e948be6d961d0a7885b52c577f6eb3d233231b512af4df46",
+        "/chunks/chunk-UUT4NTNX.js": "5adf3409e15c15da72250c01abe54a4da3fe4d96d263d47c751e347876e16380",
+        "/chunks/chunk-IGDZC62N.js": "bd5243b23737e295d888507371f41bf38ebaf39dca451ce7b981ccaa10ec4fec",
+        "/chunks/testapi-T3JBE5K4.js": "a2832214eeade52d671359eb9fc66cad6b7d7b607dd8caafd72e05e91b43d567",
+        "/chunks/model-loader-YHJG2CMD.js": "f49c33df7dea49f6d39b570b351ddb1d78c26b8a798c9ef4b508763ea31f90ae",
+        "/chunks/animal-4TGVRKFD.js": "45d6d885a9f0b46168e014a6bbf88fd95eeaf7d593163a45b0faff94fe7ec8ec",
+        "/chunks/warm-models-CP4P53MQ.js": "1596bba81605eeb7fd25d5e61b1bbfbe7f37ed3b7b8994bd3ce3b322a17be107",
+        "/chunks/motion-CK4DJRRQ.js": "3488762f7aee5f43334ef35e93d765d306737cfaf6950a7645695009cbe911ca"
+      },
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_shoot",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 268.05,
+          "player": {
+            "x": 55,
+            "y": 1.21,
+            "z": 101,
+            "yaw": 1.97,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.shoot.readyGoal",
+          "interact": "w_camp_shoot_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 35,
+            "tris": 54234,
+            "textures": 26,
+            "geometries": 88
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false,
+          "reloading": false
+        },
+        "rules": {
+          "start": {
+            "x": 55,
+            "z": 101
+          },
+          "targets": [
+            {
+              "x": 84,
+              "z": 88.78548962203786,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 112.75722286337987,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 85,
+              "z": 101.78178892377764,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            }
+          ],
+          "radius": 1.1,
+          "steady": 1.05,
+          "maxErrors": 4,
+          "cleanTime": 110
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "trusted touch activates the ready button"
+        },
+        {
+          "pass": true,
+          "label": "trusted look drag, steady hold and release hit the target",
+          "detail": {
+            "last": {
+              "look": {
+                "x": 0.00047008269900117305,
+                "y": -0.0002939176487375371
+              },
+              "yaw": 1.9937763939418418,
+              "pitch": -0.006672946259698062,
+              "progress": 0,
+              "checkpoint": 0,
+              "hold": "combat.rifle.fire",
+              "error": 0.0005543968932670369,
+              "device": "touch"
+            },
+            "outcome": {
+              "hit": true,
+              "x": 84,
+              "z": 88.78548962203786,
+              "err": 0.03,
+              "at": 273.066666666747
+            }
+          }
+        },
+        {
+          "pass": true,
+          "label": "action went through trusted touch pointer handlers",
+          "detail": [
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb ctx"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb ctx"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "pad"
+            }
+          ]
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 83,
+            "z": 112.75722286337987,
+            "err": 0,
+            "at": 280.23333333340713
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 85,
+            "z": 101.78178892377764,
+            "err": 0,
+            "at": 287.4000000000673
+          }
+        },
+        {
+          "pass": true,
+          "label": "persisted activity result",
+          "detail": {
+            "id": "shoot",
+            "attemptId": 1,
+            "tier": 1,
+            "seed": 1899,
+            "variant": "safe",
+            "elapsed": 22.350000000000012,
+            "errors": 0,
+            "damage": 0,
+            "assisted": false,
+            "completed": true,
+            "clean": true,
+            "awarded": true,
+            "reason": null,
+            "rank": 3,
+            "achievements": 3,
+            "rewards": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "props and camera clean up after activity",
+          "detail": {
+            "receipt": {
+              "id": "shoot",
+              "attemptId": 1,
+              "tier": 1,
+              "seed": 1899,
+              "variant": "safe",
+              "elapsed": 22.350000000000012,
+              "errors": 0,
+              "damage": 0,
+              "assisted": false,
+              "completed": true,
+              "clean": true,
+              "awarded": true,
+              "reason": null,
+              "rank": 3,
+              "achievements": 3,
+              "rewards": []
+            },
+            "state": {
+              "mode": "play",
+              "chapter": "w1",
+              "beat": "w_free",
+              "flags": {
+                "ration": "self",
+                "gaveWater": false,
+                "sawWolfPrint": false,
+                "leftRifle": false,
+                "haybah": 0,
+                "raid": null
+              },
+              "time": 293.78,
+              "player": {
+                "x": 55.3,
+                "y": 1.21,
+                "z": 104.3,
+                "yaw": -1.57,
+                "mode": "foot",
+                "speed": 0
+              },
+              "objective": null,
+              "interact": null,
+              "thirst": 100,
+              "sips": 0,
+              "render": {
+                "calls": 32,
+                "tris": 62959,
+                "textures": 27,
+                "geometries": 92
+              },
+              "errors": 0
+            },
+            "shots": [
+              {
+                "hit": true,
+                "x": 84,
+                "z": 88.78548962203786,
+                "err": 0.03,
+                "at": 273.066666666747
+              },
+              {
+                "hit": true,
+                "x": 83,
+                "z": 112.75722286337987,
+                "err": 0,
+                "at": 280.23333333340713
+              },
+              {
+                "hit": true,
+                "x": 85,
+                "z": 101.78178892377764,
+                "err": 0,
+                "at": 287.4000000000673
+              }
+            ],
+            "found": [],
+            "travelled": 0,
+            "cameraSky": false,
+            "combatHook": false,
+            "rangeVisible": [
+              0,
+              0,
+              0
+            ],
+            "errors": [],
+            "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+          }
+        },
+        {
+          "pass": true,
+          "label": "no runtime errors",
+          "detail": {
+            "page": [],
+            "game": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "story save remains separate"
+        }
+      ],
+      "end": {
+        "receipt": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "elapsed": 22.350000000000012,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "completed": true,
+          "clean": true,
+          "awarded": true,
+          "reason": null,
+          "rank": 3,
+          "achievements": 3,
+          "rewards": []
+        },
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_free",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 293.78,
+          "player": {
+            "x": 55.3,
+            "y": 1.21,
+            "z": 104.3,
+            "yaw": -1.57,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": null,
+          "interact": null,
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 32,
+            "tris": 62959,
+            "textures": 27,
+            "geometries": 92
+          },
+          "errors": 0
+        },
+        "shots": [
+          {
+            "hit": true,
+            "x": 84,
+            "z": 88.78548962203786,
+            "err": 0.03,
+            "at": 273.066666666747
+          },
+          {
+            "hit": true,
+            "x": 83,
+            "z": 112.75722286337987,
+            "err": 0,
+            "at": 280.23333333340713
+          },
+          {
+            "hit": true,
+            "x": 85,
+            "z": 101.78178892377764,
+            "err": 0,
+            "at": 287.4000000000673
+          }
+        ],
+        "found": [],
+        "travelled": 0,
+        "cameraSky": false,
+        "combatHook": false,
+        "rangeVisible": [
+          0,
+          0,
+          0
+        ],
+        "errors": [],
+        "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+      }
+    },
+    "stars-touch": {
+      "pass": true,
+      "input": {
+        "id": "stars",
+        "tier": 1,
+        "seed": 1899,
+        "mode": "trusted touch ready and first action; subsequent movement/shots use input.feed"
+      },
+      "sourceManifest": {
+        "src/chapters/camp-range.js": "dd14870c18a712b6768f5314949ce5997c79bc1357247dca9f92e4ff98338e60",
+        "src/content/camp-range.ar.js": "7e7e01e893cc1d8d0cd4c35873b0046b3761e69fcf8f281feca7dfdda1eca8d0",
+        "src/systems/camp-range-rules.js": "849dc79332f55cbfce59bb1a66c7e1b8e4afbd43e8dedb193ff0514b5db937c2",
+        "src/systems/camp-progress.js": "b7e466cd4c3f001e2c51680cf0f0e556cc4a7b4941dda77244bd32162584dbda",
+        "src/systems/worldsave.js": "72f94d9874f046f5c9c09c42af3eeb0a4a29c9c1782bf19f5a64680f19f6111d",
+        "src/systems/world-progress.js": "a3849532d2a6709da46ca26c28e8f3a4eba48b7cc6893d443075f0f5a8f9ef18",
+        "src/systems/world.js": "d5ac673c4d68c2ddf8110d9356287b16f24482a1d440b38561f386c83279a2ec",
+        "src/chapters/region1.js": "459c104976fae6edb6e9ce70afaa12918c66aae04f29050542929ccd8fb44c62",
+        "src/ui/world-panels.js": "bf4b7f303dff0c68a16cc5cf851bb8b81ec92cc43c89087f4f8c15bb84615ed9",
+        "tools/accept_camp_range.cjs": "c010b894738e70d1a6dc3a9cb17971dd5169f125094238e3b74d1d0bf88efc0f",
+        "../app/public/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "../app/public/world.css": "93d8c66cbb18b840c9e2869faddf412ba5dc9c9918ed3f06927f5121a665d988"
+      },
+      "errors": [],
+      "servedScripts": {
+        "/world.js": "2c7195b90f304e33511017afb538bc33552a66545cdc5c6a9d4931521899f24b",
+        "/chunks/chunk-AMJDA3CS.js": "ff4944f0ecf33ed462e703633a3121ee07643b6a84606aca0e95bfeba8b8a5bd",
+        "/chunks/chunk-RHVM3DUK.js": "d18e0745429986289e85247dd017a36681ff56c1b2cba064bec65ef02861deb6",
+        "/chunks/chunk-VNXNQJWP.js": "1224dbd3e51ccf30f2662db131954ec72902c2641b42d29de0485c7ffb28d950",
+        "/chunks/chunk-USVTJWHO.js": "7886a9c10d36db9c5df48dbf5ffb5d124d5a5cbd65249e7089722a9a648dd400",
+        "/chunks/chunk-JHC7JPV6.js": "a692e98b920f437f088d1c940a4eced01b9523e7a5259bca2ef49926e9b9cbc4",
+        "/chunks/chunk-WFCI3PNL.js": "17aafa5514fbbea9ea2be0f2a1c1a44127bd8c011727fb2854efeeec7077258e",
+        "/chunks/chunk-GK5YOV3M.js": "68aa72a244ea87e1b03c2908cec9edcacd786235a66f171121302cd834952850",
+        "/chunks/chunk-VBOXGFEE.js": "8d90554d8faa38e94ba187ef5bc9a8a0fa8e6d0dd68dc0419889a9385dea7b3c",
+        "/chunks/chunk-ZIXVNYGL.js": "4a166e6c90ec0f65d5af8f5ec3caa6fa4854d4002a4f79ea47796fec53510973",
+        "/chunks/chunk-KL5C7XNI.js": "9859d6f1d97e1e18171a5c4cf5b73a8caecfe8dbd3652fa6fd07f64bce1649ad",
+        "/chunks/world-XIB56DOE.js": "410e5431b3e0a72ae1943d0edf51e89123e9dae3dd97292f40e8e3baa63c6ccf",
+        "/chunks/chunk-42NHUJ25.js": "1c9ed669aa57e4fbee0ba737e6da62464ee1a85160b1f342808c532932bb5f09",
+        "/chunks/chunk-HAPIPNXH.js": "2d2f906393d2677ae844c94ef75b79ee443eeb69b422ce87b8d8a1d8f43276fc",
+        "/chunks/chunk-EX5MNQPI.js": "eb2cb380eda1b0f5148595a447ffbceec3075887123800e491aaa184b5951216",
+        "/chunks/chunk-H7CHAH3U.js": "cad6f33706eb3d6dc15a83196c7332ab777f17130b23170edb4efcc6cbe13dca",
+        "/chunks/chunk-UUT4NTNX.js": "5adf3409e15c15da72250c01abe54a4da3fe4d96d263d47c751e347876e16380",
+        "/chunks/chunk-ESUMVEYJ.js": "df9607b8e5edfad0e948be6d961d0a7885b52c577f6eb3d233231b512af4df46",
+        "/chunks/chunk-IGDZC62N.js": "bd5243b23737e295d888507371f41bf38ebaf39dca451ce7b981ccaa10ec4fec",
+        "/chunks/testapi-T3JBE5K4.js": "a2832214eeade52d671359eb9fc66cad6b7d7b607dd8caafd72e05e91b43d567",
+        "/chunks/model-loader-YHJG2CMD.js": "f49c33df7dea49f6d39b570b351ddb1d78c26b8a798c9ef4b508763ea31f90ae",
+        "/chunks/animal-4TGVRKFD.js": "45d6d885a9f0b46168e014a6bbf88fd95eeaf7d593163a45b0faff94fe7ec8ec",
+        "/chunks/warm-models-CP4P53MQ.js": "1596bba81605eeb7fd25d5e61b1bbfbe7f37ed3b7b8994bd3ce3b322a17be107",
+        "/chunks/motion-CK4DJRRQ.js": "3488762f7aee5f43334ef35e93d765d306737cfaf6950a7645695009cbe911ca"
+      },
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_stars",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 241,
+          "player": {
+            "x": -169.65,
+            "y": 9.48,
+            "z": 121.27,
+            "yaw": -3.13,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.stars.readyGoal",
+          "interact": "w_camp_stars_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 31,
+            "tris": 52274,
+            "textures": 25,
+            "geometries": 88
+          },
+          "errors": 0
+        },
+        "fastText": false,
+        "run": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false
+        },
+        "rules": {
+          "start": {
+            "x": -169.65463322866708,
+            "z": 121.2716685901396
+          },
+          "lst": 6.1534703299170355,
+          "legs": [
+            {
+              "star": "polaris",
+              "from": {
+                "x": -169.65463322866708,
+                "z": 121.2716685901396
+              },
+              "to": {
+                "x": -170.18716642620095,
+                "z": 73.4627695790436
+              },
+              "direction": {
+                "x": -0.010437649985320702,
+                "y": 0.3490274827885877,
+                "z": -0.9370543590000775
+              },
+              "length": 47.811864806339145
+            }
+          ],
+          "corridor": 12,
+          "radius": 3.2,
+          "dwell": 0.8,
+          "tolerance": 7,
+          "cleanTime": 150
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "untimed ready explanation cannot pre-walk the course",
+          "detail": {
+            "before": {
+              "x": -169.65463322866708,
+              "z": 121.2716685901396
+            },
+            "after": {
+              "x": -169.65463322866708,
+              "z": 121.2716685901396
+            },
+            "elapsed": 0
+          }
+        },
+        {
+          "pass": true,
+          "label": "trusted touch activates the ready button"
+        },
+        {
+          "pass": true,
+          "label": "trusted eye hold and look drag find the star",
+          "detail": {
+            "last": {
+              "look": {
+                "x": -7.553217310866483e-12,
+                "y": 0.01088855638070041
+              },
+              "yaw": -3.1304543260534055,
+              "pitch": -0.35,
+              "progress": 0,
+              "checkpoint": 1,
+              "hold": null,
+              "error": 0,
+              "device": "touch"
+            },
+            "outcome": {
+              "checkpoint": 1,
+              "found": [
+                {
+                  "id": "polaris",
+                  "at": 247.05000000008874
+                }
+              ]
+            }
+          }
+        },
+        {
+          "pass": true,
+          "label": "action went through trusted touch pointer handlers",
+          "detail": [
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb ctx"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "tb eye"
+            },
+            {
+              "type": "touch",
+              "trusted": true,
+              "target": "pad"
+            }
+          ]
+        },
+        {
+          "pass": true,
+          "label": "real movement reaches the star cairn",
+          "detail": {
+            "before": 1,
+            "after": true,
+            "travelled": 44.718940165791025
+          }
+        },
+        {
+          "pass": true,
+          "label": "persisted activity result",
+          "detail": {
+            "id": "stars",
+            "attemptId": 1,
+            "tier": 1,
+            "seed": 1899,
+            "variant": "safe",
+            "elapsed": 25.28333333333318,
+            "errors": 0,
+            "damage": 0,
+            "assisted": false,
+            "completed": true,
+            "clean": true,
+            "awarded": true,
+            "reason": null,
+            "rank": 3,
+            "achievements": 3,
+            "rewards": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "props and camera clean up after activity",
+          "detail": {
+            "receipt": {
+              "id": "stars",
+              "attemptId": 1,
+              "tier": 1,
+              "seed": 1899,
+              "variant": "safe",
+              "elapsed": 25.28333333333318,
+              "errors": 0,
+              "damage": 0,
+              "assisted": false,
+              "completed": true,
+              "clean": true,
+              "awarded": true,
+              "reason": null,
+              "rank": 3,
+              "achievements": 3,
+              "rewards": []
+            },
+            "state": {
+              "mode": "play",
+              "chapter": "w1",
+              "beat": "w_free",
+              "flags": {
+                "ration": "self",
+                "gaveWater": false,
+                "sawWolfPrint": false,
+                "leftRifle": false,
+                "haybah": 0,
+                "raid": null
+              },
+              "time": 271.17,
+              "player": {
+                "x": 5.2,
+                "y": 1.48,
+                "z": -3.3,
+                "yaw": -1.57,
+                "mode": "foot",
+                "speed": 0
+              },
+              "objective": null,
+              "interact": null,
+              "thirst": 100,
+              "sips": 0,
+              "render": {
+                "calls": 41,
+                "tris": 71794,
+                "textures": 29,
+                "geometries": 92
+              },
+              "errors": 0
+            },
+            "shots": [],
+            "found": [
+              {
+                "id": "polaris",
+                "at": 247.05000000008874
+              }
+            ],
+            "travelled": 44.718940165791025,
+            "cameraSky": false,
+            "combatHook": false,
+            "rangeVisible": [
+              0,
+              0,
+              0
+            ],
+            "errors": [],
+            "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+          }
+        },
+        {
+          "pass": true,
+          "label": "no runtime errors",
+          "detail": {
+            "page": [],
+            "game": []
+          }
+        },
+        {
+          "pass": true,
+          "label": "story save remains separate"
+        }
+      ],
+      "end": {
+        "receipt": {
+          "id": "stars",
+          "attemptId": 1,
+          "tier": 1,
+          "seed": 1899,
+          "variant": "safe",
+          "elapsed": 25.28333333333318,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "completed": true,
+          "clean": true,
+          "awarded": true,
+          "reason": null,
+          "rank": 3,
+          "achievements": 3,
+          "rewards": []
+        },
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_free",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 271.17,
+          "player": {
+            "x": 5.2,
+            "y": 1.48,
+            "z": -3.3,
+            "yaw": -1.57,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": null,
+          "interact": null,
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 41,
+            "tris": 71794,
+            "textures": 29,
+            "geometries": 92
+          },
+          "errors": 0
+        },
+        "shots": [],
+        "found": [
+          {
+            "id": "polaris",
+            "at": 247.05000000008874
+          }
+        ],
+        "travelled": 44.718940165791025,
+        "cameraSky": false,
+        "combatHook": false,
+        "rangeVisible": [
+          0,
+          0,
+          0
+        ],
+        "errors": [],
+        "story": "{\"v\":2,\"chapter\":1,\"beat\":\"c1_fire\",\"flags\":{}}"
+      }
+    }
+  }
+}

@@ -19,7 +19,8 @@ import { makeRegion, CENTRE, RADIUS, CAMEL } from '../chapters/region1.js';
 import { createWorldSave, MAX_DAY } from './worldsave.js';
 import { createTesterLog } from './tester.js';
 import { advanceOpening, beginLegacyOpening, cloneProgress, completeTask, finishStray, refreshTasks, resumeGoal, startStray } from './world-progress.js';
-import { startCampActivity, finishCampActivity } from './camp-progress.js';
+import { CAMP_IDS, startCampActivity, finishCampActivity } from './camp-progress.js';
+import { guestStatus, chooseBucket, advanceGuestNight, finishGuestEnding, replayGuestDays } from './guest-nights.js';
 import { chooseStraySeed } from './stray-trail.js';
 import { prepareGuest, applyGuestLook, chooseGuest, openProgress, installProgressButton } from '../ui/world-panels.js';
 
@@ -106,6 +107,42 @@ export function installWorld(G, { tester = false, flags, levels }) {
     want: null, notice: null, lastReceipt: null,
     chooseGuest(d) { return chooseGuest(G, d); },
     openProgress(atFuhaid = false) { return openProgress(G, api, atFuhaid); },
+    guestStatus() { return guestStatus(api.progress); },
+    chooseBucket(choice) {
+      const previous = api.progress, next = cloneProgress(previous);
+      if (!chooseBucket(next, choice)) return false;
+      ws.data.progress = next;
+      if (api.save('guest:water')) return true;
+      ws.data.progress = previous;
+      return false;
+    },
+    requestGuestEnding() {
+      const status = guestStatus(api.progress);
+      if (G.state.beat !== 'w_free' || api.want || api.progress.camp.active ||
+          (!status.endingReady && !status.ended)) return false;
+      if (!api.save('guest:council')) return false;
+      api.want = 'ending';
+      return true;
+    },
+    finishGuestEnding() {
+      const previous = api.progress, next = cloneProgress(previous);
+      if (!finishGuestEnding(next)) return false;
+      ws.data.progress = next;
+      if (api.save('guest:ending')) return true;
+      ws.data.progress = previous;
+      return false;
+    },
+    replayGuestDays() {
+      const previous = api.progress, next = cloneProgress(previous);
+      if (previous.camp.active || !replayGuestDays(next)) return false;
+      ws.data.progress = next;
+      refreshTasks(next);
+      if (!api.save('guest:replay')) { ws.data.progress = previous; return false; }
+      api.lastReceipt = null;
+      showBoard = true;
+      api.want = 'replay';
+      return true;
+    },
     enteredFree() {
       if (showBoard) { showBoard = false; api.openProgress(); }
     },
@@ -193,7 +230,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     },
     startCampActivity(id, option = {}) {
       const previous = api.progress;
-      if (G.state.beat !== 'w_free' || previous.stage !== 'free' || api.want || (id !== 'ride' && id !== 'guard')) return false;
+      if (G.state.beat !== 'w_free' || previous.stage !== 'free' || api.want || id === 'stray' || !CAMP_IDS.includes(id)) return false;
       const next = cloneProgress(previous);
       const run = startCampActivity(next, id, (G.rng.next() * 4294967296) >>> 0, option);
       if (!run) return false;
@@ -209,18 +246,20 @@ export function installWorld(G, { tester = false, flags, levels }) {
       const receipt = finishCampActivity(next, result);
       if (!receipt) return null;
       const previousWorld = ws.data.world;
-      const host = result.id === 'ride' ? REGION.level.pois.camelSpot : G.actors.npcs.get('fuhaid').pos;
+      const riding = result.id === 'ride' || result.id === 'race';
+      const host = riding ? REGION.level.pois.camelSpot : result.id === 'shoot' ? G.actors.npcs.get('misfer').pos : G.actors.npcs.get('fuhaid').pos;
       const camel = G.actors.camels.get(CAMEL);
       ws.data.progress = next;
       ws.data.world = { ...previousWorld,
         player: { x: host.x + 2.3, z: host.z + 1.3, yaw: -Math.PI / 2 },
-        camel: result.id === 'ride' && camel ? position(camel) : previousWorld.camel };
+        camel: riding && camel ? position(camel) : previousWorld.camel };
       if (!ws.save('activity:' + result.id)) {
         ws.data.progress = previous; ws.data.world = previousWorld;
         return null;
       }
       api.lastReceipt = receipt;
-      api.notice = { key: receipt.completed ? 'w.camp.finished' : 'w.camp.retry', vars: { rank: receipt.rank } };
+      api.notice = { key: receipt.id === 'race' && receipt.completed && receipt.assisted ? 'w.camp.practiceFinished'
+        : receipt.completed ? 'w.camp.finished' : 'w.camp.retry', vars: { rank: receipt.rank } };
       showBoard = true;
       return receipt;
     },
@@ -277,7 +316,8 @@ export function installWorld(G, { tester = false, flags, levels }) {
     advanceDay() {
       api.capture();                                   // the camel is saved where she was left (else she wakes at her last saved place)
       const previous = ws.data.progress, player = ws.data.world.player;
-      const p = { ...previous, tasks: previous.tasks.map(task => ({ ...task })) };
+      const p = cloneProgress(previous);
+      if (p.stage === 'free' && !advanceGuestNight(p)) return false;
       completeTask(p, 'sleep');
       p.day = Math.min(MAX_DAY, previous.day + 1); p.phase = 'morning';
       if (p.stage === 'free' && p.day !== previous.day) refreshTasks(p);
@@ -287,9 +327,11 @@ export function installWorld(G, { tester = false, flags, levels }) {
       if (!ws.save('sleep')) {
         ws.data.progress = previous; ws.data.world.player = player;
         api.notice = { key: 'w.sleep.retry' };
-        return;
+        return false;
       }
-      api.notice = p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
+      api.notice = guestStatus(p).endingReady ? { key: 'w.guest.councilReady' }
+        : p.day <= 3 ? { key: 'w.morning.' + p.day } : { key: 'w.morning.n', vars: { n: p.day } };
+      return true;
     },
     activityDone(id) { return api.save('activity:' + id); },
     start() {
@@ -314,7 +356,8 @@ export function installWorld(G, { tester = false, flags, levels }) {
             continue;
           }
           errors = 0;
-          next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep' : nextStage();
+          next = next === 'w_free' && api.want === 'sleep' ? 'w_sleep'
+            : next === 'w_free' && api.want === 'ending' ? 'w_guest_ending' : nextStage();
         }
       })().catch(e => {
         if (my !== running) return;

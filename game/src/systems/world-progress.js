@@ -3,6 +3,7 @@
  * events cannot advance a stage, grant a second skill, or finish a second activity.
  */
 import { freshCamp, readCamp, startCampActivity, finishCampActivity, syncCampSkills } from './camp-progress.js';
+import { freshGuestNights, readGuestNights, guestStatus } from './guest-nights.js';
 export { cloneProgress } from './camp-progress.js';
 export const GUEST_NAMES = ['راكان', 'ناصر', 'عوّاد', 'سند'];
 export const OPENING_STAGES = ['night', 'fire', 'name', 'pen', 'chase', 'trail', 'ridge', 'calm', 'ride', 'well', 'free'];
@@ -15,7 +16,7 @@ export function freshProgress() {
   return {
     day: 0, phase: 'night', stage: 'night', sip: null, hints: 0, rideCrest: false,
     skills: {}, standing: 0, tasks: [], taskDay: -1,
-    stray: { active: null, last: null }, camp: freshCamp(),
+    stray: { active: null, last: null }, camp: freshCamp(), guest: freshGuestNights(),
   };
 }
 
@@ -61,6 +62,9 @@ export function resumeGoal(progress) {
   if (progress.guide === 'lookout') return 'w.resume.lookout';
   if (progress.guide === 'sleep') return 'w.label.sleep';
   if (run?.deferred) return 'w.stray.deferred';
+  const guest = guestStatus(progress);
+  if (guest.endingReady) return 'w.guest.endingGoal';
+  if (guest.ended) return 'w.guest.finishedGoal';
   const next = progress.tasks.find(task => !task.done);
   if (!next) return 'w.resume.free';
   return next.id === 'sleep' ? 'w.label.sleep' : 'w.resume.' + next.id;
@@ -162,6 +166,7 @@ export function readSliceProgress(progress, src) {
     if (between(src.skills?.[skill], 1, 5)) progress.skills[skill] = 1;
   }
   progress.camp = readCamp(src.camp) || freshCamp();
+  progress.guest = readGuestNights(src.guest) || freshGuestNights();
   syncCampSkills(progress);
   if (progress.stage !== 'free') return;
   // Regenerate the available rows. A prior day's completions or an unknown task cannot

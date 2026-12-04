@@ -5,6 +5,12 @@
 .w-sheet .panel h2 { padding:5px 12px; }
 .w-sheet .body { min-height:0; overscroll-behavior:contain; padding:5px 14px 9px; }
 .w-sheet .body > * { flex-shrink:0; }
+.w-board-tabs { display:flex; gap:5px; position:sticky; top:-5px; padding:5px 0; background:var(--paper,#f3e7c9); z-index:2; }
+.w-board-tab { flex:1; min-width:0; min-height:44px; padding:5px; border:1px solid #a98d63; border-radius:4px; background:#f7eedc; color:#523725; font-family:inherit; font-weight:700; font-size:.92em; line-height:1.3; }
+.w-board-tab[aria-selected="true"] { background:#513823; color:#fff1d1; border-color:#513823; }
+.w-board-page { display:flex; flex-direction:column; gap:9px; min-width:0; }
+.w-board-page[hidden] { display:none; }
+.w-board-page > * { flex-shrink:0; }
 .w-sheet .body p { margin:0; }
 .w-sheet .sadu { height:8px; background-size:auto 8px; }
 .w-sheet :is(button,fieldset) { font-family:inherit; }
@@ -41,6 +47,10 @@
 .w-sheet .opt:disabled { opacity:.55; box-shadow:none; cursor:default; }
 .w-error { color:#8f2a1c; font-weight:700; }
 .w-next-goal .w-error { color:#ffd4ae; }
+.w-guest-story { display:grid; gap:5px; padding:9px 11px; border:1px solid #b29a72; border-radius:5px; background:#eee0c7; color:#412f21; line-height:1.4; }
+.w-guest-story .w-eyebrow { color:#78542c; font-weight:700; }
+.w-guest-story>span:not(.w-eyebrow),.w-guest-story>small { font-size:.9em; }
+.w-guest-story .opt { min-height:44px; min-width:0; width:min(20em,100%); margin-top:3px; padding:3px 12px; }
 .w-activity-actions .w-error { flex-basis:100%; }
 .w-error[hidden] { display:none; }
 .w-tasks,.w-skills { padding:0; margin:0; list-style:none; }
@@ -62,7 +72,15 @@ min-height:44px; font:700 1em/1.25 'Tajawal',system-ui,sans-serif; background:#3
 /* Leave the compass and its destination marker visible while following a camp guide. */
 #ui:not(.w-narrow) .w-board-open { max-width:calc(var(--sw) * .33 - var(--sa-l) - 85px); }
 #ui.w-narrow .w-board-open { left:calc(var(--sa-l) + 24px); top:calc(var(--sa-t) + 68px); }
+.w-activity-status { position:absolute; z-index:55; pointer-events:none; left:calc(var(--sa-l) + 79px); top:calc(var(--sa-t) + 12px); max-width:29%; display:grid; gap:3px; padding:6px 9px; border:1px solid #bda875; border-radius:6px; background:#332314e8; color:#fff4db; font:700 .8em/1.35 'Tajawal',system-ui,sans-serif; }
+.w-activity-status span { font-weight:500; }
+#ui.w-narrow .w-activity-status { left:calc(var(--sa-l) + 15px); top:calc(var(--sa-t) + 67px); max-width:30%; font-size:.72em; }
 #ui.h-short .w-portrait { --portrait-height:64px; }
+#ui.h-short .w-next-goal { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; padding:7px 9px; gap:5px; }
+#ui.h-short .w-next-goal>.w-eyebrow,#ui.h-short .w-next-goal>span:not(.w-error) { display:none; }
+#ui.h-short .w-next-goal .w-goal-title { font-size:.92em; }
+#ui.h-short .w-next-goal .opt { width:100%; margin:0; }
+#ui.h-short .w-next-goal .w-error { grid-column:1 / -1; }
 
 /* Keep large fork clues above the eye button on a short phone. The compass
    takes its own column beside the clue while an objective is visible. */

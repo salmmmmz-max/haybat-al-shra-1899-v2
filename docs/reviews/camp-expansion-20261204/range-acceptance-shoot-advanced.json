@@ -1,0 +1,166 @@
+{
+  "method": "Real world.html dev entry, 844x390 Chromium software WebGL. Normal simulated look, movement, eye, hold and release inputs. Fixtures seed initial attempts only; no stage/result edits. Not a physical-phone or audio-perception test.",
+  "cases": {
+    "shoot-advanced": {
+      "pass": false,
+      "input": {
+        "id": "shoot",
+        "tier": 2,
+        "seed": 1899
+      },
+      "errors": [],
+      "ready": {
+        "state": {
+          "mode": "play",
+          "chapter": "w1",
+          "beat": "w_camp_shoot",
+          "flags": {
+            "ration": "self",
+            "gaveWater": false,
+            "sawWolfPrint": false,
+            "leftRifle": false,
+            "haybah": 0,
+            "raid": null
+          },
+          "time": 260.05,
+          "player": {
+            "x": 44,
+            "y": 1.57,
+            "z": 101,
+            "yaw": 1.71,
+            "mode": "foot",
+            "speed": 0
+          },
+          "objective": "w.camp.shoot.readyGoal",
+          "interact": "w_camp_shoot_ready",
+          "thirst": 100,
+          "sips": 0,
+          "render": {
+            "calls": 35,
+            "tris": 54370,
+            "textures": 26,
+            "geometries": 89
+          },
+          "errors": 0
+        },
+        "run": {
+          "id": "shoot",
+          "attemptId": 1,
+          "tier": 2,
+          "seed": 1899,
+          "variant": "safe",
+          "checkpoint": 0,
+          "elapsed": 0,
+          "errors": 0,
+          "damage": 0,
+          "assisted": false,
+          "deferred": false
+        },
+        "rules": {
+          "start": {
+            "x": 44,
+            "z": 101
+          },
+          "targets": [
+            {
+              "x": 87,
+              "z": 94.78178892377764,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 87,
+              "z": 108.20296620158479,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 100.75722286337987,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            },
+            {
+              "x": 83,
+              "z": 115.35427589062601,
+              "height": 1.65,
+              "y": 2.8551699297685813
+            },
+            {
+              "x": 84,
+              "z": 86.78548962203786,
+              "height": 1.65,
+              "y": 2.8551681280136108
+            }
+          ],
+          "radius": 0.95,
+          "steady": 1.4,
+          "maxErrors": 3,
+          "cleanTime": 150
+        }
+      },
+      "checks": [
+        {
+          "pass": true,
+          "label": "explanation clock stays stopped"
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 87,
+            "z": 94.78178892377764,
+            "err": 0.03,
+            "at": 263.2333333334226
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 87,
+            "z": 108.20296620158479,
+            "err": 0.03,
+            "at": 269.4166666667503
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 83,
+            "z": 100.75722286337987,
+            "err": 0.03,
+            "at": 275.600000000078
+          }
+        },
+        {
+          "pass": true,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": true,
+            "x": 83,
+            "z": 115.35427589062601,
+            "err": 0.03,
+            "at": 281.7833333334057
+          }
+        },
+        {
+          "pass": false,
+          "label": "native shot outcome",
+          "detail": {
+            "hit": false,
+            "x": 195.43300515473277,
+            "z": 57.478893787136975,
+            "err": 3.96,
+            "at": 287.96666666673343
+          }
+        }
+      ],
+      "error": "Error: native shot outcome: {\"hit\":false,\"x\":195.43300515473277,\"z\":57.478893787136975,\"err\":3.96,\"at\":287.96666666673343}\n    at check (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_range.cjs:34:121)\n    at /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_camp_range.cjs:161:13"
+    }
+  }
+}

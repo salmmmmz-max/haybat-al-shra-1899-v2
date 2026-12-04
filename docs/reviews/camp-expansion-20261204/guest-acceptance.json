@@ -1,0 +1,410 @@
+{
+  "pass": true,
+  "broken": false,
+  "viewports": [
+    {
+      "build": "dev",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "renderedStage": {
+        "w": 568,
+        "h": 320
+      },
+      "textScale": 1.3,
+      "companion": true,
+      "waterFit": [
+        {
+          "text": "أشرب نصيبي",
+          "width": 300,
+          "height": 52,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        },
+        {
+          "text": "أعطيه لفهيد",
+          "width": 300,
+          "height": 52,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        },
+        {
+          "text": "أخلّيه لحوار الوضحا",
+          "width": 300,
+          "height": 52,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        }
+      ],
+      "midNightResume": true,
+      "saveFailureHeld": true,
+      "thirdMorningDay": 4,
+      "endingLine": "w.guest.end.companion",
+      "reopenedSavedCard": true,
+      "replayPreservedRewards": true,
+      "storyAndTrialUnchanged": true,
+      "renderPeak": {
+        "calls": 48,
+        "triangles": 169304
+      },
+      "lines": [
+        {
+          "id": "w.guest.night1",
+          "text": "هذي أول لياليك معنا. البير للحين تعطينا، بس دلوها ما عاد مثل أوّل.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "قسّمنا الما، وهالطاسة نصيبك.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "خذها يا فهيد، لك من الصبح مع الحلال.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "هذي أول لياليك معنا. البير للحين تعطينا، بس دلوها ما عاد مثل أوّل.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "قسّمنا الما، وهالطاسة نصيبك.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "خذها يا فهيد، لك من الصبح مع الحلال.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "ما قصّرت. كنت محتاج هالشربة.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.rest1",
+          "text": "إن أصبحت، تلقى مسفر عند الحصا. يقول نشوف رميتك.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night2",
+          "text": "حبل الدلو طال اليوم، والما نقص. الروّاد ما رجعوا للحين.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.night2",
+          "text": "ننتظر خبرهم. وكل واحد له نصيبه، ما ينقص حقّ ضيفنا.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.water.drink",
+          "text": "بسم الله. الله يسقيكم.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.drink",
+          "text": "بالعافية. هذا حقّك.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.rest2",
+          "text": "بكرة نسابق إلى الأعلام. أنا والوضحا ننتظرك.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night3",
+          "text": "هذي ثالث ليلة… شفت غبار ركبان من جهة الجنوب قبل المغيب.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night3",
+          "text": "إن أصبحنا، نجتمع عند البير. عسى معهم خبر الحيا.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.water.calf",
+          "text": "خلّها لحوار الوضحا. له شويّ يدور الما.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.calf",
+          "text": "أبشر، أروح أسقيه. الله يجزاك خير.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.rest3",
+          "text": "ارقدوا. الصبح يجمعنا على خبر.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.scouts",
+          "text": "رجع الروّاد. شافوا الحيا جنوب الحزم، والمراعي مخضرّة.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.end.scouts",
+          "text": "الرائد ما يكذب أهله. خلّنا نشوف وش بقي بالبير.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.mud",
+          "text": "طين يا جدّي… طين أسود. ما به ولا جُغمة.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.end.mud",
+          "text": "ماتت البير… كنت أحسّ بها تنازع من ليال.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "والجنوب وش به يا عم؟ رملة وراها رملة… والقِرَب ما بها إلا القليل.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "به عِدّ ما ينزح… أم الحيا. وردته وأنا بعمر ضاري.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "واللي يقعد على بير ميتة… وش ينطر؟ شدّوا. نرحل الليلة.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "سمعتوا الشيخ… البيوت تنطوي قبل المغيب. قم يا فهيد، عاوني.",
+          "who": "moudi"
+        },
+        {
+          "id": "w.guest.end.shared",
+          "text": "ما نسينا يوم قسمت نصيبك من الما، والبير تنقص.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.companion",
+          "text": "هذا صار خوينا. قام معنا، وله مكانه بين ربعه.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.road",
+          "text": "على بركة الله. درب الجال قدّامنا.",
+          "who": "dhari"
+        }
+      ],
+      "cards": [
+        "w_guest_departure",
+        "w_guest_departure"
+      ],
+      "pass": true
+    },
+    {
+      "build": "dev",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "renderedStage": {
+        "w": 844,
+        "h": 390
+      },
+      "textScale": 1.3,
+      "companion": false,
+      "waterFit": [
+        {
+          "text": "أشرب نصيبي",
+          "width": 52,
+          "height": 300,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        },
+        {
+          "text": "أعطيه لفهيد",
+          "width": 52,
+          "height": 300,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        },
+        {
+          "text": "أخلّيه لحوار الوضحا",
+          "width": 52,
+          "height": 300,
+          "inside": true,
+          "reachable": true,
+          "fitsText": true
+        }
+      ],
+      "midNightResume": true,
+      "saveFailureHeld": true,
+      "thirdMorningDay": 4,
+      "endingLine": "w.guest.end.guest",
+      "reopenedSavedCard": true,
+      "replayPreservedRewards": true,
+      "storyAndTrialUnchanged": true,
+      "renderPeak": {
+        "calls": 49,
+        "triangles": 168325
+      },
+      "lines": [
+        {
+          "id": "w.guest.night1",
+          "text": "هذي أول لياليك معنا. البير للحين تعطينا، بس دلوها ما عاد مثل أوّل.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "قسّمنا الما، وهالطاسة نصيبك.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "خذها يا فهيد، لك من الصبح مع الحلال.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "هذي أول لياليك معنا. البير للحين تعطينا، بس دلوها ما عاد مثل أوّل.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.night1",
+          "text": "قسّمنا الما، وهالطاسة نصيبك.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "خذها يا فهيد، لك من الصبح مع الحلال.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.fuhaid",
+          "text": "ما قصّرت. كنت محتاج هالشربة.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.rest1",
+          "text": "إن أصبحت، تلقى مسفر عند الحصا. يقول نشوف رميتك.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night2",
+          "text": "حبل الدلو طال اليوم، والما نقص. الروّاد ما رجعوا للحين.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.night2",
+          "text": "ننتظر خبرهم. وكل واحد له نصيبه، ما ينقص حقّ ضيفنا.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.water.drink",
+          "text": "بسم الله. الله يسقيكم.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.drink",
+          "text": "بالعافية. هذا حقّك.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.rest2",
+          "text": "بكرة نسابق إلى الأعلام. أنا والوضحا ننتظرك.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night3",
+          "text": "هذي ثالث ليلة… شفت غبار ركبان من جهة الجنوب قبل المغيب.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.night3",
+          "text": "إن أصبحنا، نجتمع عند البير. عسى معهم خبر الحيا.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.water.calf",
+          "text": "خلّها لحوار الوضحا. له شويّ يدور الما.",
+          "who": "guest"
+        },
+        {
+          "id": "w.guest.water.calf",
+          "text": "أبشر، أروح أسقيه. الله يجزاك خير.",
+          "who": "fuhaid"
+        },
+        {
+          "id": "w.guest.rest3",
+          "text": "ارقدوا. الصبح يجمعنا على خبر.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.scouts",
+          "text": "رجع الروّاد. شافوا الحيا جنوب الحزم، والمراعي مخضرّة.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.end.scouts",
+          "text": "الرائد ما يكذب أهله. خلّنا نشوف وش بقي بالبير.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.mud",
+          "text": "طين يا جدّي… طين أسود. ما به ولا جُغمة.",
+          "who": "dhari"
+        },
+        {
+          "id": "w.guest.end.mud",
+          "text": "ماتت البير… كنت أحسّ بها تنازع من ليال.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "والجنوب وش به يا عم؟ رملة وراها رملة… والقِرَب ما بها إلا القليل.",
+          "who": "misfer"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "به عِدّ ما ينزح… أم الحيا. وردته وأنا بعمر ضاري.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "واللي يقعد على بير ميتة… وش ينطر؟ شدّوا. نرحل الليلة.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.council",
+          "text": "سمعتوا الشيخ… البيوت تنطوي قبل المغيب. قم يا فهيد، عاوني.",
+          "who": "moudi"
+        },
+        {
+          "id": "w.guest.end.shared",
+          "text": "ما نسينا يوم قسمت نصيبك من الما، والبير تنقص.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.guest",
+          "text": "ضيفنا يمشي معنا. أكل ملحنا، وله حقّ الطريق.",
+          "who": "mani"
+        },
+        {
+          "id": "w.guest.end.road",
+          "text": "على بركة الله. درب الجال قدّامنا.",
+          "who": "dhari"
+        }
+      ],
+      "cards": [
+        "w_guest_departure",
+        "w_guest_departure"
+      ],
+      "pass": true
+    }
+  ]
+}

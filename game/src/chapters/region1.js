@@ -23,6 +23,9 @@ import { guestOpeningBeats } from './guest-opening.js';
 import { guestWadhaBeats, setupGuestWadha, hideGuestWadha } from './guest-wadha.js';
 import { strayBeat, showReturnedStray } from './stray.js';
 import { CAMP_STRINGS, campActivityBeats, setupCampActivities } from './camp-activities.js';
+import { RANGE_STRINGS, rangeActivityBeats, setupRangeActivities } from './camp-range.js';
+import { RACE_STRINGS, raceActivityBeats, setupRaceActivities } from './camp-race.js';
+import { GUEST_NIGHT_STRINGS, guestNightBeats, setupGuestNights, runGuestNight } from './guest-nights.js';
 import { applyCampRewards, offerCouncilSeat, setupCampRewards } from './camp-rewards.js';
 
 export const CENTRE = { x: 45, z: 95 }, RADIUS = 330;   // study §3.1: 330 m without moving the centre (land blends at 432 m)
@@ -100,13 +103,19 @@ const BEATS = {
     }
     const mount = I.add({ id: 'w_mount', at: camel.root, label: W.progress.camp?.rewards.camel ? 'w.camp.mountOwn' : 'label.mount', radius: 3, onUse: () => free(pl.mount(camel)) });
     const down = I.add({ id: 'w_dismount', at: pl.pos, label: 'label.dismount', radius: 3, mountedOk: true, onUse: () => free(pl.dismount()) });
-    const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9, onUse: () => { W.want = 'sleep'; } });
+    const guest = W.guestStatus();
+    const sleepAllowed = W.progress.stage !== 'free' || guest.canSleep;
+    const sleep = I.add({ id: 'w_sleep', at: fire, label: 'w.label.sleep', radius: 3.6, hold: 0.9,
+      enabled: sleepAllowed, onUse: () => { if (sleepAllowed) W.want = 'sleep'; } });
     if (W.progress.stage === 'free') I.add({ id: 'w_fuhaid', at: G.actors.npcs.get('fuhaid').pos,
       label: W.progress.stray.last && !W.progress.stray.active ? 'w.stray.anotherTrail' : 'w.stray.askFuhaid',
       radius: 3, onUse: () => W.openProgress(true) });
     if (W.progress.stage === 'free') I.add({ id: 'w_misfer', at: G.actors.npcs.get('misfer').pos,
-      label: 'w.camp.askRide', radius: 3, onUse: () => W.openProgress('ride') });
-    const council = offerCouncilSeat(G, d);
+      label: 'w.camp.askMisfer', radius: 3, onUse: () => W.openProgress('shoot') });
+    if (W.progress.stage === 'free' && (guest.endingReady || guest.ended)) I.add({ id: 'w_guest_council',
+      at: G.actors.npcs.get('mani').pos, label: guest.ended ? 'w.guest.revisitEnding' : 'w.guest.openCouncil',
+      radius: 3, onUse: () => W.requestGuestEnding() });
+    const council = guest.endingReady ? null : offerCouncilSeat(G, d);
     d.spawn(d2 => d2.task(() => {
       const near = Math.hypot(pl.pos.x - lookout.x, pl.pos.z - lookout.z) <= 6;
       if (near && !atLookout) W.visitLookout();
@@ -119,7 +128,7 @@ const BEATS = {
         G.ui.hud.show({ strip: !!guide });
       }
       const mounted = !!pl.mounted;
-      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(!mounted && !council?.seated);
+      mount.setEnabled(!mounted); down.setEnabled(mounted); sleep.setEnabled(sleepAllowed && !mounted && !council?.seated);
     }));
     await d.until(() => W.want !== null);
     // he sits down by the fire and the night goes: a short fade to black (the sleep beat runs under it)
@@ -129,7 +138,28 @@ const BEATS = {
   },
   /** under black: the day advances (world.advanceDay saves), the morning is staged; w_free fades in on it */
   async w_sleep(G, L, d) {
-    G.sys.world.advanceDay();
+    if (G.sys.world.progress.stage === 'free' && !await runGuestNight(G, L, d)) return;
+    let saved = G.sys.world.advanceDay();
+    if (!saved) {
+      await d.fade(false, G.state.fastText ? 0.05 : 0.25);
+      const previousMode = G.state.mode;
+      const scripted = G.actors.player.mode === 'scripted';
+      const stay = G.actors.player.limit('guest-sleep-save', { speed: 0, run: false });
+      d.own(stay);
+      G.actors.player.setScripted(false); G.actors.player.pose('sit');
+      G.setMode('play');
+      d.objective('w.guest.sleepSave', { at: G.actors.player.pos, mark: 'never', hints: [] });
+      const retry = G.sys.interact.add({ id: 'w_guest_sleep_save', at: G.actors.player.pos, radius: 5,
+        label: 'w.guest.saveButton', onUse: () => {
+          saved = G.sys.world.advanceDay();
+          if (!saved) G.ui.hud.toast(G.t('w.saveFailed'), 3);
+        } });
+      d.own(retry);
+      await d.until(() => saved);
+      retry.remove(); d.objectiveDone();
+      stay.remove(); G.actors.player.setScripted(scripted); G.actors.player.pose('sit'); G.setMode(previousMode);
+      await d.fade(true, G.state.fastText ? 0.05 : 0.25);
+    }
     stage(G, L, true);
     await d.wait(G.state.fastText ? 0.05 : 0.9);
   },
@@ -141,9 +171,9 @@ export function makeRegion(L1) {
   return {
     strings: {
       names: { guest: 'الضيف', ...OPENING.names, ...WADHA.names },
-      cards: { ...OPENING.cards, ...WADHA.cards },
-      talk: { ...OPENING.talk, ...WADHA.talk, ...STRAY.talk, ...CAMP_STRINGS.talk },
-      text: { ...STRINGS.text, ...OPENING.text, ...WADHA.text, ...STRAY.text, ...CAMP_STRINGS.text },
+      cards: { ...OPENING.cards, ...WADHA.cards, ...GUEST_NIGHT_STRINGS.cards },
+      talk: { ...OPENING.talk, ...WADHA.talk, ...STRAY.talk, ...CAMP_STRINGS.talk, ...RANGE_STRINGS.talk, ...RACE_STRINGS.talk, ...GUEST_NIGHT_STRINGS.talk },
+      text: { ...STRINGS.text, ...OPENING.text, ...WADHA.text, ...STRAY.text, ...CAMP_STRINGS.text, ...RANGE_STRINGS.text, ...RACE_STRINGS.text, ...GUEST_NIGHT_STRINGS.text },
     },
     id: 'w1', index: 'w1', assets: 'ch1',
     level: {
@@ -167,11 +197,14 @@ export function makeRegion(L1) {
       spawn: { at: 'arrive', yaw: 0 },
       bounds: { x: CENTRE.x, z: CENTRE.z, r: RADIUS },
     },
-    heroes: { camels: [CAMEL, 'wadha'], wolves: {} },
+    heroes: { camels: [CAMEL, 'wadha', 'raceCamel'], wolves: {} },
     survival: { thirst: 100, sips: 0, drain: false },
     setup(G, L) {
       setupGuestWadha(G, L);
       setupCampActivities(G, L);
+      setupRangeActivities(G, L);
+      setupRaceActivities(G, L);
+      setupGuestNights(G, L);
       setupCampRewards(G, L);
       const P = G.world.props, p = n => L.poi(n);
       P.cairn(p('lookout').x, p('lookout').z, { h: 1.7 });
@@ -184,7 +217,7 @@ export function makeRegion(L1) {
         stage(G, L, false);  // Restore the camp cast and the guest's camel even when resuming directly onto a trail.
         strayBeat.enter(G, L);
       } },
-      ...campActivityBeats.map(beat => ({ ...beat, enter(G, L) {
+      ...[...campActivityBeats, ...rangeActivityBeats, ...raceActivityBeats, ...guestNightBeats].map(beat => ({ ...beat, enter(G, L) {
         hideGuestWadha(G); stage(G, L, false);
         if (beat.enter) beat.enter(G, L);
       } })),

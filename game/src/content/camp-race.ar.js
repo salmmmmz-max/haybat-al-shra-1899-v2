@@ -1,0 +1,23 @@
+export default {
+  names: {}, cards: {}, talk: {},
+  text: {
+  'w.camp.race.mount': 'اركب راحلتك؛ ضاري ينتظرك عند خط السباق.',
+  'w.camp.race.mountButton': 'اركب للسباق',
+  'w.camp.race.ready': 'جاهز؟ الرايات الحمر تبين البوابة الجاية. لفّاتك: {laps}.',
+  'w.camp.race.readyButton': 'جاهز، نبدأ',
+  'w.camp.race.countdown': 'على بركة الله… {n}',
+  'w.camp.race.go': 'انطلق! ضاري معك على نفس الدرب.',
+  'w.camp.race.goal': 'لفة {lap}/{laps} · الراية {n}/{total} · {place}',
+  'w.camp.race.ahead': 'أنت قدّام',
+  'w.camp.race.behind': 'ضاري قدّام',
+  'w.camp.race.pass': 'سبقت ضاري! حافظ على دربك.',
+  'w.camp.race.passed': 'ضاري تعدّاك؛ باقي الدرب قدّامك.',
+  'w.camp.race.offCourse': 'طلعت عن درب الرايات. ارجع للبوابة الحمرا.',
+  'w.camp.race.controls': 'قدّام للسرعة، يمين ويسار للتوجيه. مرّ بين الرايتين بالترتيب.',
+  'w.camp.race.controls.kb': 'امسك Shift مع W للعدو، A وD للتوجيه، S للتهدئة. مرّ بين الرايتين بالترتيب.',
+  'w.camp.race.won': 'سبقت ضاري ووصلت أول! الجولة لك.',
+  'w.camp.race.lost': 'وصل ضاري أول؛ هالجولة له. تقدر تعيدها وتتعلّم الدرب.',
+  'w.camp.race.timeout': 'انتهى وقت الجولة. جرّب من جديد وخلك مع الرايات.',
+  'w.camp.race.practice': 'هذي جولة ممارسة؛ الإنجاز للفوز من غير نقل للموقع.',
+  },
+};

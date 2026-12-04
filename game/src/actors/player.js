@@ -261,6 +261,23 @@ export function createPlayer(G) {
     get speed() { return speed; },
     get mode() { return mode; },
     get mounted() { return mounted; },
+    /** World races keep both riders' momentum across a saved pause. The caller owns `out`. */
+    captureRide(out) {
+      if (!mounted || mode !== 'mounted' || !out) return false;
+      out.speed = speed; out.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); out.yawRate = yawRate;
+      out.rideTier = rideTier; out.gallopT = Math.min(GALLOP_HOLD, gallopT);
+      return true;
+    },
+    restoreRide(s) {
+      if (!mounted || mode !== 'mounted' || mounted.kneeling || !s ||
+          !Number.isFinite(s.speed) || s.speed < 0 || s.speed > 12 || !Number.isFinite(s.yaw) || Math.abs(s.yaw) > 100 ||
+          !Number.isFinite(s.yawRate) || Math.abs(s.yawRate) > 4 || !Number.isInteger(s.rideTier) || s.rideTier < 0 || s.rideTier > 3 ||
+          !Number.isFinite(s.gallopT) || s.gallopT < 0 || s.gallopT > 10) return false;
+      speed = gs = s.speed; yaw = s.yaw; yawRate = s.yawRate; rideTier = s.rideTier;
+      rideGate = rideTier >= 2; gallopT = Math.min(GALLOP_HOLD, s.gallopT); cruiseTier = 0;
+      mounted.place(pos.x, pos.z, yaw); mounted.setSpeed(speed);
+      return true;
+    },
     get item() { return itemName; },
     get trail() { return trail; },
     get limits() { return limits; },
