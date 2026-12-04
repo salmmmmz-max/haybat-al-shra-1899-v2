@@ -102,6 +102,7 @@ jobs:
           import re
           import shlex
           import subprocess
+          import tempfile
           import time
           import uuid
           from pathlib import Path
@@ -127,26 +128,51 @@ jobs:
                   print(command, flush=True)
                   log.write(command + '\n')
                   log.flush()
-                  result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                          text=True, timeout=timeout)
-                  log.write(result.stdout)
-                  print(result.stdout, end='', flush=True)
+                  # A file avoids waiting on pipe handles inherited by simulator services.
+                  # Preserve partial boot diagnostics even when the command times out.
+                  with tempfile.TemporaryFile(mode='w+') as output:
+                      try:
+                          result = subprocess.run(args, stdout=output, stderr=subprocess.STDOUT,
+                                                  text=True, timeout=timeout)
+                      finally:
+                          output.seek(0)
+                          captured = output.read()
+                          log.write(captured)
+                          print(captured, end='', flush=True)
                   result.check_returncode()
-                  return result.stdout
+                  return captured
 
           try:
+              sdk_version = run('xcrun', '--sdk', 'iphonesimulator', '--show-sdk-version').strip()
+              sdk_parts = tuple(int(part) for part in sdk_version.split('.'))
+              sdk_parts = (sdk_parts + (0, 0, 0))[:3]
               devices = json.loads(run('xcrun', 'simctl', 'list', 'devices', 'available', '--json'))
-              candidates = [
-                  {'runtime': runtime, **device}
-                  for runtime, group in devices.get('devices', {}).items()
-                  if '.iOS-' in runtime
-                  for device in group
-                  if device.get('isAvailable') and device.get('name', '').startswith('iPhone')
-              ]
+              candidates = []
+              for runtime, group in devices.get('devices', {}).items():
+                  # Hardware-specific runtimes can sort above the actual OS version.
+                  # Choose a general runtime no newer than the active Xcode SDK.
+                  match = re.fullmatch(
+                      r'com\.apple\.CoreSimulator\.SimRuntime\.iOS-(\d+)-(\d+)(?:-(\d+))?',
+                      runtime)
+                  if not match:
+                      continue
+                  runtime_parts = tuple(int(part or 0) for part in match.groups())
+                  if runtime_parts > sdk_parts:
+                      continue
+                  for device in group:
+                      # Exercise a conventional iPhone layout; special hardware gets
+                      # a separate compatibility check rather than the initial smoke.
+                      device_type = device.get('deviceTypeIdentifier', '')
+                      if device.get('isAvailable') and re.fullmatch(
+                              r'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-\d+(?:e|-Pro(?:-Max)?|-Plus)?',
+                              device_type):
+                          candidates.append({'runtime': runtime, 'runtimeParts': runtime_parts, **device})
               if not candidates:
-                  raise RuntimeError('The runner has no available iPhone simulator. See simctl output in the log.')
+                  raise RuntimeError(
+                      f'No conventional iPhone on a general runtime <= SDK {sdk_version}. See simctl log.')
               candidates.sort(key=lambda device: (
-                  tuple(int(part) for part in re.findall(r'\d+', device['runtime'])),
+                  device['runtimeParts'],
+                  '-Pro-Max' in device['deviceTypeIdentifier'],
                   device['state'] == 'Booted',
                   device['name'],
               ), reverse=True)
@@ -161,6 +187,7 @@ jobs:
                   'deviceName': device['name'],
                   'deviceUdid': device_id,
                   'runtime': device['runtime'],
+                  'sdkVersion': sdk_version,
                   'bundleId': bundle_id,
                   'appVersion': info['CFBundleShortVersionString'],
                   'buildNumber': info['CFBundleVersion'],
@@ -200,7 +227,7 @@ jobs:
 
       - name: Shut down the selected simulator
         if: ${{ always() }}
-        timeout-minutes: 1
+        timeout-minutes: 2
         run: |
           python3 - <<'PY'
           import json
@@ -211,15 +238,19 @@ jobs:
           device_path = Path('mobile/.build/simulator-device.json')
           if device_path.exists():
               device_id = str(uuid.UUID(json.loads(device_path.read_text())['udid']))
+              log_path = Path('mobile/.build/artifacts/simulator-shutdown.log')
               try:
-                  result = subprocess.run(['xcrun', 'simctl', 'shutdown', device_id],
-                                          text=True, stdout=subprocess.PIPE,
-                                          stderr=subprocess.STDOUT, timeout=45)
-                  print(result.stdout)
-                  Path('mobile/.build/artifacts/simulator-shutdown.log').write_text(
-                      f'exitCode={result.returncode}\n{result.stdout}')
+                  with log_path.open('w') as log:
+                      result = subprocess.run(['xcrun', 'simctl', 'shutdown', device_id],
+                                              text=True, stdout=log,
+                                              stderr=subprocess.STDOUT, timeout=45)
+                      log.write(f'\nexitCode={result.returncode}\n')
+                  print(log_path.read_text())
               except subprocess.TimeoutExpired:
-                  print('Simulator shutdown exceeded 45 seconds; the ephemeral runner will be discarded.')
+                  message = 'Simulator shutdown exceeded 45 seconds; the ephemeral runner will be discarded.'
+                  with log_path.open('a') as log:
+                      log.write('\n' + message + '\n')
+                  print(message)
           else:
               print('No simulator was selected; nothing to shut down.')
           PY

@@ -1,0 +1,21 @@
+{
+  "status": "failed",
+  "visualReview": "required; screenshot capture does not prove the menu rendered",
+  "scope": "iOS simulator only; no physical-device, performance, or audio verification",
+  "startedAt": "2026-12-04T04:05:23.430554+00:00",
+  "deviceName": "iPhone Duo",
+  "deviceUdid": "6258d2c3-165a-44ab-bb24-00c7c434f5c8",
+  "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4",
+  "bundleId": "com.salmmmmz.haybatalsahra",
+  "appVersion": "1.0",
+  "buildNumber": "1",
+  "sourceCommit": "3154b2fa67f6ef69c89384908bae14e55be21ba5",
+  "error": "Command '('xcrun', 'simctl', 'bootstatus', '6258d2c3-165a-44ab-bb24-00c7c434f5c8', '-b')' timed out after 120 seconds",
+  "finishedAt": "2026-12-04T04:07:55.364533+00:00",
+  "workflowRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263652021",
+  "artifactId": 15807139784,
+  "installReached": false,
+  "launchReached": false,
+  "screenshotExists": false,
+  "interpretation": "Simulator boot timeout before app installation; does not establish an app runtime defect or successful rendering."
+}

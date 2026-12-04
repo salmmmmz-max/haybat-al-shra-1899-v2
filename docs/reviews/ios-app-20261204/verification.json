@@ -1,5 +1,5 @@
 {
-  "status": "source-prepared-awaiting-native-execution-and-signing",
+  "status": "native-source-compiles-runtime-validation-incomplete",
   "baseCommit": "895db4a937f1c2441ed55d735baf897871429948",
   "localBuild": "0.0.0-mx8g608l",
   "unitTests": {
@@ -77,9 +77,14 @@
     "reason": "No installed Chromium executable; Playwright browser download returned HTTP 403. No native UI pass or iPhone performance is claimed."
   },
   "xcodeBuild": {
-    "status": "retry-after-source-fix",
+    "status": "passed-simulator-compilation",
     "firstRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263167468",
-    "firstFailure": "Cannot override the non-open prefersHomeIndicatorAutoHidden property in Capacitor 9. Removed override; configured the built-in SystemBars plugin with hidden=true."
+    "firstFailure": "Cannot override the non-open prefersHomeIndicatorAutoHidden property in Capacitor 9. Removed override; configured the built-in SystemBars plugin with hidden=true.",
+    "testedCommit": "3154b2fa67f6ef69c89384908bae14e55be21ba5",
+    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263652021",
+    "jobId": 144808935092,
+    "packageStep": "passed",
+    "scope": "Unsigned iOS simulator app only; not an installable iPhone IPA."
   },
   "signing": "not-configured",
   "testflight": "not-uploaded",
@@ -90,5 +95,16 @@
     "mobile/capacitor.config.json": "cf7cd6fe1680b39d04d95a9ab56ca19dfeb7ed4a98f6e512e9ec11a4829fd55d",
     "mobile/ios/App/App/CapacitorView.swift": "2e47b83405286d22fc9ea0830274465270563ba2368b9a4b56b1276922dbf84b",
     "mobile/ios/App/App/Info.plist": "cd09caf041bf7aa5ad3cb84815feef8b021e586c80d0b451ae71a031074f5558"
+  },
+  "simulatorSmoke": {
+    "status": "retry-after-simulator-selection-fix",
+    "run": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263652021",
+    "testedCommit": "3154b2fa67f6ef69c89384908bae14e55be21ba5",
+    "menuRendered": "not-verified",
+    "cause": "The selected iPhone Duo runtime com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 exceeded the 120-second bootstatus timeout before simctl install or launch. No screenshot exists.",
+    "artifactId": 15807139784,
+    "evidence": "simulator-attempt2.json",
+    "fix": "Select a conventional iPhone from a general numeric runtime no newer than the active SDK, prefer Pro Max by device type, and preserve partial diagnostics on timeout.",
+    "localValidation": "Actual run-2 device inventory selects iPhone 18 Pro Max on iOS 27.0 for SDK 27.1, and general iOS 27.2 for SDK 27.2. A missing compatible runtime fails. Partial timeout output is preserved."
   }
 }
