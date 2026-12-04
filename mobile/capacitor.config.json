@@ -11,5 +11,10 @@
     "contentInset": "never",
     "allowsLinkPreview": false,
     "scrollEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true
+    }
   }
 }

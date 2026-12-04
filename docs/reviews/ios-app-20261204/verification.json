@@ -76,15 +76,19 @@
     "status": "blocked-before-launch",
     "reason": "No installed Chromium executable; Playwright browser download returned HTTP 403. No native UI pass or iPhone performance is claimed."
   },
-  "xcodeBuild": "pending-cloud-validation",
+  "xcodeBuild": {
+    "status": "retry-after-source-fix",
+    "firstRun": "https://github.com/salmmmmz-max/haybat-al-shra-1899-v2/actions/runs/47263167468",
+    "firstFailure": "Cannot override the non-open prefersHomeIndicatorAutoHidden property in Capacitor 9. Removed override; configured the built-in SystemBars plugin with hidden=true."
+  },
   "signing": "not-configured",
   "testflight": "not-uploaded",
   "sourceSha256": {
     "game/src/ui/app-panel.js": "0c24506a0ec97de8ff0e3a50909c8f9da1f1b6d1cf85e819ab788f586f6d004c",
     "game/src/ui/menus.js": "46ed27974b2625b7feec9129ad8d2d78cf4e5cfe5393b19f5b64f4dd4b5a5b0b",
     "game/tools/accept_app_home.cjs": "d75073d831760ba5f41fb5cf4a5a76939c4118156b763dc113eb520f6ea5c27e",
-    "mobile/capacitor.config.json": "4a69613b3968cb688b8421cac7a06e951c9975e05aba5cb4f702fa5c7e796776",
-    "mobile/ios/App/App/CapacitorView.swift": "263a10d122ecf610b0cea118c709fdea89e10348f82060d46b39b7d974a502e9",
+    "mobile/capacitor.config.json": "cf7cd6fe1680b39d04d95a9ab56ca19dfeb7ed4a98f6e512e9ec11a4829fd55d",
+    "mobile/ios/App/App/CapacitorView.swift": "2e47b83405286d22fc9ea0830274465270563ba2368b9a4b56b1276922dbf84b",
     "mobile/ios/App/App/Info.plist": "cd09caf041bf7aa5ad3cb84815feef8b021e586c80d0b451ae71a031074f5558"
   }
 }
