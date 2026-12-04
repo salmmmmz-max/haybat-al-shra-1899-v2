@@ -28,6 +28,9 @@ export function createMenus(G, root, ctx) {
     const body = m.querySelector('.body');
     if (body) cue(body);
     focus.enter(m, restore);
+    // Only panel bodies scroll. Older browsers without overflow:clip can otherwise
+    // retain a focus-induced RTL scroll offset on the HUD and move the whole menu.
+    root.scrollLeft = root.scrollTop = 0;
   }
   /** p1_ui UX-03: a panel body that still has content below its fold says so (a fade at its bottom edge) */
   function cue(body) { body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2); }
@@ -50,11 +53,39 @@ export function createMenus(G, root, ctx) {
   const titleSub = h('p', '', tt, t('ui.subtitle'));
   const titleError = h('p', 'entry-error hidden', tt);
   titleError.setAttribute('role', 'alert');
+  // App help is a small, lazy panel; the journey choices and gameplay stay uncluttered.
+  let backFromApp;
+  const appEntry = btn(title, 'وش تغيّر؟', async () => {
+    appEntry.disabled = true;
+    try {
+      const { openAppPanel } = await import('./app-panel.js');
+      if (title.classList.contains('on')) backFromApp = openAppPanel(G, appEntry, { screens, layer, panel, backBtn, open, close, btn, h, cue, reloadGame });
+    } catch {
+      // An open tab can outlive a deployment: its old lazy chunk may no longer exist.
+      // Keep the way to safely reload in the entry bundle, independent of that chunk.
+      if (!title.classList.contains('on')) return;
+      const sheet = screens.app || layer('app', 'dim app-sheet'); sheet.replaceChildren();
+      const view = panel(sheet, 'إعادة فتح اللعبة'); view.body.id = 'app-reload-fallback';
+      h('p', 'entry-copy', view.body, 'ما قدرنا نفتح التحديثات. جرّب إعادة تحميل اللعبة؛ قد يطلب منك تسجيل الدخول.');
+      backFromApp = () => {
+        if (!sheet.classList.contains('on')) return false;
+        close('app'); open('title', true); appEntry.focus({ preventScroll: true }); return true;
+      };
+      backBtn(view.p, backFromApp);
+      const row = h('div', 'col', view.body), error = h('p', 'entry-error hidden', view.body);
+      error.id = 'app-reload-error'; error.setAttribute('role', 'alert');
+      btn(row, 'أعد تحميل اللعبة', () => reloadGame(error), 'primary').id = 'app-reload';
+      close('title'); open('app');
+    }
+    finally { appEntry.disabled = false; }
+  }, 'app-entry');
+  appEntry.id = 'app-entry';
+  appEntry.setAttribute('aria-label', 'وش تغيّر؟ وتثبيت اللعبة');
   const tBtns = h('div', 'btns', title);
   // The world keeps its own journey. A short activity visit has a separate, clearly named save.
   const activities = layer('activities', 'dim'); const aP = panel(activities, 'أنشطة المضرب');
   backBtn(aP.p, () => { close('activities'); open('title', true); });
-  h('p', 'entry-copy', aP.body, 'جرّب الشارد، درب الراحلة وحراسة المراح. هذي تجربة مستقلة، ما تغيّر تقدّمك في العالم.');
+  h('p', 'entry-copy', aP.body, 'جرّب الشارد، درب الراحلة، حراسة المراح، رمية مسفر، سباق ضاري ونجم الدليل. هذي تجربة مستقلة، ما تغيّر تقدّمك في العالم.');
   const activityError = h('p', 'entry-error hidden', aP.body);
   activityError.setAttribute('role', 'alert');
   const aCol = h('div', 'col pair', aP.body);
@@ -71,6 +102,15 @@ export function createMenus(G, root, ctx) {
       return;
     }
     location.assign(path);
+  }
+  function reloadGame(error) {
+    let saved = false;
+    try { saved = G.sys.world ? G.sys.world.save('leave') : G.save.commit(); } catch { /* leave the current game open */ }
+    if (!saved) {
+      error.textContent = 'ما قدرنا نحفظ تقدّمك. اللعبة باقية مفتوحة؛ حاول مرة ثانية.';
+      error.classList.remove('hidden'); cue(error.closest('.body')); return;
+    }
+    location.reload();
   }
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
@@ -370,6 +410,7 @@ export function createMenus(G, root, ctx) {
     back() {
       if (G.sys.world?.closeTester?.()) return true;
       const on = id => screens[id].classList.contains('on');
+      if (backFromApp?.()) return true;
       if (backFromDetail?.()) return true;
       if (on('settings')) { close('settings'); open(settingsFrom, true); return true; }
       if (on('activities')) { close('activities'); open('title', true); return true; }

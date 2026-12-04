@@ -32,6 +32,16 @@ const version = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf
 const sourceCommit = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GIT_COMMIT_SHA]
   .find(value => value && /^[a-f0-9]{40}$/i.test(value));
 const stamp = dev ? 'dev' : `${version}-${sourceCommit?.toLowerCase() || Date.now().toString(36)}`;
+// One same-origin feed for the installed app: its build stamp always matches both entry pages.
+// Validate before writing any bundles; release notes are source, app-release.json is generated.
+const releases = JSON.parse(fs.readFileSync(path.join(GAME, 'release-notes.json'), 'utf8'));
+const releaseIds = new Set();
+if (!Array.isArray(releases) || releases.length === 0 || releases.length > 30 || releases.some(r => {
+  if (!r || typeof r.id !== 'string' || !r.id || releaseIds.has(r.id) || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)
+    || typeof r.title !== 'string' || !r.title || !Array.isArray(r.changes) || r.changes.length === 0
+    || r.changes.some(s => typeof s !== 'string' || !s)) return true;
+  releaseIds.add(r.id); return false;
+})) throw new Error('Invalid release-notes.json: expected unique releases with a date, title and changes.');
 
 if (!tag) fs.mkdirSync(path.join(PUB, 'fonts'), { recursive: true });
 const FONTS = [
@@ -153,5 +163,6 @@ if (args.has('--watch')) {
       '<script type="module" ' + attr + ' src=');
     fs.writeFileSync(html, page);
   }
+  if (pending.length) fs.writeFileSync(path.join(PUB, 'app-release.json'), JSON.stringify({ build: stamp, releases }, null, 2) + '\n');
   console.log('build', stamp);
 }

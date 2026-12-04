@@ -48,11 +48,25 @@ export function createUI(G) {
   rot.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
   const rotShow = flag(rot, 'hidden', true);
   function placeRot() {
-    const H = G.stage.h, R = r => { const q = r.getBoundingClientRect(); return G.stage.rotated ? { t: H - q.right, b: H - q.left } : { t: q.top, b: q.bottom }; };
+    const H = G.stage.h, R = r => { const q = r.getBoundingClientRect(); return G.stage.rotated
+      ? { l: q.top, r: q.bottom, t: H - q.right, b: H - q.left } : { l: q.left, r: q.right, t: q.top, b: q.bottom }; };
     const tt = root.querySelector('.menu.title.on .tt'), bt = root.querySelector('.menu.title.on .btns');
-    if (!tt || !bt || !bt.getClientRects().length) { rot.style.top = rot.style.bottom = ''; return; }
-    rot.style.bottom = 'auto'; const a = R(tt).b, b = R(bt).t, hh = rot.offsetHeight || 54;
-    rot.style.top = Math.round(Math.max(a + 4, Math.min(b - hh - 8, (a + b - hh) / 2))) + 'px';
+    rot.style.visibility = ''; rot.style.left = '50%'; rot.style.transform = 'translateX(-50%)';
+    if (!tt || !bt || !bt.getClientRects().length) { rot.style.top = rot.style.bottom = ''; rot.style.visibility = menus.open ? 'hidden' : ''; return; }
+    rot.style.bottom = 'auto';
+    const a = R(tt).b, b = R(bt).t, hh = rot.offsetHeight || 54, ww = rot.offsetWidth;
+    const app = root.querySelector('.menu.title.on .app-entry'), ar = app?.getClientRects().length ? R(app) : null;
+    const gaps = ar ? [[a, ar.t], [ar.b, b]] : [[a, b]];
+    for (const [top, bottom] of gaps) if (bottom - top >= hh + 12) {
+      rot.style.top = Math.round((top + bottom - hh) / 2) + 'px'; return;
+    }
+    // The new app control may occupy the middle band. Place the hint beside it if
+    // the measured space permits; never cover a button just to show a rotation hint.
+    if (ar && b - a >= hh + 12 && ar.l - ww - 16 >= 24) {
+      rot.style.top = Math.round(Math.max(a + 4, Math.min(b - hh - 8, (ar.t + ar.b - hh) / 2))) + 'px';
+      rot.style.left = Math.round(ar.l - ww - 16) + 'px'; rot.style.transform = 'none'; return;
+    }
+    rot.style.visibility = 'hidden';
   }
   fit();
 

@@ -1,0 +1,145 @@
+{
+  "inner": [
+    568,
+    320
+  ],
+  "scroll": [
+    0,
+    0
+  ],
+  "vv": {
+    "w": 568,
+    "h": 320,
+    "left": 0,
+    "top": 0,
+    "scale": 1
+  },
+  "nodes": [
+    {
+      "s": "#stage",
+      "r": {
+        "x": 0,
+        "y": 0,
+        "width": 568,
+        "height": 320,
+        "top": 0,
+        "right": 568,
+        "bottom": 320,
+        "left": 0
+      },
+      "style": "width: 568px; height: 320px; --sw: 568px; --sh: 320px;",
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 568,
+      "cw": 568,
+      "transform": "none"
+    },
+    {
+      "s": "#ui",
+      "r": {
+        "x": 0,
+        "y": 0,
+        "width": 568,
+        "height": 320,
+        "top": 0,
+        "right": 568,
+        "bottom": 320,
+        "left": 0
+      },
+      "style": "--sadu: url(\"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'48'%20height%3D'20'%20viewBox%3D'0%200%2048%2020'%3E%3Crect%20width%3D'48'%20height%3D'20'%20fill%3D'%238f2a1c'%2F%3E%3Crect%20width%3D'48'%20height%3D'2.2'%20fill%3D'%231c120b'%2F%3E%3Crect%20y%3D'17.8'%20width%3D'48'%20height%3D'2.2'%20fill%3D'%231c120b'%2F%3E%3Crect%20y%3D'2.2'%20width%3D'48'%20height%3D'1'%20fill%3D'%23f1e4c8'%2F%3E%3Crect%20y%3D'16.8'%20width%3D'48'%20height%3D'1'%20fill%3D'%23f1e4c8'%2F%3E%3Cpath%20d%3D'M24%204.6L31%2010L24%2015.4L17%2010Z'%20fill%3D'%231c120b'%2F%3E%3Cpath%20d%3D'M24%206.9L28%2010L24%2013.1L20%2010Z'%20fill%3D'%23f1e4c8'%2F%3E%3Cpath%20d%3D'M24%208.6L25.8%2010L24%2011.4L22.2%2010Z'%20fill%3D'%238f2a1c'%2F%3E%3Cpath%20d%3D'M-6%203.2L6%203.2L0%208.2ZM42%203.2L54%203.2L48%208.2ZM-6%2016.8L6%2016.8L0%2011.8ZM42%2016.8L54%2016.8L48%2011.8Z'%20fill%3D'%23f1e4c8'%2F%3E%3Cpath%20d%3D'M9%2010l3-2.4l3%202.4l-3%202.4ZM33%2010l3-2.4l3%202.4l-3%202.4Z'%20fill%3D'%231c120b'%2F%3E%3C%2Fsvg%3E\"); --sadu-teeth: url(\"data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'16'%20height%3D'8'%20viewBox%3D'0%200%2016%208'%3E%3Crect%20width%3D'16'%20height%3D'8'%20fill%3D'%238f2a1c'%2F%3E%3Cpath%20d%3D'M0%208L4%200L8%208Z'%20fill%3D'%231c120b'%2F%3E%3Cpath%20d%3D'M8%200L12%208L16%200Z'%20fill%3D'%23f1e4c8'%2F%3E%3C%2Fsvg%3E\"); --ts: 1.3;",
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 628,
+      "cw": 568,
+      "transform": "none"
+    },
+    {
+      "s": ".menu.on",
+      "r": {
+        "x": 0,
+        "y": 0,
+        "width": 568,
+        "height": 320,
+        "top": 0,
+        "right": 568,
+        "bottom": 320,
+        "left": 0
+      },
+      "style": null,
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 568,
+      "cw": 568,
+      "transform": "none"
+    },
+    {
+      "s": ".menu.on .tt",
+      "r": {
+        "x": 105.921875,
+        "y": 18.390625,
+        "width": 356.171875,
+        "height": 117.109375,
+        "top": 18.390625,
+        "right": 462.09375,
+        "bottom": 135.5,
+        "left": 105.921875
+      },
+      "style": null,
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 356,
+      "cw": 356,
+      "transform": "none"
+    },
+    {
+      "s": ".menu.on .btns",
+      "r": {
+        "x": 34,
+        "y": 196,
+        "width": 500,
+        "height": 108,
+        "top": 196,
+        "right": 534,
+        "bottom": 304,
+        "left": 34
+      },
+      "style": null,
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 500,
+      "cw": 500,
+      "transform": "none"
+    },
+    {
+      "s": "#app-entry",
+      "r": {
+        "x": 221.28125,
+        "y": 143.75,
+        "width": 125.4375,
+        "height": 44,
+        "top": 143.75,
+        "right": 346.71875,
+        "bottom": 187.75,
+        "left": 221.28125
+      },
+      "style": null,
+      "scroll": [
+        0,
+        0
+      ],
+      "sw": 123,
+      "cw": 123,
+      "transform": "none"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "pass": false,
+  "build": "0.0.0-mx8dvqjw",
+  "renderer": "Chromium/SwiftShader; trusted browser touch input; no physical iPhone/Safari installation or OS chrome claim",
+  "source": {
+    "src/ui/menus.js": "97d601def55e4f580955d756cc66022888b9054bdcb297ea80338e4a7a0af601",
+    "src/ui/app-panel.js": "92a32a7ff11cd676cabd8e5046214dc5cffc72bb7adb0fb752d8b3c563e75b82",
+    "src/ui/styles.css": "a497f6449123c912d120dd2ed9e9363dbecd7657f49be6d755a373cb380df06e",
+    "tools/build.mjs": "3ccaf177a60df5f6c884d7c479c58e10a96e90ff9826c8dea0c6db0976e0167e"
+  },
+  "cases": [
+    {
+      "id": "ui-568",
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: [{\"id\":\"app-entry\",\"text\":\"وش تغيّر؟\",\"width\":125,\"height\":44,\"rect\":{\"x\":281.28125,\"y\":112.5,\"width\":125.4375,\"height\":44,\"top\":112.5,\"right\":406.71875,\"bottom\":156.5,\"left\":281.28125},\"visible\":true,\"textFits\":true,\"reachable\":true,\"blockedBy\":null},{\"id\":\"\",\"text\":\"أكمل العالم\",\"width\":221,\"height\":50,\"rect\":{\"x\":372.609375,\"y\":160.5,\"width\":221.390625,\"height\":50,\"top\":160.5,\"right\":594,\"bottom\":210.5,\"left\":372.609375},\"visible\":false,\"textFits\":true,\"reachable\":true,\"blockedBy\":null},{\"id\":\"\",\"text\":\"أنشطة المضرب\",\"width\":221,\"height\":50,\"rect\":{\"x\":118.609375,\"y\":160.5,\"width\":221.390625,\"height\":50,\"top\":160.5,\"right\":340,\"bottom\":210.5,\"left\":118.609375},\"visible\":true,\"textFits\":true,\"reachable\":true,\"blockedBy\":null},{\"id\":\"\",\"text\":\"رحلة ضاري\",\"width\":221,\"height\":50,\"rect\":{\"x\":372.609375,\"y\":218.5,\"width\":221.390625,\"height\":50,\"top\":218.5,\"right\":594,\"bottom\":268.5,\"left\":372.609375},\"visible\":false,\"textFits\":true,\"reachable\":true,\"blockedBy\":null},{\"id\":\"\",\"text\":\"الإعدادات\",\"width\":221,\"height\":50,\"rect\":{\"x\":118.609375,\"y\":218.5,\"width\":221.390625,\"height\":50,\"top\":218.5,\"right\":340,\"bottom\":268.5,\"left\":118.609375},\"visible\":true,\"textFits\":true,\"reachable\":true,\"blockedBy\":null}]\n    at fitControls (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:97:12)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:162:30\n    at async run (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:40:27)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:153:7"
+    }
+  ]
+}

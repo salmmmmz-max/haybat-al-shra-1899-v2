@@ -7,7 +7,7 @@
 
 #ui {
   --ivory: #f1e4c8; --paper: #ead9b5; --ink: #1c120b; --brown: #4a3020; --red: #8f2a1c; --gold: #e9b44c; --ts: 1;
-  position: absolute; inset: 0; pointer-events: none; overflow: hidden; color: var(--ink);
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden; overflow: clip; color: var(--ink);
   font-family: 'Tajawal', system-ui, sans-serif; font-size: calc(16px * var(--ts));
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
@@ -235,7 +235,7 @@
 /* ------------------------------------------------------------ menus */
 .menu { position: absolute; inset: 0; z-index: 80; pointer-events: auto; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .3s ease; }
 .menu.on { opacity: 1; }
-.menu.title { flex-direction: column; justify-content: space-between; gap: 10px; padding: calc(var(--sa-t) + 12px) 24px calc(var(--sa-b) + 16px);
+.menu.title { flex-direction: column; justify-content: space-between; gap: 4px; padding: calc(var(--sa-t) + 12px) 24px calc(var(--sa-b) + 16px);
   background: linear-gradient(#1a0f0acc 0%, #1a0f0a22 38%, #1a0f0a55 58%, #1a0f0ae6 100%); }
 .menu .tt { text-align: center; color: var(--ivory); margin-top: calc(var(--sh) * 0.02); }
 .menu .tt h1 { margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: clamp(44px, calc(var(--sh) * 0.18), 104px); line-height: 1.2; text-shadow: 0 3px 22px #000, 0 0 30px #e9b44c55; }
@@ -248,6 +248,8 @@
 .menu.title .btns.world-options { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(500px, 100%); }
 .menu.title .btns .opt { min-width: 0; padding: 8px 10px; white-space: normal; line-height: 1.1; }
 #ui.w-narrow .menu.title .btns .opt { font-size: 1em; padding: 8px 4px; }
+.menu.title .app-entry { flex: none; min-width: 0; min-height: 44px; max-width: 100%; padding: 4px 18px; font-size: .95em; line-height: 1.2;
+  color: var(--ivory); background: #1c120bcc; border: 1px solid #f1e4c899; box-shadow: none; }
 .entry-copy { margin: 0; text-align: center; line-height: 1.7; }
 .entry-error { margin: 4px 0 0; font-size: .9em; text-align: center; line-height: 1.4; }
 .menu .tt .entry-error { color: #ffde9d; font-size: .9em; letter-spacing: 0; }
@@ -377,6 +379,22 @@
 .panel .tabs { flex: none; }
 .panel .guide-link { position: absolute; inset-inline-end: 14px; top: 8px; min-width: 0; min-height: 36px; padding: 2px 12px; font-size: .9em; }
 #ui.h-short .panel .guide-link { top: 3px; min-height: 34px; }
+
+/* App help keeps its tabs/back outside the scrolling instructions on small and rotated phones. */
+#ui .app-sheet h2 { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+#ui .app-sheet .hdr-back { width: 44px; height: 44px; top: 8px; }
+.app-tabs { flex: none; margin: 4px 14px 6px; }
+#ui .app-sheet .app-tabs button { flex: 1; min-width: 0; min-height: 44px; padding: 4px 7px; line-height: 1.2; }
+.app-section { min-width: 0; line-height: 1.6; }
+.app-section p { margin: 0 0 10px; }
+.app-section ul, .app-section ol { margin: 0 0 10px; padding-inline-start: 24px; }
+.app-section li + li { margin-top: 6px; }
+.app-version { font-size: .85em; color: #62462c; }
+.app-status { font-weight: 700; }
+.app-release + .app-release { border-top: 1px solid #4a302055; padding-top: 10px; }
+.app-release h3 { margin: 0 0 2px; font-size: 1.1em; line-height: 1.4; }
+.app-link { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 0; color: var(--red); font-weight: 700; }
+#ui .app-actions .opt { min-height: 44px; }
 .guide-device { align-self: center; flex-shrink: 0; }
 .guide-device button { min-height: 44px; }
 .guide-list { display: grid; grid-template-columns: max-content 1fr; gap: .6em 1em; margin: 0; line-height: 1.55; }

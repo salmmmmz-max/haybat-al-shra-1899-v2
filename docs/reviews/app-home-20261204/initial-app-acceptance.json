@@ -1,0 +1,125 @@
+{
+  "pass": false,
+  "build": "0.0.0-mx8dmhyh",
+  "renderer": "Chromium/SwiftShader; trusted browser touch input; no physical iPhone/Safari installation or OS chrome claim",
+  "source": {
+    "src/ui/menus.js": "056171f2b74446ca9ee9b2a591183d7a0b8c31ac3253524c229035f80e2052fe",
+    "src/ui/app-panel.js": "94d5e6823f67747be33187dd60fd2825b1181e2e67464e0b3115afb170053036",
+    "src/ui/styles.css": "3652ff92702cac53d5e58dc26a4b624789c69876727dccfd39c1277de6cd8210",
+    "tools/build.mjs": "3ccaf177a60df5f6c884d7c479c58e10a96e90ff9826c8dea0c6db0976e0167e"
+  },
+  "cases": [
+    {
+      "id": "metadata",
+      "entries": [
+        {
+          "entry": "/",
+          "manifest": true,
+          "credentials": true
+        },
+        {
+          "entry": "/world.html",
+          "manifest": true,
+          "credentials": true
+        }
+      ],
+      "manifest": {
+        "id": "/",
+        "name": "هيبة الصحراء — ١٨٩٩",
+        "short_name": "هيبة الصحراء",
+        "description": "رحلة ضاري وعالم المضرب في الربع الخالي سنة ١٨٩٩.",
+        "lang": "ar",
+        "dir": "rtl",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "landscape",
+        "background_color": "#0b0806",
+        "theme_color": "#0b0806",
+        "icons": [
+          {
+            "src": "app-icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+          },
+          {
+            "src": "app-icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+          }
+        ]
+      },
+      "icons": [
+        {
+          "src": "app-icons/icon-192.png",
+          "width": 192,
+          "height": 192
+        },
+        {
+          "src": "app-icons/icon-512.png",
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "releaseCount": 4,
+      "pass": true
+    },
+    {
+      "id": "ui-568",
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: [{\"id\":\"app-tab-changes\",\"text\":\"وش تغيّر؟\",\"width\":163,\"height\":32,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"app-tab-install\",\"text\":\"ثبت اللعبة\",\"width\":164,\"height\":32,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"app-tab-save\",\"text\":\"نقل الحفظ\",\"width\":164,\"height\":32,\"visible\":true,\"textFits\":true,\"reachable\":true}]\n    at fitControls (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:86:12)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:155:26\n    at async run (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:40:27)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:142:7"
+    },
+    {
+      "id": "ui-390",
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: [{\"id\":\"app-entry\",\"text\":\"وش تغيّر؟\",\"width\":125,\"height\":44,\"visible\":true,\"textFits\":true,\"reachable\":false},{\"id\":\"\",\"text\":\"أكمل الرحلة\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"\",\"text\":\"ابدأ الرحلة\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"\",\"text\":\"العالم\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"\",\"text\":\"أنشطة المضرب\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"\",\"text\":\"الفصول\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true},{\"id\":\"\",\"text\":\"الإعدادات\",\"width\":205,\"height\":50,\"visible\":true,\"textFits\":true,\"reachable\":true}]\n    at fitControls (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:86:12)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:150:30\n    at async run (/workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:40:27)\n    at async /workspace/scratch/80839bd5f069/haybat-al-shra-1899-v2/game/tools/accept_app_home.cjs:142:7"
+    },
+    {
+      "id": "updates",
+      "failures": [
+        {
+          "failure": "network",
+          "truthfulFailure": true,
+          "retryRecovered": true
+        },
+        {
+          "failure": "html",
+          "truthfulFailure": true,
+          "retryRecovered": true
+        },
+        {
+          "failure": "timeout",
+          "truthfulFailure": true,
+          "retryRecovered": true
+        }
+      ],
+      "saves": [
+        {
+          "entry": "story",
+          "blockedFailure": true,
+          "retryReloaded": true,
+          "progressRetained": true
+        },
+        {
+          "entry": "world",
+          "blockedFailure": true,
+          "retryReloaded": true,
+          "progressRetained": true
+        }
+      ],
+      "releaseFetches": 11,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "standalone",
+      "navigatorStandaloneSimulated": true,
+      "explanation": "اللعبة والتحديثات\nوش تغيّر؟\nثبت اللعبة\nنقل الحفظ\n\nأنت فاتح اللعبة من أيقونتها.\n\nافتح مدخل اللعبة الثابت\n\nتحتاج نت لفتح اللعبة والتحديثات. علامة السحب والساعة من الآيفون قد تبقى.",
+      "errors": [],
+      "pass": true
+    }
+  ],
+  "sourceHashNote": "Source hashes were collected during each result write; source CSS may have advanced after the first failures. Exact tested production build is the build field. Final acceptance captures source hashes once at startup after the final build."
+}
