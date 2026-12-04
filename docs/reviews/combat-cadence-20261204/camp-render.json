@@ -1,0 +1,321 @@
+{
+  "baseline": "f314c869fe07dac4af7da7bba886dd624456beda",
+  "method": "Matched Three.js r170 WebGL2 Chromium/SwiftShader runs. Gate world w_free, medium tier, same seed and riding route, fixed three simulated seconds, sampled every six ticks. Observed the actual WebGL buffers backing each course instance array at bufferData, retained the handles and queried gl.isBuffer before and after the actual world.level.unload. Bytes are size of those arrays, not total GPU memory or hardware frame time.",
+  "baselineCamp": {
+    "peakLinkedPrograms": 36,
+    "glBufferCountBeforeUnload": 10,
+    "glBufferCountAfterUnload": 10,
+    "instanceBufferBytesBeforeUnload": 5308,
+    "instanceBufferBytesAfterUnload": 5308,
+    "buffers": [
+      {
+        "batch": "campRidePoles",
+        "field": "matrix",
+        "bytes": 896,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRideFlags",
+        "field": "matrix",
+        "bytes": 896,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRangeBoards",
+        "field": "matrix",
+        "bytes": 320,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRangeCentres",
+        "field": "matrix",
+        "bytes": 320,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRangeCentres",
+        "field": "colour",
+        "bytes": 60,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRangePoles",
+        "field": "matrix",
+        "bytes": 320,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campStarCairn",
+        "field": "matrix",
+        "bytes": 256,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRacePoles",
+        "field": "matrix",
+        "bytes": 1024,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRaceFlags",
+        "field": "matrix",
+        "bytes": 1024,
+        "liveBefore": true,
+        "liveAfter": true
+      },
+      {
+        "batch": "campRaceFlags",
+        "field": "colour",
+        "bytes": 192,
+        "liveBefore": true,
+        "liveAfter": true
+      }
+    ]
+  },
+  "candidateCamp": {
+    "peakLinkedPrograms": 35,
+    "glBufferCountBeforeUnload": 11,
+    "glBufferCountAfterUnload": 0,
+    "instanceBufferBytesBeforeUnload": 5596,
+    "instanceBufferBytesAfterUnload": 0,
+    "buffers": [
+      {
+        "batch": "campRidePoles",
+        "field": "matrix",
+        "bytes": 896,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRideFlags",
+        "field": "matrix",
+        "bytes": 896,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRideFlags",
+        "field": "colour",
+        "bytes": 168,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRangeBoards",
+        "field": "matrix",
+        "bytes": 640,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRangeBoards",
+        "field": "colour",
+        "bytes": 120,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRangePoles",
+        "field": "matrix",
+        "bytes": 320,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRangePoles",
+        "field": "colour",
+        "bytes": 60,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campStarCairn",
+        "field": "matrix",
+        "bytes": 256,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRacePoles",
+        "field": "matrix",
+        "bytes": 1024,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRaceFlags",
+        "field": "matrix",
+        "bytes": 1024,
+        "liveBefore": true,
+        "liveAfter": false
+      },
+      {
+        "batch": "campRaceFlags",
+        "field": "colour",
+        "bytes": 192,
+        "liveBefore": true,
+        "liveAfter": false
+      }
+    ]
+  },
+  "programStudyTarget": 32,
+  "campCamera": {
+    "size": [
+      1688,
+      780
+    ],
+    "changedPixels": 11543,
+    "meanAbsoluteRGB8PerChannel": [
+      0.0233,
+      0.0149,
+      0.0075
+    ]
+  },
+  "courseMethod": "Cold advanced activity entered from initial seeded save. At readiness, rendered its visibly positioned board batches and posts from the same fixed diagnostic camera. The same activity was completed with normal controls; both full gameplay views are in the comparison. Pixel comparison below is for the isolated props raster only.",
+  "baselineCourse": {
+    "drawCalls": 3,
+    "triangles": 340,
+    "camera": [
+      80.07370651236761,
+      3.0076156202438926,
+      95.78339953343888
+    ],
+    "aim": [
+      87,
+      2.855168104171753,
+      94.78179168701172
+    ],
+    "batch": [
+      [
+        "campRangeBoards",
+        5
+      ],
+      [
+        "campRangeCentres",
+        5
+      ],
+      [
+        "",
+        5
+      ]
+    ]
+  },
+  "candidateCourse": {
+    "drawCalls": 2,
+    "triangles": 340,
+    "camera": [
+      80.07370651236761,
+      3.0076156202438926,
+      95.78339953343888
+    ],
+    "aim": [
+      87,
+      2.855168104171753,
+      94.78179168701172
+    ],
+    "batch": [
+      [
+        "campRangeBoards",
+        10
+      ],
+      [
+        "campRangePoles",
+        5
+      ]
+    ]
+  },
+  "courseRaster": {
+    "size": [
+      844,
+      390
+    ],
+    "changedPixels": 0,
+    "meanAbsoluteRGB8PerChannel": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "coursePixelHash": "ff825083265c1d3bc39ef4a50ba126d16fda0b183382f9d5a1916fad619f9d1a",
+  "artComparison": "camp-course.jpg",
+  "sourceSHA256": {
+    "game/src/chapters/camp-range.js": "6a8166930f869ea809c9f0eb9ef2f0c3ea90c458ee1c8c4bdbdec2416dc75792",
+    "game/src/chapters/camp-race.js": "5af97a6339c2e515ae9c4733afb24c30fe526b3520bd1c2f779120651d0e13a5",
+    "game/src/chapters/camp-activities.js": "2e35c080c4e2605526016b891775598e8b6690a469f55d7a292b26db2cf7229d",
+    "game/tools/accept_camp_range.cjs": "16f6b68817e031f25142d3d5014d00d8bb4abb11863eff943505991d1aec0bb7"
+  },
+  "entryCases": {
+    "shoot-basic": {
+      "pass": true,
+      "checks": 19,
+      "errors": []
+    },
+    "shoot-advanced": {
+      "pass": true,
+      "checks": 10,
+      "errors": []
+    },
+    "shoot-fail": {
+      "pass": true,
+      "checks": 10,
+      "errors": []
+    },
+    "stars-basic": {
+      "pass": true,
+      "checks": 8,
+      "errors": []
+    },
+    "stars-advanced": {
+      "pass": true,
+      "checks": 13,
+      "errors": []
+    },
+    "stars-recovery": {
+      "pass": true,
+      "checks": 18,
+      "errors": []
+    },
+    "shoot-touch": {
+      "pass": true,
+      "checks": 11,
+      "errors": []
+    },
+    "stars-touch": {
+      "pass": true,
+      "checks": 10,
+      "errors": []
+    }
+  },
+  "unloadRegression": {
+    "pass": true,
+    "label": "unloading the region disposes every course instance batch exactly once",
+    "detail": {
+      "expected": [
+        "campRaceFlags",
+        "campRacePoles",
+        "campRangeBoards",
+        "campRangePoles",
+        "campRideFlags",
+        "campRidePoles",
+        "campStarCairn"
+      ],
+      "actual": [
+        "campRaceFlags",
+        "campRacePoles",
+        "campRangeBoards",
+        "campRangePoles",
+        "campRideFlags",
+        "campRidePoles",
+        "campStarCairn"
+      ]
+    }
+  }
+}

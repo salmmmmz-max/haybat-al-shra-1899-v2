@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+  "releaseStamp": "0.0.0-9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+  "engine": "Chromium headless shell 151.0.7922.34 (Playwright revision 1234, SwiftShader)",
+  "viewport": {
+    "cssPixels": [
+      568,
+      320
+    ],
+    "deviceScaleFactor": 0.5,
+    "touch": true
+  },
+  "route": "Ordinary production menus, a campaign save, four persistent save copies and a separate training session. Real-time rendered rounds and touch input.",
+  "outcome": {
+    "check": "production-combat-navigation",
+    "pass": true,
+    "engine": "chromium",
+    "persistentCopies": 4,
+    "round": "٢/٢",
+    "restart": "٠/٢",
+    "changedDrill": "shove",
+    "resumedStory": "c2_ration",
+    "sessionSurvivedReload": true,
+    "blockedAndRetriedEntries": [
+      "practice",
+      "combat"
+    ]
+  },
+  "pageErrors": 0,
+  "sourceChecksums": {
+    "checkTrialsSha256": "241b0a4790ca22497e2aadfb0c9f81261b65f85c35cd6e201e8a7092e7888f53",
+    "combatRouteSha256": "6040bdf15155ee1ead2d255da833be8cd6697035deceb7d0fb762890903b1bfd",
+    "gameJsSha256": "2071772579bdc873cd7b78bf7d088030eb9da783eb4501c9d9da5d590ce7fb28"
+  },
+  "command": "node tools/check_trials.cjs --combat-only",
+  "scope": "Local signed release build. This gate covers the combat training route; physical iPhone input and rendering remain outside this Chromium measurement."
+}

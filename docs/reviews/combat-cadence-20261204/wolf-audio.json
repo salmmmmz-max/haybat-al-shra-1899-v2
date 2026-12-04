@@ -1,0 +1,52 @@
+{
+  "baseline": "f314c86",
+  "measurement": "Web Audio source start plus the loudest 10 ms of the decoded playback window, divided by actual playback rate, relative to the animation contact. Timing limit 20 ms, duplicate interval 80 ms. Reverse paw contact is observed independently on all rendered vertices weighted at least 99.9% to the foot-end bone.",
+  "reproduce": {
+    "assetsFromGameDirectory": "node tools/assets.mjs sfx_wolf_paw_2 sfx_wolf_yelp_1 sfx_wolf_yelp_2",
+    "simulationFromGameDirectory": "node tools/build.mjs --dev --harness && node tools/check_sync.cjs --only wolfduel",
+    "alternateSeed": "--seed 71",
+    "ordinaryEntry": "844×390 Chromium, /?try=wolf&dev=1&seed=71&q=medium; tap واجه ذيب الحزم, allow c1_ridge to start, feed a strike 0.30 s after each wolf:lunge at 60 Hz. Sample the active hit animation weight after every tick."
+  },
+  "recordings": [
+    {"file": "sfx_wolf_paw_2", "source": "Fantozzi SandR3 sand footstep, edited by qubodup, CC0", "peakMsBeforeAfter": [23, 14]},
+    {"file": "sfx_wolf_yelp_1", "source": "pauliuw dog_sad canine Foley, CC0", "peakMsBeforeAfter": [86, 12]},
+    {"file": "sfx_wolf_yelp_2", "source": "pauliuw dog_sad canine Foley, CC0", "peakMsBeforeAfter": [318, 14]}
+  ],
+  "chromiumDuel": {
+    "A10Before": {"contacts": 150, "starts": 150, "doubles": 2, "maxOffsetMs": 23},
+    "A10After": {"contacts": 150, "starts": 150, "doubles": 0, "extra": 0, "maxOffsetMs": 14},
+    "A10AlternateAfter": {"contacts": 92, "starts": 92, "doubles": 0, "extra": 0, "maxOffsetMs": 16},
+    "D8Before": {"events": 4, "starts": 4, "matchedWithin300Ms": 2, "lateTakePeakMs": 319},
+    "D8AfterBothSeeds": {"events": 4, "starts": 4, "matchedWithin20Ms": 4, "maxOffsetMs": 14}
+  },
+  "ordinaryRidge": {
+    "lightRepel": {"peakMsBeforeAfter": [86.49, 12.07], "firstHitPoseMsBoth": 16.67},
+    "heavyRepel": {"peakMsBeforeAfter": [319.90, 14.08], "firstHitPoseMsBoth": 16.67},
+    "retreat": {"afterHeavyRepelMs": 600, "peakMsBeforeAfter": [86.07, 12.01]}
+  },
+  "wpeReverseRightHind": {
+    "isolatedChange": "Same corrected recordings and decoder alignment, same early stride in both runs. Four extra fully weighted material points sample rolled right-hind sole clearance for backward sound detection. The support solver retains its original points.",
+    "firstThreeObservedContactMs": [729.46, 840.62, 1081.52],
+    "before": {"contacts": 94, "starts": 96, "extra": 2, "maxOffsetMs": 29},
+    "after": {"contacts": 94, "starts": 94, "extra": 0, "doubles": 0, "maxOffsetMs": 14},
+    "alternateAfter": {"contacts": 92, "starts": 92, "extra": 0, "doubles": 0, "maxOffsetMs": 16},
+    "oldFalseRearmClearanceCm": [
+      {"sceneSeconds": 21.100, "originalEstimate": 3.27, "skinnedSole": 3.01},
+      {"sceneSeconds": 21.367, "originalEstimate": 3.24, "skinnedSole": 3.05}
+    ],
+    "rearmThresholdCm": 3.2,
+    "yelpsAfter": {"events": 4, "starts": 4, "maxOffsetMs": 14}
+  },
+  "pairedDecoderCheck": {
+    "commandsFromGameDirectory": [
+      "node tools/check_sync.cjs --only wolfduel --seed 71 --browser chromium --label wolf-chromium",
+      "node tools/check_sync.cjs --only wolfduel --seed 71 --browser webkit --label wolf-webkit"
+    ],
+    "files": ["sfx_whiff_1", "sfx_whiff_2", "sfx_wolf_lunge_1", "sfx_wolf_lunge_2", "sfx_wolf_bite"],
+    "wpeBefore": {"D2StaffSwingMs": 25, "D5JawOpenBarkMs": 25, "D6JawClosureSnapMs": 25},
+    "chromiumBefore": {"D2StaffSwingMs": 0, "D5JawOpenBarkMs": 0, "D6JawClosureSnapMs": 0},
+    "bothAfter": {"D2StaffSwings": 2, "D5Barks": 4, "D6Snaps": 1, "maximumAbsoluteOffsetTheseRowsMs": 0, "A10PawContacts": 94, "A10PeakOffsetMaxMs": 14, "D8Yelps": 4, "D8PeakOffsetMaxMs": 14, "totalVoices": 125, "missing": 0, "dropped": 0, "peakConcurrent": 6},
+    "mechanism": "The Linux WPE decoder retained 1105 priming samples at 44.1 kHz in these five recordings. Their authentic openings have at least 2.08% of the energy 25 ms later. The bounded leading-silence and surplus-duration checks leave their natural attacks in place when already decoded gaplessly."
+  },
+  "scope": "Decoded graph and physical-animation measurements on Linux browser engines. Device speaker latency and subjective iPhone listening were not measured."
+}

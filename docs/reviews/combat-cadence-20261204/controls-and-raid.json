@@ -1,0 +1,313 @@
+{
+  "release": "9b99229d0735ee5f63c53b9dffb65e6b64225c60",
+  "browser": "Chromium, software GL. Two-touch events were emitted through the browser touch dispatcher. Physical handset and gamepad hardware were outside this run.",
+  "K18Quiet": {
+    "pass": true,
+    "surfaces": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "totalMs": 26,
+        "dispatchMs": 7,
+        "appMs": 19,
+        "guardHeld": true,
+        "dodgeDirection": {
+          "x": 0,
+          "y": -1
+        },
+        "fastSwipeDodges": 2,
+        "slowDragLooks": 9,
+        "secondFingerHeldGuard": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "totalMs": 29,
+        "dispatchMs": 13,
+        "appMs": 17,
+        "guardHeld": true,
+        "dodgeDirection": {
+          "x": 0,
+          "y": -1
+        },
+        "fastSwipeDodges": 2,
+        "slowDragLooks": 9,
+        "secondFingerHeldGuard": true
+      }
+    ]
+  },
+  "K18ThresholdMs": 150,
+  "K18QuietConditions": "Other browser workers explicitly suspended or finished; no other runnable Chromium/WebKit process immediately before launch. Components are rounded separately.",
+  "K18EarlierContended": {
+    "candidate": "Pre-jitter integrated combat with loop blob 6db91cb155d3196f5d2783d18bf4e17991aa24d2",
+    "measurements": {
+      "pass": false,
+      "surfaces": [
+        {
+          "viewport": [
+            844,
+            390
+          ],
+          "totalMs": 610,
+          "dispatchMs": 556,
+          "appMs": 54,
+          "guardHeld": true,
+          "dodgeDirection": {
+            "x": 0,
+            "y": -1
+          },
+          "fastSwipeDodges": 2,
+          "slowDragLooks": 10,
+          "secondFingerHeldGuard": true
+        },
+        {
+          "viewport": [
+            390,
+            844
+          ],
+          "totalMs": 142,
+          "dispatchMs": 89,
+          "appMs": 52,
+          "guardHeld": true,
+          "dodgeDirection": {
+            "x": 0,
+            "y": -1
+          },
+          "fastSwipeDodges": 2,
+          "slowDragLooks": 10,
+          "secondFingerHeldGuard": true
+        }
+      ]
+    }
+  },
+  "K04Touch": {
+    "pass": true,
+    "surfaces": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "rotated": false,
+        "slowDrag": {
+          "dodges": 0,
+          "looks": 13
+        },
+        "flick": {
+          "dodges": 1,
+          "dir": {
+            "x": -0.99,
+            "y": 0.11
+          }
+        },
+        "strikeTap": {
+          "swings": 1,
+          "looks": 0
+        },
+        "releasedOnBlur": true,
+        "recovered": true,
+        "buttonLabel": "اضرب",
+        "keyHint": "J",
+        "ok": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "rotated": true,
+        "slowDrag": {
+          "dodges": 0,
+          "looks": 13
+        },
+        "flick": {
+          "dodges": 1,
+          "dir": {
+            "x": -0.99,
+            "y": 0.11
+          }
+        },
+        "strikeTap": {
+          "swings": 1,
+          "looks": 0
+        },
+        "releasedOnBlur": true,
+        "recovered": true,
+        "buttonLabel": "اضرب",
+        "keyHint": "J",
+        "ok": true
+      }
+    ]
+  },
+  "R05": {
+    "pass": true,
+    "saved": [
+      "spare",
+      "ransom"
+    ],
+    "readLater": true
+  },
+  "R06": {
+    "pass": true,
+    "fencerAllWonAtHelp0": true,
+    "masherLostWave3Seeds": "3/6",
+    "masherLostDuelSeeds": "1/6",
+    "masherThenWonWithHelp": true,
+    "masherWinsAtHelp3": true,
+    "undefeatedSkilledFights": 8,
+    "maximumAssistanceWins": 8,
+    "firstLossSeedsWadi": [
+      2,
+      5,
+      6
+    ],
+    "firstLossSeedsLeader": [
+      3
+    ]
+  },
+  "baselineClockDiagnostic": {
+    "revision": "f314c869fe07dac4af7da7bba886dd624456beda",
+    "ratesHz": [
+      20,
+      30,
+      60,
+      120
+    ],
+    "originalReactiveBot": [
+      33,
+      35,
+      35,
+      36
+    ],
+    "reactiveBotSampledOncePerNativeTick": [
+      33,
+      35,
+      35,
+      35
+    ],
+    "identicalSimulationTime": {
+      "seconds": 66.18,
+      "strikeCount": [
+        32,
+        35,
+        34,
+        36
+      ]
+    },
+    "interpretation": "Native bot sampling removes the extra 120 Hz strike on this seed. One matched guard replay still changed from parry at 60 Hz to damage at 20 Hz on stock. A separate capture of the normal leader duel exposed a 20 Hz blade-contact gap. Timing and difficulty criteria were kept."
+  },
+  "testCommands": [
+    "node tools/build.mjs --dev --harness",
+    "node tools/accept_combat.cjs --only K-04_touch,K-18_touch --skip-inpage --verbose (run in separate sessions for the quiet test)",
+    "node tools/accept_raid.cjs --only R-05,R-06 --verbose",
+    "node tools/check_technique_controls.cjs"
+  ],
+  "techniqueAndGuide": {
+    "pass": true,
+    "inputEdges": [
+      {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "trustedTouches": 7,
+        "independentOwners": true,
+        "cameraInput": 0,
+        "keyboardL": true,
+        "immediateStrike": true,
+        "modalRelease": true,
+        "blurRelease": true,
+        "pointerCancelRelease": true,
+        "lostCaptureRelease": true
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "trustedTouches": 7,
+        "independentOwners": true,
+        "cameraInput": 0,
+        "keyboardL": true,
+        "immediateStrike": true,
+        "modalRelease": true,
+        "blurRelease": true,
+        "pointerCancelRelease": true,
+        "lostCaptureRelease": true
+      }
+    ],
+    "layouts": [
+      {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "notch": false,
+        "textScale": 1.3,
+        "fails": []
+      },
+      {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "notch": true,
+        "textScale": 1.3,
+        "fails": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "notch": false,
+        "textScale": 1.3,
+        "fails": []
+      },
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "notch": true,
+        "textScale": 1.3,
+        "fails": []
+      }
+    ],
+    "parryWindows": [
+      {
+        "earned": true,
+        "acceptedShoveWithGuardHeld": true,
+        "expiredHintCleared": true
+      },
+      {
+        "earned": true,
+        "acceptedShoveWithGuardHeld": true,
+        "expiredHintCleared": true
+      }
+    ],
+    "gamepad": {
+      "input": "emulated standard Gamepad API",
+      "opening": {
+        "device": "gamepad",
+        "prompt": "X للردّ أو LT للدفع",
+        "badges": [
+          "X",
+          "B",
+          "A",
+          "LT"
+        ]
+      },
+      "starts": [
+        "shove",
+        "break"
+      ],
+      "heldAfterDisconnect": []
+    },
+    "pageErrors": []
+  }
+}
