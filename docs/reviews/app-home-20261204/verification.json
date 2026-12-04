@@ -1,0 +1,27 @@
+{
+  "pass": true,
+  "baseCommit": "63569aa2be5bc8620e26bb4f9b2735b9d755a1a8",
+  "branch": "codex/app-home-20261204",
+  "latestLocalBuild": "0.0.0-mx8e2pas",
+  "source": "source-sha256.json",
+  "reports": {
+    "app": "app-acceptance.json",
+    "ui": "final-ui-acceptance.json",
+    "entry": "entry-production.json",
+    "unit": "unit.json",
+    "budget": "budget.json"
+  },
+  "uiFlows": 6,
+  "trustedTouches": 52,
+  "updateFailureCases": 4,
+  "saveReloadPaths": 4,
+  "unitTests": 191,
+  "stableUrl": "https://haybat-al-shra-1899-v2-play.vercel.app/",
+  "deploymentVerification": "Exact remote commit, READY preview and alias/protection verification are recorded in the draft pull request after publishing.",
+  "limits": [
+    "Physical iPhone installation deferred by owner.",
+    "Standalone state simulated in Chromium, not OS chrome proof.",
+    "No physical-phone performance or hearing claim.",
+    "Different executed build stamps are retained per acceptance group."
+  ]
+}

@@ -1,0 +1,1235 @@
+{
+  "pass": true,
+  "build": "0.0.0-mx8e2pas",
+  "renderer": "Chromium/SwiftShader; trusted browser touch input; no physical iPhone/Safari installation or OS chrome claim",
+  "source": {
+    "src/ui/menus.js": "ba16c72cd330f6131ecb591a99e6a286b33fa213d8184a4cf123090cbe8ba894",
+    "src/ui/app-panel.js": "92a32a7ff11cd676cabd8e5046214dc5cffc72bb7adb0fb752d8b3c563e75b82",
+    "src/ui/styles.css": "8cc395bcb6ecf6b41072b1b70754bddf7a02aeb7e22342ec93a5678e61a9dd38",
+    "tools/build.mjs": "3ccaf177a60df5f6c884d7c479c58e10a96e90ff9826c8dea0c6db0976e0167e"
+  },
+  "cases": [
+    {
+      "id": "ui-568",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "textScale": 1.3,
+      "entries": [
+        {
+          "entry": "story",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 221.28125,
+                "y": 148.5,
+                "width": 125.4375,
+                "height": 44,
+                "top": 148.5,
+                "right": 346.71875,
+                "bottom": 192.5,
+                "left": 221.28125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل الرحلة",
+              "width": 151,
+              "height": 50,
+              "rect": {
+                "x": 392.8125,
+                "y": 196.5,
+                "width": 151.1875,
+                "height": 50,
+                "top": 196.5,
+                "right": 544,
+                "bottom": 246.5,
+                "left": 392.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "ابدأ الرحلة",
+              "width": 151,
+              "height": 50,
+              "rect": {
+                "x": 216.8125,
+                "y": 196.5,
+                "width": 151.1875,
+                "height": 50,
+                "top": 196.5,
+                "right": 368,
+                "bottom": 246.5,
+                "left": 216.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "العالم",
+              "width": 151,
+              "height": 50,
+              "rect": {
+                "x": 40.8125,
+                "y": 196.5,
+                "width": 151.1875,
+                "height": 50,
+                "top": 196.5,
+                "right": 192,
+                "bottom": 246.5,
+                "left": 40.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أنشطة المضرب",
+              "width": 151,
+              "height": 66,
+              "rect": {
+                "x": 392.8125,
+                "y": 254.5,
+                "width": 151.1875,
+                "height": 65.75,
+                "top": 254.5,
+                "right": 544,
+                "bottom": 320.25,
+                "left": 392.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الفصول",
+              "width": 151,
+              "height": 66,
+              "rect": {
+                "x": 216.8125,
+                "y": 254.5,
+                "width": 151.1875,
+                "height": 65.75,
+                "top": 254.5,
+                "right": 368,
+                "bottom": 320.25,
+                "left": 216.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 151,
+              "height": 66,
+              "rect": {
+                "x": 40.8125,
+                "y": 254.5,
+                "width": 151.1875,
+                "height": 65.75,
+                "top": 254.5,
+                "right": 192,
+                "bottom": 320.25,
+                "left": 40.8125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 163,
+              "height": 44,
+              "rect": {
+                "x": 366.671875,
+                "y": 70.236328125,
+                "width": 163.328125,
+                "height": 44,
+                "top": 70.236328125,
+                "right": 530,
+                "bottom": 114.236328125,
+                "left": 366.671875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 202.328125,
+                "y": 70.236328125,
+                "width": 164.34375,
+                "height": 44,
+                "top": 70.236328125,
+                "right": 366.671875,
+                "bottom": 114.236328125,
+                "left": 202.328125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 38,
+                "y": 70.236328125,
+                "width": 164.328125,
+                "height": 44,
+                "top": 70.236328125,
+                "right": 202.328125,
+                "bottom": 114.236328125,
+                "left": 38
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 97,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 96,
+            "trustedTouch": true
+          },
+          "trustedTouches": 7,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        },
+        {
+          "entry": "world",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 221.28125,
+                "y": 148.5,
+                "width": 125.4375,
+                "height": 44,
+                "top": 148.5,
+                "right": 346.71875,
+                "bottom": 192.5,
+                "left": 221.28125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل العالم",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 312.609375,
+                "y": 196.5,
+                "width": 221.390625,
+                "height": 50,
+                "top": 196.5,
+                "right": 534,
+                "bottom": 246.5,
+                "left": 312.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أنشطة المضرب",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 58.609375,
+                "y": 196.5,
+                "width": 221.390625,
+                "height": 50,
+                "top": 196.5,
+                "right": 280,
+                "bottom": 246.5,
+                "left": 58.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "رحلة ضاري",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 312.609375,
+                "y": 254.5,
+                "width": 221.390625,
+                "height": 50,
+                "top": 254.5,
+                "right": 534,
+                "bottom": 304.5,
+                "left": 312.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 58.609375,
+                "y": 254.5,
+                "width": 221.390625,
+                "height": 50,
+                "top": 254.5,
+                "right": 280,
+                "bottom": 304.5,
+                "left": 58.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 163,
+              "height": 44,
+              "rect": {
+                "x": 366.671875,
+                "y": 76,
+                "width": 163.328125,
+                "height": 44,
+                "top": 76,
+                "right": 530,
+                "bottom": 120,
+                "left": 366.671875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 202.328125,
+                "y": 76,
+                "width": 164.34375,
+                "height": 44,
+                "top": 76,
+                "right": 366.671875,
+                "bottom": 120,
+                "left": 202.328125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 38,
+                "y": 76,
+                "width": 164.328125,
+                "height": 44,
+                "top": 76,
+                "right": 202.328125,
+                "bottom": 120,
+                "left": 38
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 97,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 96,
+            "trustedTouch": true
+          },
+          "trustedTouches": 9,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        },
+        {
+          "entry": "trial",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 221.28125,
+                "y": 143.75,
+                "width": 125.4375,
+                "height": 44,
+                "top": 143.75,
+                "right": 346.71875,
+                "bottom": 187.75,
+                "left": 221.28125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل التجربة",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 312.609375,
+                "y": 196,
+                "width": 221.390625,
+                "height": 50,
+                "top": 196,
+                "right": 534,
+                "bottom": 246,
+                "left": 312.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "ادخل العالم",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 58.609375,
+                "y": 196,
+                "width": 221.390625,
+                "height": 50,
+                "top": 196,
+                "right": 280,
+                "bottom": 246,
+                "left": 58.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "رحلة ضاري",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 312.609375,
+                "y": 254,
+                "width": 221.390625,
+                "height": 50,
+                "top": 254,
+                "right": 534,
+                "bottom": 304,
+                "left": 312.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 58.609375,
+                "y": 254,
+                "width": 221.390625,
+                "height": 50,
+                "top": 254,
+                "right": 280,
+                "bottom": 304,
+                "left": 58.609375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 163,
+              "height": 44,
+              "rect": {
+                "x": 366.671875,
+                "y": 76,
+                "width": 163.328125,
+                "height": 44,
+                "top": 76,
+                "right": 530,
+                "bottom": 120,
+                "left": 366.671875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 202.328125,
+                "y": 76,
+                "width": 164.34375,
+                "height": 44,
+                "top": 76,
+                "right": 366.671875,
+                "bottom": 120,
+                "left": 202.328125
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 164,
+              "height": 44,
+              "rect": {
+                "x": 38,
+                "y": 76,
+                "width": 164.328125,
+                "height": 44,
+                "top": 76,
+                "right": 202.328125,
+                "bottom": 120,
+                "left": 38
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 97,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 96,
+            "trustedTouch": true
+          },
+          "trustedTouches": 10,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        }
+      ],
+      "serviceWorkers": 0,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "id": "ui-390",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textScale": 1.3,
+      "entries": [
+        {
+          "entry": "story",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 154.484375,
+                "y": 359.28125,
+                "width": 44,
+                "height": 125.4375,
+                "top": 359.28125,
+                "right": 198.484375,
+                "bottom": 484.71875,
+                "left": 154.484375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل الرحلة",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 566.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 566.8125,
+                "right": 124,
+                "bottom": 772,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "ابدأ الرحلة",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 330.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 330.8125,
+                "right": 124,
+                "bottom": 536,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "العالم",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 94.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 94.8125,
+                "right": 124,
+                "bottom": 300,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أنشطة المضرب",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 566.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 566.8125,
+                "right": 66,
+                "bottom": 772,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الفصول",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 330.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 330.8125,
+                "right": 66,
+                "bottom": 536,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 205,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 94.8125,
+                "width": 50,
+                "height": 205.1875,
+                "top": 94.8125,
+                "right": 66,
+                "bottom": 300,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 174,
+              "height": 44,
+              "rect": {
+                "x": 260.38232421875,
+                "y": 510,
+                "width": 44,
+                "height": 174,
+                "top": 510,
+                "right": 304.38232421875,
+                "bottom": 684,
+                "left": 260.38232421875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260.38232421875,
+                "y": 335,
+                "width": 44,
+                "height": 175,
+                "top": 335,
+                "right": 304.38232421875,
+                "bottom": 510,
+                "left": 260.38232421875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260.38232421875,
+                "y": 160,
+                "width": 44,
+                "height": 175,
+                "top": 160,
+                "right": 304.38232421875,
+                "bottom": 335,
+                "left": 260.38232421875
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "trustedTouches": 7,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        },
+        {
+          "entry": "world",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 154.484375,
+                "y": 359.28125,
+                "width": 44,
+                "height": 125.4375,
+                "top": 359.28125,
+                "right": 198.484375,
+                "bottom": 484.71875,
+                "left": 154.484375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل العالم",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 450.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 450.609375,
+                "right": 124,
+                "bottom": 672,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أنشطة المضرب",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 196.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 196.609375,
+                "right": 124,
+                "bottom": 418,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "رحلة ضاري",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 450.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 450.609375,
+                "right": 66,
+                "bottom": 672,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 196.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 196.609375,
+                "right": 66,
+                "bottom": 418,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 174,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 510,
+                "width": 44,
+                "height": 174,
+                "top": 510,
+                "right": 304,
+                "bottom": 684,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 335,
+                "width": 44,
+                "height": 175,
+                "top": 335,
+                "right": 304,
+                "bottom": 510,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 160,
+                "width": 44,
+                "height": 175,
+                "top": 160,
+                "right": 304,
+                "bottom": 335,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "trustedTouches": 9,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        },
+        {
+          "entry": "trial",
+          "titleFit": [
+            {
+              "id": "app-entry",
+              "text": "وش تغيّر؟",
+              "width": 125,
+              "height": 44,
+              "rect": {
+                "x": 158.984375,
+                "y": 359.28125,
+                "width": 44,
+                "height": 125.4375,
+                "top": 359.28125,
+                "right": 202.984375,
+                "bottom": 484.71875,
+                "left": 158.984375
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "أكمل التجربة",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 450.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 450.609375,
+                "right": 124,
+                "bottom": 672,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "ادخل العالم",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 74,
+                "y": 196.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 196.609375,
+                "right": 124,
+                "bottom": 418,
+                "left": 74
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "رحلة ضاري",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 450.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 450.609375,
+                "right": 66,
+                "bottom": 672,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "",
+              "text": "الإعدادات",
+              "width": 221,
+              "height": 50,
+              "rect": {
+                "x": 16,
+                "y": 196.609375,
+                "width": 50,
+                "height": 221.390625,
+                "top": 196.609375,
+                "right": 66,
+                "bottom": 418,
+                "left": 16
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "tabs": [
+            {
+              "id": "app-tab-changes",
+              "text": "وش تغيّر؟",
+              "width": 174,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 510,
+                "width": 44,
+                "height": 174,
+                "top": 510,
+                "right": 304,
+                "bottom": 684,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-install",
+              "text": "ثبت اللعبة",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 335,
+                "width": 44,
+                "height": 175,
+                "top": 335,
+                "right": 304,
+                "bottom": 510,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            },
+            {
+              "id": "app-tab-save",
+              "text": "نقل الحفظ",
+              "width": 175,
+              "height": 44,
+              "rect": {
+                "x": 260,
+                "y": 160,
+                "width": 44,
+                "height": 175,
+                "top": 160,
+                "right": 304,
+                "bottom": 335,
+                "left": 260
+              },
+              "visible": true,
+              "textFits": true,
+              "reachable": true,
+              "blockedBy": null
+            }
+          ],
+          "changeScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "installScroll": {
+            "needed": true,
+            "before": 0,
+            "after": 140,
+            "trustedTouch": true
+          },
+          "trustedTouches": 10,
+          "uiScroll": [
+            0,
+            0
+          ],
+          "focusRestored": true,
+          "sameOrigin": true
+        }
+      ],
+      "serviceWorkers": 0,
+      "errors": [],
+      "pass": true
+    }
+  ]
+}

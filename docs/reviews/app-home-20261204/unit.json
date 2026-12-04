@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "tests": 191,
+  "failed": 0,
+  "command": "npm test",
+  "tail": [
+    "✔ world save: normalize migrates readable worlds and drops every bad field (0.29545ms)",
+    "ℹ tests 191",
+    "ℹ suites 0",
+    "ℹ pass 191",
+    "ℹ fail 0",
+    "ℹ cancelled 0",
+    "ℹ skipped 0",
+    "ℹ todo 0",
+    "ℹ duration_ms 1958.047454"
+  ]
+}

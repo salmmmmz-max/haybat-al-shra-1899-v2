@@ -1,0 +1,305 @@
+{
+  "rows": [
+    {
+      "id": "app-entry",
+      "text": "وش تغيّر؟",
+      "width": 125,
+      "height": 44,
+      "rect": {
+        "x": 281.28125,
+        "y": 112.5,
+        "width": 125.4375,
+        "height": 44,
+        "top": 112.5,
+        "right": 406.71875,
+        "bottom": 156.5,
+        "left": 281.28125
+      },
+      "visible": true,
+      "textFits": true,
+      "reachable": true,
+      "blockedBy": null
+    },
+    {
+      "id": "",
+      "text": "أكمل العالم",
+      "width": 221,
+      "height": 50,
+      "rect": {
+        "x": 372.609375,
+        "y": 160.5,
+        "width": 221.390625,
+        "height": 50,
+        "top": 160.5,
+        "right": 594,
+        "bottom": 210.5,
+        "left": 372.609375
+      },
+      "visible": false,
+      "textFits": true,
+      "reachable": true,
+      "blockedBy": null
+    },
+    {
+      "id": "",
+      "text": "أنشطة المضرب",
+      "width": 221,
+      "height": 50,
+      "rect": {
+        "x": 118.609375,
+        "y": 160.5,
+        "width": 221.390625,
+        "height": 50,
+        "top": 160.5,
+        "right": 340,
+        "bottom": 210.5,
+        "left": 118.609375
+      },
+      "visible": true,
+      "textFits": true,
+      "reachable": true,
+      "blockedBy": null
+    },
+    {
+      "id": "",
+      "text": "رحلة ضاري",
+      "width": 221,
+      "height": 50,
+      "rect": {
+        "x": 372.609375,
+        "y": 218.5,
+        "width": 221.390625,
+        "height": 50,
+        "top": 218.5,
+        "right": 594,
+        "bottom": 268.5,
+        "left": 372.609375
+      },
+      "visible": false,
+      "textFits": true,
+      "reachable": true,
+      "blockedBy": null
+    },
+    {
+      "id": "",
+      "text": "الإعدادات",
+      "width": 221,
+      "height": 50,
+      "rect": {
+        "x": 118.609375,
+        "y": 218.5,
+        "width": 221.390625,
+        "height": 50,
+        "top": 218.5,
+        "right": 340,
+        "bottom": 268.5,
+        "left": 118.609375
+      },
+      "visible": true,
+      "textFits": true,
+      "reachable": true,
+      "blockedBy": null
+    }
+  ],
+  "geometry": {
+    "inner": [
+      568,
+      320
+    ],
+    "scroll": [
+      0,
+      0
+    ],
+    "visualViewport": {
+      "width": 568,
+      "height": 320,
+      "left": 0,
+      "top": 0,
+      "scale": 1
+    },
+    "nodes": [
+      {
+        "selector": "html",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 568,
+          "height": 320,
+          "top": 0,
+          "right": 568,
+          "bottom": 320,
+          "left": 0
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          568,
+          320
+        ],
+        "clientSize": [
+          568,
+          320
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": "body",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 568,
+          "height": 320,
+          "top": 0,
+          "right": 568,
+          "bottom": 320,
+          "left": 0
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          568,
+          320
+        ],
+        "clientSize": [
+          568,
+          320
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": "#stage",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 568,
+          "height": 320,
+          "top": 0,
+          "right": 568,
+          "bottom": 320,
+          "left": 0
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          568,
+          320
+        ],
+        "clientSize": [
+          568,
+          320
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": "#ui",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 568,
+          "height": 320,
+          "top": 0,
+          "right": 568,
+          "bottom": 320,
+          "left": 0
+        },
+        "scroll": [
+          -60,
+          36
+        ],
+        "scrollSize": [
+          628,
+          356
+        ],
+        "clientSize": [
+          568,
+          320
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": ".menu.on",
+        "rect": {
+          "x": 60,
+          "y": -36,
+          "width": 568,
+          "height": 320,
+          "top": -36,
+          "right": 628,
+          "bottom": 284,
+          "left": 60
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          568,
+          320
+        ],
+        "clientSize": [
+          568,
+          320
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": ".menu.on .tt",
+        "rect": {
+          "x": 123.5625,
+          "y": -17.609375,
+          "width": 440.875,
+          "height": 126.109375,
+          "top": -17.609375,
+          "right": 564.4375,
+          "bottom": 108.5,
+          "left": 123.5625
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          441,
+          126
+        ],
+        "clientSize": [
+          441,
+          126
+        ],
+        "transform": "none"
+      },
+      {
+        "selector": ".menu.on .btns",
+        "rect": {
+          "x": 94,
+          "y": 160.5,
+          "width": 500,
+          "height": 108,
+          "top": 160.5,
+          "right": 594,
+          "bottom": 268.5,
+          "left": 94
+        },
+        "scroll": [
+          0,
+          0
+        ],
+        "scrollSize": [
+          500,
+          108
+        ],
+        "clientSize": [
+          500,
+          108
+        ],
+        "transform": "none"
+      }
+    ]
+  }
+}

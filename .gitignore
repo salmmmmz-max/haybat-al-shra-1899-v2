@@ -5,3 +5,4 @@ dist
 *.log
 .audit
 app/public/chunks/
+app/public/app-release.json

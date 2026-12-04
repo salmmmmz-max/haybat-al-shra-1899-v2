@@ -2,5 +2,16 @@
   "framework": null,
   "installCommand": "cd game && npm ci",
   "buildCommand": "cd game && node tools/build.mjs && node tools/gate_budget.cjs --static",
-  "outputDirectory": "app/public"
+  "outputDirectory": "app/public",
+  "headers": [
+    { "source": "/", "headers": [{ "key": "Cache-Control", "value": "private, no-cache, must-revalidate" }] },
+    { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "private, no-cache, must-revalidate" }] },
+    { "source": "/world.html", "headers": [{ "key": "Cache-Control", "value": "private, no-cache, must-revalidate" }] },
+    { "source": "/manifest.webmanifest", "headers": [
+      { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+      { "key": "Cache-Control", "value": "private, no-cache, must-revalidate" }
+    ] },
+    { "source": "/app-release.json", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }] }
+  ]
 }
