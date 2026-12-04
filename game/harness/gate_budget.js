@@ -18,6 +18,7 @@
  */
 import * as THREE from 'three';
 import { installWorld } from '../src/systems/world.js';
+import { startStray } from '../src/systems/world-progress.js';
 import { FLAG_DEFAULTS } from '../src/systems/director.js';
 import { LEVELS } from '../src/chapters/levels.js';
 import { animalModule, createQuadruped } from '../src/actors/quadruped.js';
@@ -148,7 +149,11 @@ export async function run(G) {
     const stray = beat === 'w_stray';
     W.progress.stage = stray ? 'free' : beat.slice(2);
     if (beat !== 'w_night' && beat !== 'w_free') { W.progress.day = 1; W.progress.phase = 'morning'; }
-    if (stray) W.progress.stray.active = { seed: 1899, leg, wrong: false, errors: 0, elapsed: 60 };
+    if (stray) {
+      const run = startStray(W.progress, 1899);
+      if (!run) throw new Error('Could not stage the stray activity');
+      Object.assign(run, { leg, checkpoint: leg, elapsed: 60 });
+    }
     W.data.character.name = 'راكان';
     W.start();
     const deadline = performance.now() + 600000;

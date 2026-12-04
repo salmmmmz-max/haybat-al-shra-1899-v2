@@ -197,6 +197,23 @@ test('stray: pending decoy and timing resume, duplicate completion/reload do not
   assert.equal(finished.standing, 1);
 });
 
+test('stray: an unpaired catch cannot change a checkpoint or award a deed', () => {
+  const basic = { seed: 1899, leg: 2, wrong: false, errors: 0, elapsed: 60 };
+  for (const [trail, pending] of [
+    [basic, null],
+    [basic, { id: 'stray' }],
+    [{ ...basic, attemptId: 7 }, { id: 'guard', attemptId: 7 }],
+    [{ ...basic, attemptId: 7 }, { id: 'stray', attemptId: 8 }],
+  ]) {
+    const p = openedWorld().progress;
+    p.stray.active = { ...trail };
+    p.camp.active = pending;
+    const before = structuredClone(p);
+    assert.equal(finishStray(p), null);
+    assert.deepEqual(p, before);
+  }
+});
+
 test('slice normalizer discards out-of-range fields and unknown task/skill grants', () => {
   const data = openedWorld(), p = data.progress;
   p.hints = 3; p.skills.trade = 100;

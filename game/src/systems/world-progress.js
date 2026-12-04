@@ -129,7 +129,8 @@ export function startStray(progress, seed, option = {}) {
 export function finishStray(progress) {
   const stray = progress.stray, a = stray.active;
   if (!a || a.deferred || a.leg !== 2 || a.wrong) return null;
-  if (progress.camp?.active?.attemptId !== a.attemptId || progress.camp.active.id !== 'stray') return null;
+  const pending = progress.camp?.active;
+  if (pending?.id !== 'stray' || !between(a.attemptId, 1, Number.MAX_SAFE_INTEGER) || pending.attemptId !== a.attemptId) return null;
   a.checkpoint = 2;
   const receipt = finishCampActivity(progress, { id: 'stray', attemptId: a.attemptId, completed: true,
     elapsed: a.elapsed, errors: a.errors, damage: a.damage || 0, assisted: !!a.assisted });
