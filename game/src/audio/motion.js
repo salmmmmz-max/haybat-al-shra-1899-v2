@@ -320,7 +320,10 @@ export function installMotion(G, K) {
     cue(e.kind === 'shove' ? 'shove' : e.guarded ? 'clash' : 'hit.counter', 0, foe(e), .82);
     if (!e.guarded) voiceCue('hurt.raider', foeActor(e), 0, foe(e), .8, 3, .28);
   });
-  on('combat:bump', e => cue('shove', 0, e.other.pos, .48));
+  on('combat:bump', e => {
+    setWho(e.other.id);
+    cue('hit.body', 0, e.other.pos, 0.35);
+  });
   on('combat:hit', e => {
     setWho(e.on === 'player' ? 'hero' : (e.foe && e.foe.id) || '');
     const striker = e.on === 'player' ? e.foe && e.foe.actor : G.actors.player && G.actors.player.actor; if (striker) soften(striker, 0.45);   // (the impact masks the whoosh)

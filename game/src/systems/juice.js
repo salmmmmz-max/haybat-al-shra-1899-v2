@@ -115,8 +115,8 @@ export function createJuice(G) {
   const stats = { hitStops: 0, stopTicks: 0, stopMs: 0, slowmos: 0, sparks: 0, dust: 0, haptics: 0, vibrated: 0 };
   const android = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
-  const reducedMotion = () => !!G.save?.settings?.reduceMotion;
   const motionPreference = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const reducedMotion = () => !!(G.save?.settings?.reduceMotion || motionPreference?.matches);
   const footPairs = new WeakMap(), left = new THREE.Vector3(), right = new THREE.Vector3();
   const heroBlade = new THREE.Ray(), foeBlade = new THREE.Line3();
   const heroEnd = new THREE.Vector3(), heroPoint = new THREE.Vector3(), foePoint = new THREE.Vector3(), techniqueAt = new THREE.Vector3();
@@ -327,7 +327,7 @@ export function createJuice(G) {
       J.clothImpact(techniqueAt, p.pos, f.pos, !shove);
     }
     J.scuff(f.actor, p.actor.yaw);
-    if (!reducedMotion() && !motionPreference?.matches) {
+    if (!reducedMotion()) {
       J.hitStop(shove ? 40 : 65, f);
       if (!G.save?.settings?.reduceShake) J.shake(shove ? .12 : .20);
     }
@@ -342,8 +342,7 @@ export function createJuice(G) {
   // The existing motion-audio listener owns the yelp and wood contact; do not layer another sound.
   G.events.on('wolf:repelled', e => {
     if (!J.enabled || !e?.responsive || e.kick || G.actors.player?.item !== 'staff') return;
-    const calm = reducedMotion() || !!motionPreference?.matches;
-    if (!calm) {
+    if (!reducedMotion()) {
       J.hitStop(e.final ? 70 : 45);
       if (!G.save?.settings?.reduceShake) J.shake(e.final ? 0.28 : 0.18);
     }

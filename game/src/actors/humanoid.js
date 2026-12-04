@@ -33,7 +33,7 @@ import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math
 
 // (p6_motion: every clip the fight asks for exists on each fighter — tools/check_anim.cjs — so it needs no fallback row; an unknown
 // name still resolves to the idle, never throws)
-const FALLBACK = { run: 'walk', steady: 'idle', talk: 'idle', call: 'idle', torch: 'idle', aim: 'idle', wave: 'idle', drink: 'idle', kneel: 'sit', sit: 'idle', lie: 'sit', swing: 'idle', pull: 'idle', idle: 'walk', walk: 'idle' };
+const FALLBACK = { shoveRecoil: 'hit', run: 'walk', steady: 'idle', talk: 'idle', call: 'idle', torch: 'idle', aim: 'idle', wave: 'idle', drink: 'idle', kneel: 'sit', sit: 'idle', lie: 'sit', swing: 'idle', pull: 'idle', idle: 'walk', walk: 'idle' };
 const BONES = { handR: 'RightHand', handL: 'LeftHand', head: 'Head', hips: 'Hips', back: 'Spine01' };
 const POSES = { sit: 1, kneel: 1, lie: 1, ride: 1 };
 const HOLD = { kneel: 1, down: 1, fall: 1, situp: 1 };   // ج٣: plays once and stays on its last frame (kneeling / p2_combat: knocked down / p6_motion: fallen, sat up to yield) until another clip
@@ -146,6 +146,21 @@ export function humanoidMeasure(G, id, motion) {
 // sphere (per model + scale + mesh: SkinnedMesh.computeBoundingSphere skins every vertex, ≈ 7 ms of a ≈ 8 ms spawn on the Xeon)
 const SPLIT = new WeakMap(), SPHERE = new Map();
 
+/** Keep the hit above the hips and fit one authored backstep to the shove below them. */
+export function addShoveRecoil(anims, seconds) {
+  if (anims.some(clip => clip.name === 'shoveRecoil')) return;
+  const hit = anims.find(clip => clip.name === 'hit'), step = anims.find(clip => clip.name === 'backstep');
+  if (!hit || !step) return;
+  const lower = track => LOWER.test(track.name.split('.')[0]);
+  const tracks = hit.tracks.filter(track => !lower(track));
+  for (const track of step.tracks.filter(lower)) {
+    // All instances share these template clips and key values. Only the step timestamps change.
+    const times = track.times.map(t => t * seconds / step.duration);
+    tracks.push(new track.constructor(track.name, times, track.values, track.getInterpolation()));
+  }
+  anims.push(new THREE.AnimationClip('shoveRecoil', hit.duration, tracks));
+}
+
 /** p2_pacing: distance (m, before the quality scale 0.5 / 0.7 / 1) beyond which a character draws its LOD2 (≈ 2.4k triangles) */
 export const FAR_LOD = 50;
 
@@ -169,6 +184,7 @@ export function createHumanoid(G, modelId, opts = {}) {
     mixer = new THREE.AnimationMixer(inst);
     inst.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
     const anims = opts.motion?.animations || inst.userData.animations || [];
+    if (opts.shoveSeconds) addShoveRecoil(anims, opts.shoveSeconds);
     let split = SPLIT.get(anims);
     if (!split || split.length !== anims.length) {      // (a clip lent later — ch1 gives mani dhari's 'pull' — rebuilds it)
       split = anims.map(clip => {

@@ -179,6 +179,13 @@ if (capture) {
     }
     return Object.fromEntries(Object.entries(surfaces).map(([name, surface]) => [name, meshGap(surface, matrices)]));
   }
+  if (data.break?.poses?.length) {
+    const decision = data.break.events.find(event => event.name === 'combat:technique' && event.phase === 'hit');
+    if (!decision) throw new Error('No guard break contact in the capture');
+    const poses = data.break.poses, tick = poses.findIndex(pose => pose.t >= decision.t - 1e-8);
+    data.approach = 'guard break';
+    data.parries = [{ tick, decision, held: poses.slice(Math.max(0, tick - 2), tick + 3) }];
+  }
   report.contact = { approach: data.approach, unit: 'cm', parries: data.parries.map(p =>
     ({ tick: p.tick, decision: frame(p.decision), held: p.held.map(frame) })) };
 }

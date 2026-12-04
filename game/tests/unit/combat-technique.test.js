@@ -50,9 +50,9 @@ function encounter(hz = 60, distance = 1.9, weapon = 'sword') {
     C.update(dt);
   }
   function advance(seconds, input = {}) { for (let i = 0; i < Math.ceil(seconds * hz); i++) step(input); }
-  function incoming() {
-    foe.state = 'strike'; foe.struck = (foe.struck || 0) + 1; foe.impactAt = C.clock;
-    fight.ctx.onActive(foe, 'slash'); C.update(0);
+  function incoming(attacker = foe) {
+    attacker.state = 'strike'; attacker.struck = (attacker.struck || 0) + 1; attacker.impactAt = C.clock;
+    fight.ctx.onActive(attacker, 'slash'); C.update(0);
   }
   const techniqueEvents = phase => events.filter(e => e.name === 'combat:technique' && e.data.phase === phase);
   return { G, C, fight, foe, player, actor, juice, dt, step, advance, incoming, events, damage, pushes, techniqueEvents };
@@ -147,6 +147,48 @@ for (const hz of [20, 30, 60, 120]) {
     }
   });
 }
+
+for (const hz of [20, 30, 60, 120]) {
+  test(`both offensive choices survive an early perfect dodge at ${hz} Hz`, () => {
+    for (const action of ['technique', 'strike']) {
+      const h = encounter(hz);
+      h.step({ dodge: { x: 1, y: 0 } }); h.incoming();
+      assert.equal(h.C.technique.kind, 'shove');
+      h.step({ press: [action] });
+      assert.equal(h.C.player.state, 'dodge', 'the response waits for the footwork to finish');
+      h.advance(TIMING.dodge.time);
+      assert.equal(h.actor.clip, action === 'technique' ? 'shove' : 'counter');
+      assert.equal(h.C.ui.counter, false, 'starting the choice spends this opening');
+    }
+  });
+}
+
+test('a buffered shove spends the opening it answered when a second fighter is parried', () => {
+  const h = encounter();
+  const other = { ...h.foe, id: 'other', pos: { x: 0.3, y: 0, z: 1.8 } };
+  h.fight.add(other);
+  h.step({ hold: ['guard'] }); h.incoming();
+  h.step({ press: ['technique'] });
+  h.incoming(other);
+  h.advance(0.1);
+  const start = h.techniqueEvents('start');
+  assert.equal(start.length, 1);
+  assert.equal(start[0].data.foe, h.foe, 'the buffered shove keeps the first opponent');
+  assert.equal(h.fight.counterFoe, other);
+  assert.equal(h.C.ui.counter, true, 'a separate parry still offers the second fighter');
+});
+
+test('the last displayed shove still pushes away from the parried opponent when the lock passes to a neighbor', () => {
+  const h = encounter(60);
+  h.step({ hold: ['guard'] }); h.incoming();
+  h.fight.add({ ...h.foe, id: 'neighbor', pos: { x: 0.8, y: 0, z: 0 }, state: 'circle' });
+  const end = h.C.clock + TIMING.counter;
+  while (h.C.clock + h.dt < end - 1e-8) h.step();
+  assert.equal(h.C.technique.kind, 'shove');
+  h.step({ press: ['technique'], hold: [] }); h.advance(0.5);
+  assert.equal(h.techniqueEvents('hit')[0].data.foe, h.foe);
+  assert.ok(h.pushes[0].z > 0.99, 'the palm pushes away from Dhari along the actual contact');
+});
 
 test('swept shove collision stops at the nearest body even when the entire obstacle is crossed in one tick', () => {
   assert.ok(Math.abs(pushContactFraction(0, 0, 0, 4, 0, 2, 0.4) - 0.4) < 1e-10);

@@ -124,11 +124,17 @@ export function createTouch(G, root, ctx) {
     b.addEventListener('contextmenu', e => e.preventDefault());
     return () => { if (id !== null) { id = null; b.classList.remove('down'); up(); } };
   }
-  const kh = (b, s) => h('span', 'kh', b, s);
+  const badges = [];
+  let padBadges = false;
+  const kh = (b, key, padKey) => {
+    const node = h('span', 'kh', b, key);
+    badges.push([node, key, padKey]);
+    return node;
+  };
 
   // context button
   const ctxB = h('button', 'tb ctx none', el);
-  const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true), ctxK = kh(ctxB, 'E');
+  const ctxRing = ring(ctxB, '', 40, 4), ctxL = h('span', 'l', ctxB), ctxTx = texter(ctxL), ctxNone = flag(ctxB, 'none', true), ctxK = h('span', 'kh', ctxB, 'E');
   let ctxAct = 'interact', ctxAttacking = false;
   const ctxRel = holdBtn(ctxB, () => {
     const cu = CUI(); ctxAct = cu && cu.strike ? 'strike' : 'interact';
@@ -141,7 +147,7 @@ export function createTouch(G, root, ctx) {
   const ctxWolfWindow = flag(ctxB, 'wolf-window'), ctxWolfRecover = flag(ctxB, 'wolf-recover');
   let ctxDisabled = false;
   // p2_combat: «صدّ» (guard, hold) where the eye sits
-  const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
+  const grdB = h('button', 'tb guard hidden', el); h('span', 'l', grdB, t('combat.btn.guard')); kh(grdB, 'K', 'B'); grdB.setAttribute('aria-label', t('combat.btn.guard'));
   const guardTell = ring(grdB, 'tell', 30, 3), showGuardTell = flag(grdB, 'incoming');
   let guardStart = 0, guardSwiped = false;
   const grdShow = flag(grdB, 'hidden', true);
@@ -158,7 +164,7 @@ export function createTouch(G, root, ctx) {
     return false;
   });
   // Toward the stick, or backwards when it rests.
-  const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));
+  const dgB = h('button', 'tb dodge hidden', el); h('span', 'l', dgB, t('combat.btn.dodge')); kh(dgB, '␣', 'A'); dgB.setAttribute('aria-label', t('combat.btn.dodge'));
   const dodgeTell = ring(dgB, 'tell', 24, 3), showDodgeTell = flag(dgB, 'incoming');
   const dgShow = flag(dgB, 'hidden', true), dgUp = () => dgB.classList.remove('down');
   dgB.addEventListener('pointerdown', e => {
@@ -167,7 +173,7 @@ export function createTouch(G, root, ctx) {
   });
   dgB.addEventListener('pointerup', dgUp); dgB.addEventListener('pointercancel', dgUp); dgB.addEventListener('contextmenu', e => e.preventDefault());
   // Direct sword technique: its thumb owns its pointer and never becomes a look gesture.
-  const techB = h('button', 'tb technique hidden', el), techTx = texter(h('span', 'l', techB)); kh(techB, 'L');
+  const techB = h('button', 'tb technique hidden', el), techTx = texter(h('span', 'l', techB)); kh(techB, 'L', 'LT');
   techB.type = 'button';
   const techHide = flag(techB, 'hidden', true), techCounter = flag(techB, 'counter');
   let techKind = null, techReady = null;
@@ -183,17 +189,17 @@ export function createTouch(G, root, ctx) {
     }
   });
   // eye
-  const eyeB = h('button', 'tb eye hidden', el); icon(ICONS.eye, '', eyeB); kh(eyeB, 'F');
+  const eyeB = h('button', 'tb eye hidden', el); icon(ICONS.eye, '', eyeB); kh(eyeB, 'F', 'LB');
   const eyeShow = flag(eyeB, 'hidden', true), eyeOn = flag(eyeB, 'on');
   const eyeRel = holdBtn(eyeB, () => G.input.setHeld('firasa', true, 'ui'), () => G.input.setHeld('firasa', false, 'ui'));
   // waterskin
-  const skB = h('button', 'tb skin hidden', el); icon(ICONS.skin, '', skB); kh(skB, 'R');
+  const skB = h('button', 'tb skin hidden', el); icon(ICONS.skin, '', skB); kh(skB, 'R', 'Y');
   const skRing = ring(skB, '', 24, 3), skShow = flag(skB, 'hidden', true), skLow = flag(skB, 'low');
   const lvl = skB.querySelector('.lvl'), setLvl = numAttr(lvl, 'y', 4);
   const skRel = holdBtn(skB, () => G.input.setHeld('drink', true, 'ui'), () => G.input.setHeld('drink', false, 'ui'));
   G.events.on('survival:level', () => { pop(skB, [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 520); ctx.vib(20); });
   // pause: lives in the UI root (not in the touch layer) so it stays above the dialogue tap layer, cards and the cinematic fade
-  const pauseB = h('button', 'tb pause hidden', root); icon(ICONS.pause, '', pauseB); kh(pauseB, 'Esc'); pauseB.setAttribute('aria-label', t('ui.paused'));
+  const pauseB = h('button', 'tb pause hidden', root); icon(ICONS.pause, '', pauseB); kh(pauseB, 'Esc', '☰'); pauseB.setAttribute('aria-label', t('ui.paused'));
   let pauseDown = false;
   pauseB.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (e.pointerType === 'mouse' && e.button !== 0) return; pauseDown = true; G.input.tap('pause'); });
   pauseB.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (pauseDown) { pauseDown = false; return; } G.input.tap('pause'); });   // VoiceOver / TalkBack / switch access
@@ -210,6 +216,11 @@ export function createTouch(G, root, ctx) {
     },
     update() {
       const m = G.state.mode;
+      const usingPad = G.input.device === 'gamepad';
+      if (padBadges !== usingPad) {
+        padBadges = usingPad;
+        for (const [node, key, padKey] of badges) node.textContent = usingPad ? padKey : key;
+      }
       pauseShow(!((m === 'play' || m === 'dialogue' || m === 'cine') && !ctx.menuOpen()));
       const act = G.state.mode === 'play' && G.time.scale !== 0 && !ctx.menuOpen() && !(ctx.cardUp && ctx.cardUp());   // p1_ui UX-09
       if (act !== touch.active) { touch.active = act; el.classList.toggle('off', !act); if (!act) touch.reset(); }
@@ -271,7 +282,8 @@ export function createTouch(G, root, ctx) {
         if (ctxDisabled) ctxB.setAttribute('aria-disabled', 'true'); else ctxB.removeAttribute('aria-disabled');
       }
       ctxNone(!label); ctxTx(label); ctxRing.set(prog);
-      const k = cu && cu.strike ? 'J' : 'E'; if (ctxK.textContent !== k) ctxK.textContent = k;   // p2_combat: the strike key in a fight
+      const k = cu && cu.strike ? (usingPad ? 'X' : 'J') : (usingPad ? 'A' : 'E');
+      if (ctxK.textContent !== k) ctxK.textContent = k;
       if (label !== ctxLabel) { ctxLabel = label; if (label) ctxB.setAttribute('aria-label', label); else ctxB.removeAttribute('aria-label'); }
       eyeShow(!(vis.eye && (!S.firasa || S.firasa.allowed !== false) && !(cu && cu.guard))); eyeOn(S.firasa && S.firasa.active);
       skShow(!vis.water);

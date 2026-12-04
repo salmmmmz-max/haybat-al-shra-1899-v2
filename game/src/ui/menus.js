@@ -89,16 +89,16 @@ export function createMenus(G, root, ctx) {
   const activityError = h('p', 'entry-error hidden', aP.body);
   activityError.setAttribute('role', 'alert');
   const aCol = h('div', 'col pair', aP.body);
-  btn(aCol, 'جرّب الأنشطة', () => leaveEntry('world.html?try=camp'), 'primary');
-  btn(aCol, 'ادخل العالم', () => leaveEntry('world.html'));
+  btn(aCol, 'جرّب الأنشطة', () => leaveEntry('world.html?try=camp', activityError), 'primary');
+  btn(aCol, 'ادخل العالم', () => leaveEntry('world.html', activityError));
   function openActivities() { activityError.classList.add('hidden'); close('title'); open('activities'); }
-  function leaveEntry(path) {
+  function leaveEntry(path, error = titleError) {
     const world = G.sys.world;
     const saved = world ? world.save('leave') : !G.save.failing || G.save.commit();
     if (!saved) {
-      const error = activities.classList.contains('on') ? activityError : titleError;
       error.textContent = 'ما قدرنا نحفظ تقدّمك. جرّب مرة ثانية قبل المغادرة.';
       error.classList.remove('hidden');
+      if (error === chapterError) chP.body.scrollTop = chP.body.scrollHeight;
       return;
     }
     location.assign(path);
@@ -114,14 +114,16 @@ export function createMenus(G, root, ctx) {
   }
   // ---------------------------------------------------------------- new journey (confirm before replacing progress)
   const conf = layer('confirm', 'dim'); const cfP = panel(conf, t('ui.newJourney.title'));
-  const cfRep = h('p', 'cf', cfP.body), cfKeep = h('p', 'cf', cfP.body, t('ui.newJourney.unlocked')); const cfCol = h('div', 'col pair', cfP.body);
-  cfRep.style.cssText = cfKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
+  const cfRep = h('p', 'cf', cfP.body);
+  h('p', 'cf', cfP.body, t('ui.newJourney.unlocked'));
+  const cfCol = h('div', 'col pair', cfP.body);
   btn(cfCol, t('ui.newJourney.keep'), () => { close('confirm'); open('title', true); }, 'primary');   // the safe choice is the obvious one
   btn(cfCol, t('ui.newJourney.go'), () => { menus.hideAll(); G.events.emit('ui:start', { continue: false }); });
   // ---------------------------------------------------------------- replay a chapter (confirm before it replaces the checkpoint)
   const confC = layer('confirmCh', 'dim'); const ccP = panel(confC, t('ui.replay.title'));
-  const ccRep = h('p', 'cf', ccP.body), ccKeep = h('p', 'cf', ccP.body, t('ui.newJourney.unlocked')); const ccCol = h('div', 'col pair', ccP.body);
-  ccRep.style.cssText = ccKeep.style.cssText = 'margin:0;text-align:center;line-height:1.7';
+  const ccRep = h('p', 'cf', ccP.body);
+  h('p', 'cf', ccP.body, t('ui.newJourney.unlocked'));
+  const ccCol = h('div', 'col pair', ccP.body);
   let ccPending = 0;
   btn(ccCol, t('ui.newJourney.keep'), () => { close('confirmCh'); open('chapters', true); }, 'primary');
   const ccGo = btn(ccCol, t('ui.replay.go'), () => { const n = ccPending; ccPending = 0; menus.hideAll(); if (n) G.events.emit('ui:start', { chapter: n }); });
@@ -138,8 +140,10 @@ export function createMenus(G, root, ctx) {
   const chap = layer('chapters', 'dim'); const chP = panel(chap, t('ui.chapters'), true);
   backBtn(chP.p, () => { close('chapters'); open(chapFrom, true); });
   const chGrid = h('div', 'chs', chP.body); let chapFrom = 'title';
-  btn(chP.body, t('ui.duelPractice'), () => location.assign('?try=practice'));
-  btn(chP.body, t('ui.combatTrial'), () => leaveEntry('./?try=combat'));
+  btn(chP.body, t('ui.duelPractice'), () => leaveEntry('./?try=practice', chapterError));
+  btn(chP.body, t('ui.combatTrial'), () => leaveEntry('./?try=combat', chapterError));
+  const chapterError = h('p', 'entry-error hidden', chP.body);
+  chapterError.setAttribute('role', 'alert');
   // ---------------------------------------------------------------- settings
   // p1_ui UX-04: every option fits without scrolling on a landscape phone — two columns (the quality row spans both)
   const set = layer('settings', 'dim'); const sP = panel(set, t('ui.settings'), true); const grid = h('div', 'setgrid', sP.body);
@@ -252,7 +256,7 @@ export function createMenus(G, root, ctx) {
   const TABS = [null, ['set-sens', 'set-invertY-l', 'set-firasaToggle-l', 'set-haptics-l', 'set-camFollow-l', 'set-reduceMotion-l'],
     ['set-code', 'set-counts', 'set-difficulty-l', 'set-reduceShake-l', 'set-autoAdvance-l', 'set-textSpeed-l']];
   const tabOf = row => { for (let g = 1; g < TABS.length; g++) if (TABS[g].some(id => row.querySelector('#' + id))) return g; return 0; };
-  const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.cssText = 'display:none;justify-content:center;margin:0 auto 6px;width:max-content';
+  const setTabs = h('div', 'seg tabs'); setTabs.setAttribute('role', 'tablist'); setTabs.style.display = 'none';
   sP.body.before(setTabs);
   let setTab = 0;
   const tabBtns = [t('ui.set.tabAV'), t('ui.set.tabCtl'), t('ui.set.tabStory')].map((txt, i) => {
@@ -315,6 +319,7 @@ export function createMenus(G, root, ctx) {
   function openSettings(from) { codeRow.hidden = !!(G.opts.sessionSave || G.sys.world?.trial); settingsFrom = from; for (const r of refreshers) r(); close(from); open('settings'); setTab = 0; fitTabs(); }
   function openChapters(from) {
     chapFrom = from; chGrid.textContent = ''; const unlocked = (G.save.data && G.save.data.unlocked) || 1;
+    chapterError.classList.add('hidden');
     chGrid.style.setProperty('--n', PLAY.length); chGrid.style.setProperty('--nn', Math.ceil(PLAY.length / 2));
     PLAY.forEach(i => {                             // live chapters in story order; `unlocked` counts story positions (save v2)
       const lock = !isUnlocked(i, unlocked), num = displayNum(i), b = h('button', 'ch' + (lock ? ' lock' : '') + (num ? '' : ' prologue'), chGrid); h('div', 'sadu', b);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** Browser acceptance for the production practice links. Run after a release build.
- * node tools/check_trials.cjs [--browser webkit] [--practice-only|--ride-only] */
+ * node tools/check_trials.cjs [--browser webkit] [--practice-only|--ride-only|--combat-only] */
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium, webkit } = require('playwright');
@@ -26,10 +26,12 @@ async function check() {
     world.character.name = 'ضيف'; world.progress.day = 3;
     const seeds = { [STORY_KEY]: JSON.stringify(story), [STORY_BACKUP]: JSON.stringify({ ...story, beat: 'c2_march' }) };
     COPY_KEYS.forEach((key, index) => { seeds[key] = seal({ ...world, seq: 8 - index }); });
-    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true,
+    // The combat route checks input, navigation and storage. Use fewer software-rendered pixels for its real-time rounds.
+    const combatOnly = args.includes('--combat-only');
+    const context = await browser.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, deviceScaleFactor: combatOnly ? 0.5 : 1,
       storageState: { cookies: [], origins: [{ origin, localStorage: Object.entries(seeds).map(([name, value]) => ({ name, value })) }] } });
     const page = await context.newPage();
-    page.setDefaultTimeout(120000);
+    page.setDefaultTimeout(combatOnly ? 300000 : 120000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
@@ -97,6 +99,13 @@ async function check() {
       assert.equal(await raw(STORY_KEY), oldDuel);
     }
 
+    if (combatOnly) {
+      const result = await require('./trial-combat.cjs')({ page, origin, raw, checkpoint, atTitle, exit, isolation,
+        storyKey: STORY_KEY, story, seeds });
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({ check: 'production-combat-navigation', pass: true, engine, ...result }));
+      return;
+    }
     if (args.includes('--ride-only')) {
       const ride = require('./trial-ride.cjs');
       const result = await ride({ page, origin, engine, raw, atTitle, exit, checkpoint, isolation, picture, storyKey: STORY_KEY });

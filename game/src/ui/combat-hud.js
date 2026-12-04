@@ -71,7 +71,7 @@ export function createCombatHud(G, root, ctx) {
   const ret = h('div', 'ret', el); for (const c of ['a', 'b', 'c', 'd']) h('i', c, ret);
   const retRing = ring(ret, '', 23, 3), retOn = flag(ret, 'on');
   const gl = h('div', 'glint', el), glRing = ring(gl, '', 36, 3), glMove = mover(gl), glFade = fader(gl);
-  let lastFill = -1, teachKey = null, rifleTaught = false;
+  let lastFill = -1, teachKey = null, teachDevice = null, rifleTaught = false;
   let techniquePending = 0, techniqueTaught = 0, techniqueUntil = 0, techniqueLesson = null;
   const hintTechnique = bit => { if (!(techniqueTaught & bit) && G.sys.combat?.technique) techniquePending = bit; };
 
@@ -103,7 +103,6 @@ export function createCombatHud(G, root, ctx) {
   });
   G.events.on('rifle:reload', () => { if (G.ui.hud) G.ui.hud.toast(G.t('combat.rifle.reload'), 3); });
 
-  const kb = key => (key && G.input.device !== 'touch' && UI_STRINGS[key + '.kb'] ? key + '.kb' : key);
   const H = {
     runWhenPaused: true,
     update() {
@@ -119,6 +118,10 @@ export function createCombatHud(G, root, ctx) {
       if (of !== offerShown) { offerShown = of; offOff(!of); if (of) offLine.textContent = G.t(of.line); }
       // the tutorial prompt (also outside `shown`: cleared when the fight ends)
       let want = C.teach;
+      if (!ui.counter) {
+        if (techniquePending === 2) techniquePending = 0;
+        if (techniqueLesson === 'combat.teach.shove') techniqueUntil = 0;
+      }
       if (!want && play && C.technique) {
         if (techniquePending) {
           techniqueLesson = techniquePending === 2 ? 'combat.teach.shove' : 'combat.teach.technique';
@@ -127,9 +130,11 @@ export function createCombatHud(G, root, ctx) {
         if (G.time.now < techniqueUntil) want = techniqueLesson;
       }
       if (ui.mode === 'rifle' && !rifleTaught && !want) want = 'combat.teach.rifle';
-      if (want !== teachKey) {
-        teachKey = want;
-        if (G.ui.hud && G.ui.hud.prompt) G.ui.hud.prompt(want ? kb(want) : null, want === 'combat.teach.dodge' ? 'swipe' : want === 'combat.teach.guard' || want === 'combat.teach.rifle' ? 'hold' : want === techniqueLesson ? null : want ? 'tap' : undefined);
+      const device = G.input.device;
+      if (want !== teachKey || (want && device !== teachDevice)) {
+        teachKey = want; teachDevice = device;
+        const variant = want && device !== 'touch' && want + (device === 'gamepad' ? '.pad' : '.kb');
+        G.ui.hud?.prompt?.(UI_STRINGS[variant] ? variant : want, want === 'combat.teach.dodge' ? 'swipe' : want === 'combat.teach.guard' || want === 'combat.teach.rifle' ? 'hold' : want === techniqueLesson ? null : want ? 'tap' : undefined);
       }
       if (ui.mode === 'rifle' && G.sys.steady && G.sys.steady.progress > 0.5) rifleTaught = true;
       if (!shown) return;

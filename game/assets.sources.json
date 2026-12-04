@@ -1298,7 +1298,8 @@
           {
             "source": "body_hit",
             "end": 0.38,
-            "lp": 4500
+            "lp": 4500,
+            "start": 0.084
           },
           {
             "source": "cloth",
@@ -1377,7 +1378,8 @@
             "hp": 150
           }
         ],
-        "contact": true
+        "contact": true,
+        "tailDb": -7
       },
       "note": "Real metal contact, used only where blades meet."
     },
@@ -1421,7 +1423,8 @@
             "gain": 0.3
           }
         ],
-        "contact": true
+        "contact": true,
+        "tailDb": -1
       },
       "note": "Short real metal stop with grip movement, for blade blocks."
     },
@@ -1477,8 +1480,8 @@
         "layers": [
           {
             "source": "cloth_long",
-            "start": 0.35,
-            "end": 0.75,
+            "start": 0.385,
+            "end": 0.69,
             "lp": 5000
           },
           {
@@ -1498,8 +1501,8 @@
         "layers": [
           {
             "source": "cloth_alt",
-            "start": 0.25,
-            "end": 0.5700000000000001,
+            "start": 0.466,
+            "end": 0.548,
             "lp": 5200
           },
           {
@@ -1519,8 +1522,8 @@
         "layers": [
           {
             "source": "cloth_alt",
-            "start": 1.25,
-            "end": 1.57,
+            "start": 1.495,
+            "end": 1.735,
             "lp": 5200
           },
           {
@@ -1581,7 +1584,8 @@
             "gain": 0.25
           }
         ],
-        "contact": true
+        "contact": true,
+        "tailDb": -2
       },
       "note": "Body contact on sand with cloth; no cinematic explosion.",
       "multi": "Body, clothing and sand contacts are one layered fall."

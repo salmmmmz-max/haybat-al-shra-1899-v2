@@ -434,7 +434,7 @@ export function createCombat(G) {
     const target = shove ? fight.queuedFoe : lockFoe(), S = TIMING.technique[kind];
     D.st = 'technique'; D.t = 0; D.combo = P.combo = 0; D.step = S; D.hitDone = false; D.command = null;
     D.technique = kind; D.isCounter = false; D.pushX = D.queuedX; D.pushZ = D.queuedZ; fight.swingFoe = target;
-    if (shove) D.counterUntil = -99;                 // one earned opening: strike OR shove, never both
+    if (shove && target === fight.counterFoe) D.counterUntil = -99;                 // one earned opening: strike OR shove, never both
     D.impact = (S.hit - S.from) / S.speed;
     pl().actor.overlay(null); pl().actor.play(S.clip, { fade: 0.07, loop: false, from: S.from, speed: S.speed });
     D.struckOnce = true; D.strikes++;
@@ -531,8 +531,11 @@ export function createCombat(G) {
       // Input arrived since the previous sample. The last rendered slice of the opening is playable, even at 20 Hz.
       D.queuedPower = counterOpen(lastSample) ? D.counterDmg : 0;
       f.queuedFoe = D.queuedPower ? f.counterFoe : null;
-      if (techniqueP) {
-        fwd(lockYaw, _f); right(lockYaw, _r);
+      // A perfect evade can open before its step finishes. Keep the chosen response through that opening.
+      if (D.queuedPower && D.st === 'dodge') D.commandUntil = Math.max(D.commandUntil, D.counterUntil);
+      if (techniqueP && f.queuedFoe) {
+        const target = f.queuedFoe.pos, pushYaw = yawOf(target.x - p.x, target.z - p.z);
+        fwd(pushYaw, _f); right(pushYaw, _r);
         const side = I.move.x * 0.85, length = Math.hypot(1, side);
         D.queuedX = (_f.x + _r.x * side) / length; D.queuedZ = (_f.z + _r.z * side) / length;
       }

@@ -15,7 +15,7 @@
  *   p2_combat: actions 'strike' (J · left mouse · pad X · the touch «اضرب»), 'guard' (K · right mouse · pad B · «صدّ»),
  *   'dodge' (Space · pad A · a flick on the right half) + input.dodgeDir {x, y} (stick space: x right, y forward; keyboard =
  *   WASD at the press, backwards when none). input.dodge(x, y) taps it from a device; feed({ dodge: {x, y} }) from tests.
- *   'technique' (L · the sword-only touch «اكسر» / «ادفع») is independent of strike; neither waits for a long press.
+ *   'technique' (L · pad LT/L2 · sword-only touch «اكسر» / «ادفع») is independent of strike; neither waits for a long press.
  *   Outside a fight nothing reads them (Space keeps interact + skip).
  * Locks:
  *   input.lock(tag) / unlock(tag)       while any lock is active move/look read 0 and actions read false,
@@ -50,6 +50,7 @@ export function createInput(G) {
   const locks = new Set();
   const keys = {};
   let device = (typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0)) ? 'touch' : 'keyboard';
+  let padConnected = false;
   let dragging = false, lastX = 0, lastY = 0, moveMag = 0;
 
   const settings = () => (G.save && G.save.settings) || { sens: 1, invertY: false };
@@ -58,7 +59,10 @@ export function createInput(G) {
 
   function setHeld(action, on, source = 'ui') {
     if (!(action in cur)) return;
-    if (on && !srcHeld[source][action]) sticky[action] = true;
+    if (on && !srcHeld[source][action]) {
+      sticky[action] = true;
+      if (source === 'pad') device = 'gamepad';
+    }
     srcHeld[source][action] = !!on;
     if (source === 'ui') device = 'touch';
   }
@@ -96,7 +100,11 @@ export function createInput(G) {
     const pads = navigator.getGamepads(); let p = null;
     for (let i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { p = pads[i]; break; }
     const m = moves.pad;
-    if (!p) { m.x = m.y = 0; return; }
+    if (!p) {
+      if (padConnected) for (const a of ACTIONS) srcHeld.pad[a] = false;
+      padConnected = false; m.x = m.y = 0; return;
+    }
+    padConnected = true;
     const dz = v => (Math.abs(v) < 0.18 ? 0 : v);
     m.x = dz(p.axes[0] || 0); m.y = -dz(p.axes[1] || 0);
     const rx = dz(p.axes[2] || 0), ry = dz(p.axes[3] || 0);
@@ -106,6 +114,7 @@ export function createInput(G) {
     setHeld('interact', b(0), 'pad'); setHeld('firasa', b(2) || b(4), 'pad'); setHeld('drink', b(3), 'pad');
     setHeld('run', b(7) || b(5), 'pad'); setHeld('pause', b(9), 'pad'); setHeld('skip', b(1), 'pad');
     setHeld('strike', b(2), 'pad'); setHeld('guard', b(1), 'pad');                     // p2_combat: X strike · B guard · A dodge
+    setHeld('technique', b(6), 'pad');                                                 // LT / L2, reachable while holding guard
     if (b(0) && !srcHeld.pad.dodge) { dodgeDir.x = m.x; dodgeDir.y = m.y; if (!m.x && !m.y) { dodgeDir.x = 0; dodgeDir.y = -1; } }
     setHeld('dodge', b(0), 'pad');
   }

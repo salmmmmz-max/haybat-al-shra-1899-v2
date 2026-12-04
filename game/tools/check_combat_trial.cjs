@@ -26,7 +26,10 @@ const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204')
     page.setDefaultTimeout(90000);
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(origin + '/?try=combat&dev=1&seed=71&q=low');
-    await page.getByRole('button', { name: 'ابدأ المنازلة', exact: true }).tap();
+    const start = page.getByRole('button', { name: 'ابدأ المنازلة', exact: true });
+    await start.waitFor();
+    await page.evaluate(() => { window.__G.loop.render = false; });
+    await start.tap();
     const choices = page.locator('.choices:not(.hidden)');
     await choices.locator('button:not(.lock)').first().waitFor();
     await page.evaluate(() => {

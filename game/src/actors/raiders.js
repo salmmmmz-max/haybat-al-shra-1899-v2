@@ -30,6 +30,7 @@ import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from 
 import { TIMING } from '../systems/combat.js';
 
 const MAXF = 4;
+const SHOVE_SPEED = 3.2, SHOVE_RECOIL_RATE = 0.9;
 /** p6_motion: the sit-up of a yield (Stand_Up1 1.8 → 4.2 s: from the back to seated upright, held) plays at this speed: seated ≈ 1.1 s after the yield */
 const YIELD_SITUP = 2.1;
 const RIFLE_GRIP = 0.40;
@@ -212,7 +213,7 @@ export function createRaiders(G) {
   /** @returns the foe handle */
   function make(id, o) {
     const model = o.model || 'raider', style = o.style || (model === 'leader' ? 'leader' : 'basic');
-    const actor = createHumanoid(G, model, { name: id, tint: o.tint });
+    const actor = createHumanoid(G, model, { name: id, tint: o.tint, shoveSeconds: TIMING.technique.shove.push / SHOVE_SPEED * SHOVE_RECOIL_RATE });
     const guardRng = G.rng.fork('raider-guard-' + id);
     let guardDecisionIn = 0;
     const F = {
@@ -319,7 +320,7 @@ export function createRaiders(G) {
         F.stagger(TIMING.technique.shove.opening);
         const length = Math.hypot(dx, dz) || 1;
         F.pushed = true; F.pushX = dx / length; F.pushZ = dz / length; F.pushLeft = distance; F.heavyT = 0;
-        actor.play('hit', { fade: 0.05, loop: false, from: 0, speed: 0.9 }); F.flinch(dx, dz, 12);
+        actor.play('shoveRecoil', { fade: 0.05, loop: false, speed: SHOVE_RECOIL_RATE }); F.flinch(dx, dz, 12);
       },
       knockDown(dirX, dirZ) {
         hideTele(F); F.pattern = null; F.out = true; F.state = 'down'; F.t = 0; F.downT = 0; F.aim = null;
@@ -603,7 +604,10 @@ export function createRaiders(G) {
       case 'stagger': {
         faceRate = 0; want = F.t < 0.25 ? (F.staggerStep ?? 0.9) : 0; mx = -dx / dist; mz = -dz / dist;   // parry opens the blade; a landed hit pushes the body
         if (F.pushed) {
-          const s = Math.min(F.pushLeft, 3.2 * dt); F.pushLeft -= s;
+          if (F.pushLeft <= 0 && F.actor.clip === 'shoveRecoil') {
+            F.actor.play('hit', { fade: 0.16, loop: false, from: F.actor.clipTime, speed: SHOVE_RECOIL_RATE });
+          }
+          const s = Math.min(F.pushLeft, SHOVE_SPEED * dt); F.pushLeft -= s;
           want = dt > 0 ? s / dt : 0; mx = F.pushX; mz = F.pushZ;
         } else if (F.heavyT > 0) { const s = Math.min(F.heavyT, 2.4 * dt); F.heavyT -= s; want += dt > 0 ? s / dt : 0; }   // a counter: exactly 0.6 m more at any rate
         if (F.t >= F.staggerT) {

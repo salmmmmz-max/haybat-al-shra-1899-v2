@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const OUT = path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
-const report = { pass: false, controls: [], techniqueTouch: [], counter: [], layouts: [], hidden: [], pageErrors: [] };
+const OUT = process.env.HS_CONTROLS_OUT || path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
+const report = { pass: false, controls: [], techniqueTouch: [], counter: [], layouts: [], hidden: [], guides: [], pageErrors: [] };
 const VIEWPORTS = [{ width: 568, height: 320 }, { width: 390, height: 844 }];
 let browser, server, origin;
 
@@ -29,6 +29,7 @@ const sample = page => page.evaluate(() => {
 async function openTrial(page, choice) {
   await page.goto(origin + '/?try=combat&dev=1&seed=71&q=low');
   await page.getByRole('button', { name: 'ابدأ المنازلة', exact: true }).tap({ timeout: 120000 });
+  await page.evaluate(() => { __G.loop.render = false; }); // real DOM + simulation; draw the game on the screenshot frames
   const choices = page.locator('.choices:not(.hidden) button:not(.lock)');
   await choices.first().waitFor({ timeout: 120000 });
   await page.evaluate(() => {
@@ -210,10 +211,88 @@ async function counter(page, cdp, viewport) {
   assert.equal(await page.locator('.tb.technique .l').innerText(), 'ادفع');
   assert.equal(await page.locator('.tb.ctx .l').innerText(), 'رُدّ');
   assert.equal(await page.locator('.tb.technique').getAttribute('aria-disabled'), 'false');
-  await touch(cdp, 'touchEnd');
-  await page.locator('.tb.technique').tap();
+  const prompt = page.locator('.prompt-w.on .tx');
+  await tick(page, 5);
+  assert.match(await prompt.innerText(), /«رُدّ».*«ادفع»/);
+  const technique = await center(page, '.tb.technique');
+  await touch(cdp, 'touchStart', [[1, g], [2, technique]]);
   await page.evaluate(() => advanceTechnique('shove'));
-  report.counter.push({ viewport, earnedByParry: true, shoveLabel: 'ادفع', strikeLabel: 'رُدّ', acceptedShove: true });
+  await tick(page, 4);
+  assert.equal(await page.locator('.tb.technique .l').innerText(), 'اكسر');
+  assert.doesNotMatch((await prompt.allTextContents()).join(' '), /ادفع/);
+  await touch(cdp, 'touchEnd');
+  report.counter.push({ viewport, earnedByParry: true, shoveLabel: 'ادفع', strikeLabel: 'رُدّ',
+    acceptedShoveWithGuardHeld: true, expiredHintCleared: true });
+}
+
+async function guide(page, viewport, initialDevice) {
+  await page.locator('.menu.on').getByRole('button', { name: 'طريقة اللعب' }).tap();
+  const buttons = page.locator('.menu.on .guide-device button');
+  await buttons.last().waitFor();
+  assert.equal(await buttons.nth(initialDevice).getAttribute('aria-pressed'), 'true');
+  const modes = [];
+  for (const [i, names] of [['«اكسر»', '«ادفع»'], ['L', 'J'], ['L2', 'LT', '□']].entries()) {
+    await buttons.nth(i).tap();
+    const detail = page.locator('.menu.on .guide-list dd').last();
+    const copy = await detail.innerText();
+    for (const name of names) assert.ok(copy.includes(name), copy);
+    await detail.scrollIntoViewIfNeeded();
+    const visible = await detail.evaluate(el => {
+      const b = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    });
+    assert.ok(visible, 'the sword instructions are readable at 130%');
+    modes.push(await buttons.nth(i).innerText());
+  }
+  report.guides.push({ viewport, modes, swordRowReachable: true, initialDevice });
+  await page.keyboard.press('Escape'); await tick(page, 2); await page.keyboard.press('Escape'); await tick(page, 2);
+}
+
+async function gamepad(page) {
+  await openTrial(page, 1);
+  await page.evaluate(() => {
+    const pad = { connected: true, mapping: 'standard', index: 0, axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.testPad = pad;
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad.connected ? pad : null] });
+  });
+  const button = (i, on) => page.evaluate(([n, pressed]) => {
+    const b = testPad.buttons[n]; b.pressed = pressed; b.value = pressed ? 1 : 0;
+  }, [i, on]);
+  await page.evaluate(() => advanceTechnique('tell'));
+  await button(1, true);
+  await page.evaluate(() => advanceTechnique('counter')); await tick(page, 2);
+  const opening = await page.evaluate(() => ({
+    device: __G.input.device, prompt: document.querySelector('.prompt-w.on .tx')?.textContent,
+    badges: ['ctx', 'guard', 'dodge', 'technique'].map(c => document.querySelector('.tb.' + c + ' .kh').textContent),
+  }));
+  assert.equal(opening.device, 'gamepad');
+  assert.deepEqual(opening.badges, ['X', 'B', 'A', 'LT']);
+  assert.ok(opening.prompt?.includes('LT') && opening.prompt.includes('X'), JSON.stringify(opening));
+  await button(6, true); await page.evaluate(() => advanceTechnique('shove')); await tick(page, 3);
+  await button(6, false);
+  await page.evaluate(() => {
+    const C = __G.sys.combat;
+    for (let i = 0; i < 300; i++) {
+      __G.loop.tick(1 / 60);
+      if (C.technique?.kind === 'break' && ['ready', 'guard'].includes(C.player.state)) return;
+    }
+    throw Error('did not recover after the shove');
+  });
+  await button(6, true); await tick(page, 3);
+  const starts = await page.evaluate(() => techProbe.events.filter(e => e.event === 'technique' && e.phase === 'start').map(e => e.kind));
+  assert.deepEqual(starts, ['shove', 'break']);
+  await page.evaluate(() => { testPad.connected = false; }); await tick(page);
+  const held = await page.evaluate(() => ['guard', 'technique'].filter(a => __G.input.held(a)));
+  assert.deepEqual(held, []);
+  await page.evaluate(() => {
+    testPad.connected = true;
+    for (const b of testPad.buttons) { b.pressed = false; b.value = 0; }
+    __G.save.settings.textScale = 1.3; __G.events.emit('settings:changed', {});
+  });
+  await tick(page); await button(9, true); await tick(page, 2); await button(9, false);
+  await guide(page, VIEWPORTS[0], 2);
+  report.gamepad = { input: 'emulated standard Gamepad API', opening, starts, heldAfterDisconnect: held };
 }
 
 async function hiddenModes() {
@@ -247,7 +326,10 @@ async function main() {
       const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, locale: 'ar-SA', deviceScaleFactor: 1 });
       const page = await context.newPage(); page.on('pageerror', e => report.pageErrors.push(e.message));
       const cdp = await context.newCDPSession(page);
-      await openTrial(page, 0); await controls(page, cdp, viewport); await layouts(page, viewport); await counter(page, cdp, viewport);
+      await openTrial(page, 0); await controls(page, cdp, viewport); await layouts(page, viewport);
+      await page.locator('.tb.pause').tap(); await tick(page, 2); await guide(page, viewport, 0);
+      await counter(page, cdp, viewport);
+      if (viewport === VIEWPORTS[0]) await gamepad(page);
       await context.close();
     }
     await hiddenModes(); assert.deepEqual(report.pageErrors, []); report.pass = true;

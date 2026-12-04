@@ -104,6 +104,15 @@ export function finishRecording(x0, sr, entry) {
     end = Math.min(end, start + Math.round((entry.cat === 'camel' ? .34 : .38) * sr));
   }
   x = x.slice(start, end);
+  if (entry.recording.tailDb) {
+    // Retain the original first attack and ringing tail, easing to the marked tail level.
+    const attack = Math.round(0.010 * sr), blend = Math.round(0.014 * sr);
+    const tail = 10 ** (entry.recording.tailDb / 20);
+    for (let i = attack; i < x.length; i++) {
+      const t = Math.min(1, (i - attack) / blend);
+      x[i] *= 1 + (tail - 1) * t * t * (3 - 2 * t);
+    }
+  }
   // A soft taper after the chosen source event, not through the middle of it.
   const fi = Math.min(x.length, Math.round(0.002 * sr)), fo = Math.min(x.length / 3, Math.round((entry.fade || 0.06) * sr));
   for (let i = 0; i < fi; i++) x[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / fi);

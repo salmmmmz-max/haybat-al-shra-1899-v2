@@ -41,6 +41,34 @@ test('the dodge button uses a stick move or release received since the last fram
   assert.equal(input.pressed('dodge'), true);
 });
 
+test('standard gamepad trigger techniques coexist with guard and release when the controller disconnects', t => {
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [pad.connected ? pad : null] } });
+  t.after(() => { if (previous) Object.defineProperty(globalThis, 'navigator', previous); else delete globalThis.navigator; });
+  const input = createInput({});
+  pad.buttons[1].pressed = true; input.sample();
+  assert.equal(input.held('guard'), true);
+  assert.equal(input.device, 'gamepad', 'digital input selects the controller even with both sticks centered');
+  pad.buttons[6].pressed = true; input.sample();
+  assert.equal(input.pressed('technique'), true);
+  assert.equal(input.held('guard'), true);
+  for (const action of ['strike', 'run', 'dodge', 'drink', 'interact', 'firasa']) assert.equal(input.held(action), false);
+  input.sample();
+  assert.equal(input.pressed('technique'), false);
+  input.lock('menu'); input.sample(); input.unlock('menu'); input.sample();
+  assert.equal(input.held('technique'), false);
+  pad.buttons[6].pressed = false; input.sample(); pad.buttons[6].pressed = true; input.sample();
+  assert.equal(input.pressed('technique'), true);
+  pad.buttons[1].pressed = false; input.sample(); pad.buttons[1].pressed = true; input.sample();
+  assert.equal(input.held('guard'), true);
+  input.setHeld('strike', true, 'ui'); pad.connected = false; input.sample();
+  assert.equal(input.released('technique'), true);
+  assert.equal(input.held('guard'), false);
+  assert.equal(input.held('strike'), true, 'disconnecting preserves the touch owner');
+  assert.equal(input.device, 'touch');
+});
+
 test('L acts independently of strike and cannot replay through a menu, blur, or cancelled touch', t => {
   const previousWindow = globalThis.window;
   globalThis.window = new EventTarget();

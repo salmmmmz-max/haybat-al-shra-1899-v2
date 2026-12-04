@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Earn the opening through normal AI + input; observe displacement in the real raider/prop update.
-// Usage: node tools/accept_combat_shove.cjs [output.json] (existing dev+harness build).
+// Usage: node tools/accept_combat_shove.cjs [output.json] [--early-evade] (existing dev+harness build).
 const fs = require('fs');
 const path = require('path');
 let chromium;
 try { ({ chromium } = require('playwright')); }
 catch { ({ chromium } = require(path.join(require('child_process').execSync('npm root -g').toString().trim(), 'playwright'))); }
-const output = path.resolve(process.argv[2] || '../docs/reviews/combat-choice-20261204/shove-integration.json');
+const earlyEvade = process.argv.includes('--early-evade');
+const output = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || (earlyEvade
+  ? '../docs/reviews/combat-followup-20261204/early-evade.json' : '../docs/reviews/combat-choice-20261204/shove-integration.json'));
 
 (async () => {
   const { createServer } = await import(path.join(__dirname, 'serve.mjs'));
@@ -22,11 +24,11 @@ const output = path.resolve(process.argv[2] || '../docs/reviews/combat-choice-20
     await page.goto(`http://127.0.0.1:${server.address().port}/harness/harness.html?m=combat&pose=1&test=1&q=medium`, { waitUntil: 'load', timeout: 180000 });
     await page.waitForFunction('window.__harness && (window.__harness.ready || window.__harness.error)', null, { timeout: 120000 });
     const err = await page.evaluate('window.__harness.error'); if (err) throw new Error(err);
-    result = await page.evaluate(async () => {
+    result = await page.evaluate(async earlyEvade => {
       const G = __hs.G, C = G.sys.combat, R = G.actors.raiders, P = G.world.props, pl = G.actors.player, J = G.sys.juice;
       const cases = [], round = n => Math.round(n * 1000000) / 1000000;
       async function tick(dt) { G.loop.render = false; G.loop.tick(dt); for (let i = 0; i < 8; i++) await null; }
-      for (const hz of [20, 60]) for (const kind of ['body', 'prop', 'arena']) {
+      async function reset(hz) {
         if (C.active) C.active.end();
         C.onBeatEnd(); R.clear(); P.clear(); J.reset(); J.enabled = true;
         G.state.mode = 'play'; G.state.fastText = false;
@@ -34,6 +36,45 @@ const output = path.resolve(process.argv[2] || '../docs/reviews/combat-choice-20
         G.actors.cam.yaw = Math.PI; G.actors.cam.snap();
         G.input.feed({ move: { x: 0, y: 0 }, hold: [] });
         await tick(1 / hz);
+      }
+      if (earlyEvade) {
+        for (const hz of [20, 30, 60, 120]) for (const action of ['technique', 'strike']) {
+          await reset(hz);
+          const foe = R.spawn('evader', { model: 'leader', style: 'leader', weapon: 'sword', x: 0, z: -1.9, yaw: 0, poise: 600 });
+          const fight = C.start({ id: 'verify-evade', foes: [foe], weapon: 'sword', arena: { cx: 0, cz: 0, r: 12 },
+            adaptive: false, patterns: { leader: { slash: 1 } } });
+          fight.nextAttack = 0;
+          const row = { hz, action, dodgeAt: null, earned: null, pressed: null, started: null, kind: null, impacts: [] };
+          const off = [
+            G.events.on('combat:evade', e => {
+              if (e.perfect) { row.earned = round(C.clock); fight.nextAttack = Infinity; }
+            }),
+            G.events.on('combat:technique', e => {
+              if (e.phase === 'start') { row.started = round(C.clock); row.kind = e.kind; }
+              else row.impacts.push(e.phase);
+            }),
+            G.events.on('combat:swing', () => { row.started = round(C.clock); row.kind = pl.actor.clip; }),
+            G.events.on('combat:hit', e => row.impacts.push(e.kind)),
+          ];
+          for (let frame = 0; frame < hz * 7; frame++) {
+            const input = { press: [], hold: [] };
+            if (row.dodgeAt === null && foe.state === 'strike' && foe.tAct === 0) {
+              input.dodge = { x: 0.35, y: 1 }; row.dodgeAt = round(C.clock);
+            }
+            if (row.pressed === null && C.ui.counter) { row.pressed = round(C.clock); input.press.push(action); }
+            G.input.feed(input); await tick(1 / hz);
+            if (row.earned !== null && C.clock > row.earned + 1.3) break;
+          }
+          const shove = action === 'technique';
+          row.pass = row.earned !== null && row.pressed === row.earned && row.started > row.pressed &&
+            row.kind === (shove ? 'shove' : 'counter') && row.impacts.length === 1 && row.impacts[0] === (shove ? 'hit' : 'counter');
+          off.forEach(fn => fn()); fight.end(); cases.push(row);
+        }
+        G.loop.render = true;
+        return { cases, harnessErrors: __hs.errors.slice() };
+      }
+      for (const hz of [20, 60]) for (const kind of ['body', 'prop', 'arena']) {
+        await reset(hz);
         const primary = R.spawn('push-primary', { model: 'leader', style: 'leader', weapon: 'sword', x: 0, z: -1.9, yaw: 0, poise: 600 });
         const foes = [primary];
         if (kind === 'body') {
@@ -101,7 +142,7 @@ const output = path.resolve(process.argv[2] || '../docs/reviews/combat-choice-20
       }
       G.loop.render = true;
       return { cases, harnessErrors: __hs.errors.slice(), scope: 'Real production enemy AI, input sampler and combat/raider update. Controlled starting positions; no direct shove or counter writes. Software WebGL, not physical phone performance or animation quality.' };
-    });
+    }, earlyEvade);
     result.browserErrors = errors;
     fs.writeFileSync(output, JSON.stringify(result, null, 2) + '\n');
     console.log(JSON.stringify(result));
