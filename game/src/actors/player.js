@@ -34,7 +34,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
-import { attachSword, makeStandInSword } from './sword.js';
+import { attachSword, attachHandItem, makeStandInSword, RIFLE_PALM } from './sword.js';
 import { damp, turnToward, fwd, right, yawOf, clamp, DEG, angleDelta, smoothstep, pointOf, lerp } from '../core/math.js';
 import { ab } from './ab.js';
 
@@ -408,11 +408,12 @@ export function createPlayer(G) {
       itemObj = obj; itemName = item;
       if (sword) { attachSword(actor, P.modelId, obj); }
       else if (real && (item !== 'rifle' || hand)) {                    // p2_combat: in the palm, blade / barrel along the grip, edge to the knuckles
-        actor.socket('gripR').add(obj); obj.rotation.set(0, Math.PI, 0); obj.position.set(0, -REAL[item], 0);
+        attachHandItem(actor, P.modelId, obj, REAL[item], item === 'rifle' ? RIFLE_PALM.radius : .0165, Math.PI, item === 'rifle' && obj.userData.meta ? RIFLE_PALM.depth : 0);
       } else if (real) { actor.socket('back').add(obj); obj.position.set(-0.18, -0.43, -0.17); obj.rotation.set(0.06, 0, -0.4); }   // slung: butt at the right hip, muzzle up behind the left shoulder
       else if (item === 'rifle') { actor.socket('back').add(obj); obj.position.set(0.1, 0.05, -0.13); obj.rotation.set(0.1, 0, 0.5); }
       else {
-        actor.socket(item === 'torch' ? 'gripR' : 'handR').add(obj); obj.rotation.set(item === 'torch' ? 0 : 0.25, 0, 0);   // أ٥: the torch upright in the fist
+        if (item === 'torch' || item === 'staff') attachHandItem(actor, P.modelId, obj, 0, item === 'staff' ? .024 : .019, 0);
+        else { actor.socket('handR').add(obj); obj.rotation.set(.25, 0, 0); }
         if (item === 'torch') {
           const tip = new THREE.Group(); tip.position.y = 0.6; obj.add(tip);
           flameH = G.world.props.flame(tip, { size: 0.35 }); if (flameH && flameH.setLit) flameH.setLit(lit !== false);

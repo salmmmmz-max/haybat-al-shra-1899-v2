@@ -1,0 +1,105 @@
+{
+  "productionBuild": "0.0.0-mx87k9xl",
+  "results": [
+    {
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "textScale": 1.3,
+      "buttons": [
+        {
+          "label": "أكمل الرحلة",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "ابدأ الرحلة",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "العالم",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "أنشطة المضرب",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "الفصول",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "الإعدادات",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        }
+      ],
+      "trialActivity": "guard",
+      "worldDay": 2,
+      "storyCheckpoint": "c3_fire",
+      "blockedFailedSave": true,
+      "pass": true
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "textScale": 1.3,
+      "buttons": [
+        {
+          "label": "أكمل الرحلة",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "ابدأ الرحلة",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "العالم",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "أنشطة المضرب",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "الفصول",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        },
+        {
+          "label": "الإعدادات",
+          "visible": true,
+          "fitsText": true,
+          "reachable": true
+        }
+      ],
+      "trialActivity": "guard",
+      "worldDay": 2,
+      "storyCheckpoint": "c3_fire",
+      "blockedFailedSave": true,
+      "pass": true
+    }
+  ]
+}

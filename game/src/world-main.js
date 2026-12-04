@@ -1,6 +1,6 @@
 /**
  * World entry boot (S1-WORLD item 1; study §5.5 item 2) — a second entry in the same repo: app/public/world.html → world.js, the same
- * engine (core/game.js) with its own boot closure. The story entry (main.js, index.html) is not touched by it and does not link to it.
+ * engine (core/game.js) with its own boot closure. The title menu links both journeys; their progress remains separate.
  * World mode itself (systems/world.js: the region, the day clock, the world save, the tester line) is a lazy chunk fetched while the
  * boot files load, as a chapter's code is. The story save `hs1899.save.v1` is read by the engine at start-up and never written here.
  * URL flags: ?test=1 (dev builds: no RAF, window.__hs) · ?q=low|medium|high · ?perf=1 (frame panel) · ?tester=1 (the tester line's

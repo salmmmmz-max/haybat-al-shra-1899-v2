@@ -1,0 +1,1013 @@
+{
+  "method": "Shipped rigs through createHumanoid at fixed root speeds, flat terrain, 60 Hz, 2 s settling then 6 s; stance window lowest 10% ankle lift and negative local velocity. No rendered gameplay or physical-device evidence.",
+  "results": [
+    {
+      "id": "dhari",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8431724989690407,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 1.4178792592166025,
+      "events": 9,
+      "stanceSamples": 295,
+      "medianStanceSpeed": 0.22175610567696588,
+      "meanStanceSpeed": 0.24576535002622243,
+      "medianSignedSpeed": -0.16803097046537374
+    },
+    {
+      "id": "dhari",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8431724989690407,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 2.8367678647989973,
+      "events": 17,
+      "stanceSamples": 313,
+      "medianStanceSpeed": 0.4247488162185551,
+      "meanStanceSpeed": 0.4797324698767697,
+      "medianSignedSpeed": -0.33260931669410354
+    },
+    {
+      "id": "dhari",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8431724989690407,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 4.904639740987081,
+      "events": 29,
+      "stanceSamples": 305,
+      "medianStanceSpeed": 0.7304977423567004,
+      "meanStanceSpeed": 0.7803684419663854,
+      "medianSignedSpeed": -0.5622970456036924
+    },
+    {
+      "id": "dhari",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 0.8431724989690407,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 4.915024598219639,
+      "events": 30,
+      "stanceSamples": 122,
+      "medianStanceSpeed": 2.398455700171538,
+      "meanStanceSpeed": 2.3706676954978234,
+      "medianSignedSpeed": -2.139710948402893
+    },
+    {
+      "id": "dhari",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0789711456785844,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 1.112170612537843,
+      "events": 7,
+      "stanceSamples": 309,
+      "medianStanceSpeed": 0.11290700014046023,
+      "meanStanceSpeed": 0.14685011657756009,
+      "medianSignedSpeed": 0.003700218324063087
+    },
+    {
+      "id": "dhari",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0789711456785844,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 2.2243412250756793,
+      "events": 13,
+      "stanceSamples": 299,
+      "medianStanceSpeed": 0.2158324749643314,
+      "meanStanceSpeed": 0.2779959182799473,
+      "medianSignedSpeed": -0.005897608409686228
+    },
+    {
+      "id": "dhari",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0789711456785844,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 3.6976767305831966,
+      "events": 22,
+      "stanceSamples": 304,
+      "medianStanceSpeed": 0.3465375040438343,
+      "meanStanceSpeed": 0.4357070811845684,
+      "medianSignedSpeed": -0.023219031398795664
+    },
+    {
+      "id": "dhari",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 1.0789711456785844,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.4290814572745276,
+      "stepRateHz": 4.915024598219639,
+      "events": 30,
+      "stanceSamples": 122,
+      "medianStanceSpeed": 2.398455700171538,
+      "meanStanceSpeed": 2.3706676954978234,
+      "medianSignedSpeed": -2.139710948402893
+    },
+    {
+      "id": "jaber",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8385191747204047,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.425747716059878,
+      "events": 9,
+      "stanceSamples": 299,
+      "medianStanceSpeed": 0.22293961264620965,
+      "meanStanceSpeed": 0.24748465327353103,
+      "medianSignedSpeed": -0.17823462313422134
+    },
+    {
+      "id": "jaber",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8385191747204047,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 2.852510379807568,
+      "events": 17,
+      "stanceSamples": 318,
+      "medianStanceSpeed": 0.436890073686821,
+      "meanStanceSpeed": 0.48045055002732556,
+      "medianSignedSpeed": -0.3280032038979641
+    },
+    {
+      "id": "jaber",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8385191747204047,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 4.756239715957182,
+      "events": 29,
+      "stanceSamples": 304,
+      "medianStanceSpeed": 0.6917060784885122,
+      "meanStanceSpeed": 0.7860413977197679,
+      "medianSignedSpeed": -0.5623141449805935
+    },
+    {
+      "id": "jaber",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8385191747204047,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 5.4101440512682135,
+      "events": 33,
+      "stanceSamples": 303,
+      "medianStanceSpeed": 3.129350853227286,
+      "meanStanceSpeed": 3.1296944209569384,
+      "medianSignedSpeed": 3.1010895158189555
+    },
+    {
+      "id": "jaber",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0725644556375715,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.1188138798489908,
+      "events": 7,
+      "stanceSamples": 312,
+      "medianStanceSpeed": 0.11697307015231337,
+      "meanStanceSpeed": 0.1460956163798765,
+      "medianSignedSpeed": -0.006056647687673333
+    },
+    {
+      "id": "jaber",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0725644556375715,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 2.237627759697978,
+      "events": 13,
+      "stanceSamples": 299,
+      "medianStanceSpeed": 0.21908616227542757,
+      "meanStanceSpeed": 0.27651498636095595,
+      "medianSignedSpeed": -0.0053109165039089135
+    },
+    {
+      "id": "jaber",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0725644556375715,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 3.7197638588300905,
+      "events": 22,
+      "stanceSamples": 309,
+      "medianStanceSpeed": 0.3612837802713391,
+      "meanStanceSpeed": 0.43595786428847116,
+      "medianSignedSpeed": -0.017503669633711638
+    },
+    {
+      "id": "jaber",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0725644556375715,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 5.4101440512682135,
+      "events": 33,
+      "stanceSamples": 303,
+      "medianStanceSpeed": 3.129350853227286,
+      "meanStanceSpeed": 3.1296944209569384,
+      "medianSignedSpeed": 3.1010895158189555
+    },
+    {
+      "id": "leader",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8803001971762613,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 1.3749566752420372,
+      "events": 8,
+      "stanceSamples": 350,
+      "medianStanceSpeed": 0.22424236028790806,
+      "meanStanceSpeed": 0.25646426255249055,
+      "medianSignedSpeed": -0.18521062769151442
+    },
+    {
+      "id": "leader",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8803001971762613,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 2.708031206852076,
+      "events": 16,
+      "stanceSamples": 354,
+      "medianStanceSpeed": 0.43883037191163055,
+      "meanStanceSpeed": 0.5040340558104832,
+      "medianSignedSpeed": -0.3571816973843589
+    },
+    {
+      "id": "leader",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8803001971762613,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 4.551156343639866,
+      "events": 27,
+      "stanceSamples": 341,
+      "medianStanceSpeed": 0.7486277346162701,
+      "meanStanceSpeed": 0.8608531410231673,
+      "medianSignedSpeed": -0.6146785292452961
+    },
+    {
+      "id": "leader",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 0.8803001971762613,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 4.7460484292721,
+      "events": 28,
+      "stanceSamples": 142,
+      "medianStanceSpeed": 2.5203418894371303,
+      "meanStanceSpeed": 2.3333581339077223,
+      "medianSignedSpeed": -2.2115250187219004
+    },
+    {
+      "id": "leader",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.1530735389852178,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 1.040696850138541,
+      "events": 7,
+      "stanceSamples": 340,
+      "medianStanceSpeed": 0.12164419283319945,
+      "meanStanceSpeed": 0.1487283684082273,
+      "medianSignedSpeed": 0.00036182297765918747
+    },
+    {
+      "id": "leader",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.1530735389852178,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 2.0985637769869228,
+      "events": 12,
+      "stanceSamples": 346,
+      "medianStanceSpeed": 0.24423559461077524,
+      "meanStanceSpeed": 0.3005021348130225,
+      "medianSignedSpeed": -0.0004470637776776698
+    },
+    {
+      "id": "leader",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.1530735389852178,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 3.456644325896672,
+      "events": 21,
+      "stanceSamples": 347,
+      "medianStanceSpeed": 0.3883731846660171,
+      "meanStanceSpeed": 0.4678918683576364,
+      "medianSignedSpeed": 0.008309717700232255
+    },
+    {
+      "id": "leader",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 1.1530735389852178,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.519934579744027,
+      "stepRateHz": 4.7460484292721,
+      "events": 28,
+      "stanceSamples": 142,
+      "medianStanceSpeed": 2.5203418894371303,
+      "meanStanceSpeed": 2.3333581339077223,
+      "medianSignedSpeed": -2.2115250187219004
+    },
+    {
+      "id": "raider",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8064655050891639,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 1.4837351074894227,
+      "events": 9,
+      "stanceSamples": 327,
+      "medianStanceSpeed": 0.24093268262987372,
+      "meanStanceSpeed": 0.2705009689541932,
+      "medianSignedSpeed": -0.1998902122306223
+    },
+    {
+      "id": "raider",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8064655050891639,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 2.95731018546403,
+      "events": 18,
+      "stanceSamples": 335,
+      "medianStanceSpeed": 0.4819403795334392,
+      "meanStanceSpeed": 0.5259626438491809,
+      "medianSignedSpeed": -0.3833284822847105
+    },
+    {
+      "id": "raider",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8064655050891639,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 5.294414191106906,
+      "events": 32,
+      "stanceSamples": 332,
+      "medianStanceSpeed": 0.769926649143443,
+      "meanStanceSpeed": 0.8665182800750247,
+      "medianSignedSpeed": -0.6298617295618314
+    },
+    {
+      "id": "raider",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 0.8064655050891639,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 5.17525292447029,
+      "events": 31,
+      "stanceSamples": 135,
+      "medianStanceSpeed": 2.4458164091473296,
+      "meanStanceSpeed": 2.383274472040719,
+      "medianSignedSpeed": -2.263303163929038
+    },
+    {
+      "id": "raider",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0570106381884983,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 1.1234011808215716,
+      "events": 6,
+      "stanceSamples": 335,
+      "medianStanceSpeed": 0.11631724371015831,
+      "meanStanceSpeed": 0.14614151909065173,
+      "medianSignedSpeed": -0.002059840509400779
+    },
+    {
+      "id": "raider",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0570106381884983,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 2.2894231660884086,
+      "events": 14,
+      "stanceSamples": 328,
+      "medianStanceSpeed": 0.2273015434061225,
+      "meanStanceSpeed": 0.2913658582219602,
+      "medianSignedSpeed": -0.005790739064259753
+    },
+    {
+      "id": "raider",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.0570106381884983,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 3.8079952573782267,
+      "events": 23,
+      "stanceSamples": 336,
+      "medianStanceSpeed": 0.3664419482937477,
+      "meanStanceSpeed": 0.46764334561735027,
+      "medianSignedSpeed": -0.012412925085030224
+    },
+    {
+      "id": "raider",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 1.0570106381884983,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 2.318727253553162,
+      "stepRateHz": 5.17525292447029,
+      "events": 31,
+      "stanceSamples": 135,
+      "medianStanceSpeed": 2.4458164091473296,
+      "meanStanceSpeed": 2.383274472040719,
+      "medianSignedSpeed": -2.263303163929038
+    },
+    {
+      "id": "mani",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8657819865405898,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.4099124047967888,
+      "events": 8,
+      "stanceSamples": 306,
+      "medianStanceSpeed": 0.22098066405141106,
+      "meanStanceSpeed": 0.24454105190795367,
+      "medianSignedSpeed": -0.1676261630581788
+    },
+    {
+      "id": "mani",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8657819865405898,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 2.7636706999080705,
+      "events": 17,
+      "stanceSamples": 312,
+      "medianStanceSpeed": 0.4153854010127836,
+      "meanStanceSpeed": 0.4790080352397234,
+      "medianSignedSpeed": -0.3217630600781085
+    },
+    {
+      "id": "mani",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8657819865405898,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 4.628747887988651,
+      "events": 27,
+      "stanceSamples": 302,
+      "medianStanceSpeed": 0.7404361166479639,
+      "meanStanceSpeed": 0.7949078472374231,
+      "medianSignedSpeed": -0.560747576621079
+    },
+    {
+      "id": "mani",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.8657819865405898,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 5.406033550549748,
+      "events": 33,
+      "stanceSamples": 298,
+      "medianStanceSpeed": 3.027266262415695,
+      "meanStanceSpeed": 3.0427104286564237,
+      "medianSignedSpeed": 3.000487331319661
+    },
+    {
+      "id": "mani",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.108265578550647,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.082772959139741,
+      "events": 7,
+      "stanceSamples": 304,
+      "medianStanceSpeed": 0.11822832761846677,
+      "meanStanceSpeed": 0.14938439836404752,
+      "medianSignedSpeed": -0.0027826493632510108
+    },
+    {
+      "id": "mani",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.108265578550647,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 2.165545918279489,
+      "events": 13,
+      "stanceSamples": 301,
+      "medianStanceSpeed": 0.2200925887236482,
+      "meanStanceSpeed": 0.280730298103489,
+      "medianSignedSpeed": -0.007872978499161576
+    },
+    {
+      "id": "mani",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.108265578550647,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 3.6252980728634885,
+      "events": 21,
+      "stanceSamples": 309,
+      "medianStanceSpeed": 0.35370113580581697,
+      "meanStanceSpeed": 0.44744411514610877,
+      "medianSignedSpeed": -0.012128250429661591
+    },
+    {
+      "id": "mani",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 1.108265578550647,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 5.406033550549748,
+      "events": 33,
+      "stanceSamples": 298,
+      "medianStanceSpeed": 3.027266262415695,
+      "meanStanceSpeed": 3.0427104286564237,
+      "medianSignedSpeed": 3.000487331319661
+    },
+    {
+      "id": "fuhaid",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.5591772767239358,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 2.214456809697755,
+      "events": 12,
+      "stanceSamples": 309,
+      "medianStanceSpeed": 0.2209016043318412,
+      "meanStanceSpeed": 0.24851031178466243,
+      "medianSignedSpeed": -0.17329073527259098
+    },
+    {
+      "id": "fuhaid",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.5591772767239358,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 4.345909169457815,
+      "events": 26,
+      "stanceSamples": 313,
+      "medianStanceSpeed": 0.4321028629900641,
+      "meanStanceSpeed": 0.4752249785325607,
+      "medianSignedSpeed": -0.343533444125228
+    },
+    {
+      "id": "fuhaid",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.5591772767239358,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 5.412080568253732,
+      "events": 33,
+      "stanceSamples": 307,
+      "medianStanceSpeed": 0.36308556044753654,
+      "meanStanceSpeed": 0.4239650823617343,
+      "medianSignedSpeed": 0.04959140842561993
+    },
+    {
+      "id": "fuhaid",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 0.5591772767239358,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 5.419708024965221,
+      "events": 32,
+      "stanceSamples": 126,
+      "medianStanceSpeed": 0.525884579007023,
+      "meanStanceSpeed": 0.9976068742493466,
+      "medianSignedSpeed": 0.2531293033935711
+    },
+    {
+      "id": "fuhaid",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7205097903272026,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 1.6172273363634053,
+      "events": 10,
+      "stanceSamples": 308,
+      "medianStanceSpeed": 0.11856281559909929,
+      "meanStanceSpeed": 0.14071205521656288,
+      "medianSignedSpeed": 0.005661004560666427
+    },
+    {
+      "id": "fuhaid",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7205097903272026,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 3.321733940497174,
+      "events": 20,
+      "stanceSamples": 309,
+      "medianStanceSpeed": 0.2211004942130933,
+      "meanStanceSpeed": 0.26497783106403144,
+      "medianSignedSpeed": -0.0016475504664015261
+    },
+    {
+      "id": "fuhaid",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7205097903272026,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 5.412080568253732,
+      "events": 33,
+      "stanceSamples": 307,
+      "medianStanceSpeed": 0.36308556044753654,
+      "meanStanceSpeed": 0.4239650823617343,
+      "medianSignedSpeed": 0.04959140842561993
+    },
+    {
+      "id": "fuhaid",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "run",
+      "measure": {
+        "stride": 0.7205097903272026,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 1.3908273517645948,
+      "stepRateHz": 5.419708024965221,
+      "events": 32,
+      "stanceSamples": 126,
+      "medianStanceSpeed": 0.525884579007023,
+      "meanStanceSpeed": 0.9976068742493466,
+      "medianSignedSpeed": 0.2531293033935711
+    },
+    {
+      "id": "moudi",
+      "variant": "baseline",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7481369776924508,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.6309072846364165,
+      "events": 10,
+      "stanceSamples": 311,
+      "medianStanceSpeed": 0.22274216043590536,
+      "meanStanceSpeed": 0.25263758930989494,
+      "medianSignedSpeed": -0.17606251286754304
+    },
+    {
+      "id": "moudi",
+      "variant": "baseline",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7481369776924508,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 3.2079686896409783,
+      "events": 19,
+      "stanceSamples": 316,
+      "medianStanceSpeed": 0.42637005524427324,
+      "meanStanceSpeed": 0.47979600100319547,
+      "medianSignedSpeed": -0.33064682827374625
+    },
+    {
+      "id": "moudi",
+      "variant": "baseline",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7481369776924508,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 6.071474198215808,
+      "events": 36,
+      "stanceSamples": 306,
+      "medianStanceSpeed": 0.7289742175902663,
+      "meanStanceSpeed": 0.7982114298268305,
+      "medianSignedSpeed": -0.5819201626120218
+    },
+    {
+      "id": "moudi",
+      "variant": "baseline",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.7481369776924508,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 6.426845674801305,
+      "events": 39,
+      "stanceSamples": 310,
+      "medianStanceSpeed": 3.4206440027606586,
+      "meanStanceSpeed": 3.4263681714971903,
+      "medianSignedSpeed": 3.3985524514757515
+    },
+    {
+      "id": "moudi",
+      "variant": "candidate",
+      "speed": 0.6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.9636032563571276,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 1.2453258040415423,
+      "events": 7,
+      "stanceSamples": 319,
+      "medianStanceSpeed": 0.10996869766053423,
+      "meanStanceSpeed": 0.1344369895162687,
+      "medianSignedSpeed": 0.007644231848713545
+    },
+    {
+      "id": "moudi",
+      "variant": "candidate",
+      "speed": 1.2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.9636032563571276,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 2.5034242136641587,
+      "events": 15,
+      "stanceSamples": 315,
+      "medianStanceSpeed": 0.23929856639751687,
+      "meanStanceSpeed": 0.28417442801492543,
+      "medianSignedSpeed": 0.02451882430085206
+    },
+    {
+      "id": "moudi",
+      "variant": "candidate",
+      "speed": 2,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.9636032563571276,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 4.324047930699862,
+      "events": 26,
+      "stanceSamples": 316,
+      "medianStanceSpeed": 0.36276334351157535,
+      "meanStanceSpeed": 0.4428901968898182,
+      "medianSignedSpeed": 0.0073110091932448995
+    },
+    {
+      "id": "moudi",
+      "variant": "candidate",
+      "speed": 6,
+      "clip": "walk",
+      "measure": {
+        "stride": 0.9636032563571276,
+        "ph": 0.0625,
+        "cycles": 3
+      },
+      "runStride": 4.2,
+      "stepRateHz": 6.426845674801305,
+      "events": 39,
+      "stanceSamples": 310,
+      "medianStanceSpeed": 3.4206440027606586,
+      "meanStanceSpeed": 3.4263681714971903,
+      "medianSignedSpeed": 3.3985524514757515
+    }
+  ]
+}

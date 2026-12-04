@@ -1,0 +1,148 @@
+{
+  "check": "story",
+  "pass": true,
+  "items": {
+    "S-1:6": {
+      "pass": true,
+      "keys": {
+        "text": 6,
+        "talk": 1
+      },
+      "files": [
+        "ch0",
+        "walk-lib",
+        "kit"
+      ],
+      "mode": "cine",
+      "beat": "c0_walk",
+      "badText": [],
+      "badTalk": [],
+      "inBoot": []
+    },
+    "S-2:6": {
+      "pass": true,
+      "steps": 1254,
+      "beats": 1,
+      "last": "c0_walk",
+      "timedOut": false,
+      "ended": true,
+      "raw": null,
+      "samples": 3,
+      "errors": [],
+      "missing": [],
+      "pageErrors": [],
+      "refused": [
+        "ch1-JELJGODP.js"
+      ]
+    },
+    "S-1:7": {
+      "pass": true,
+      "keys": {
+        "text": 69,
+        "talk": 22
+      },
+      "files": [
+        "raid",
+        "kit"
+      ],
+      "mode": "play",
+      "beat": "r_alarm",
+      "badText": [],
+      "badTalk": [],
+      "inBoot": []
+    },
+    "S-2:7": {
+      "pass": true,
+      "steps": 2904,
+      "beats": 6,
+      "last": "r_return",
+      "timedOut": false,
+      "ended": true,
+      "raw": null,
+      "samples": 13,
+      "errors": [],
+      "missing": [],
+      "pageErrors": [],
+      "refused": [
+        "ch4-N7KK7L54.js"
+      ]
+    },
+    "S-1:5": {
+      "pass": true,
+      "keys": {
+        "text": 91,
+        "talk": 39
+      },
+      "files": [
+        "ch5",
+        "walk-lib",
+        "jambiya",
+        "kit"
+      ],
+      "mode": "play",
+      "beat": "c5_scout",
+      "badText": [],
+      "badTalk": [],
+      "inBoot": []
+    },
+    "S-2:5": {
+      "pass": true,
+      "steps": 3410,
+      "beats": 8,
+      "last": "c5_end",
+      "timedOut": false,
+      "ended": true,
+      "raw": null,
+      "samples": 16,
+      "errors": [],
+      "missing": [],
+      "pageErrors": [],
+      "refused": []
+    },
+    "S-4:5": {
+      "pass": true,
+      "live": {
+        "marked": [
+          "rf1",
+          "rf2",
+          "rf3",
+          "rf4",
+          "rf5",
+          "rf6"
+        ],
+        "shots": [
+          {
+            "shooter": "rf1",
+            "warningMs": 1000
+          },
+          {
+            "shooter": "rf2",
+            "warningMs": 1000
+          }
+        ],
+        "checkpoint": "c5_walk"
+      },
+      "continued": {
+        "marked": [
+          "rf1",
+          "rf2",
+          "rf3",
+          "rf4",
+          "rf5",
+          "rf6"
+        ],
+        "shots": [
+          {
+            "shooter": "rf1",
+            "warningMs": 1000
+          },
+          {
+            "shooter": "rf2",
+            "warningMs": 1000
+          }
+        ],
+        "checkpoint": "c5_walk"
+      }
+    }
+  }
+}

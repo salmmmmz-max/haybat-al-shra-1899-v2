@@ -26,8 +26,8 @@
  *                ?tester=1 keeps the label on screen in play (desktop only)
  *   W10 alloc    world.update allocates nothing per frame (heap before/after 200,000 calls, forced GC) (desktop only)
  *   W11 timing   the same stick for 4 s of sim time at 30 / 60 / 120 Hz: the same distance (±1 %) (desktop only)
- *   W12 static   the story page and the story UI never link to world.html; world.html is noindex
- *   W13 menu     «القائمة الرئيسية» saves a mounted journey and stays paused on the world title (only continue/settings; no scene
+ *   W12 static   story/world keep separate boot entries; world.html stays noindex (menu routes are checked by accept_entry_navigation)
+ *   W13 menu     «القائمة الرئيسية» saves a mounted journey and stays paused on the world title (continue/activities/story/settings; no scene
  *                restart). Settings, back and hidden-page saves preserve that capture; continue restores the day/camel and the guest
  *                on foot beside her, with the story save untouched (desktop only)
  *   W14 GPU loss a reset while walking and before a hide event persists the current world position and keeps the story save.
@@ -333,7 +333,7 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
           const titleState = () => ({ mode: G.state.mode, paused: G.time.scale === 0, title: !!document.querySelector('.menu[data-id="title"].on'),
             options: [...document.querySelectorAll('.menu[data-id="title"] .opt')].filter(visible).map(x => x.textContent),
             heading: (document.querySelector('.menu[data-id="title"] h1') || {}).textContent, beats: __log.beats.slice(n0) });
-          const afterMain = titleState(), expectedOptions = [G.t('w.menu.continue'), G.t('ui.settings')], story = [localStorage.getItem('${STORY_KEY}')];
+          const afterMain = titleState(), expectedOptions = [G.t('w.menu.continue'), 'أنشطة المضرب', 'رحلة ضاري', G.t('ui.settings')], story = [localStorage.getItem('${STORY_KEY}')];
           const settings = press('ui.settings'); await __hs.step(2);
           const inSettings = G.ui.menus.settingsOpen && G.state.mode === 'title' && G.time.scale === 0;
           const master = document.querySelector('#set-master');
@@ -389,9 +389,9 @@ async function run({ broken = null, only = null, devices = ['desktop', 'phone'] 
     }
     if (want('W12')) {
       const idx = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'), wh = fs.readFileSync(path.join(PUB, 'world.html'), 'utf8');
-      const ui = fs.readdirSync(path.join(GAME, 'src/ui')).concat(['../main.js']).filter(f => /\.js$/.test(f)).filter(f => fs.readFileSync(path.join(GAME, 'src/ui', f), 'utf8').includes('world.html'));
       const hdr = fs.readFileSync(path.join(PUB, '_headers'), 'utf8');
-      rec('W12', !idx.includes('world.html') && ui.length === 0 && /noindex/.test(wh) && /X-Robots-Tag: noindex/.test(hdr), { storyPageLinks: idx.includes('world.html'), uiFilesNamingIt: ui, worldMetaNoindex: /noindex/.test(wh), headersNoindex: /X-Robots-Tag: noindex/.test(hdr) });
+      const storyBoot = /src="game\.js[?\"]/.test(idx), worldBoot = /src="world\.js[?\"]/.test(wh);
+      rec('W12', storyBoot && worldBoot && /noindex/.test(wh) && /X-Robots-Tag: noindex/.test(hdr), { storyBoot, worldBoot, worldMetaNoindex: /noindex/.test(wh), headersNoindex: /X-Robots-Tag: noindex/.test(hdr) });
     }
   } finally { await browser.close(); server.close(); }
   return items;

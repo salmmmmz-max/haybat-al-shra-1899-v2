@@ -63,6 +63,7 @@ function aimRifle(n, tx, ty, tz) {
   const r = n.actor.userData && n.actor.userData.rifle; if (!r || !r.parent) return;
   r.getWorldPosition(_rp); _rd.set(tx - _rp.x, ty - _rp.y, tz - _rp.z).normalize();
   _rq.setFromUnitVectors(_Y, _rd); r.parent.getWorldQuaternion(_pq); r.quaternion.copy(_pq.invert().multiply(_rq));
+  n.actor.supportRifle(r, .24, Math.min(1, n.actor.clipTime / .35));
 }
 /** turns every aiming rifle onto him AFTER the men's animation has posed their hands this tick (npcs: order 30) — from a beat task the
  *  hand would move after the rifle was set and the barrel would trail the clip by a frame (level-lifetime, added once at setup) */

@@ -76,7 +76,7 @@ export function installWorld(G, { tester = false, flags, levels }) {
     if (root) { const ts = s.textScale || 1; root.style.setProperty('--ts', String(ts)); root.classList.toggle('ts-l', ts >= 1.25); }
     G.events.emit('settings:changed', s); }
   const log = createTesterLog(G);
-  let running = 0, prepared = null, showBoard = false;
+  let running = 0, prepared = null, showBoard = trial === 'camp';
   let remindOnArrival = trial !== 'stray' && loaded.from !== 'fresh';
 
   const api = {

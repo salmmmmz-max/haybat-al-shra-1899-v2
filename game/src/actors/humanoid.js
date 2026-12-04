@@ -27,6 +27,8 @@
  */
 import * as THREE from 'three';
 import { closedSwordHand } from './sword-hand.js';
+import { SUPPORT_PALMS } from './sword.js';
+import { createRifleSupport } from './rifle-support.js';
 import { dampAngle, yawOf, dist2, clamp, smoothstep, wrapPi } from '../core/math.js';
 
 // (p6_motion: every clip the fight asks for exists on each fighter — tools/check_anim.cjs — so it needs no fallback row; an unknown
@@ -47,6 +49,7 @@ const _qa = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qd = new THRE
 const _ax = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _h = new THREE.Vector3(), _k = new THREE.Vector3(), _f = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3();
 const _qf = new THREE.Quaternion(), _qs = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _nrm = { x: 0, y: 1, z: 0 };
+const SUPPORT_TURN = new THREE.Quaternion(Math.SQRT1_2, 0, Math.SQRT1_2, 0);
 const LEGS = [['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase']];
 const SEAT_CLEAR = [0, 0.05, 0.04, 0.02];     // أ٣: knee / ankle / toe joint at least this far above the sand under it
 const _m1 = new THREE.Matrix4(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
@@ -113,7 +116,8 @@ export function humanoidMeasure(G, id, motion) {
       // stride = metres per gait cycle (not per clip loop); ph = cycle phase where the left foot is furthest forward; ankle = planted height
       return { stride: s * T / cyc, cycles: cyc, T, ph: (best / N * cyc) % 1, ankle: ymin };
     };
-    const w = stride(clips.walk, WALK_SPEED * (clips.walk ? clips.walk.duration : 1)), r = clips.run ? stride(clips.run, RUN_SPEED * clips.run.duration) : null;
+    // Measure only the planted part of the foot arc; heel lift made the stride too short and the cadence too fast.
+    const w = stride(clips.walk, WALK_SPEED * (clips.walk ? clips.walk.duration : 1), 0.1), r = clips.run ? stride(clips.run, RUN_SPEED * clips.run.duration) : null;
     M.walk = { stride: w.stride, ph: w.ph, cycles: w.cycles || 1 }; if (w.ankle > 0 && w.ankle < 0.3) M.ankle = w.ankle;
     if (r) M.run = { stride: r.stride, ph: r.ph, cycles: r.cycles || 1 };
     // p6_motion: the back-step (Walk_Backward_with_Sword) has its own stride: a retreat plays it forward instead of the walk backwards
@@ -154,7 +158,7 @@ export function createHumanoid(G, modelId, opts = {}) {
   const M = inst ? humanoidMeasure(G, modelId, opts.motion) : null;
   let mixer = null, placeholder = null, lodReg = null, blob = null, farLod = null, far = false;
   const meshes = [], bones = {}, ownMats = [];
-  let bareHand = null, swordHand = null, holdingSword = false;
+  let bareHand = null, swordHand = null, holdingSword = false, handRadius = 0, supportGrip = false;
   const raw = {};            // clip name -> { clip, L, U, O, dur, mk (contact markers), eu / oe (emitted up to: base / overlay), ls / os (sync) }
   const mkNames = [];        // P7-TIMING: the clips that carry contact markers
   const lodAt = { x: 0, z: 0 };
@@ -251,6 +255,21 @@ export function createHumanoid(G, modelId, opts = {}) {
     g.position.copy(H.worldToLocal(ph.clone().add(rF.clone().multiplyScalar(0.085 * k).add(x.clone().multiplyScalar(0.02 * k)).applyQuaternion(_qp))));
     H.add(g); sockets.gripR = g;
     return { A, F, H, a, b, k, qA: q(A), qF: q(F), qH: q(H), rA, rF, rS, w: 0, hold: false, swing: -1, swingW: 0 };
+  })() : null;
+  const support = SUPPORT_PALMS[modelId] && bones.LeftArm && bones.LeftForeArm && bones.LeftHand ? (() => {
+    root.updateMatrixWorld(true); root.getWorldQuaternion(_qr).invert();
+    const A = bones.LeftArm, F = bones.LeftForeArm, H = bones.LeftHand;
+    A.getWorldPosition(_h); F.getWorldPosition(_k); H.getWorldPosition(_f);
+    const k = (_h.distanceTo(_k) + _k.distanceTo(_f)) / .54;
+    _u.subVectors(_f, _k).applyQuaternion(_qr).normalize();
+    _w.set(0, 0, -1).addScaledVector(_u, _u.z).normalize(); _ax.crossVectors(_w, _u);
+    _m1.makeBasis(_ax, _w, _u); _qs.setFromRotationMatrix(_m1);
+    const g = new THREE.Object3D(); g.name = 'socket:gripL';
+    H.getWorldQuaternion(_qi).premultiply(_qr).invert(); g.quaternion.copy(_qi.multiply(_qs));
+    H.getWorldScale(_v); root.getWorldScale(_wp); g.scale.copy(_wp).divide(_v);
+    root.getWorldQuaternion(_qp); _u.multiplyScalar(.085 * k).addScaledVector(_ax, .02 * k).applyQuaternion(_qp).add(_f);
+    g.position.copy(H.worldToLocal(_u)); H.add(g); sockets.gripL = g;
+    return { H, grip: g, inverse: g.quaternion.clone().invert(), chain: createRifleSupport(A, F, H) };
   })() : null;
   // clean clip pose of every bone: restored before each mixer update, so the layers applied after it (feet, seat, arm,
   // head look) never accumulate on tracks the mixer does not rewrite (it skips unchanged values: held / constant poses)
@@ -549,6 +568,9 @@ export function createHumanoid(G, modelId, opts = {}) {
         a.setLoop(rep ? THREE.LoopRepeat : THREE.LoopOnce, rep ? Infinity : 1); a.clampWhenFinished = true; a.paused = false;
         a.timeScale = n === 'idle' || !FALLBACK[name] || raw[name] ? speed : speed * (name === 'run' ? 1.6 : 1);
       }
+      // Jaber's authored take turns before settling at the shoulder. Once raised,
+      // keep its breathing section alive instead of replaying that turn in a loop.
+      if (modelId === 'jaber' && n === 'aim' && loop && speed) actor.holdBetween(1.0, 2.0, .25);
     },
     /** Play a clip once; resolves when finished (sim time). hold = stay on the last frame. */
     playOnce(name, { fade = 0.2, speed = 1, hold = false } = {}) {
@@ -624,13 +646,30 @@ export function createHumanoid(G, modelId, opts = {}) {
     gesture(on) { if (raw.talk && (on ? !ovName : ovName === 'talk')) actor.overlay(on ? 'talk' : null, { fade: 0.3 }); },
     face(yaw, rate = 8) { yawTarget = yaw; yawRate = rate; },
     faceTo(x, z, rate = 8) { yawTarget = yawOf(x - root.position.x, z - root.position.z); yawRate = rate; },
-    setSwordHand(on) {
-      if (on === holdingSword || !bareHand) return;
-      if (on && !swordHand) swordHand = closedSwordHand(modelId, bareHand, meshes[0], sockets.gripR);
-      if (!swordHand) return;
-      holdingSword = on;
+    setSwordHand(on) { actor.setHandGrip(on ? .0165 : 0); },
+    /** A matched finger pose for this shaft's radius; release restores the donor geometry. */
+    setHandGrip(radius, left = false) {
+      left = !!(radius && left && support);
+      if ((radius === handRadius && left === supportGrip) || !bareHand) return;
+      const fit = radius ? closedSwordHand(modelId, bareHand, meshes[0], sockets.gripR, radius) : null;
+      if (radius && !fit) return;
+      const supportFit = left ? closedSwordHand(modelId, bareHand, meshes[0], sockets.gripL, radius, true) : null;
+      handRadius = radius; holdingSword = radius > 0; supportGrip = left;
+      if (fit) swordHand = supportFit ? base => supportFit(fit(base)) : fit;
       if (farLod) farLod.apply();
-      else meshes[0].geometry = on ? swordHand(bareHand) : bareHand;
+      else meshes[0].geometry = holdingSword ? swordHand(bareHand) : bareHand;
+    },
+    /** Put the support palm on the final rifle, including a scene's last aim correction. */
+    supportRifle(item, along = .24, weight = 1, depth = 0) {
+      if (!support) return;
+      actor.setHandGrip(handRadius, !!item && weight > .25);
+      if (!item || weight < .001) return;
+      item.updateWorldMatrix(true, false); _t.set(0, along, depth).applyMatrix4(item.matrixWorld);
+      item.getWorldQuaternion(_qr).multiply(SUPPORT_TURN).multiply(support.inverse);
+      _u.fromArray(SUPPORT_PALMS[modelId]); _u.x += handRadius - .02;
+      support.grip.localToWorld(_u); support.H.getWorldPosition(_h); _u.sub(_h);
+      support.H.getWorldQuaternion(_qi).invert().premultiply(_qr); _u.applyQuaternion(_qi); _t.sub(_u);
+      support.chain.fit(_t, _qr, weight);
     },
     /** Socket object parented to a bone; children use world units. */
     socket(name) { return sockets[name] || mkSocket(name); },
@@ -716,6 +755,16 @@ export function createHumanoid(G, modelId, opts = {}) {
       for (let i = 0; i < boneList.length; i++) boneList[i].quaternion.copy(clean[i]);
       mixer.update(step);
       for (let i = 0; i < boneList.length; i++) clean[i].copy(boneList[i].quaternion);
+      // Keep the rifle pose facing the actor's target. The source Jaber clip turns
+      // its entire skeleton ~90 degrees while raising the gun; rotating only the
+      // prop left the barrel crossing the torso and the support hand behind it.
+      if (modelId === 'jaber' && bw.aim > .002 && bones.Hips && bones.LeftHand && bones.RightHand) {
+        root.updateMatrixWorld(true);
+        bones.LeftHand.getWorldPosition(_h); bones.RightHand.getWorldPosition(_k); _h.sub(_k);
+        root.getWorldQuaternion(_qr); _v.copy(_Z).applyQuaternion(_qr);
+        _qi.setFromAxisAngle(_up, wrapPi(Math.atan2(_v.x, _v.z) - Math.atan2(_h.x, _h.z)) * smoothstep(.15, .85, bw.aim));
+        worldRotate(bones.Hips, _qi); bones.Hips.updateMatrixWorld(true);
+      }
       if (pp.on && !loco) {                                            // p6_motion: the living hold bounces inside [a, b]
         const r = raw[resolve(seatClip(curName))];
         if (r) { const t = r.L.time, ts = r.L.timeScale; if (ts >= 0 && t >= pp.b) r.L.timeScale = r.U.timeScale = -pp.rate; else if (ts < 0 && t <= pp.a) r.L.timeScale = r.U.timeScale = pp.rate; }
@@ -755,6 +804,7 @@ export function createHumanoid(G, modelId, opts = {}) {
           if (tilt > HEAD_MAX) { _w.crossVectors(_u, _up).normalize(); _qi.setFromAxisAngle(_w, tilt - HEAD_MAX); worldRotate(head, _qi); }
         }
       }
+      if (support) support.chain.capture();
     },
     dispose() {
       if (lodReg) lodReg.remove(); if (blob) blob.remove();

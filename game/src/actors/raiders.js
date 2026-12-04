@@ -25,7 +25,7 @@
  */
 import * as THREE from 'three';
 import { createHumanoid } from './humanoid.js';
-import { attachSword, makeStandInSword } from './sword.js';
+import { attachSword, attachHandItem, handPalm, makeStandInSword, RIFLE_PALM } from './sword.js';
 import { yawOf, dampAngle, clamp, wrapPi, DEG, pointOf, smoothstep, damp } from '../core/math.js';
 import { TIMING } from '../systems/combat.js';
 
@@ -329,7 +329,7 @@ export function createRaiders(G) {
     if (!F.wObj) return;
     if (kind === 'sword') attachSword(F.actor, F.model, F.wObj);
     else {
-      F.actor.socket('gripR').add(F.wObj); F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0);
+      attachHandItem(F.actor, F.model, F.wObj, RIFLE_GRIP, RIFLE_PALM.radius, Math.PI, F.wObj.userData.meta ? RIFLE_PALM.depth : 0);
     }
     if (F.slot) { F.wObj.add(F.slot.glint); F.slot.glint.position.set(0, TIP[kind], 0); }
   }
@@ -378,7 +378,7 @@ export function createRaiders(G) {
     const o = F.wObj; if (!o || !o.parent || o.parent === G.scene) return;
     o.updateWorldMatrix(true, false); o.matrixWorld.decompose(_v, _q, _x);
     G.scene.add(o); o.position.copy(_v); o.quaternion.copy(_q); o.scale.copy(_x); o.visible = true;
-    if (F.weapon === 'sword') F.actor.setSwordHand(false);
+    F.actor.setSwordHand(false);
     const x0 = _v.x, y0 = _v.y, z0 = _v.z, q0 = _q.clone(), yaw = F.actor.yaw + 1.2, at = F.bladeAt ? F.bladeAt(F) : null;
     const tx = at ? at.x : x0 + Math.sin(F.actor.yaw) * 0.25 + Math.cos(F.actor.yaw) * 0.2, tz = at ? at.z : z0 + Math.cos(F.actor.yaw) * 0.25 - Math.sin(F.actor.yaw) * 0.2;
     const ty = G.world.terrain.heightAt(tx, tz) + 0.02, qT = at && at.q ? at.q : new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, yaw, 0.08, 'YXZ'));
@@ -638,14 +638,15 @@ export function createRaiders(G) {
   function fitRifle(F) {
     if (!F.wObj || F.weapon !== 'rifle') return;
     const grip = F.actor.socket('gripR'), lh = F.actor.socket('handL');
-    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); F.wObj.position.set(0, -RIFLE_GRIP, 0); return; }
-    grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
+    const depth = F.wObj.userData.meta ? RIFLE_PALM.depth : 0;
+    if (!F.aim) { F.wObj.rotation.set(0, Math.PI, 0); handPalm(F.model, F.wObj.position, RIFLE_PALM.radius).y -= RIFLE_GRIP; F.wObj.position.z += depth; return; }
+    grip.updateWorldMatrix(true, false); grip.localToWorld(handPalm(F.model, _v, RIFLE_PALM.radius)); lh.getWorldPosition(_w);
     _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
     _z.set(0, 1, 0).addScaledVector(_w, -_w.y).normalize(); if (_z.lengthSq() < 0.5) _z.set(0, 0, 1);
     _x.crossVectors(_w, _z);
     _m.makeBasis(_x, _w, _z); _q.setFromRotationMatrix(_m);
     grip.getWorldQuaternion(_qi).invert(); _q.premultiply(_qi);
-    F.wObj.quaternion.copy(_q); _v.set(0, -RIFLE_GRIP, 0).applyQuaternion(_q); F.wObj.position.copy(_v);
+    F.wObj.quaternion.copy(_q); _v.set(0, -RIFLE_GRIP, -depth).applyQuaternion(_q); F.wObj.position.copy(_v).add(handPalm(F.model, _w, RIFLE_PALM.radius));
   }
 
   const R = {

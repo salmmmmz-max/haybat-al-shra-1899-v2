@@ -1,0 +1,113 @@
+{
+  "method": "Native shipped Dhari rig and createHumanoid; interrupt gait immediately after a future foot contact is announced, before its intended time. Uses actor.play idle, as a scripted pose interruption; verifies anim:cancel before the announced contact at30/60/120Hz. Node only, no renderer/audio perception.",
+  "results": [
+    {
+      "hz": 30,
+      "speed": 0.6,
+      "pendingLeadMs": 47.96683672330386,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 33.333333333333215,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 30,
+      "speed": 1.2,
+      "pendingLeadMs": 36.613220526768266,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 33.333333333333215,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 30,
+      "speed": 2,
+      "pendingLeadMs": 36.55307432625582,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 33.333333333333215,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 30,
+      "speed": 6,
+      "pendingLeadMs": 54.15854401196388,
+      "previousClip": "run",
+      "cancelled": true,
+      "cancelDelayMs": 33.333333333333215,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 60,
+      "speed": 0.6,
+      "pendingLeadMs": 26.98785269460434,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 16.666666666666607,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 60,
+      "speed": 1.2,
+      "pendingLeadMs": 36.61322052676684,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 16.666666666666607,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 60,
+      "speed": 2,
+      "pendingLeadMs": 36.553074326254794,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 16.666666666666607,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 60,
+      "speed": 6,
+      "pendingLeadMs": 37.49187734529599,
+      "previousClip": "run",
+      "cancelled": true,
+      "cancelDelayMs": 16.666666666666607,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 120,
+      "speed": 0.6,
+      "pendingLeadMs": 26.987852694596636,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 8.333333333333304,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 120,
+      "speed": 1.2,
+      "pendingLeadMs": 28.279887193425232,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 8.333333333333304,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 120,
+      "speed": 2,
+      "pendingLeadMs": 28.21974099293497,
+      "previousClip": "walk",
+      "cancelled": true,
+      "cancelDelayMs": 8.333333333333304,
+      "postInterruptionContacts": 0
+    },
+    {
+      "hz": 120,
+      "speed": 6,
+      "pendingLeadMs": 29.158544011965695,
+      "previousClip": "run",
+      "cancelled": true,
+      "cancelDelayMs": 8.333333333333304,
+      "postInterruptionContacts": 0
+    }
+  ]
+}

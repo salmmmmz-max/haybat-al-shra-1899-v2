@@ -1,0 +1,309 @@
+{
+  "method": "Real chapter c1_scream via deterministic play harness, native camera, actual player movement/controller. Chromium software WebGL at 844x390. Before/after same input and seed. Simulated input; no physical iPhone or human listening test.",
+  "baseCommit": "4d2c4436c769ad09b3b568813de6e7cf96db0aad",
+  "qualifications": [
+    "Low-stance ankle speed includes heel roll; it is not a rigid sole-slip measurement.",
+    "The baseline settles four simulation seconds later because readiness is asynchronous; scene, input path and endpoints match.",
+    "Run stride and commanded speed are unchanged; the run contact phase after the changed walk is not identical."
+  ],
+  "variants": {
+    "before": {
+      "stages": {
+        "idle": {
+          "duration": 1.9833333333332206,
+          "speedMean": 0,
+          "stepRate": 0,
+          "contacts": 0,
+          "playerSteps": 0,
+          "medianStanceFootSpeed": null,
+          "stanceSamples": 0
+        },
+        "walk": {
+          "duration": 5.983333333332993,
+          "speedMean": 1.9999999994771747,
+          "stepRate": 4.772521891119338,
+          "contacts": 28,
+          "playerSteps": 28,
+          "medianStanceFootSpeed": 0.7349489893919603,
+          "stanceSamples": 304
+        },
+        "run": {
+          "duration": 2.366666666666532,
+          "speedMean": 5.9993280775386655,
+          "stepRate": 4.7890118860608775,
+          "contacts": 12,
+          "playerSteps": 12,
+          "medianStanceFootSpeed": 2.5667847678659705,
+          "stanceSamples": 46
+        },
+        "stop": {
+          "duration": 2.366666666666532,
+          "speedMean": 0,
+          "stepRate": 0,
+          "contacts": 0,
+          "playerSteps": 0,
+          "medianStanceFootSpeed": null,
+          "stanceSamples": 0
+        }
+      },
+      "measure": {
+        "walk": {
+          "stride": 0.8431724989690407,
+          "ph": 0.0625,
+          "cycles": 3
+        },
+        "run": {
+          "stride": 2.4290814572745276,
+          "ph": 0.90625,
+          "cycles": 1
+        },
+        "ground": {
+          "sit": 0.006667693614739956,
+          "kneel": -0.07771187843162461,
+          "ride": 0
+        },
+        "seat": {
+          "sit": {
+            "y": -0.09287561416625975,
+            "z": -0.06526332378387452,
+            "x": 0.0037751653790473938
+          },
+          "kneel": {
+            "y": -0.5223709564246801,
+            "z": 0.016858621835708618,
+            "x": 0.01614885687828064
+          },
+          "ride": {
+            "y": 0,
+            "z": -0.06526332378387452,
+            "x": 0.0037751653790473938
+          }
+        },
+        "ankle": 0.1173892838494755,
+        "has": true,
+        "back": {
+          "stride": 1.1777225383902987,
+          "cycles": 1
+        },
+        "synthSit": true
+      },
+      "start": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_scream",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 80.35,
+        "player": {
+          "x": -11.5,
+          "y": 1.48,
+          "z": 5,
+          "yaw": 0.88,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_scream.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 36,
+          "tris": 116785,
+          "textures": 22,
+          "geometries": 74
+        },
+        "errors": 0
+      },
+      "end": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_scream",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 96.35,
+        "player": {
+          "x": 14.37,
+          "y": 1.48,
+          "z": 26.03,
+          "yaw": 0.87,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_scream.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 26,
+          "tris": 70231,
+          "textures": 22,
+          "geometries": 74
+        },
+        "errors": 0
+      },
+      "errors": [],
+      "pageErrors": []
+    },
+    "after": {
+      "stages": {
+        "idle": {
+          "duration": 1.9833333333332206,
+          "speedMean": 0,
+          "stepRate": 0,
+          "contacts": 0,
+          "playerSteps": 0,
+          "medianStanceFootSpeed": null,
+          "stanceSamples": 0
+        },
+        "walk": {
+          "duration": 5.983333333332993,
+          "speedMean": 1.9999999994771747,
+          "stepRate": 3.721920478234452,
+          "contacts": 22,
+          "playerSteps": 22,
+          "medianStanceFootSpeed": 0.3573724435355266,
+          "stanceSamples": 310
+        },
+        "run": {
+          "duration": 2.366666666666532,
+          "speedMean": 5.9993280775386655,
+          "stepRate": 4.844112495116906,
+          "contacts": 11,
+          "playerSteps": 11,
+          "medianStanceFootSpeed": 2.280238657543321,
+          "stanceSamples": 47
+        },
+        "stop": {
+          "duration": 2.366666666666532,
+          "speedMean": 0,
+          "stepRate": 0,
+          "contacts": 0,
+          "playerSteps": 0,
+          "medianStanceFootSpeed": null,
+          "stanceSamples": 0
+        }
+      },
+      "measure": {
+        "walk": {
+          "stride": 1.0789711456785844,
+          "ph": 0.0625,
+          "cycles": 3
+        },
+        "run": {
+          "stride": 2.4290814572745276,
+          "ph": 0.90625,
+          "cycles": 1
+        },
+        "ground": {
+          "sit": 0.006667693614739956,
+          "kneel": -0.07771187843162461,
+          "ride": 0
+        },
+        "seat": {
+          "sit": {
+            "y": -0.09287561416625975,
+            "z": -0.06526332378387452,
+            "x": 0.0037751653790473938
+          },
+          "kneel": {
+            "y": -0.5223709564246801,
+            "z": 0.016858621835708618,
+            "x": 0.01614885687828064
+          },
+          "ride": {
+            "y": 0,
+            "z": -0.06526332378387452,
+            "x": 0.0037751653790473938
+          }
+        },
+        "ankle": 0.1173892838494755,
+        "has": true,
+        "back": {
+          "stride": 1.1777225383902987,
+          "cycles": 1
+        },
+        "synthSit": true
+      },
+      "start": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_scream",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 76.35,
+        "player": {
+          "x": -11.5,
+          "y": 1.48,
+          "z": 5,
+          "yaw": 0.88,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_scream.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 36,
+          "tris": 116785,
+          "textures": 22,
+          "geometries": 74
+        },
+        "errors": 0
+      },
+      "end": {
+        "mode": "play",
+        "chapter": 1,
+        "beat": "c1_scream",
+        "flags": {
+          "ration": "self",
+          "gaveWater": false,
+          "sawWolfPrint": false,
+          "leftRifle": false,
+          "haybah": 0,
+          "raid": null
+        },
+        "time": 92.35,
+        "player": {
+          "x": 14.37,
+          "y": 1.48,
+          "z": 26.03,
+          "yaw": 0.87,
+          "mode": "foot",
+          "speed": 0
+        },
+        "objective": "c1_scream.obj",
+        "interact": null,
+        "thirst": 100,
+        "sips": 0,
+        "render": {
+          "calls": 26,
+          "tris": 70231,
+          "textures": 22,
+          "geometries": 74
+        },
+        "errors": 0
+      },
+      "errors": [],
+      "pageErrors": []
+    }
+  }
+}

@@ -6,6 +6,7 @@
  * kicks through his body (humanoid.recoil — the clip has none), then the standing reload.
  */
 import * as THREE from 'three';
+import { handPalm, RIFLE_PALM } from '../actors/sword.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = { x: 0, y: 0, z: 0 };
 
@@ -50,16 +51,19 @@ export function createRifle(G, { ui, RS, juice, assistOf, swallow, pl, ev, TIMIN
     }
   }
   function fitRifle(Pl) {
-    const obj = Pl.itemObject, a = Pl.actor; if (!obj || Pl.item !== 'rifle' || !RS.state || RS.state.lowered) return;
+    const obj = Pl.itemObject, a = Pl.actor;
+    if (!obj || Pl.item !== 'rifle' || !RS.state || RS.state.lowered) { a.supportRifle(null); return; }
     const grip = a.socket('gripR'), lh = a.socket('handL');
-    grip.updateWorldMatrix(true, false); grip.getWorldPosition(_v); lh.getWorldPosition(_w);
+    grip.updateWorldMatrix(true, false); grip.localToWorld(handPalm(Pl.modelId, _v, RIFLE_PALM.radius)); lh.getWorldPosition(_w);
     _w.sub(_v); if (_w.lengthSq() < 1e-6) return; _w.normalize();
     const up = _f; up.x = -_w.x * _w.y; up.y = 1 - _w.y * _w.y; up.z = -_w.z * _w.y; const ul = Math.hypot(up.x, up.y, up.z) || 1;
     RZ.set(up.x / ul, up.y / ul, up.z / ul); RX.crossVectors(_w, RZ);
     RM.makeBasis(RX, _w, RZ); RQ.setFromRotationMatrix(RM);
     grip.getWorldQuaternion(RQI).invert(); RQ.premultiply(RQI);
     if (RS.state.kick > 0) { RS.state.kick = Math.max(0, RS.state.kick - G.time.dt * 6); RQK.setFromAxisAngle(RXA, -0.35 * RS.state.kick); RQ.multiply(RQK); }
-    obj.quaternion.copy(RQ); _v.set(0, -0.40, 0).applyQuaternion(RQ); obj.position.copy(_v);
+    const real = !!obj.userData.meta;
+    obj.quaternion.copy(RQ); _v.set(0, -0.40 * obj.scale.y, real ? -RIFLE_PALM.depth * obj.scale.z : 0).applyQuaternion(RQ); obj.position.copy(_v).add(handPalm(Pl.modelId, _w, RIFLE_PALM.radius));
+    a.supportRifle(obj, .72, Math.min(1, RS.state.t / .35), real ? RIFLE_PALM.support : 0);
   }
   const RZ = new THREE.Vector3(), RX = new THREE.Vector3(), RM = new THREE.Matrix4(), RQ = new THREE.Quaternion(), RQI = new THREE.Quaternion(), RQK = new THREE.Quaternion(), RXA = new THREE.Vector3(1, 0, 0);
   // over his right shoulder: the follow camera centres its target, so while aiming it follows a point TIMING.rifle.shoulder m to his

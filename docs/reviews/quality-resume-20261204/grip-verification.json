@@ -1,0 +1,569 @@
+{
+  "baseline": "4d2c4436c769ad09b3b568813de6e7cf96db0aad",
+  "settings": {
+    "viewport": [
+      844,
+      390
+    ],
+    "quality": "low",
+    "dt": 0.016666666666666666,
+    "fastText": false,
+    "WebGL": "Chromium/SwiftShader; not a physical-phone performance measurement"
+  },
+  "cases": {
+    "staff": {
+      "raw": "grip-staff-raw.json.gz",
+      "pageErrors": [],
+      "frames": [
+        {
+          "phase": "rest",
+          "clip": "idle",
+          "clipTime": 5.349999999999986,
+          "overlay": null,
+          "item": "staff",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 25,
+            "triangles": 42956
+          },
+          "handle": [
+            0.0484999999999758,
+            0,
+            0.04500000000000171
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "player": {
+              "x": 8,
+              "y": 4.26,
+              "z": 145,
+              "yaw": -0.89,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "move",
+          "clip": "walk",
+          "clipTime": 0.3701959100090654,
+          "overlay": null,
+          "item": "staff",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "handle": [
+            0.04850000000003263,
+            1.7763568394002505e-15,
+            0.045000000000001705
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "player": {
+              "x": 7.57,
+              "y": 4.31,
+              "z": 145.03,
+              "yaw": -1.54,
+              "mode": "foot",
+              "speed": 1.78
+            }
+          }
+        },
+        {
+          "phase": "swing",
+          "clip": "idle",
+          "clipTime": 5.883333333333318,
+          "overlay": null,
+          "item": "staff",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 29,
+            "triangles": 63875
+          },
+          "handle": [
+            0.04850000000000422,
+            -7.105427357601003e-15,
+            0.04500000000000171
+          ],
+          "state": {
+            "mode": "play",
+            "chapter": 1,
+            "beat": "c1_ridge",
+            "player": {
+              "x": 7.47,
+              "y": 4.32,
+              "z": 145.07,
+              "yaw": -0.95,
+              "mode": "foot",
+              "speed": 0.11
+            }
+          }
+        }
+      ]
+    },
+    "rifle0": {
+      "raw": "grip-jaber-raw.json.gz",
+      "pageErrors": [],
+      "frames": [
+        {
+          "phase": "aim",
+          "clip": "aim",
+          "clipTime": 0.016666666666666666,
+          "overlay": null,
+          "item": null,
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 32,
+            "triangles": 54791
+          },
+          "handle": [
+            0.01850000000001728,
+            -0.009999999999990905,
+            0.033999999999991815
+          ],
+          "leftPalmMarkerMissMm": 659.6427,
+          "state": {
+            "mode": "cine",
+            "chapter": 6,
+            "beat": "c0_walk",
+            "player": {
+              "x": 0,
+              "y": 0.29,
+              "z": 180.2,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "hold",
+          "clip": "aim",
+          "clipTime": 0.5166666666666666,
+          "overlay": null,
+          "item": null,
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 32,
+            "triangles": 54791
+          },
+          "handle": [
+            0.018499999999995968,
+            -0.009999999999990907,
+            0.03399999999999182
+          ],
+          "leftPalmMarkerMissMm": 0.0,
+          "state": {
+            "mode": "cine",
+            "chapter": 6,
+            "beat": "c0_walk",
+            "player": {
+              "x": 0,
+              "y": 0.29,
+              "z": 180.2,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "hold2",
+          "clip": "aim",
+          "clipTime": 1.5166666666666662,
+          "overlay": null,
+          "item": null,
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 34,
+            "triangles": 54795
+          },
+          "handle": [
+            0.01850000000000307,
+            -0.009999999999990905,
+            0.033999999999991815
+          ],
+          "leftPalmMarkerMissMm": 0.0,
+          "state": {
+            "mode": "cine",
+            "chapter": 6,
+            "beat": "c0_walk",
+            "player": {
+              "x": 0,
+              "y": 0.29,
+              "z": 180.2,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        }
+      ]
+    },
+    "rifle5": {
+      "raw": "grip-jaber-raw.json.gz",
+      "pageErrors": [],
+      "frames": [
+        {
+          "phase": "raise",
+          "clip": "aim",
+          "clipTime": 0.3333333333333333,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 57,
+            "triangles": 96368
+          },
+          "handle": [
+            0.01850000000000307,
+            -0.010000000000005116,
+            0.034000000000020236
+          ],
+          "leftPalmMarkerMissMm": 2.5119,
+          "state": {
+            "mode": "play",
+            "chapter": 5,
+            "beat": "c5_walk",
+            "player": {
+              "x": 0,
+              "y": -10.8,
+              "z": 213.05,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 1.5
+            }
+          }
+        },
+        {
+          "phase": "aim",
+          "clip": "aim",
+          "clipTime": 0.8000000000000008,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 56,
+            "triangles": 96260
+          },
+          "handle": [
+            0.01850000000001728,
+            -0.009999999999990905,
+            0.034000000000020236
+          ],
+          "leftPalmMarkerMissMm": 0.0092,
+          "state": {
+            "mode": "play",
+            "chapter": 5,
+            "beat": "c5_walk",
+            "player": {
+              "x": 0,
+              "y": -10.8,
+              "z": 213.75,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 1.5
+            }
+          }
+        },
+        {
+          "phase": "idle",
+          "clip": "idle",
+          "clipTime": 0.9500000000000013,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 54,
+            "triangles": 84389
+          },
+          "handle": [
+            0.018499999999932015,
+            -0.010000000000005116,
+            0.034000000000006025
+          ],
+          "leftPalmMarkerMissMm": 641.9048,
+          "state": {
+            "mode": "play",
+            "chapter": 5,
+            "beat": "c5_walk",
+            "player": {
+              "x": 0,
+              "y": -10.8,
+              "z": 216,
+              "yaw": 0,
+              "mode": "foot",
+              "speed": 1.5
+            }
+          }
+        }
+      ]
+    },
+    "playerRifle": {
+      "raw": "grip-player-raw.json.gz",
+      "pageErrors": [],
+      "frames": [
+        {
+          "phase": "raise",
+          "clip": "aim",
+          "clipTime": 0.4166666666666667,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 42,
+            "triangles": 130497
+          },
+          "handle": [
+            0.052500000000009095,
+            2.842170943040401e-14,
+            0.045000000000015916
+          ],
+          "leftPalmMarkerMissMm": 395.5733,
+          "state": {
+            "mode": "play",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.1,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "aim",
+          "clip": "aim",
+          "clipTime": 1.1666666666666676,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 37,
+            "triangles": 121354
+          },
+          "handle": [
+            0.05249999999998067,
+            1.0658141036401503e-14,
+            0.045000000000015916
+          ],
+          "leftPalmMarkerMissMm": 0.0,
+          "state": {
+            "mode": "play",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "fire",
+          "clip": "aim",
+          "clipTime": 1.749999999999999,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 37,
+            "triangles": 121354
+          },
+          "handle": [
+            0.05250000000003752,
+            1.0658141036401503e-14,
+            0.044999999999987494
+          ],
+          "leftPalmMarkerMissMm": 0.0,
+          "state": {
+            "mode": "play",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "reload",
+          "clip": "reload",
+          "clipTime": 0.2833333333333333,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 42,
+            "triangles": 139235
+          },
+          "handle": [
+            0.05249999999998067,
+            -3.552713678800501e-15,
+            0.04499999999997861
+          ],
+          "leftPalmMarkerMissMm": 125.6151,
+          "state": {
+            "mode": "play",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "restored",
+          "clip": "idle",
+          "clipTime": 0.9000000000000011,
+          "overlay": null,
+          "item": "sword",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 32,
+            "triangles": 95241
+          },
+          "handle": [
+            0.04099999999999681,
+            -0.10999999999998519,
+            0.04500000000001591
+          ],
+          "leftPalmMarkerMissMm": 769.2288,
+          "state": {
+            "mode": "dialogue",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "slung",
+          "clip": "idle",
+          "clipTime": 0.9000000000000011,
+          "overlay": null,
+          "item": "rifle",
+          "parent": "socket:back",
+          "render": {
+            "calls": 32,
+            "triangles": 97835
+          },
+          "handle": [
+            0.08724729319541778,
+            0.022133609008534446,
+            -0.3757638369602744
+          ],
+          "leftPalmMarkerMissMm": 649.7282,
+          "state": {
+            "mode": "dialogue",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "torch",
+          "clip": "idle",
+          "clipTime": 1.4,
+          "overlay": "torch",
+          "item": "torch",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 32,
+            "triangles": 91973
+          },
+          "handle": [
+            0.04350000000002297,
+            0,
+            0.045000000000044345
+          ],
+          "leftPalmMarkerMissMm": 1454.8134,
+          "state": {
+            "mode": "dialogue",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        },
+        {
+          "phase": "jambiya",
+          "clip": "idle",
+          "clipTime": 1.733333333333332,
+          "overlay": null,
+          "item": "jambiya",
+          "parent": "socket:gripR",
+          "render": {
+            "calls": 32,
+            "triangles": 94891
+          },
+          "handle": [
+            0.040999999999996824,
+            0,
+            0.04500000000000171
+          ],
+          "leftPalmMarkerMissMm": 780.4991,
+          "state": {
+            "mode": "dialogue",
+            "chapter": 7,
+            "beat": "r_rifle",
+            "player": {
+              "x": 211.5,
+              "y": 11.35,
+              "z": -122,
+              "yaw": -2.07,
+              "mode": "foot",
+              "speed": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "qualifications": [
+    "Palm error measures the fitted marker, not every skin triangle.",
+    "Close inspection cameras and evolving scene culling can differ; do not compare their HUD draw counts as identical-state performance evidence.",
+    "Torch and jambiya final shots are equipment probes in the loaded raid scene, not full encounters.",
+    "Reload intentionally releases the left hand; initial raise frames precede support contact."
+  ]
+}

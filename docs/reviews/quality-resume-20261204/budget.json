@@ -1,0 +1,57 @@
+{
+  "gate": "budget",
+  "pass": true,
+  "items": {
+    "boot-gzip": {
+      "pass": true,
+      "bytes": 332455,
+      "limit": 335000,
+      "cap": 335000,
+      "hardCap": 350000,
+      "base": 334770,
+      "overBase": -2315,
+      "raw": 1033142,
+      "files": [
+        "game.js 146532",
+        "chunks/chunk-5ZVW6UUG.js 3642",
+        "chunks/chunk-SLJVTQML.js 142343",
+        "chunks/chunk-DJGEPLRL.js 1361",
+        "chunks/chunk-CATDJLK2.js 1448",
+        "chunks/chunk-2UOY2XIG.js 31709",
+        "chunks/chunk-TT2TRGI6.js 1113",
+        "chunks/chunk-NOKTNE3F.js 2210",
+        "chunks/chunk-MYBVNZY3.js 2097"
+      ]
+    },
+    "release": {
+      "pass": true,
+      "stamp": "0.0.0-mx886ivm",
+      "problems": []
+    },
+    "world-boot-gzip": {
+      "pass": true,
+      "bytes": 331930,
+      "limit": 335000,
+      "cap": 335000,
+      "hardCap": 350000,
+      "raw": 1031465,
+      "files": [
+        "world.js 145663",
+        "chunks/chunk-HWXRY5QE.js 338",
+        "chunks/chunk-2MDWFNPG.js 3642",
+        "chunks/chunk-4DKVMDCY.js 142347",
+        "chunks/chunk-DJGEPLRL.js 1361",
+        "chunks/chunk-QUUQWBIU.js 1449",
+        "chunks/chunk-XRCMD4OG.js 31712",
+        "chunks/chunk-FWKUMY4F.js 1113",
+        "chunks/chunk-NOKTNE3F.js 2210",
+        "chunks/chunk-2AWSL62S.js 2095"
+      ]
+    },
+    "world-release": {
+      "pass": true,
+      "stamp": "0.0.0-mx886ivm",
+      "problems": []
+    }
+  }
+}

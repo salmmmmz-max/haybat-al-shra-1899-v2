@@ -1,0 +1,607 @@
+{
+  "gate": "sync",
+  "pass": true,
+  "label": "resume-quality-20261204",
+  "items": {
+    "A1": {
+      "pass": true,
+      "n": 24,
+      "sounds": 24,
+      "med": 0,
+      "worst": 15,
+      "ratio": 1,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A1e": {
+      "n": 1,
+      "sounds": 1,
+      "med": -182,
+      "worst": -182,
+      "ratio": 1,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A2": {
+      "pass": true,
+      "n": 17,
+      "sounds": 17,
+      "med": 0,
+      "worst": -15,
+      "ratio": 1,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A2e": {
+      "n": 2,
+      "sounds": 2,
+      "med": null,
+      "worst": null,
+      "ratio": 1,
+      "extra": 2,
+      "doubles": 0
+    },
+    "A5": {
+      "pass": true,
+      "n": 38,
+      "sounds": 38,
+      "med": 0,
+      "worst": -14,
+      "ratio": 1,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A5e": {
+      "n": 5,
+      "sounds": 5,
+      "med": -31,
+      "worst": -212,
+      "ratio": 1,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A6": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A7": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A8": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A9": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A9e": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A9b": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A9be": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A10": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "A10b": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B1": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B1c": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B2": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B3": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B4": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B4L": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B5": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B6": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B6t": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B7": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B8": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B10": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B11": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B12": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B13": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B14": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B15": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B16": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B16r": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B17": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B18": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B19": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B20": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B21": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B23": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B23t": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B24": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B25": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "C1": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "C3": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "C4": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "C5": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "C7": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E10": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D1": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D2": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D2t": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D4": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D5": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D6": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "D8": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E1": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E2": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E3": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E4": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E5": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E11": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E7": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "E6": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "F2": {
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    },
+    "B15d": {
+      "pass": true,
+      "n": 0,
+      "sounds": 0,
+      "med": null,
+      "worst": null,
+      "ratio": null,
+      "extra": 0,
+      "doubles": 0
+    }
+  },
+  "pkMaxDiffMs": 0,
+  "errors": []
+}
