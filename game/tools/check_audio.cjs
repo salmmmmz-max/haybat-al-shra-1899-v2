@@ -313,7 +313,7 @@ const PAGE = async ({ man, files, evs, gap, old }) => {
     if (nwi !== wi) { if (wi >= 0) reset(); wi = nwi; if (wi >= 0) { try { await new Function('A', 'G', 'E', 'F', 'W', 'R', 'K', 'D', 'return (async()=>{' + evs[wi][3] + '})()')(Au, G, E, F, W, R, K, D); } catch (err) { errors.push({ key: evs[wi][0], error: err.message }); console.error('event', evs[wi][0], err.message); } } }
     if (walk) { walk.a.pos.x += walk.v * dt; walk.a.x = walk.a.pos.x; walk.acc += walk.v * dt; const sd = walk.kind === 'wolf' ? 0.25 : walk.v > 3.2 ? 1.16 : 0.42; if (walk.acc >= sd) { walk.acc -= sd; K(walk.kind === 'wolf' ? 'pad' : 'step', { actor: walk.a, x: walk.a.pos.x, z: walk.a.pos.z, model: walk.kind === 'wolf' ? 'wolf' : 'raider', clip: walk.v > 3.2 ? 'run' : 'walk' }); } }
     if (decoding.length) await Promise.allSettled(decoding.splice(0));
-    G.time.now = now; G.time.frame++; Au.update(dt);
+    G.time.now = now; G.time.frame++; Au.update(dt); events.emit('frame:presented');
     if (comp) { grMin = Math.min(grMin, comp.reduction); if (wi >= 0) grW[wi] = Math.min(grW[wi], comp.reduction); }
     k++;
     if ((k + 1) * dt < total - 0.05) ctx.suspend((k + 1) * dt).then(step).catch(rejectClock);

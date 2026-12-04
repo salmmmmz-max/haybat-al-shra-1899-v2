@@ -2,7 +2,7 @@
 /**
  * P7-TIMING sync test. Exit 0 = pass. One JSON line { gate: 'sync', pass, items } on stdout (verify_checks style), the table on stderr,
  * the full record in game/.cache/sync/<label>.json.
- *   node tools/check_sync.cjs [--label before|after] [--only walk,run,…] [--seed s]      (needs the dev harness: node tools/build.mjs --dev --harness)
+ *   node tools/check_sync.cjs [--label before|after] [--only walk,run,…] [--seed s] [--browser chromium|webkit]     (needs the dev harness: node tools/build.mjs --dev --harness)
  * The real game in the dev harness (harness/sync.js), headless, sim time stepped at 1/60 s: scripted fights (Dhari's combo, a raider's
  * blows taken / blocked / parried / dodged, the counter, a knock-down and get-up, the leader's charge and shove, the foe's fall and
  * yield), a walk and a run, a raider walking past, a ride (mount, walk, pace, gallop, dismount: the camel's kneel and rise), a free
@@ -22,11 +22,11 @@
  *   sounds    AudioBufferSourceNode.start patched before the page loads (the game's AudioContext is an OfflineAudioContext that never
  *             renders: its clock stays 0, so a start at `when` is `when` s after the tick that asked for it): file id (decodeAudioData
  *             tagged with the manifest id), start, buffer offset / duration, rate, the voice's pan; each sound's PEAK = the loudest 10 ms
- *             frame of the window it plays, measured on the buffer Chrome decoded (encoder delay included), divided by the rate
+ *             frame of the window it plays, measured on the buffer the browser decoded (encoder delay included), divided by the rate
  * Per sheet row (docs REFERENCE-SHEET A–F): offset = start + peak − contact (ms; median and worst), sounds per contact, unmatched sounds,
  * doubles (two sounds of one kind on one actor within 80 ms — the same file twice counts: fix stage). Pass (contact-bound rows): |offset| ≤
  * 20 ms for every matched sound, step counts = foot plants ± 0, no sound without its event, no double; B15d: one hurt grunt of Dhari's per
- * blow (none within 0.3 s of another). Also: Chrome's decoded peak vs the manifest's pk (ffmpeg) per file.
+ * blow (none within 0.3 s of another). Also: the browser's decoded peak vs the manifest's pk (ffmpeg) per file.
  */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -40,10 +40,14 @@ const INIT = require('./sync-audio-probe.cjs');
 
 
 (async () => {
-  const { chromium } = W.playwright();
+  const engine = A.includes('--browser') ? opt('browser') : 'chromium';
+  if (!['chromium', 'webkit'].includes(engine)) throw new Error('--browser must be chromium or webkit');
+  const playwright = W.playwright();
   const { createServer } = await import(path.join(GAME, 'tools/serve.mjs'));
   const server = createServer(); await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await playwright[engine].launch(engine === 'webkit'
+    ? { executablePath: process.env.HS_WEBKIT_EXECUTABLE }
+    : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 } });
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage(); const errors = [];
@@ -55,8 +59,13 @@ const INIT = require('./sync-audio-probe.cjs');
   const scenes = await page.evaluate(async () => {
     const G = window.__harness.G, ad = G.assets.audioData.bind(G.assets);
     G.assets.audioData = id => { const d = ad(id); if (d) window.__hsDataId.set(d, id); return d; };
+    const effects = Object.keys(G.assets.manifest.audio).filter(id => !/^music_|^sfx_ui_/.test(id) && ad(id)?.byteLength);
     G.audio.trace = true; G.audio.unlock();
-    let last = -1; for (let k = 0; k < 400; k++) { await new Promise(r => setTimeout(r, 50)); const b = G.audio.pcmBytes; if (b === last && b > 0) break; last = b; }
+    for (let k = 0; k < 600 && !effects.every(id => window.__hsDecoded.has(id) || window.__hsDecodeFailed.has(id)); k++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    const missing = effects.filter(id => !window.__hsDecoded.has(id));
+    if (missing.length) throw new Error('Sync audio did not decode: ' + missing.join(', '));
     return window.__harness.api.scenes;
   });
   const run = ONLY ? scenes.filter(s => ONLY.includes(s)) : scenes;
@@ -64,8 +73,9 @@ const INIT = require('./sync-audio-probe.cjs');
   const rec = await page.evaluate(() => {
     const G = window.__harness.G, L = window.__harness.api.log, man = G.assets.manifest.audio;
     const sounds = window.__hsSounds.filter(s => !s.cancelled).map(s => ({ who: s.who, cue: s.cue, cn: s.cn, li: s.li, off: s.off, id: s.id, gt: s.gt, start: s.gt + Math.max(0, s.when - s.ct), offset: s.offset, dur: s.dur, rate: s.rate, gain: s.gain, pan: s.pan, loop: s.loop,
+      attack: (s.cue === 'gun.fire' || s.cue === 'camel.breath') && s.buf ? window.__hsAttack(s.buf, s.offset, s.dur) / (s.rate || 1) : undefined,
       peak: s.buf && !s.loop ? window.__hsPeak(s.buf, s.offset, s.dur) / (s.rate || 1) : 0 }));
-    // Chrome's decode vs the manifest's pk (ffmpeg): every one-shot buffer seen
+    // Browser decode vs the manifest's pk (ffmpeg): every one-shot buffer seen
     const seen = new Map(); for (const s of window.__hsSounds) if (s.buf && s.id && !seen.has(s.id)) seen.set(s.id, s.buf);
     const pkdiff = []; for (const [id, b] of seen) if (man[id] && man[id].pk !== undefined) pkdiff.push([id, Math.round(window.__hsPeak(b, 0, null) * 1000) - man[id].pk]);
     return { ...L, sounds, cancelled: window.__hsSounds.filter(s => s.cancelled).length, pkdiff, stats: G.audio.stats, errors: window.__hs ? window.__hs.errors : [] };
@@ -73,12 +83,12 @@ const INIT = require('./sync-audio-probe.cjs');
   await browser.close(); server.close();
   rec.pageErrors = errors;
   const res = analyse(rec); printTable(res);
-  if (res.pkdiff.length) log('Chrome decode vs manifest pk (ms):', JSON.stringify(res.pkdiff));
-  log(`cancelled before they started (announced contacts that did not happen): ${rec.cancelled} · Chrome decode vs manifest pk: max ${res.pkMax} ms · layers of one event: worst ${res.layerDev} ms (${res.layerWorst}) · voices: ${JSON.stringify(res.stats)}`);
+  if (res.pkdiff.length) log(`${engine} decode vs manifest pk (ms):`, JSON.stringify(res.pkdiff));
+  log(`cancelled before they started (announced contacts that did not happen): ${rec.cancelled} · ${engine} decode vs manifest pk: max ${res.pkMax} ms · layers of one event: worst ${res.layerDev} ms (${res.layerWorst}) · voices: ${JSON.stringify(res.stats)}`);
   fs.mkdirSync(path.join(GAME, '.cache/sync'), { recursive: true });
-  fs.writeFileSync(path.join(GAME, '.cache/sync', LABEL + '.json'), JSON.stringify({ label: LABEL, res, rec }, null, 1));
+  fs.writeFileSync(path.join(GAME, '.cache/sync', LABEL + '.json'), JSON.stringify({ browser: engine, label: LABEL, res, rec }, null, 1));
   const pass = res.rows.every(r => r.pass !== false) && errors.length === 0 && Math.abs(res.layerDev) <= 20;
-  console.log(JSON.stringify({ gate: 'sync', pass, label: LABEL, items: Object.fromEntries(res.rows.map(r => [r.id, { pass: r.pass, n: r.n, sounds: r.sounds, med: r.med, worst: r.worst, ratio: r.ratio, extra: r.extra, doubles: r.doubles }])), pkMaxDiffMs: res.pkMax, errors }));
+  console.log(JSON.stringify({ gate: 'sync', browser: engine, pass, label: LABEL, items: Object.fromEntries(res.rows.map(r => [r.id, { pass: r.pass, n: r.n, sounds: r.sounds, med: r.med, worst: r.worst, ratio: r.ratio, extra: r.extra, doubles: r.doubles }])), pkMaxDiffMs: res.pkMax, errors }));
   process.exit(pass ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(2); });
 
@@ -289,12 +299,29 @@ function analyse(R) {
   row('B25', 'jambiya draw (no motion: dropped)', 'wave', [], R.sounds.filter(rx(/^sfx_jambiya_draw/)), { info: true });
   // ---- C: matchlock
   row('C1', 'aim: stock to the shoulder', 'rifle', C(c => c.who === 'dhari' && c.k === 'handle'), S('aim', /^sfx_aim/), { win: 0.6 });
-  row('C3', 'fire on the flash', 'rifle', E2C('rifle:fire'), S('gun.fire', /^sfx_musket/), { win: 0.2 });
+  // Compare the first strong decoded attack with the flash sprite's first visible frame.
+  // A louder reverberation later in the recording belongs to the same sound.
+  row('C3', 'report attack on the flash', 'rifle', C(c => c.k === 'flash'),
+    S('gun.fire', /^sfx_musket/).map(s => ({ ...s, peak: s.attack ?? Infinity })), { win: 0.2, mustHave: !!scene('rifle') });
   { const sh = ev('raider:fire'); const cam = R.events; void cam;
     row('C4', 'distant report lags the flash by d/343', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - 0, (e.z || 0) - 4) / 343 })), S('gun.report', /^sfx_musket/), { win: 0.3, note: 'camera ≈ at Dhari (0, 4): d from the muzzle' });
     row('C5', 'ball whiz at its arrival', 'raidershot', sh.map(e => ({ t: e.t + Math.hypot((e.x || 0) - (e.tx || 0), (e.z || 0) - (e.tz || 0)) / 320 })), S('gun.whiz', /^sfx_whiz/), { win: 0.3, note: 'ball 320 m/s (assumed)' }); }
   row('C7', 'reload handling at the hand strokes', 'rifle', C(c => c.who === 'dhari' && c.k === 'reload'), S('reload.step', /^sfx_reload/), { win: 0.2, mustHave: !!scene('rifle') });
-  row('E10', 'standing Wadha exhales within earshot', 'camelRest', ev('anim:contact', e => e.k === 'breath' && e.x < 10), S('camel.breath', /^sfx_nostril/), { win: 0.25, start: true, mustHave: !!scene('camelRest') });
+  // Breathing is visible every cycle; the quiet voice is allowed once per eight seconds, per camel.
+  // Use the actual listener positions: an orbiting camera can trail a nearby player by several metres.
+  const breaths = ev('anim:contact', e => e.k === 'breath' && inScene('camelRest', e.t));
+  let lastBreath = -Infinity;
+  const audibleBreaths = breaths.filter(e => {
+    if (Math.min(e.playerDistance, e.cameraDistance) >= 5 || e.t < lastBreath + 8) return false;
+    lastBreath = e.t; return true;
+  });
+  const rest = row('E10', 'standing Wadha exhales within earshot', 'camelRest', audibleBreaths,
+    S('camel.breath', /^sfx_nostril/).map(s => ({ ...s, peak: s.attack ?? Infinity })), { win: 0.25, mustHave: !!scene('camelRest') });
+  if (scene('camelRest')) {
+    for (const posture of ['standing', 'held', 'far']) {
+      if (!breaths.some(e => e.restCase === posture)) { rest.pass = false; rest.note = `Missing breathing control: ${posture}`; }
+    }
+  }
   // ---- D: torch, staff, wolf
   row('D1', 'torch swing (arm peak +195 ms), one per swing', 'wave', C(c => c.k === 'torch'), S('swing.torch', /^sfx_torch/), { win: 0.5 });
   row('D2', 'staff swing (not the torch)', 'wolfduel', C(c => c.k === 'torch'), S('swing.staff', /^sfx_torch|^sfx_whiff/, hero), { win: 0.5 });

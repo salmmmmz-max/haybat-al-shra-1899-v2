@@ -32,9 +32,12 @@ export function setupCampActivities(G, L) {
   G.scene.add(poles, flags);
   const pool = { poles, flags, matrix: new THREE.Matrix4(), position: new THREE.Vector3(),
     rotation: new THREE.Quaternion(), scale: new THREE.Vector3(1, 1, 1), colour: new THREE.Color(), course: null };
+  // Prewarm the same coloured flag program that the riding course draws.
+  flags.setColorAt(0, pool.colour);
   pools.set(G, pool);
   L.own(() => {
     G.scene.remove(poles, flags);
+    poles.dispose(); flags.dispose();
     poleGeometry.dispose(); flagGeometry.dispose(); poleMaterial.dispose(); flagMaterial.dispose();
     pools.delete(G);
   });

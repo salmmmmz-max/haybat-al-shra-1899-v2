@@ -53,6 +53,20 @@ function spar(hz) {
   return { G, C, dt, foe, player, actor, step, advance, incoming, events, damage, juice };
 }
 
+test('the same sampled guard edge cannot renew the parry on later slices of a long frame', () => {
+  const h = spar(60);
+  h.step({ hold: ['guard'] });
+  for (let i = 0; i < 2; i++) {
+    h.G.time.now += h.dt;
+    h.player.combat.update(h.dt, false);
+    h.C.update(h.dt);
+  }
+  while (h.C.clock < TIMING.parry + 2 * h.dt) h.step({ hold: ['guard'] });
+  h.incoming();
+  assert.equal(h.C.active.stats.parries, 0);
+  assert.equal(h.C.active.stats.blocks, 1);
+});
+
 test('ending an encounter while a counter is offered clears its action and meter', () => {
   const h = spar(60);
   h.step({ hold: ['guard'] }); h.incoming();

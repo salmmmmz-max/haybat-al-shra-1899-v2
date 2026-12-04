@@ -31,6 +31,7 @@ export const snapPeriod = ms => { for (const p of PERIODS) if (Math.abs(ms - p) 
 export function createLoop(G) {
   /** @type {{sys:any, order:number}[]} */
   const systems = [], early = [];
+  let coupled = null;
   let raf = 0, last = 0, lastDraw = 0, running = false, renderOn = true;
   // ---- p4_stable PF-03: frame cap state
   const raw = new Float32Array(32), rawS = new Float32Array(32); let rn = 0, rk = 0, vsync = 1000 / 60, fastest = 1000 / 60, work = 0;
@@ -66,6 +67,32 @@ export function createLoop(G) {
     return sys;
   }
 
+  // On a long frame, advance the interacting actors together before their ordinary final update.
+  // World scopes, HUD, camera, input sampling and rendering keep their original frame cadence.
+  function coupleUpdates(members, active) {
+    const ordered = systems.map(({ sys }) => sys).filter(sys => members.includes(sys) && sys.update);
+    coupled = { members: ordered, first: ordered[0], active };
+  }
+  function advanceCoupled(dt, owner) {
+    // rAF already clamps to 50 ms. Keep even scripted long ticks bounded.
+    const count = Math.min(3, Math.ceil(dt * 60 - 1e-8)), step = dt / count;
+    const t = G.time, end = t.now;
+    let done = 0;
+    try {
+      while (done < count - 1 && coupled.active() === owner) {
+        t.dt = step;
+        t.now = end - (count - done - 1) * step;
+        // Only the first slice consumes the input edges sampled for this frame.
+        for (const s of coupled.members) if (s.update) s.update(step, done === 0);
+        done++;
+      }
+    } finally {
+      t.dt = dt;
+      t.now = end;
+    }
+    return done === count - 1 ? step : dt - done * step;
+  }
+
   function tick(dt) {
     const t = G.time;
     t.dt = dt; t.frame++;
@@ -78,15 +105,25 @@ export function createLoop(G) {
       if (G.levelScope && G.levelScope !== G.rootScope) G.levelScope.update(dt);
       if (G.scope !== G.rootScope && G.scope !== G.levelScope) G.scope.update(dt);
     }
+    let remaining = dt;
     for (let i = 0; i < systems.length; i++) {
       const s = systems[i].sys;
-      if (s.update && (!paused || s.runWhenPaused)) s.update(dt);
+      if (!s.update || (paused && !s.runWhenPaused)) continue;
+      if (coupled && s === coupled.first && !paused && dt > 1 / 60 + 1e-8) {
+        const owner = coupled.active();
+        if (owner) remaining = advanceCoupled(dt, owner);
+      }
+      if (remaining === dt || !coupled.members.includes(s)) { s.update(dt); continue; }
+      // Keep the last slice at the registered position, including extensions between these actors.
+      t.dt = remaining;
+      try { s.update(remaining, false); } finally { t.dt = dt; }
     }
     for (let i = 0; i < systems.length; i++) {
       const s = systems[i].sys;
       if (s.lateUpdate && (!paused || s.runWhenPaused)) s.lateUpdate(dt);
     }
     if (renderOn) G.renderer.render(G.scene, G.camera);
+    G.events?.emit('frame:presented'); // a stepped test with drawing disabled still completes its frame
   }
 
   function frame(ts) {
@@ -106,7 +143,7 @@ export function createLoop(G) {
   }
 
   return {
-    add, tick,
+    add, tick, coupleUpdates,
     start() { if (running) return; running = true; last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(frame); },   // the first callback always draws
     stop() { running = false; cancelAnimationFrame(raf); },
     get running() { return running; },

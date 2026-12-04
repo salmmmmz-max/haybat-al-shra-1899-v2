@@ -215,11 +215,16 @@ export function installMotion(G, K) {
     const c = G.camera.position; if (Math.hypot(e.x - c.x, e.z - c.z) > K.HEAR) return;
     _cp.x = e.x; _cp.z = e.z;
     switch (e.kind) {
-      case 'breath':
-        if (!G.sys.combat?.active && Math.hypot(e.x - c.x, e.z - c.z) < 5) {
-          K.vocal(a, 0, 8, () => cue('camel.breath', inS, _cp, 0.5, 0, 2));
+      case 'breath': {
+        // The follow camera trails Dhari by several metres. Use the nearer listener for this quiet breath.
+        const listener = pl?.pos || c;
+        const near = Math.min(Math.hypot(e.x - c.x, e.z - c.z), Math.hypot(e.x - listener.x, e.z - listener.z));
+        if (near < 5 && !G.sys.combat?.active) {
+          const volume = 0.5 / (1 + Math.pow(near / 2, 1.5));
+          K.vocal(a, 0, 8, () => cue('camel.breath', inS, null, volume, spatial(_cp, 0, 2).pan));
         }
         return;
+      }
       case 'step': {
         if (K.budget.n-- > 0) {
           const run = e.clip === 'run', surface = G.world.terrain?.surfaceAt?.(e.x, e.z);
@@ -342,7 +347,12 @@ export function installMotion(G, K) {
   on('combat:down', e => voiceFx('sfx_groan', foeActor(e), 0.9, foe(e), 2, 1));                    // (the fall itself: the hips impact)
   on('combat:yield', e => voiceFx('sfx_groan', foeActor(e), 0.7, foe(e), 2, 1));                   // (the blade: its landing — raiders.js drops it)
   on('combat:knockdown', () => { if (hurt()) voiceFx('sfx_hurt_dhari', null, 0.6, null, 3, 0.28); });
-  on('rifle:fire', () => cue('gun.fire'));
+  // The story continuation sets the flash after the preceding draw. Wait until
+  // the next frame has actually submitted it, including on a slow renderer.
+  on('rifle:fire', () => {
+    const scope = G.scope;
+    G.events.once('frame:presented', () => { if (!scope?.closed) cue('gun.fire'); });
+  });
   on('raider:fire', e => {                                                 // the report lags the flash by d / 343, the ball whizzes as it arrives
     const at = atE(e); cue('gun.report', at ? gunLag(at) : 0, at);
     if (at && e.tx !== undefined) cue('gun.whiz', Math.hypot(e.tx - e.x, e.tz - e.z) / K.BALL, null, 0.8);

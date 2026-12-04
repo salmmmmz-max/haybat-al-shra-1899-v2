@@ -501,7 +501,7 @@ export function createPlayer(G) {
       swingQ = false; swingT = -99; swingAnim = false; swingTok++; swingLockT = -99; hook = null;
     },
 
-    update(dt) {
+    update(dt, readPresses = true) {
       if (!actor) return;
       moving = false;
       if (wolfControl) {
@@ -509,7 +509,7 @@ export function createPlayer(G) {
         wolfControl.clock += dt;
       }
       if (gutter && swingNow() >= swingLockT) { gutter = false; if (flameH) flameH.setLit(true); }   // p2_combat: the whiff is over
-      if (hook && mode === 'foot' && !mounted && !heldPose && hook.update(dt)) return;   // p2_combat: the fight drives him
+      if (hook && mode === 'foot' && !mounted && !heldPose && hook.update(dt, readPresses)) return;   // p2_combat: the fight drives him
       if (heldPose && mode !== 'down') { actor.place(pos.x, pos.z, yaw); actor.update(dt); return; }
       const play = G.state.mode === 'play';
       if (swingQ && swingNow() - swingT >= SWING_RECOVER) { if (play && mode !== 'down' && mode !== 'scripted') doSwing(); else swingQ = false; }   // the buffered press

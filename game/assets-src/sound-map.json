@@ -371,8 +371,11 @@
       "row": "E5",
       "layers": [
         {
-          "pool": "sfx_saddle",
-          "gain": 0.16,
+          "vars": [
+            { "id": "sfx_saddle_1", "seg": [0.108, 0.64] },
+            { "id": "sfx_saddle_2", "seg": [0.160, 0.64] }
+          ],
+          "gain": 0.129,
           "j": 0.25,
           "g": 0.6
         }

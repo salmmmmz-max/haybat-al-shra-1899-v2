@@ -2451,26 +2451,26 @@
    "type": "sfx",
    "cat": "foot",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"foot_sand_r3\",\"end\":0.25,\"rate\":1.15,\"lp\":3000,\"hp\":140}],\"contact\":true},\"note\":\"Small dry paw contact Foley from a short sand foot recording.\",\"sourceHashes\":[[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"foot\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"foot_sand_r3\",\"end\":0.25,\"rate\":1.15,\"lp\":3000,\"hp\":140,\"start\":0.02}],\"contact\":true},\"note\":\"Small dry paw contact Foley from a short sand foot recording.\",\"sourceHashes\":[[\"foot_sand_r3\",\"7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521\"]]}",
    "recordings": [
     "foot_sand_r3"
    ],
    "limit": -1.5,
-   "rev": "18ce166483d8",
-   "lufs": -28.93,
+   "rev": "86d33b40d01e",
+   "lufs": -29.02,
    "tp": -8.17,
-   "dur": 0.223,
-   "gain": -8.18,
+   "dur": 0.215,
+   "gain": -7.88,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.103,
+    "body": 0.095,
     "margin": 0.12
    },
    "bytes": 3492,
-   "pk": 23,
+   "pk": 14,
    "tr": [
-    11
+    17
    ]
   },
   "sfx_saddle_1": {
@@ -4064,30 +4064,26 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":0.07,\"end\":0.55,\"hp\":160,\"lp\":7000}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":0.209,\"end\":0.395,\"hp\":160,\"lp\":7000,\"fadeIn\":0.005}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
    "recordings": [
     "dog_sad"
    ],
    "limit": -1.5,
-   "rev": "08a9bfc4df55",
-   "lufs": -17.98,
-   "tp": -3.07,
-   "dur": 0.532,
-   "gain": -2.64,
+   "rev": "39993e126656",
+   "lufs": -18.14,
+   "tp": -1.87,
+   "dur": 0.306,
+   "gain": -0.41,
    "info": {
     "mode": "recorded",
-    "start": 0.068,
-    "body": 0.412,
+    "start": 0,
+    "body": 0.186,
     "margin": 0.12
    },
-   "bytes": 7253,
-   "pk": 86,
+   "bytes": 4432,
+   "pk": 12,
    "tr": [
-    16,
-    49,
-    76,
-    133,
-    332
+    62
    ]
   },
   "sfx_wolf_yelp_2": {
@@ -4095,26 +4091,27 @@
    "type": "sfx",
    "cat": "creature",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":2.05,\"end\":2.53,\"hp\":160,\"lp\":7000}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"creature\",\"pipe\":\"recorded-palette-20261203-v1\",\"recording\":{\"layers\":[{\"source\":\"dog_sad\",\"start\":2.355,\"end\":2.685,\"hp\":160,\"lp\":7000,\"fadeIn\":0.006}]},\"note\":\"Short actual canine whine as a hurt response, no human imitation.\",\"swell\":\"Natural animal onset.\",\"sourceHashes\":[[\"dog_sad\",\"0c3c5325eccc46701bdaf6bde5e6f5d7db8fa1f6f1c63cff0cfcf9e3ec4a1da2\"]]}",
    "recordings": [
     "dog_sad"
    ],
    "limit": -1.5,
-   "rev": "25c93286b519",
-   "lufs": -18,
-   "tp": -10.93,
-   "dur": 0.6,
-   "gain": -10.41,
+   "rev": "16037e27d2a5",
+   "lufs": -17.99,
+   "tp": -7.01,
+   "dur": 0.45,
+   "gain": -6.57,
    "info": {
     "mode": "recorded",
     "start": 0,
-    "body": 0.48,
+    "body": 0.33,
     "margin": 0.12
    },
-   "bytes": 7880,
-   "pk": 318,
+   "bytes": 6313,
+   "pk": 14,
    "tr": [
-    5
+    8,
+    261
    ]
   },
   "sfx_wolf_bite": {
@@ -6359,7 +6356,7 @@
      ],
      "pk": [
       12,
-      23
+      14
      ],
      "gain": 0.48,
      "j": 0.3
@@ -6846,16 +6843,30 @@
   "saddle.stride": {
    "L": [
     {
-     "p": "sfx_saddle",
+     "p": "vars",
      "ids": [
       "sfx_saddle_1",
       "sfx_saddle_2"
      ],
      "pk": [
-      119,
-      171
+      11,
+      11
      ],
-     "gain": 0.16,
+     "gk": [
+      1.128,
+      1.237
+     ],
+     "segs": [
+      [
+       0.108,
+       0.64
+      ],
+      [
+       0.16,
+       0.64
+      ]
+     ],
+     "gain": 0.129,
      "j": 0.25,
      "g": 0.6
     }
@@ -6951,8 +6962,8 @@
       "sfx_wolf_yelp_2"
      ],
      "pk": [
-      86,
-      318
+      12,
+      14
      ],
      "gain": 0.7,
      "j": 0.15

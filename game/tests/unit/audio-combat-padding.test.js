@@ -26,6 +26,20 @@ test('a decoded, padded contact keeps its complete attack and is aligned only on
   }
 });
 
+test('an immediate recording keeps its attack and later resonance with either decoder', () => {
+  for (const sr of [44100, 48000]) for (const frontPadding of [0, Math.round(sr * 1105 / 44100)]) {
+    const { samples, buffer, entry } = contact(sr, 0.04);
+    samples.fill(0.2, frontPadding, frontPadding + Math.round(sr * 0.018));
+    samples.fill(0.8, frontPadding + Math.round(sr * 0.105), frontPadding + Math.round(sr * 0.115));
+    const expected = samples.slice(frontPadding);
+    alignCombatAttack('sfx_musket_1', buffer, { ...entry, pk: 110 });
+    assert.deepEqual(samples.subarray(0, expected.length), expected);
+    const once = samples.slice();
+    alignCombatAttack('sfx_musket_1', buffer, { ...entry, pk: 110 });
+    assert.deepEqual(samples, once);
+  }
+});
+
 test('a quiet recorded lead-in and end padding keep the authored contact in place', () => {
   for (const pad of [0, 0.04]) {
     const sr = 44100, { samples, buffer, entry } = contact(sr, pad);

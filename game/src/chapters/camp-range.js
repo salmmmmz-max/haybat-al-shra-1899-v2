@@ -19,27 +19,30 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function setupRangeActivities(G, L) {
   const disc = new THREE.CircleGeometry(1, 24), pole = new THREE.CylinderGeometry(.055, .075, 1.7, 5);
   const stone = new THREE.IcosahedronGeometry(1, 0);
-  const wood = G.shade.patch(new THREE.MeshLambertMaterial({ color: 0xa47b4e, side: THREE.DoubleSide }));
   const paint = G.shade.patch(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
   const rock = G.shade.patch(new THREE.MeshLambertMaterial({ color: 0xb6aa91 }));
-  const boards = new THREE.InstancedMesh(disc, wood, 5), centres = new THREE.InstancedMesh(disc, paint, 5);
-  const poles = new THREE.InstancedMesh(pole, wood, 5), cairn = new THREE.InstancedMesh(stone, rock, 4);
-  boards.name = 'campRangeBoards'; centres.name = 'campRangeCentres'; cairn.name = 'campStarCairn';
-  const pool = { boards, centres, poles, cairn, matrix: new THREE.Matrix4(), position: new THREE.Vector3(),
+  // A backing and its painted face share one disc batch, with independent colour and depth.
+  const boards = new THREE.InstancedMesh(disc, paint, 10);
+  const poles = new THREE.InstancedMesh(pole, paint, 5), cairn = new THREE.InstancedMesh(stone, rock, 4);
+  boards.name = 'campRangeBoards'; poles.name = 'campRangePoles'; cairn.name = 'campStarCairn';
+  const pool = { boards, poles, cairn, matrix: new THREE.Matrix4(), position: new THREE.Vector3(),
     rotation: new THREE.Quaternion(), scale: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), colour: new THREE.Color() };
   // Allocate the instance-colour attribute during setup, not on the first shot.
-  for (let i = 0; i < 5; i++) centres.setColorAt(i, pool.colour.setHex(0xb84b31));
-  for (const mesh of [boards, centres, poles, cairn]) { mesh.count = 0; mesh.frustumCulled = false; G.scene.add(mesh); }
+  boards.setColorAt(0, pool.colour);
+  const wood = pool.colour.setHex(0xa47b4e);
+  for (let i = 0; i < poles.count; i++) poles.setColorAt(i, wood);
+  for (const mesh of [boards, poles, cairn]) { mesh.count = 0; mesh.frustumCulled = false; G.scene.add(mesh); }
   pools.set(G, pool);
   G.sys.combat.installRifle(createRifle);
   L.own(() => {
-    G.scene.remove(boards, centres, poles, cairn);
-    disc.dispose(); pole.dispose(); stone.dispose(); wood.dispose(); paint.dispose(); rock.dispose(); pools.delete(G);
+    G.scene.remove(boards, poles, cairn);
+    boards.dispose(); poles.dispose(); cairn.dispose();
+    disc.dispose(); pole.dispose(); stone.dispose(); paint.dispose(); rock.dispose(); pools.delete(G);
   });
 }
 
 function hide(G) {
-  const p = pools.get(G); if (p) p.boards.count = p.centres.count = p.poles.count = p.cairn.count = 0;
+  const p = pools.get(G); if (p) p.boards.count = p.poles.count = p.cairn.count = 0;
 }
 
 function showTargets(G, rules, checkpoint) {
@@ -49,19 +52,21 @@ function showTargets(G, rules, checkpoint) {
     const t = rules.targets[i], y = G.world.terrain.heightAt(t.x, t.z); t.y = y + t.height;
     rotation.setFromAxisAngle(up, yawTo(t, rules.start));
     position.set(t.x, t.y, t.z); scale.set(rules.radius, rules.radius, 1);
-    matrix.compose(position, rotation, scale); p.boards.setMatrixAt(i, matrix);
+    matrix.compose(position, rotation, scale); p.boards.setMatrixAt(i * 2, matrix);
+    p.boards.setColorAt(i * 2, colour.setHex(0xa47b4e));
     // The painted circle sits just in front of the wood, towards the firing line.
     position.x += Math.sin(yawTo(t, rules.start)) * .012;
     position.z += Math.cos(yawTo(t, rules.start)) * .012;
     scale.set(rules.radius * .72, rules.radius * .72, 1);
-    matrix.compose(position, rotation, scale); p.centres.setMatrixAt(i, matrix);
-    colour.setHex(i < checkpoint ? 0x5f795e : i === checkpoint ? 0xc34128 : 0xd9c8a1); p.centres.setColorAt(i, colour);
+    matrix.compose(position, rotation, scale); p.boards.setMatrixAt(i * 2 + 1, matrix);
+    colour.setHex(i < checkpoint ? 0x5f795e : i === checkpoint ? 0xc34128 : 0xd9c8a1); p.boards.setColorAt(i * 2 + 1, colour);
     position.set(t.x, y + .85, t.z); scale.set(1, 1, 1);
     matrix.compose(position, rotation, scale); p.poles.setMatrixAt(i, matrix);
   }
-  p.boards.count = p.centres.count = p.poles.count = rules.targets.length;
-  p.boards.instanceMatrix.needsUpdate = p.centres.instanceMatrix.needsUpdate = p.poles.instanceMatrix.needsUpdate = true;
-  p.centres.instanceColor.needsUpdate = true;
+  p.poles.count = rules.targets.length;
+  p.boards.count = p.poles.count * 2;
+  p.boards.instanceMatrix.needsUpdate = p.poles.instanceMatrix.needsUpdate = true;
+  p.boards.instanceColor.needsUpdate = true;
 }
 
 function showCairn(G, at) {

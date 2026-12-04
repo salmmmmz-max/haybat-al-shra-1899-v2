@@ -503,26 +503,27 @@ export function createCombat(G) {
 
   // ------------------------------------------------------------------------------------------------ the hook (player.update)
   const hook = {
-    update(dt) {
+    update(dt, readPresses = true) {
       const a = pl().actor;
       if (!fight) return false;
       if (G.state.mode !== 'play') return true;  // dialogue and cinematics freeze the stance and its buffered decision
       const cdt = juice() ? juice().dt(dt) : dt;
       const lastSample = ct;
       ct += cdt;
-      stepPlayer(dt, cdt, lastSample);
+      stepPlayer(dt, cdt, lastSample, readPresses);
       a.update(cdt);
       return true;
     },
   };
 
-  function stepPlayer(dt, cdt, lastSample) {
+  function stepPlayer(dt, cdt, lastSample, readPresses) {
     const f = fight, I = G.input, Pl = pl(), a = Pl.actor, p = Pl.pos;
     const L = lockFoe();
     const lockYaw = L ? yawOf(L.pos.x - p.x, L.pos.z - p.z) : Pl.yaw;
     // inputs (presses are buffered through a hit-stop)
-    const strikeP = I.pressed('strike'), guardH = I.held('guard'), guardP = I.pressed('guard'), dodgeP = I.pressed('dodge');
-    const techniqueP = f.weapon === 'sword' && I.pressed('technique');
+    const guardH = I.held('guard'), guardP = readPresses && I.pressed('guard');
+    const strikeP = readPresses && I.pressed('strike'), dodgeP = readPresses && I.pressed('dodge');
+    const techniqueP = readPresses && f.weapon === 'sword' && I.pressed('technique');
     // A single pending action survives hit-stop. A new press replaces an earlier decision; a held guard is still a stance.
     if (D.commandUntil < ct || guardP) D.command = null;
     if (guardP) D.guardPress = ct;
