@@ -1308,7 +1308,8 @@
         ],
         "contact": true
       },
-      "note": "Dry physical body/cloth contact; no wet gore or cinematic sub hit."
+      "note": "Dry physical body/cloth contact; no wet gore or cinematic sub hit.",
+      "lufs": -15.55
     },
     "sfx_hit_body_2": {
       "type": "sfx",

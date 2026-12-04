@@ -3281,17 +3281,17 @@
    "type": "sfx",
    "cat": "impact",
    "loop": false,
-   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_hit\",\"end\":0.38,\"lp\":4500,\"start\":0.084},{\"source\":\"cloth\",\"gain\":0.2}],\"contact\":true},\"note\":\"Dry physical body/cloth contact; no wet gore or cinematic sub hit.\",\"sourceHashes\":[[\"body_hit\",\"50b6ba7b6a871c59856ed23458fafc5f9c576deef763734d079b0fc017785997\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
+   "stamp": "{\"type\":\"sfx\",\"cat\":\"impact\",\"pipe\":\"recorded-palette-20261203-v2\",\"recording\":{\"layers\":[{\"source\":\"body_hit\",\"end\":0.38,\"lp\":4500,\"start\":0.084},{\"source\":\"cloth\",\"gain\":0.2}],\"contact\":true},\"note\":\"Dry physical body/cloth contact; no wet gore or cinematic sub hit.\",\"lufs\":-15.55,\"sourceHashes\":[[\"body_hit\",\"50b6ba7b6a871c59856ed23458fafc5f9c576deef763734d079b0fc017785997\"],[\"cloth\",\"10d5b56564e84ac6d4ebcd9b25cbaac5ed304e66323347bc0c933e1824f22c5f\"]]}",
    "recordings": [
     "body_hit",
     "cloth"
    ],
-   "limit": -1.71,
-   "rev": "34251346dc92",
-   "lufs": -16.17,
-   "tp": -1.18,
+   "limit": -1.92,
+   "rev": "cc99944012c9",
+   "lufs": -15.72,
+   "tp": -1.27,
    "dur": 0.445,
-   "gain": 14.4,
+   "gain": 15.71,
    "info": {
     "mode": "recorded",
     "start": 0,
