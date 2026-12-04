@@ -1,0 +1,370 @@
+{
+  "status": "local_acceptance_complete_before_remote_delivery",
+  "date": "2026-12-05",
+  "baseCommit": "9eb8691d880c3d38158b563f95798f4232dbf851",
+  "repository": "salmmmmz-max/haybat-al-shra-1899-v2",
+  "pullRequest": 11,
+  "reviewBranch": "codex/combat-choice-20261204",
+  "releaseId": "2026-12-05-combat-rhythm",
+  "localBuildStamp": "0.0.0-mx9ld121",
+  "unit": {
+    "pass": 272,
+    "total": 272,
+    "failed": 0,
+    "skipped": 0
+  },
+  "rhythm": [
+    {
+      "pass": true,
+      "hz": 60,
+      "guardCases": 3,
+      "rounds": [
+        {
+          "policy": "guard-red",
+          "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٢ ضربات ضبطت توقيت الردّ وأصبت خصمك.",
+          "firstChargeOutcome": "hit",
+          "firstChargePattern": "charge",
+          "persistentSaveCopies": 4,
+          "cleanup": {
+            "active": false
+          }
+        },
+        {
+          "policy": "dodge-red",
+          "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ١ ضربات ضبطت توقيت الردّ وأصبت خصمك.",
+          "firstChargeOutcome": "evade",
+          "firstChargePattern": "charge",
+          "persistentSaveCopies": 4,
+          "cleanup": {
+            "active": false
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "pass": true,
+      "hz": 20,
+      "guardCases": 3,
+      "rounds": [
+        {
+          "policy": "guard-red",
+          "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ٢ ضربات ضبطت توقيت الردّ وأصبت خصمك.",
+          "firstChargeOutcome": "hit",
+          "firstChargePattern": "charge",
+          "persistentSaveCopies": 4,
+          "cleanup": {
+            "active": false
+          }
+        },
+        {
+          "policy": "dodge-red",
+          "result": "كسبت المنازلة · كسرت الحراسة ٠ · دفعاتك ٠ · تلقيت ١ ضربات ضبطت توقيت الردّ وأصبت خصمك.",
+          "firstChargeOutcome": "evade",
+          "firstChargePattern": "charge",
+          "persistentSaveCopies": 4,
+          "cleanup": {
+            "active": false
+          }
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "camera": {
+    "pass": true,
+    "cases": 4,
+    "stableClearSeconds": [
+      0.5,
+      0.5,
+      0.5,
+      0.5
+    ],
+    "maxStepDegrees": 5.716308214353785,
+    "scope": "fixed real-mesh occluder, camera solve at60Hz; not a human comfort or every moving attack guarantee"
+  },
+  "mobile": {
+    "pass": true,
+    "hz": 60,
+    "techniqueCases": 12,
+    "positionCases": 3,
+    "rounds": [
+      "فزت بمناوشة خط الرمل · ٢ — ٠",
+      "فاز رفيقك بمناوشة خط الرمل · ٠ — ٢"
+    ]
+  },
+  "sharedCombatK16": true,
+  "staticBudget": {
+    "boot-gzip": {
+      "pass": true,
+      "bytes": 334763,
+      "limit": 335000,
+      "cap": 335000,
+      "hardCap": 350000,
+      "base": 334770,
+      "overBase": -7,
+      "raw": 1038432,
+      "files": [
+        "game.js 145405",
+        "chunks/chunk-53TSX2OR.js 3642",
+        "chunks/chunk-IGMO7ULX.js 142343",
+        "chunks/chunk-Z7VWVW6V.js 2881",
+        "chunks/chunk-DJGEPLRL.js 1361",
+        "chunks/chunk-KBBBCKSG.js 1449",
+        "chunks/chunk-IIRFVM57.js 32153",
+        "chunks/chunk-HLOVDOXK.js 1114",
+        "chunks/chunk-UDQHMS22.js 2321",
+        "chunks/chunk-TWWNLDCS.js 1199",
+        "chunks/chunk-IIKUFBAS.js 895"
+      ]
+    },
+    "release": {
+      "pass": true,
+      "stamp": "0.0.0-mx9ld121",
+      "problems": []
+    },
+    "world-boot-gzip": {
+      "pass": true,
+      "bytes": 334304,
+      "limit": 335000,
+      "cap": 335000,
+      "hardCap": 350000,
+      "raw": 1037042,
+      "files": [
+        "world.js 141711",
+        "chunks/chunk-Z7VWVW6V.js 2881",
+        "chunks/chunk-IZZK6J2S.js 3232",
+        "chunks/chunk-ATYJVUY2.js 3643",
+        "chunks/chunk-6EX3GAWW.js 142347",
+        "chunks/chunk-DJGEPLRL.js 1361",
+        "chunks/chunk-FAPMKAMM.js 1449",
+        "chunks/chunk-HH4RUCD5.js 32156",
+        "chunks/chunk-SBTDPFBE.js 1113",
+        "chunks/chunk-UDQHMS22.js 2321",
+        "chunks/chunk-JUAUTSMQ.js 1195",
+        "chunks/chunk-IIKUFBAS.js 895"
+      ]
+    },
+    "world-release": {
+      "pass": true,
+      "stamp": "0.0.0-mx9ld121",
+      "problems": []
+    }
+  },
+  "sceneBudget": {
+    "r_wave3": {
+      "label": "raid wave 3",
+      "pass": true,
+      "calls": 45,
+      "tris": 172754,
+      "skinned": 8,
+      "texMB": 29.4,
+      "programs": 32,
+      "at": {
+        "calls": "r_wadi/play@316",
+        "tris": "r_wadi/play@875",
+        "skinned": "r_wadi/play@315",
+        "texMB": "r_duel/play@1799"
+      },
+      "fails": [],
+      "warns": [],
+      "beats": [
+        "r_wadi",
+        "r_duel"
+      ],
+      "sim": 31.2,
+      "loadTexMB": 29.4
+    }
+  },
+  "productionCombat": {
+    "check": "production-combat-navigation",
+    "pass": true,
+    "engine": "chromium",
+    "persistentCopies": 4,
+    "round": "٢/٢",
+    "restart": "٠/٢",
+    "changedDrill": "shove",
+    "resumedStory": "c2_ration",
+    "sessionSurvivedReload": true,
+    "blockedAndRetriedEntries": [
+      "practice",
+      "combat"
+    ]
+  },
+  "productionEncounters": {
+    "check": "production-combat-encounters",
+    "pass": true,
+    "engine": "chromium",
+    "direct": [
+      "sand",
+      "step",
+      "wadi"
+    ],
+    "options": 7,
+    "orientations": 2,
+    "simulatedLandscapeInsets": {
+      "left": 47,
+      "bottom": 21
+    },
+    "nativeTouchPoints": 1,
+    "persistentCopies": 4
+  },
+  "runtimeSources": [
+    {
+      "path": "game/release-notes.json",
+      "bytes": 7792,
+      "sha256": "1df0c785dc8c5111b9efdbff40e5e25af2c36c6ac489bb75284fcd4612e46166"
+    },
+    {
+      "path": "game/src/actors/camera.js",
+      "bytes": 61292,
+      "sha256": "7f26c2ea38472c3e4e7e5a3e83cf041eaed2d0fc95c25e813b25a03a2b39c34f"
+    },
+    {
+      "path": "game/src/actors/raiders.js",
+      "bytes": 53154,
+      "sha256": "81e956215e97800b087eb8696dd5d4d64827d2b9f4fa0da7f71b706f2e3ffae8"
+    },
+    {
+      "path": "game/src/chapters/combat-trial.js",
+      "bytes": 4832,
+      "sha256": "371743f76678869af7eafc204a1777d10b2903c71fffe55233a840065597828a"
+    },
+    {
+      "path": "game/src/chapters/trial-spar.js",
+      "bytes": 1144,
+      "sha256": "76874b9962c8d4d20011756103e33490e63743c65b9f387b0b221678f67db2a5"
+    },
+    {
+      "path": "game/src/content/story/raid.ar.js",
+      "bytes": 16942,
+      "sha256": "a9496bc44b2348d76d49e21c75fdfc2bbf3a59e25c10840c0246a9568433eed7"
+    },
+    {
+      "path": "game/src/systems/combat.js",
+      "bytes": 68286,
+      "sha256": "169602148b6b3dfb7185b1d7ae49d3e010201a1d567c4cc40ea484b300f8b695"
+    },
+    {
+      "path": "game/src/ui/combat-hud.js",
+      "bytes": 10613,
+      "sha256": "9fe4fdad7ec0134c44ecf163a2f216584bd204106c8d56b83ebe67658d802008"
+    },
+    {
+      "path": "game/src/ui/hud.js",
+      "bytes": 37287,
+      "sha256": "ab8c922b275db27ca79d02ae420d3347311fc688ed117dc8fa1929871af6ade2"
+    }
+  ],
+  "productionFiles": [
+    {
+      "path": "app/public/game.js",
+      "bytes": 367604,
+      "sha256": "4b07d4890e51e75f537198fa58fd37b86237da0c082f229920c83fd41f4ffaeb"
+    },
+    {
+      "path": "app/public/world.js",
+      "bytes": 359915,
+      "sha256": "88d74ddf18863fa70b8c5dc55a903ad8cb3f82144ea9538abe93264aa9d02f54"
+    },
+    {
+      "path": "app/public/game.css",
+      "bytes": 36927,
+      "sha256": "9bae5901baa7df5953fc205bdee15b292a3088cd4b2e7d8315c4c088ebcc8471"
+    },
+    {
+      "path": "app/public/world.css",
+      "bytes": 43417,
+      "sha256": "cb8a4888e9a701f89d74c67570452326a78af4d98352f3b02ec144c7fa433b25"
+    },
+    {
+      "path": "app/public/index.html",
+      "bytes": 5247,
+      "sha256": "310d715dd379d89a6b69b7590a52ce9cda351fda6d89e538eefc45eb643e57ec"
+    },
+    {
+      "path": "app/public/world.html",
+      "bytes": 4494,
+      "sha256": "bd972c76aa81a777bcd02d61159d393c0db74c05f5b544b490053a6c329c918d"
+    },
+    {
+      "path": "app/public/app-release.json",
+      "bytes": 8057,
+      "sha256": "6d0371f11dfcb22ba01dcf5518e6b088c1a3a51a5ec34ea7a012bf758979f05d"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/after60/combat-rhythm.json",
+      "bytes": 105971,
+      "sha256": "47440ba69da50210919b722bc71519f915567f2f7bd2c7da20f2db251f75b792"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/after20/combat-rhythm.json",
+      "bytes": 106128,
+      "sha256": "1f3ab2d852c467a46737821aea15bd3d08187d103c0fed2bc14e821797438ecb"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/camera-final-4/combat-camera.json",
+      "bytes": 99209,
+      "sha256": "8b57a6a07173cb4649950275a3f9e91e2d600b18b21b2f8bee1abc83bba64ef6"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/hud-after/technique-controls.json",
+      "bytes": 12739,
+      "sha256": "d996dfb0cf021efb0e81b25220af586f4a6d752569429a534e18bc22314dbfbc"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/trial-acceptance.json",
+      "bytes": 6949,
+      "sha256": "c4df7d8b5c57a5219c93af0172e4c252fd1da2e0bcb1bad9d910c51cd03f34d5"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/mobile/combat-mobile.json",
+      "bytes": 53418,
+      "sha256": "650c41f6342d9a205fbc955ff875664f38ed5458e697aa47bd2d67ff7c3ebba9"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/combat-k16.json",
+      "bytes": 1391,
+      "sha256": "dfc0dfd9736cdd42b6af8c3c1167c26b657bc19d4a3270a798a04b5fae950e2d"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/static-budget.json",
+      "bytes": 1137,
+      "sha256": "0dcee70a5b8740abbecf7eb4cfc52e31b69dbe507dfd06627668153367665924"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/scene-budget.json",
+      "bytes": 362,
+      "sha256": "f3a956a1e7d6e22bffbe572b4131b8630e5fb51f152306327e4627df40437cdb"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/production-combat.json",
+      "bytes": 256,
+      "sha256": "53d5a77f3b6871f0b36786fd64f7115ba57b6ddaea1baa0d0b20274a61eac7fd"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/production-encounters.json",
+      "bytes": 228,
+      "sha256": "ce5cfdfe745ca1dc6b9f26dcf7e09f6163f4f804822fb270bb01f0018bae9fce"
+    },
+    {
+      "path": "docs/reviews/combat-rhythm-20261205/unit-test.txt",
+      "bytes": 29771,
+      "sha256": "8d42cc457eec9bc3312bb173f645f51b0c2927ac97b261bac3b3560628705686"
+    }
+  ],
+  "delivery": {
+    "stablePreview": "https://haybat-al-shra-1899-v2-play.vercel.app/?try=combat",
+    "target": "protected preview",
+    "expectedProtection": "all_except_custom_domains",
+    "verification": "Git source head, READY deployment and alias binding are verified after upload in the delivery response; no production promotion or protection change."
+  },
+  "limits": [
+    "Automated touch and controlled simulation with Chromium/SwiftShader. No physical iPhone/Android performance, human fun, or listening approval.",
+    "Camera fixture needs0.500s for stable cue visibility; does not guarantee every faster incoming attack remains readable.",
+    "Folded raised garment in down-frame noted as an open visual issue, not fixed or accepted from still images.",
+    "The authenticated deployed game was not bypassed or played through a temporary share token."
+  ]
+}

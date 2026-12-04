@@ -6,6 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const OUT = process.env.HS_CONTROLS_OUT || path.resolve(__dirname, '../../docs/reviews/combat-choice-20261204');
+const ROOT = path.resolve(process.env.HS_CONTROLS_ROOT || path.join(__dirname, '../..'));
 const report = { pass: false, controls: [], techniqueTouch: [], counter: [], counterSteps: [], layouts: [], hidden: [], guides: [], pageErrors: [] };
 const VIEWPORTS = [{ width: 568, height: 320 }, { width: 390, height: 844 }];
 let browser, server, origin;
@@ -157,6 +158,41 @@ async function layouts(page, viewport) {
         objectiveText: document.querySelector('.hud .obj .o')?.textContent,
         promptText: document.querySelector('.prompt-w.on')?.textContent };
     }, notch);
+    data.target = await page.evaluate(() => {
+      const G = __G, F = G.sys.combat.active?.focus;
+      if (!F) return null;
+      G.scene.updateMatrixWorld(true); G.camera.updateMatrixWorld(true);
+      const V = G.camera.position.constructor, head = new V(), p = new V(), local = new V();
+      const socket = F.actor.socket('head');
+      if (socket?.parent?.isBone) socket.getWorldPosition(head);
+      else F.actor.root.getWorldPosition(head).add(new V(0, F.actor.height * .9, 0));
+      const up = new V(0, 1, 0).applyQuaternion(G.camera.quaternion), right = new V(1, 0, 0).applyQuaternion(G.camera.quaternion);
+      const bounds = points => {
+        const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        for (const v of points) {
+          p.copy(v).project(G.camera); if (p.z < -1 || p.z > 1) continue;
+          const x = (p.x + 1) * G.stage.w / 2, y = (1 - p.y) * G.stage.h / 2;
+          box.x0 = Math.min(box.x0, x); box.x1 = Math.max(box.x1, x);
+          box.y0 = Math.min(box.y0, y); box.y1 = Math.max(box.y1, y);
+        }
+        return Number.isFinite(box.x0) ? box : null;
+      };
+      // Sample the real head bone and the upper third of the actual weapon mesh.
+      // This is independent of the HUD's authored 1.85 m body box / 0.93 m tip.
+      const headPoints = [];
+      for (const dy of [-.06, .17]) for (const dx of [-.12, .12]) headPoints.push(head.clone().addScaledVector(up, dy).addScaledVector(right, dx));
+      const vertices = []; let lo = Infinity, hi = -Infinity;
+      F.wObj?.traverse(mesh => {
+        if (!mesh.isMesh || !mesh.geometry?.attributes.position) return;
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+          mesh.getVertexPosition(i, p); mesh.localToWorld(p);
+          F.wObj.worldToLocal(local.copy(p)); lo = Math.min(lo, local.y); hi = Math.max(hi, local.y);
+          vertices.push({ p: p.clone(), y: local.y });
+        }
+      });
+      return { id: F.id, state: F.state, pattern: F.pattern, clip: F.actor.clip, clipTime: F.actor.clipTime,
+        head: bounds(headPoints), upperWeapon: bounds(vertices.filter(v => v.y >= lo + (hi - lo) * .65).map(v => v.p)) };
+    });
     const { boxes: B, ins, stage: [w, h] } = data;
     const overlap = (a, b) => a && b && a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5;
     const gap = (a, b) => Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1);
@@ -172,6 +208,14 @@ async function layouts(page, viewport) {
     for (const key of ['ctx', 'guard', 'dodge']) if (B.technique && B[key] && gap(B.technique, B[key]) < 8) fails.push('technique gap to ' + key);
     for (const key of ['poise', 'objective']) if (overlap(B.prompt, B[key])) fails.push('prompt overlaps ' + key);
     if (overlap(B.prompt, data.feedbackBox)) fails.push('prompt overlaps feedback');
+    for (const part of ['head', 'upperWeapon']) {
+      const b = data.target?.[part];
+      if (!b) fails.push('combat target ' + part + ' missing');
+      else {
+        if (b.x0 < 0 || b.y0 < 0 || b.x1 > w || b.y1 > h) fails.push('combat target ' + part + ' outside frame');
+        if (overlap(B.prompt, b)) fails.push('prompt covers combat target ' + part);
+      }
+    }
     for (const key of ['prompt', 'objective']) {
       const b = B[key];
       if (b && (b.x0 < ins.l || b.x1 > w - ins.r || b.y0 < ins.t || b.y1 > h - ins.b)) fails.push(key + ' outside safe area');
@@ -348,7 +392,9 @@ async function hiddenModes() {
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const { createServer } = await import('./serve.mjs');
+  const { createServer } = await import(require('node:url').pathToFileURL(path.join(ROOT, 'game/tools/serve.mjs')).href);
+  report.servedRoot = ROOT;
+  report.entrySha256 = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'app/public/game.js'))).digest('hex');
   server = createServer(); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
   try {

@@ -117,7 +117,11 @@ export function createCombatHud(G, root, ctx) {
       lastQueued = queued;
       if (resultUntil && G.time.now >= resultUntil) { result.textContent = ''; resultUntil = 0; }
       const play = G.state.mode === 'play', ui = C.ui, fight = C.active;
-      const solo = fight && fight.foes.length === 1 && fight.foes[0];
+      let solo = null;
+      if (fight) for (const foe of fight.foes) if (!foe.out && foe.engaged && foe.visible) {
+        if (solo) { solo = null; break; }
+        solo = foe;
+      }
       showLeader(solo && solo.style === 'leader' ? solo : null);
       const shown = play && (!!fight || !!ui.mode || !!ui.qte);
       on(!shown);

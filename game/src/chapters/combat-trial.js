@@ -1,6 +1,7 @@
 import { runSandLine } from './sand-line.js';
 import { yawOf } from '../core/math.js';
 import { watchPractice, showPracticeResult, runPracticeExchange } from './practice-feedback.js';
+import { createTrialSpar } from './trial-spar.js';
 
 const EXIT = { key: 'practice.exit', value: 'exit' };
 const TARGET = 2;
@@ -35,17 +36,30 @@ export async function runCombatTrial(G, field, d) {
   player.spawn(field.W.x, field.W.z + 1.8, Math.PI);
   player.equip('sword');
   const lineup = drill === 'spar'
-    ? [['leader', 0, -1.3, 170], ['basic', -2.5, 0.1, 110], ['feinter', 2.5, -0.2, 130]]
+    ? [['leader', 0, -6.3, 170], ['basic', -1.4, -0.3, 110], ['feinter', 1.4, -0.3, 130]]
     : [['leader', 0, fixedSlash ? 0 : -0.3, 240]];
   const foes = lineup.map(([style, dx, dz, poise], i) => {
     const x = field.W.x + dx, z = field.W.z + dz;
     return raiders.spawn('trial-' + i, { model: style === 'leader' ? 'leader' : 'raider',
       weapon: 'sword', style, poise, x, z, yaw: yawOf(player.pos.x - x, player.pos.z - z) });
   });
+  // The leader waits in view with his blade down. He is not engaged or targetable
+  // until the pair is out, then approaches from this same position.
+  const pair = drill === 'spar' ? foes.slice(1) : foes;
+  const spar = drill === 'spar' ? createTrialSpar(pair, foes[0], () =>
+    d.objective('combatTrial.spar.leader', { mark: 'never', hints: [] })) : null;
   cam.snap();
   const fight = G.sys.combat.start({ id: 'combat-trial-' + drill, weapon: 'sword',
-    arena: field.arena, foes, adaptive: false,
-    patterns: fixedSlash ? { leader: { slash: 1 } } : undefined });
+    arena: field.arena, foes: pair, adaptive: false,
+    patterns: spar ? spar.patterns : fixedSlash ? { leader: { slash: 1 } } : undefined,
+    onDown: spar ? () => spar.advance(fight) : undefined });
+  let stopSpar;
+  if (spar) {
+    const offTele = G.events.on('combat:telegraph', e => spar.telegraph(e));
+    const offFlee = G.events.on('combat:flee', e => { if (pair.includes(e.foe)) spar.advance(fight); });
+    stopSpar = () => { spar.close(); offTele(); offFlee(); };
+    d.onEnd(stopSpar);
+  }
   const review = watchPractice(G, d, fight);
   let breaks = 0, shoves = 0, steps = 0;
   const score = () => drill === 'break' ? breaks : drill === 'step' ? steps : shoves;
@@ -82,6 +96,7 @@ export async function runCombatTrial(G, field, d) {
     }
   }
   const result = await fight.done;
+  stopSpar?.();
   lesson?.cancel();
   d.objectiveDone();
   const headline = drill === 'spar' ? 'combatTrial.' + (result.result === 'won' ? 'won' : 'lost')

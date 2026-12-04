@@ -337,14 +337,20 @@ export function createHud(G, root, ctx) {
       if (stk && !stk.closest('.touch.off')) occEl(stk, 10, stk.classList.contains('on') ? 3 : 0.25);
       nD = nOcc;
     }
-    nOcc = nD;                                                       // + the objective's target: projected every time (no layout)
-    const at = O && O.current && O.current.at;                        // never over the thing the objective points at
+    nOcc = nD;                                                       // + the current target: projected every time (no layout)
+    const combat = G.sys.combat, foe = combat?.ui.mode === 'melee' ? combat.active?.focus : null;
+    const at = foe?.pos || (O && O.current && O.current.at);
     if (at) {
       const p = pointOf(at), x = p.x, z = p.z, y0 = p.y || G.world.terrain.heightAt(x, z);
       _pp.x = x; _pp.y = y0 + 1.85; _pp.z = z;
       if (project(_pp, _gp)) {
         const hx = _gp.x, hy = _gp.y; _pp.y = y0;
         if (project(_pp, _gp) && hx > -40 && hx < G.stage.w + 40) occAdd(Math.min(hx, _gp.x) - 34, hy - 26, Math.max(hx, _gp.x) + 34, Math.max(hy, _gp.y) + 8, 0);
+        // The same 0.93 m sword tip as the raider's glint: keep the raised blade readable too.
+        if (foe?.weapon === 'sword' && foe.wObj) {
+          foe.wObj.localToWorld(_v.set(0, .93, 0));
+          if (project(_v, _gp)) occAdd(Math.min(hx, _gp.x), Math.min(hy, _gp.y), Math.max(hx, _gp.x), Math.max(hy, _gp.y), 16);
+        }
       }
     }
     fresh = true;

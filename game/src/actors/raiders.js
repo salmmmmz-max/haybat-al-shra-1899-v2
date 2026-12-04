@@ -280,7 +280,7 @@ export function createRaiders(G) {
         guardDecisionIn -= dt;
         if (guardDecisionIn > 0) return false;
         guardDecisionIn = guardRng.range(0.9, 1.4);
-        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(0.55, 0.85));
+        return guardRng.chance(TIMING.catch[style]) && F.guard(guardRng.range(...TIMING.foeGuardHold));
       },
       /** a deflected strike: p6_motion — a blow caught out of his ready stance (TIMING.catch) is a PARRY (148's blade catch); a blow on a
        *  guard he already held is a BLOCK: the guard stays and the blow rocks him back (p6_motion fix: the spine flinch away from Dhari —

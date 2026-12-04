@@ -98,6 +98,7 @@ export const TIMING = {
   yieldAfter: 1.7,        // a fallen foe sits up and yields this long after the fall
   catch: { basic: 0, feinter: 0.15, leader: 0.5 },   // chance to raise guard on a circling decision within sword range
   foeGuardRaise: 0.1,     // the blade must finish blending into guard before it can deflect
+  foeGuardHold: [1.1, 1.35], // a visible guard leaves time to choose and prepare a break; never reads the player's input
   riposte: { delay: 0.25, chance: { basic: 0.6, feinter: 0.7, leader: 1 } },   // a blow on his guard is answered: after the deflect beat he
                           // takes the token (when free) and attacks — telegraphed as usual (hammering a guard is punished, a parry answers it)
   patterns: {             // weights per style

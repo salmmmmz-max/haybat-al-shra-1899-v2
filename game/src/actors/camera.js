@@ -154,12 +154,18 @@ export function createCam(G) {
     const c = caps[capN] || (caps[capN] = { ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, r: 0, owner: null });
     c.ax = ax; c.ay = ay; c.az = az; c.bx = bx; c.by = by; c.bz = bz; c.r = r; c.owner = owner; capN++;
   }
-  function capHuman(a) { if (!a || !a.root || !shown(a.root)) return; headPos(a, _k); a.root.getWorldPosition(_c); cap(_c.x, _c.y + 0.25, _c.z, _k.x, _k.y + 0.12, _k.z, 0.2, a); }
-  function gatherCaps() {
+  function capHuman(a, r = 0.2) { if (!a || !a.root || !shown(a.root)) return; headPos(a, _k); a.root.getWorldPosition(_c); cap(_c.x, _c.y + 0.25, _c.z, _k.x, _k.y + 0.12, _k.z, r, a); }
+  function gatherCaps(fight) {
     capN = 0;
     const pl = G.actors.player, people = G.actors.npcs && G.actors.npcs.all ? G.actors.npcs.all : NONE, human = capHuman;
     if (pl && pl.actor) human(pl.actor);
     for (let i = 0; i < people.length; i++) human(people[i].actor);
+    // Only the melee orbit uses raiders. Its smoothed LOCK follows fight.focus;
+    // that subject must not obstruct its own sight line.
+    const raiders = fight ? G.actors.raiders.all : NONE;
+    for (let i = 0; i < raiders.length; i++) {
+      const foe = raiders[i]; if (!foe.out && foe !== fight.focus) human(foe.actor, 0.35);
+    }
     const camels = G.actors.camels && G.actors.camels.all ? G.actors.camels.all : NONE;
     for (let i = 0; i < camels.length; i++) {
       const c = camels[i]; if (!c.root || !shown(c.root)) continue;
@@ -504,7 +510,9 @@ export function createCam(G) {
   }
   /** soft lock: the orbit (rad, around the hero) that keeps the target clear of his head / body */
   function pickOrbit(tp0, lp, A0, wClose) {
-    gatherCaps();
+    const combat = G.sys.combat, fight = G.state.mode === 'play' && combat?.ui.mode === 'melee' ? combat.active : null, foe = fight?.focus;
+    gatherCaps(fight);
+    if (foe) { headPos(foe.actor, _e); foe.tip(_f); }
     const hero = pl().actor, sgnNow = lockOrbT >= 0 ? 1 : -1, minO = 0.42 * wClose;
     let best = lockOrbT, bestC = 1e9;
     for (let i = 0; i < ORBITS.length; i++) for (let j = 0; j < 2; j++) {
@@ -513,7 +521,9 @@ export function createCam(G) {
       const x = focus.x - Math.sin(cy) * cp * A0, y = focus.y + Math.sin(pitch) * A0, z = focus.z - Math.cos(cy) * cp * A0;
       if (!lensFree(x, y, z)) continue;
       let c = Math.abs(o) + (sg !== sgnNow ? 0.15 : 0);
-      if (lineCost(x, y, z, lp.x, lp.y, lp.z, null, null) >= 9 || lineCost(x, y, z, lp.x, lp.y - 0.5, lp.z, null, null) >= 9) c += 5;
+      if (lineCost(x, y, z, lp.x, lp.y, lp.z, null, null) >= 9 || (foe
+        ? lineCost(x, y, z, _e.x, _e.y, _e.z, null, null) >= 9 || lineCost(x, y, z, _f.x, _f.y, _f.z, null, null) >= 9
+        : lineCost(x, y, z, lp.x, lp.y - 0.5, lp.z, null, null) >= 9)) c += 5;
       // the hero's head and neck must stand clear of the target on screen (an angular gap, not only a ray that grazes his ghutra)
       const bx = lp.x - x, by = lp.y - y, bz = lp.z - z, lb = Math.hypot(bx, by, bz);
       for (let k = 0; k < 2; k++) {
@@ -798,7 +808,7 @@ export function createCam(G) {
       if (!held || !latched) basis = yaw;
       latched = held;
       lockK = damp(lockK, lock ? 1 : 0, 6, dt);
-      lockOrb = dampAngle(lockOrb, lock ? lockOrbT : 0, 6, dt);   // (as quick as the lock's own aim: the target clears his head from the start)
+      lockOrb = dampAngle(lockOrb, lock ? lockOrbT : 0, G.state.mode === 'play' && G.sys.combat?.ui.mode === 'melee' ? 4 : 6, dt);   // a melee side change clears the cue without a sharp turn
       const lam = speedCam(pl0, mounted, dt);
       const want = sky ? 1.6 : lerp(distOverride !== null ? distOverride : (mounted ? spArm : dist), 3.0, lockK);
       const tp = target.pos || target.position, h = mounted ? 2.6 : 1.45;
