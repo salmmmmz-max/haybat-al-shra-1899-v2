@@ -1,0 +1,287 @@
+[
+  {
+    "event": "resume-escort-at-confirmed-fork",
+    "state": {
+      "ready": true,
+      "simSeconds": 28.05,
+      "frame": 1683,
+      "mode": "play",
+      "paused": false,
+      "inputLocked": false,
+      "phase": "escort",
+      "contract": 1,
+      "route": "wadi",
+      "player": {
+        "x": 10,
+        "z": 30,
+        "yaw": 0.86,
+        "mode": "mounted"
+      },
+      "target": "goal",
+      "distance": 26.17,
+      "interaction": "az-camel",
+      "fight": null,
+      "water": 90,
+      "completed": [],
+      "renderCalls": 29,
+      "triangles": 97790,
+      "errors": []
+    }
+  },
+  {
+    "event": "wadi-combat-started-after-dismount",
+    "state": {
+      "ready": true,
+      "simSeconds": 49.15,
+      "frame": 2949,
+      "mode": "play",
+      "paused": false,
+      "inputLocked": false,
+      "phase": "ambush",
+      "contract": 1,
+      "route": "wadi",
+      "player": {
+        "x": 27,
+        "z": 45.9,
+        "yaw": 0.17,
+        "mode": "foot"
+      },
+      "target": "goal",
+      "distance": 3.26,
+      "interaction": null,
+      "fight": {
+        "state": "fighting",
+        "player": "ready",
+        "poise": 100,
+        "foes": [
+          {
+            "state": "circle",
+            "poise": 85,
+            "out": false,
+            "distance": 3.48
+          }
+        ],
+        "stats": {
+          "downs": 0,
+          "knockdowns": 0,
+          "parries": 0,
+          "blocks": 0,
+          "hits": 0,
+          "strikes": 0
+        }
+      },
+      "water": 90,
+      "completed": [],
+      "renderCalls": 30,
+      "triangles": 93002,
+      "errors": []
+    }
+  },
+  {
+    "event": "combat-defeat-or-continuation",
+    "state": {
+      "ready": true,
+      "simSeconds": 65.12,
+      "frame": 3907,
+      "mode": "play",
+      "paused": false,
+      "inputLocked": false,
+      "phase": "ambush",
+      "contract": 1,
+      "route": "wadi",
+      "player": {
+        "x": 27.97,
+        "z": 50.26,
+        "yaw": -1.31,
+        "mode": "foot"
+      },
+      "target": "foe",
+      "distance": 2.96,
+      "interaction": null,
+      "fight": {
+        "state": "fighting",
+        "player": "ready",
+        "poise": 60,
+        "foes": [
+          {
+            "state": "circle",
+            "poise": 85,
+            "out": false,
+            "distance": 2.96
+          }
+        ],
+        "stats": {
+          "downs": 0,
+          "knockdowns": 1,
+          "parries": 0,
+          "blocks": 0,
+          "hits": 4,
+          "strikes": 0
+        }
+      },
+      "water": 90,
+      "completed": [],
+      "renderCalls": 32,
+      "triangles": 112787,
+      "errors": []
+    }
+  },
+  {
+    "event": "defeat-returned-home-without-reward",
+    "state": {
+      "ready": true,
+      "simSeconds": 84.23,
+      "frame": 5710,
+      "mode": "play",
+      "paused": true,
+      "inputLocked": true,
+      "phase": "camp",
+      "contract": null,
+      "route": null,
+      "player": {
+        "x": 0,
+        "z": 8,
+        "yaw": 2.1,
+        "mode": "foot"
+      },
+      "target": "foe",
+      "distance": null,
+      "interaction": null,
+      "fight": null,
+      "water": 90,
+      "completed": [],
+      "renderCalls": 26,
+      "triangles": 33174,
+      "errors": []
+    }
+  },
+  {
+    "event": "defeat-save-reloaded-at-camp",
+    "state": {
+      "ready": true,
+      "simSeconds": 20.05,
+      "frame": 1203,
+      "mode": "play",
+      "paused": false,
+      "inputLocked": false,
+      "phase": "camp",
+      "contract": null,
+      "route": null,
+      "player": {
+        "x": 0,
+        "z": 8,
+        "yaw": 2.1,
+        "mode": "foot"
+      },
+      "target": "goal",
+      "distance": 0,
+      "interaction": "az-camp",
+      "fight": null,
+      "water": 90,
+      "completed": [],
+      "renderCalls": 27,
+      "triangles": 81038,
+      "errors": []
+    }
+  },
+  {
+    "event": "combat-won-through-real-strikes-and-break",
+    "state": {
+      "ready": true,
+      "simSeconds": 77.63,
+      "frame": 4737,
+      "mode": "play",
+      "paused": false,
+      "inputLocked": false,
+      "phase": "delivery",
+      "contract": 1,
+      "route": "wadi",
+      "player": {
+        "x": 27.79,
+        "z": 52.36,
+        "yaw": -0.54,
+        "mode": "foot"
+      },
+      "target": "foe",
+      "distance": null,
+      "interaction": null,
+      "fight": null,
+      "water": 80,
+      "completed": [],
+      "renderCalls": 26,
+      "triangles": 55637,
+      "errors": []
+    }
+  },
+  {
+    "event": "first-delivery-paid-at-camp",
+    "state": {
+      "ready": true,
+      "simSeconds": 197.07,
+      "frame": 12023,
+      "mode": "play",
+      "paused": true,
+      "inputLocked": true,
+      "phase": "camp",
+      "contract": null,
+      "route": null,
+      "player": {
+        "x": 0.43,
+        "z": 11.13,
+        "yaw": -3.01,
+        "mode": "mounted"
+      },
+      "target": "goal",
+      "distance": 3.16,
+      "interaction": "az-camp",
+      "fight": null,
+      "water": 80,
+      "completed": [
+        1
+      ],
+      "renderCalls": 31,
+      "triangles": 115275,
+      "errors": []
+    },
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nوصل الزاد للمضرب\n\nزاد المضرب اكتمل. لك 6 مؤن، و٢ نسيج، و٢ جلد. وثقة التاجر زادت.\n\nالعزوة\nالثقة ٢ · القوة ١ · قوافل وصلت ١ من ٣\n٨٠٪\nالماء\n٦\nالمؤن\n٢\nالنسيج\n٢\nالجلد\nعهد التاجر\n\nالتاجر وثق برجعتك؛ حمولة ثانية تنتظر حمايتك.\n\nالأجرة: ٦ مؤن · ٢ نسيج · ٢ جلد\nجهّز القافلة\n\nانطلق من المضرب؛ رفاقك والقافلة يلحقونك.\n\nوش تبي تطوّر؟\nمخزن المؤن\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nابنِ\nخرج الرحلة\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\n٤ المؤن · ١ النسيج · ٢ الجلد\n\nابنِ\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nابنِ\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "stores-upgrade-paid-and-built",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nمخزن المؤن جاهز\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nالعزوة\nالثقة ٢ · القوة ١ · قوافل وصلت ١ من ٣\n٨٠٪\nالماء\n٠\nالمؤن\n٠\nالنسيج\n١\nالجلد\nعهد التاجر\n\nالتاجر وثق برجعتك؛ حمولة ثانية تنتظر حمايتك.\n\nالأجرة: ٦ مؤن · ٢ نسيج · ٢ جلد\nجهّز القافلة\n\nانطلق من المضرب؛ رفاقك والقافلة يلحقونك.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\n٤ المؤن · ١ النسيج · ٢ الجلد\n\nتحتاج مؤن\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nتحتاج مؤن\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "store-and-inventory-persisted-after-reload",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nالعزوة\nالثقة ٢ · القوة ١ · قوافل وصلت ١ من ٣\n٨٠٪\nالماء\n٠\nالمؤن\n٠\nالنسيج\n١\nالجلد\nعهد التاجر\n\nالتاجر وثق برجعتك؛ حمولة ثانية تنتظر حمايتك.\n\nالأجرة: ٦ مؤن · ٢ نسيج · ٢ جلد\nجهّز القافلة\n\nانطلق من المضرب؛ رفاقك والقافلة يلحقونك.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\n٤ المؤن · ١ النسيج · ٢ الجلد\n\nتحتاج مؤن\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nتحتاج مؤن\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "second-delivery-safe-route-with-store-bonus",
+    "status": "Interact hold 2 sec — done. Game is paused: use its real panel controls.\n{\"ready\":true,\"simSeconds\":157.73,\"frame\":9663,\"mode\":\"play\",\"paused\":true,\"inputLocked\":true,\"phase\":\"camp\",\"contract\":null,\"route\":null,\"player\":{\"x\":0.43,\"z\":11.32,\"yaw\":-3.02,\"mode\":\"mounted\"},\"target\":\"goal\",\"distance\":15.51,\"interaction\":\"az-camp\",\"fight\":null,\"water\":55,\"completed\":[1,2],\"renderCalls\":33,\"triangles\":117361,\"errors\":[]}",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nوصل الزاد للمضرب\n\nعهد التاجر اكتمل. لك 8 مؤن، و٢ نسيج، و٢ جلد. وثقة التاجر زادت.\n\nالعزوة\nالثقة ٤ · القوة ١ · قوافل وصلت ٢ من ٣\n٥٥٪\nالماء\n٨\nالمؤن\n٢\nالنسيج\n٣\nالجلد\nدرب العزوة\n\nأتم العهد الثالث؛ صار للمضرب اسم عند أهل القوافل.\n\nالأجرة: ٦ مؤن · ٢ نسيج · ٢ جلد\nعبّ القربة أول\n\nاقترب من البير واضغط «عبّ القربة»؛ تحتاج ٧٠٪ ماء للطلعة.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\n٤ المؤن · ١ النسيج · ٢ الجلد\n\nابنِ\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nابنِ\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "saddlebags-purchased",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nخرج الرحلة جاهز\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\nالعزوة\nالثقة ٤ · القوة ١ · قوافل وصلت ٢ من ٣\n٥٥٪\nالماء\n٤\nالمؤن\n١\nالنسيج\n١\nالجلد\nدرب العزوة\n\nأتم العهد الثالث؛ صار للمضرب اسم عند أهل القوافل.\n\nالأجرة: ٦ مؤن · ٢ نسيج · ٢ جلد\nعبّ القربة أول\n\nاقترب من البير واضغط «عبّ القربة»؛ تحتاج ٧٠٪ ماء للطلعة.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\nمبني\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\nصار من مضربك\n\nتمّ البناء\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nتحتاج مؤن\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "mounted-well-dismount-and-refill",
+    "status": "Step 2 sec — done. Game is paused: use its real panel controls.\n{\"ready\":true,\"simSeconds\":186.2,\"frame\":11473,\"mode\":\"play\",\"paused\":true,\"inputLocked\":true,\"phase\":\"camp\",\"contract\":null,\"route\":null,\"player\":{\"x\":10.52,\"z\":1.45,\"yaw\":-4.42,\"mode\":\"foot\"},\"target\":\"well\",\"distance\":1.55,\"interaction\":null,\"fight\":null,\"water\":100,\"completed\":[1,2],\"renderCalls\":29,\"triangles\":83879,\"errors\":[]}"
+  },
+  {
+    "event": "saddlebags-route-costs-visible",
+    "panel": "قرار القافلة\nأي درب تختار؟\nإغلاق\n\nالأثر داخل الوادي حديث. تختصر الطريق وتواجه، أو تلفّ مع الحيد وتحفظ الحمولة؟\n\nدرب الوادي\n\nأقصر، لكن قطّاع الدرب ينتظرون القافلة. جهّز سيفك.\n\nيستهلك ٥ من الماء · خرجك خفّف الصرف\nأدخل الوادي\nدرب الحيد\n\nأطول وأهدأ. تمشي حول الكمين وتحافظ على الحمولة.\n\nيستهلك ١٥ من الماء · خرجك خفّف الصرف\nآخذ الحيد\nقرارك يغيّر الماء والمواجهة.\nأرجع أشوف الدرب"
+  },
+  {
+    "event": "three-contracts-completed-with-discount",
+    "status": "Interact hold 2 sec — done. Game is paused: use its real panel controls.\n{\"ready\":true,\"simSeconds\":325.42,\"frame\":20025,\"mode\":\"play\",\"paused\":true,\"inputLocked\":true,\"phase\":\"camp\",\"contract\":null,\"route\":null,\"player\":{\"x\":0.43,\"z\":11.31,\"yaw\":-3.02,\"mode\":\"mounted\"},\"target\":\"goal\",\"distance\":3.34,\"interaction\":\"az-camp\",\"fight\":null,\"water\":85,\"completed\":[1,2,3],\"renderCalls\":35,\"triangles\":117721,\"errors\":[]}",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nوصل الزاد للمضرب\n\nدرب العزوة اكتمل. لك 8 مؤن، و٢ نسيج، و٢ جلد. وثقة التاجر زادت.\n\nالهيبة\nالثقة ٦ · القوة ١ · قوافل وصلت ٣ من ٣\n٨٥٪\nالماء\n١٢\nالمؤن\n٣\nالنسيج\n٣\nالجلد\nوفّيت بعهودك\n\nوصلت القوافل الثلاث. المؤن اللي جبتها تكمّل بها بناء مضربك.\n\nتقدر تتجوّل وتشوف التغييرات اللي بنيتها.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\nمبني\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\nصار من مضربك\n\nتمّ البناء\nبيت العزوة\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\n٦ المؤن · ٢ النسيج · ١ الجلد\n\nابنِ\n\nكل تطوير يظهر قدّامك في المضرب ويخدم الطلعة الجاية.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "all-three-upgrades-purchased",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nبيت العزوة جاهز\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\nالهيبة\nالثقة ٦ · القوة ١ · قوافل وصلت ٣ من ٣\n٨٥٪\nالماء\n٦\nالمؤن\n١\nالنسيج\n٢\nالجلد\nوفّيت بعهودك\n\nوصلت القوافل الثلاث. المؤن اللي جبتها تكمّل بها بناء مضربك.\n\nتقدر تتجوّل وتشوف التغييرات اللي بنيتها.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\nمبني\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\nصار من مضربك\n\nتمّ البناء\nبيت العزوة\nمبني\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\nصار من مضربك\n\nتمّ البناء\n\nمن بيت شعر صغير إلى مضرب له زاد وعزوة. اكتملت رحلتك الأولى.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  },
+  {
+    "event": "all-upgrades-and-completion-survive-reload",
+    "status": "Ready. Use real game panels for contract/route/upgrade choices. This clock is simulation time, not an FPS measurement.\n{\"ready\":true,\"simSeconds\":19.05,\"frame\":1143,\"mode\":\"play\",\"paused\":false,\"inputLocked\":false,\"phase\":\"camp\",\"contract\":null,\"route\":null,\"player\":{\"x\":0.42,\"z\":11.31,\"yaw\":-3.02,\"mode\":\"mounted\"},\"target\":\"goal\",\"distance\":3.34,\"interaction\":\"az-camp\",\"fight\":null,\"water\":85,\"completed\":[1,2,3],\"renderCalls\":36,\"triangles\":111473,\"errors\":[]}",
+    "panel": "هيبة الصحراء\nمضربك وعزوتك\nإغلاق\nالهيبة\nالثقة ٦ · القوة ١ · قوافل وصلت ٣ من ٣\n٨٥٪\nالماء\n٦\nالمؤن\n١\nالنسيج\n٢\nالجلد\nوفّيت بعهودك\n\nوصلت القوافل الثلاث. المؤن اللي جبتها تكمّل بها بناء مضربك.\n\nتقدر تتجوّل وتشوف التغييرات اللي بنيتها.\n\nوش تبي تطوّر؟\nمخزن المؤن\nمبني\n\nرتّب الزاد وجهّز مكانًا لحمولات القوافل.\n\nكل تسليم جاي يزيد مؤنك وحدتين.\n\nصار من مضربك\n\nتمّ البناء\nخرج الرحلة\nمبني\n\nجهّز الناقة بعدّة تحمل ماء الطريق.\n\nيقل ماء درب المرتفع إلى ١٥، ودرب الوادي إلى ٥.\n\nصار من مضربك\n\nتمّ البناء\nبيت العزوة\nمبني\n\nوسّع المضرب وجهّز منزلاً لربعك.\n\nربعك يجهّزون الماء كاملًا عند رجعتك من كل عقد.\n\nصار من مضربك\n\nتمّ البناء\n\nمن بيت شعر صغير إلى مضرب له زاد وعزوة. اكتملت رحلتك الأولى.\n\nتقدّمك ينحفظ على هذا المتصفح.\nرجوع للعب"
+  }
+]

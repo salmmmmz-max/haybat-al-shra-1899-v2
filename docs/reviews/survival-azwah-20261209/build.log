@@ -1,0 +1,196 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> build
+> node tools/build.mjs
+
+
+  ../app/public/chunks/chunk-SLJVTQML.js              547.3kb
+  ../app/public/game.js                               359.2kb
+  ../app/public/chunks/chunk-LPEGNNFX.js               74.1kb
+  ../app/public/chunks/model-loader-RXH4WDH6.js        68.3kb
+  ../app/public/chunks/raid-2JUCTYLF.js                62.6kb
+  ../app/public/chunks/ch5-VH6LQLH7.js                 41.1kb
+  ../app/public/chunks/ch1-LPDDSCBE.js                 38.9kb
+  ../app/public/chunks/ch2-CQZXDRNK.js                 37.7kb
+  ../app/public/game.css                               36.1kb
+  ../app/public/chunks/ch4-VWMUSXYJ.js                 34.0kb
+  ../app/public/chunks/ch3-EKYFODTW.js                 27.8kb
+  ../app/public/chunks/animal-QVWYNAYY.js              26.1kb
+  ../app/public/chunks/settings-details-5E2AAZJX.js    24.2kb
+  ../app/public/chunks/motion-IWH5HZKF.js              11.1kb
+  ../app/public/chunks/ch0-CJNUCJMZ.js                  8.3kb
+  ../app/public/chunks/chunk-5ZVW6UUG.js                7.3kb
+  ../app/public/chunks/chunk-Z7VWVW6V.js                7.2kb
+  ../app/public/chunks/settings-controls-3EY4QAXG.js    7.1kb
+  ../app/public/chunks/perfpanel-RSWHRIXO.js            6.2kb
+  ../app/public/chunks/app-panel-W5CLMNOT.js            5.9kb
+  ...and 12 more output files...
+
+⚡ Done in 231ms
+  ../app/public/chunks/perfpanel-RSWHRIXO.js  6 KB
+  ../app/public/chunks/ch4-VWMUSXYJ.js  34 KB
+  ../app/public/chunks/ch5-VH6LQLH7.js  41 KB
+  ../app/public/chunks/ch0-CJNUCJMZ.js  8 KB
+  ../app/public/chunks/chunk-XIZ4JWEW.js  2 KB
+  ../app/public/chunks/raid-2JUCTYLF.js  63 KB
+  ../app/public/chunks/motion-IWH5HZKF.js  11 KB
+  ../app/public/chunks/app-panel-W5CLMNOT.js  6 KB
+  ../app/public/chunks/settings-details-5E2AAZJX.js  24 KB
+  ../app/public/chunks/settings-controls-3EY4QAXG.js  7 KB
+  ../app/public/game.js  359 KB
+  ../app/public/chunks/chunk-5ZVW6UUG.js  7 KB
+  ../app/public/chunks/chunk-Z7VWVW6V.js  7 KB
+  ../app/public/chunks/chunk-DJGEPLRL.js  3 KB
+  ../app/public/chunks/model-loader-RXH4WDH6.js  68 KB
+  ../app/public/chunks/chunk-CATDJLK2.js  5 KB
+  ../app/public/chunks/count-preference-FHEAHLAY.js  0 KB
+  ../app/public/chunks/chunk-4I3IPZ55.js  1 KB
+  ../app/public/chunks/animal-QVWYNAYY.js  26 KB
+  ../app/public/chunks/warm-models-M5TGF4AG.js  1 KB
+  ../app/public/chunks/ch1-LPDDSCBE.js  39 KB
+  ../app/public/chunks/chunk-LPEGNNFX.js  74 KB
+  ../app/public/chunks/chunk-TT2TRGI6.js  2 KB
+  ../app/public/chunks/ch2-CQZXDRNK.js  38 KB
+  ../app/public/chunks/ch3-EKYFODTW.js  28 KB
+  ../app/public/chunks/chunk-NH32RYF6.js  2 KB
+  ../app/public/chunks/chunk-IIKUFBAS.js  2 KB
+  ../app/public/chunks/chunk-WIELRIMZ.js  1 KB
+  ../app/public/chunks/chunk-4DZPEHMV.js  1 KB
+  ../app/public/chunks/chunk-UDQHMS22.js  6 KB
+  ../app/public/chunks/chunk-SLJVTQML.js  547 KB
+  ../app/public/game.css  36 KB
+  notices (game): 10 third-party files, all listed in THIRD_PARTY_NOTICES.txt
+
+  ../app/public/chunks/chunk-4DKVMDCY.js              547.3kb
+  ../app/public/world.js                              351.7kb
+  ../app/public/chunks/world-QVTZHJST.js              122.7kb
+  ../app/public/chunks/chunk-PXR6AHBV.js               74.1kb
+  ../app/public/chunks/model-loader-QLRFP6R3.js        68.3kb
+  ../app/public/chunks/raid-HURIKHVV.js                51.0kb
+  ../app/public/world.css                              42.4kb
+  ../app/public/chunks/ch5-VZSU4LWC.js                 41.1kb
+  ../app/public/chunks/chunk-2LT7LINZ.js               38.8kb
+  ../app/public/chunks/ch2-A3X4CUFV.js                 37.7kb
+  ../app/public/chunks/ch4-BHKEUM67.js                 34.0kb
+  ../app/public/chunks/ch3-HU4EEFKR.js                 27.8kb
+  ../app/public/chunks/animal-QVWYNAYY.js              26.1kb
+  ../app/public/chunks/chunk-IX6LW6RI.js               16.8kb
+  ../app/public/chunks/settings-details-MIBCLM2S.js    11.6kb
+  ../app/public/chunks/motion-IWH5HZKF.js              11.1kb
+  ../app/public/chunks/ch0-FPRADBGQ.js                  8.3kb
+  ../app/public/chunks/chunk-2MDWFNPG.js                7.3kb
+  ../app/public/chunks/chunk-Z7VWVW6V.js                7.2kb
+  ../app/public/chunks/settings-controls-3EY4QAXG.js    7.1kb
+  ...and 24 more output files...
+
+⚡ Done in 237ms
+  ../app/public/chunks/settings-details-MIBCLM2S.js  12 KB
+  ../app/public/chunks/settings-controls-3EY4QAXG.js  7 KB
+  ../app/public/chunks/tester-panel-X53C6GXF.js  2 KB
+  ../app/public/chunks/world-QVTZHJST.js  123 KB
+  ../app/public/chunks/chunk-IX6LW6RI.js  17 KB
+  ../app/public/chunks/perfpanel-RSWHRIXO.js  6 KB
+  ../app/public/chunks/ch4-BHKEUM67.js  34 KB
+  ../app/public/chunks/ch5-VZSU4LWC.js  41 KB
+  ../app/public/chunks/ch0-FPRADBGQ.js  8 KB
+  ../app/public/chunks/chunk-ECGTB3UX.js  2 KB
+  ../app/public/chunks/sand-line-YSTQJ2XI.js  0 KB
+  ../app/public/chunks/raid-HURIKHVV.js  51 KB
+  ../app/public/chunks/chunk-FLH2XCS3.js  5 KB
+  ../app/public/chunks/chunk-544TOMRK.js  7 KB
+  ../app/public/chunks/motion-IWH5HZKF.js  11 KB
+  ../app/public/chunks/app-panel-W5CLMNOT.js  6 KB
+  ../app/public/chunks/codec-PPZ4U6WH.js  0 KB
+  ../app/public/chunks/chunk-ZBY3TAPC.js  3 KB
+  ../app/public/chunks/chunk-P6QSNC7U.js  0 KB
+  ../app/public/world.js  352 KB
+  ../app/public/chunks/chunk-Z7VWVW6V.js  7 KB
+  ../app/public/chunks/chunk-IZZK6J2S.js  6 KB
+  ../app/public/chunks/chunk-2MDWFNPG.js  7 KB
+  ../app/public/chunks/chunk-DJGEPLRL.js  3 KB
+  ../app/public/chunks/model-loader-QLRFP6R3.js  68 KB
+  ../app/public/chunks/chunk-QUUQWBIU.js  5 KB
+  ../app/public/chunks/count-preference-FHEAHLAY.js  0 KB
+  ../app/public/chunks/chunk-4I3IPZ55.js  1 KB
+  ../app/public/chunks/animal-QVWYNAYY.js  26 KB
+  ../app/public/chunks/warm-models-M5TGF4AG.js  1 KB
+  ../app/public/chunks/ch1-M7CAY4IR.js  0 KB
+  ../app/public/chunks/chunk-2LT7LINZ.js  39 KB
+  ../app/public/chunks/chunk-PXR6AHBV.js  74 KB
+  ../app/public/chunks/chunk-FWKUMY4F.js  2 KB
+  ../app/public/chunks/ch2-A3X4CUFV.js  38 KB
+  ../app/public/chunks/ch3-HU4EEFKR.js  28 KB
+  ../app/public/chunks/chunk-CVDILLIP.js  2 KB
+  ../app/public/chunks/chunk-IIKUFBAS.js  2 KB
+  ../app/public/chunks/chunk-WIELRIMZ.js  1 KB
+  ../app/public/chunks/chunk-4DZPEHMV.js  1 KB
+  ../app/public/chunks/chunk-UDQHMS22.js  6 KB
+  ../app/public/chunks/chunk-4DKVMDCY.js  547 KB
+  ../app/public/chunks/world-6HCRI5KB.css  6 KB
+  ../app/public/world.css  42 KB
+  notices (world): 10 third-party files, all listed in THIRD_PARTY_NOTICES.txt
+
+  ../app/public/chunks/chunk-WFOPBOFO.js              547.3kb
+  ../app/public/azwah.js                              351.7kb
+  ../app/public/chunks/chunk-W4RBPFBL.js               74.1kb
+  ../app/public/chunks/model-loader-HOXFNKOO.js        68.3kb
+  ../app/public/chunks/raid-DTIAE2TM.js                62.6kb
+  ../app/public/azwah.css                              43.9kb
+  ../app/public/chunks/ch5-AYNARU27.js                 41.1kb
+  ../app/public/chunks/azwah-U4ARJ6BV.js               40.9kb
+  ../app/public/chunks/ch1-QYRHWLZM.js                 38.9kb
+  ../app/public/chunks/ch2-RAYK2VT2.js                 37.7kb
+  ../app/public/chunks/ch4-YFHUNQBE.js                 34.0kb
+  ../app/public/chunks/ch3-NBYCY2PE.js                 27.9kb
+  ../app/public/chunks/animal-QVWYNAYY.js              26.1kb
+  ../app/public/chunks/settings-details-SLYQQJZ3.js    24.0kb
+  ../app/public/chunks/motion-IWH5HZKF.js              11.1kb
+  ../app/public/chunks/ch0-ISGAUMWV.js                  8.3kb
+  ../app/public/chunks/azwah-CQSSS4PY.css               7.8kb
+  ../app/public/chunks/chunk-VQ6S4AWK.js                7.3kb
+  ../app/public/chunks/chunk-Z7VWVW6V.js                7.2kb
+  ../app/public/chunks/settings-controls-3EY4QAXG.js    7.1kb
+  ...and 18 more output files...
+
+⚡ Done in 199ms
+  ../app/public/chunks/perfpanel-RSWHRIXO.js  6 KB
+  ../app/public/chunks/azwah-U4ARJ6BV.js  41 KB
+  ../app/public/chunks/testapi-D6EQW5HC.js  6 KB
+  ../app/public/chunks/ch4-YFHUNQBE.js  34 KB
+  ../app/public/chunks/ch5-AYNARU27.js  41 KB
+  ../app/public/chunks/ch0-ISGAUMWV.js  8 KB
+  ../app/public/chunks/chunk-D4GILOUX.js  2 KB
+  ../app/public/chunks/raid-DTIAE2TM.js  63 KB
+  ../app/public/chunks/motion-IWH5HZKF.js  11 KB
+  ../app/public/chunks/app-panel-W5CLMNOT.js  6 KB
+  ../app/public/chunks/settings-details-SLYQQJZ3.js  24 KB
+  ../app/public/chunks/chunk-P6QSNC7U.js  0 KB
+  ../app/public/chunks/settings-controls-3EY4QAXG.js  7 KB
+  ../app/public/azwah.js  352 KB
+  ../app/public/chunks/chunk-PTNTUUCT.js  6 KB
+  ../app/public/chunks/chunk-VQ6S4AWK.js  7 KB
+  ../app/public/chunks/chunk-Z7VWVW6V.js  7 KB
+  ../app/public/chunks/chunk-DJGEPLRL.js  3 KB
+  ../app/public/chunks/model-loader-HOXFNKOO.js  68 KB
+  ../app/public/chunks/chunk-H5NJCTIN.js  5 KB
+  ../app/public/chunks/count-preference-FHEAHLAY.js  0 KB
+  ../app/public/chunks/chunk-4I3IPZ55.js  1 KB
+  ../app/public/chunks/animal-QVWYNAYY.js  26 KB
+  ../app/public/chunks/warm-models-M5TGF4AG.js  1 KB
+  ../app/public/chunks/ch1-QYRHWLZM.js  39 KB
+  ../app/public/chunks/chunk-W4RBPFBL.js  74 KB
+  ../app/public/chunks/chunk-X4QAV3U6.js  2 KB
+  ../app/public/chunks/ch2-RAYK2VT2.js  38 KB
+  ../app/public/chunks/ch3-NBYCY2PE.js  28 KB
+  ../app/public/chunks/chunk-2SCOU2HR.js  1 KB
+  ../app/public/chunks/chunk-Z6G54DR7.js  2 KB
+  ../app/public/chunks/chunk-IIKUFBAS.js  2 KB
+  ../app/public/chunks/chunk-WIELRIMZ.js  1 KB
+  ../app/public/chunks/chunk-4DZPEHMV.js  1 KB
+  ../app/public/chunks/chunk-UDQHMS22.js  6 KB
+  ../app/public/chunks/chunk-WFOPBOFO.js  547 KB
+  ../app/public/chunks/azwah-CQSSS4PY.css  8 KB
+  ../app/public/azwah.css  44 KB
+  notices (azwah): 10 third-party files, all listed in THIRD_PARTY_NOTICES.txt
+  chunks: 79 of this build + 0 of releases - kept, 4 pruned
+build 0.0.0-mxfprx50

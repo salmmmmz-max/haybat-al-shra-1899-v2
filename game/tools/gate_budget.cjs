@@ -14,9 +14,9 @@
  *                                              a world entry over its cap, a missing world entry, a world bundle of another build, a
  *                                              story boot over its line (under the hard cap) — each fails exactly its own entry
  *                                              (--selftest --static: the static cases only)
- * Static (fast), per entry (S1-WORLD item 7: ENTRIES — the story index.html → game.js, the world world.html → world.js): each boot
+ * Static (fast), per entry (ENTRIES — story index.html → game.js, world world.html → world.js, survival.html → azwah.js): each boot
  *   closure (the bundle + its static imports) gzip-9 within its own cap — the story ≤ its line 335,000 B and ≤ its base 334,770 B +
- *   1,024 B (GDD-P1 method 7), the world ≤ its cap (proposed: the story line; the lead sets it), both ≤ the hard cap 350,000 B —; release
+ *   1,024 B (GDD-P1 method 7), the world and Azwah ≤ their 335,000 B caps, all ≤ the hard cap 350,000 B —; release
  *   build: no inline source map, minified, the page not stamped "dev" and stamped like the newest chunks/builds.json entry, the bundle
  *   carrying that same stamp (it is in the bundle as __BUILD__: core/assets.js fetches manifest.json?t=<stamp>) — so a bundle from
  *   another build than its page (e.g. one a refused build wrote) fails (review R1) —, every statically imported chunk present, no
@@ -49,6 +49,7 @@ const LIMIT = { bootGz: 350000, calls: 120, tris: 250000, skinned: 12, texMB: 64
 const ENTRIES = [
   { id: 'story', page: 'index.html', js: 'game.js', cap: 335000, base: 334770, perRound: 1024, bootKey: 'boot-gzip', relKey: 'release' },
   { id: 'world', page: 'world.html', js: 'world.js', cap: 335000, bootKey: 'world-boot-gzip', relKey: 'world-release' },
+  { id: 'azwah', page: 'survival.html', js: 'azwah.js', cap: 335000, bootKey: 'azwah-boot-gzip', relKey: 'azwah-release' },
 ];
 const WARN = { calls: 100, tris: 230000, programs: 32, texMB: 48 };
 /** the study's worst moment of each chapter (A1 §3.1; table.py names) */
@@ -242,6 +243,18 @@ async function selftest() {
     if (need > 0) fs.appendFileSync(path.join(d, 'game.js'), '\n/*' + crypto.randomBytes(Math.ceil(need)).toString('base64') + '*/');
     const r = checkStatic(d), b2 = r['boot-gzip'].bytes;
     items['T30.story-line'] = { pass: only(r, ['boot-gzip']) && b2 > ENTRIES[0].cap && b2 < LIMIT.bootGz, expect: `only boot-gzip fails, between the line ${ENTRIES[0].cap} and the hard cap ${LIMIT.bootGz}`, got: b2 }; }
+  // The new slice has an independent cap and build stamp; failures cannot hide
+  // behind passing story/world closures or change either established limit.
+  { const d = copyPub('azwahbig'), E = ENTRIES[2];
+    const remaining = E.cap - checkStatic(d)[E.bootKey].bytes;
+    fs.appendFileSync(path.join(d, E.js), '\n/*' + crypto.randomBytes(Math.max(0, remaining) + 1024).toString('base64') + '*/');
+    const r = checkStatic(d); items['T30.azwah-oversize'] = { pass: only(r, [E.bootKey]), expect: 'only azwah-boot-gzip fails', got: r[E.bootKey].bytes }; }
+  { const d = copyPub('azwahgone'), E = ENTRIES[2]; fs.rmSync(path.join(d, E.js));
+    const r = checkStatic(d); items['T30.azwah-missing'] = { pass: only(r, [E.bootKey, E.relKey]), expect: 'only the Azwah items fail', got: Object.keys(r).filter(k => !r[k].pass) }; }
+  { const d = copyPub('azwahmix'), E = ENTRIES[2];
+    const stamp = (/azwah\.js\?v=([\w.-]+)/.exec(fs.readFileSync(path.join(d, E.page), 'utf8')) || [])[1] || '';
+    const file = path.join(d, E.js); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split(stamp).join('0.0.0-otherbuild'));
+    const r = checkStatic(d); items['T30.azwah-mixed'] = { pass: !!stamp && stamp !== 'dev' && only(r, [E.relKey]) && r[E.relKey].problems.some(x => x.startsWith(E.js + ' does not carry')), expect: 'only azwah-release fails', got: r[E.relKey].problems.slice(0, 2) }; }
   if (flag('static')) { fs.rmSync(tmp, { recursive: true, force: true }); return items; }
   // (c) one real moment with each overload in its own phase: exactly that limit must fail
   const res = await runScenes([MOMENTS.find(m => m.id === 'c2_storm')], { breaks: ['calls', 'tris', 'skinned', 'tex'], sec: 1.5 });

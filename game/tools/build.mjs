@@ -6,9 +6,8 @@
  *   node tools/build.mjs --harness  also build the dev harness bundle into .cache/harness/
  *   node tools/build.mjs --watch    rebuild on change (dev)
  *   node tools/build.mjs --release  production build of a release (tools/pack.sh): its chunks stay for the next two releases (keepChunks)
- * S1-WORLD: two entries, two separate esbuild builds (so the story bundle is exactly what it was): the story (src/main.js → game.js,
- * game.css; page index.html) and the world (src/world-main.js → world.js, world.css; page world.html). Both share chunks/ (content-hashed
- * names), are checked for notices and written together (a refused build writes nothing), and one keepChunks entry lists both.
+ * Separate entry builds keep each boot closure measurable: story (main.js), world (world-main.js), and the Azwah survival slice
+ * (azwah-main.js). All share content-hashed chunks/, are checked for notices and written together (a refused build writes nothing).
  */
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
@@ -32,7 +31,7 @@ const version = JSON.parse(fs.readFileSync(path.join(GAME, 'package.json'), 'utf
 const sourceCommit = [process.env.VERCEL_GIT_COMMIT_SHA, process.env.GIT_COMMIT_SHA]
   .find(value => value && /^[a-f0-9]{40}$/i.test(value));
 const stamp = dev ? 'dev' : `${version}-${sourceCommit?.toLowerCase() || Date.now().toString(36)}`;
-// One same-origin feed for the installed app: its build stamp always matches both entry pages.
+// One same-origin feed for the installed app: its build stamp always matches every entry page.
 // Validate before writing any bundles; release notes are source, app-release.json is generated.
 const releases = JSON.parse(fs.readFileSync(path.join(GAME, 'release-notes.json'), 'utf8'));
 const releaseIds = new Set();
@@ -82,7 +81,11 @@ const common = {
 // p2_pacing (boot size): the game bundle is split — each chapter module is a lazy chunk (chapters/index.js loadChapter). The harness
 // stays one file (__SPLIT__ false: every chapter is in it at once). Old chunks: see keepChunks (p2_fix2 F2).
 /** S1-WORLD: the entries (page → bundle name → source); gate_budget.cjs checks each boot closure against its own cap */
-const ENTRIES = [{ page: 'index.html', name: 'game', src: 'src/main.js' }, { page: 'world.html', name: 'world', src: 'src/world-main.js' }];
+const ENTRIES = [
+  { page: 'index.html', name: 'game', src: 'src/main.js' },
+  { page: 'world.html', name: 'world', src: 'src/world-main.js' },
+  { page: 'survival.html', name: 'azwah', src: 'src/azwah-main.js' },
+];
 const builds = tag ? [] : ENTRIES.map(e => ({
   ...common,
   define: { ...common.define, __SPLIT__: 'true' },

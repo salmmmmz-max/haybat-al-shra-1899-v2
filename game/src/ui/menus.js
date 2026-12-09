@@ -179,6 +179,7 @@ export function createMenus(G, root, ctx) {
   btn(pCol, t('ui.settings'), () => openSettings('pause'));
   function returnToTitle() {
     if (G.sys.world) return G.sys.world.openMenu();
+    if (G.sys.azwah && !G.sys.azwah.save()) { G.ui.hud.toast(G.t('az.failed')); return; }
     menus.hideAll(); G.setPaused(false); G.sys.director.stop(); G.setMode('title'); menus.showTitle();
   }
   btn(pCol, t('ui.mainMenu'), returnToTitle);
@@ -263,6 +264,7 @@ export function createMenus(G, root, ctx) {
         btn(tBtns, world.trial ? 'أكمل التجربة' : G.t('w.menu.continue'), () => { menus.hideAll(); world.start(); }, 'primary');
         if (world.trial) btn(tBtns, 'ادخل العالم', () => leaveEntry('world.html'));
         else btn(tBtns, 'أنشطة المضرب', openActivities);
+        btn(tBtns, 'البقاء والعزوة', () => leaveEntry('survival.html'));
         btn(tBtns, 'رحلة ضاري', () => leaveEntry('./'));
         btn(tBtns, t('ui.settings'), () => openSettings('title'));
         open('title'); return;
@@ -278,6 +280,7 @@ export function createMenus(G, root, ctx) {
       }, cont ? '' : 'primary');
       btn(tBtns, 'العالم', () => leaveEntry('world.html'));
       btn(tBtns, 'أنشطة المضرب', openActivities);
+      btn(tBtns, 'البقاء والعزوة', () => leaveEntry('survival.html'));
       btn(tBtns, t('ui.combatTrial'), () => leaveEntry('./?try=combat'), 'combat-entry');
       btn(tBtns, t('ui.chapters'), () => openChapters('title'));
       btn(tBtns, t('ui.settings'), () => openSettings('title'));
@@ -291,7 +294,7 @@ export function createMenus(G, root, ctx) {
         return;
       }
       if (!pauseOpen) resumeFocus = opener === document.body ? G.canvas : opener;
-      restartB.style.display = G.sys.world ? 'none' : '';
+      restartB.style.display = G.sys.world || G.sys.azwah ? 'none' : '';
       const onTrail = G.state.beat === 'w_stray' && !!G.sys.world?.progress.stray.active;
       const onCampActivity = G.state.beat?.startsWith('w_camp_') && !!G.sys.world?.progress.camp.active;
       deferB.style.display = onTrail || onCampActivity ? '' : 'none';
