@@ -1,0 +1,378 @@
+{
+  "date": "2026-12-09",
+  "status": "three-contracts-and-all-upgrades-accepted-in-actual-engine",
+  "method": "Deterministic stepping of the actual game engine in a browser; real game panel selections, engine movement, combat strikes and guard break, delivery, upgrade purchases, and reloads. Contract one used wadi; contracts two and three used ridge. Not a physical-device frame-rate, touch or listening test.",
+  "base_commit": "6906ac2e61889fc323285043b8d7b265c0999d2a",
+  "evidence": {
+    "browser": {
+      "path": "browser-evidence.json",
+      "events": 16,
+      "sha256": "3be61e6c13b3ef8cac151713d0df3ff56e69bb4c90034e21ad3273d2fc200cc2"
+    },
+    "camp_after_stores": {
+      "path": "camp-first-upgrade.jpg",
+      "sha256": "773c4c9ab5875ab4f47baa1d2a926cf40e4afff8a3282e09b837ac5d9b2849de"
+    },
+    "production_build": {
+      "path": "build.log",
+      "bytes": 9841,
+      "sha256": "df945f4f0de1324c9d2d1a1e7c46e2663d741da831ff7d3df862cf893230474c"
+    },
+    "unit_tests": {
+      "path": "unit-tests.log",
+      "bytes": 31729,
+      "sha256": "6ae2dce6ba2fe8b6e7946ef43c1a8ffacb8863fa4908891b5e335a6f794ea516"
+    },
+    "static_gate": {
+      "path": "static-gate.log",
+      "bytes": 1988,
+      "sha256": "467a161c37a79f7fe4a740feb738a1b9da44e7f14e15c507bc499c34ca4f7906"
+    },
+    "camp_all_upgrades": {
+      "path": "camp-all-upgrades.jpg",
+      "bytes": 68520,
+      "sha256": "b7bf2b54682196571769be1a35fbf97815804a7bea7703d2fdbb576d878195d2"
+    },
+    "landscape_panel": {
+      "path": "landscape-camp-panel.jpg",
+      "bytes": 48615,
+      "sha256": "985b956d18e26df8e35adb8a52f7efc1dd729b7f99bbfe116b441a70015c6ca8"
+    },
+    "landscape_panel_scrolled": {
+      "path": "landscape-camp-scrolled.jpg",
+      "bytes": 58543,
+      "sha256": "6c1f5d8029c80e339f5a6c1e5a536562b4e57f84f96ee14c3c3bb92f35dbf033"
+    },
+    "restore_tests": {
+      "path": "restore-tests.log",
+      "bytes": 2300,
+      "sha256": "8a87d4e9d30c5c6727646343f88448bef21c779a50bf58b7d8711257a1b33ce5"
+    },
+    "restore_pause": {
+      "path": "restore-pause-visible.jpg",
+      "bytes": 48340,
+      "sha256": "1f20caed0e4cf0da9ae1e4539dd6e958a01a1695a457dc3dc7c7196a3b373e15"
+    },
+    "title_survival_entry": {
+      "path": "title-survival-entry.jpg",
+      "bytes": 47250,
+      "sha256": "9e6098e2e36eeeb4b12f18415fe299b8bda087520a8f9ab835f085598b63f47f"
+    }
+  },
+  "results": {
+    "escort_resume": {
+      "status": "passed",
+      "event": "resume-escort-at-confirmed-fork",
+      "phase": "escort",
+      "route": "wadi",
+      "player": {
+        "x": 10,
+        "z": 30,
+        "mode": "mounted"
+      }
+    },
+    "wadi_combat_after_dismount": {
+      "status": "passed",
+      "event": "wadi-combat-started-after-dismount"
+    },
+    "defeat_returns_to_camp": {
+      "status": "passed",
+      "event": "defeat-returned-home-without-reward",
+      "completed": []
+    },
+    "defeat_reload": {
+      "status": "passed",
+      "event": "defeat-save-reloaded-at-camp",
+      "phase": "camp",
+      "player": {
+        "x": 0,
+        "z": 8,
+        "mode": "foot"
+      },
+      "completed": []
+    },
+    "combat_victory": {
+      "status": "passed",
+      "event": "combat-won-through-real-strikes-and-break",
+      "phase": "delivery"
+    },
+    "contract_one_delivered": {
+      "status": "passed",
+      "event": "first-delivery-paid-at-camp",
+      "completed": [
+        1
+      ],
+      "supplies": 6,
+      "cloth": 2,
+      "leather": 2,
+      "trust": 2,
+      "strength": 1
+    },
+    "stores_purchased": {
+      "status": "passed",
+      "event": "stores-upgrade-paid-and-built",
+      "upgrades": {
+        "stores": 1
+      },
+      "supplies": 0,
+      "cloth": 0,
+      "leather": 1
+    },
+    "recorded_engine_errors": {
+      "status": "passed",
+      "count": 0,
+      "state_records_checked": 11,
+      "note": "Includes JSON state records embedded in the status text; snapshots do not record every frame."
+    },
+    "stores_reload": {
+      "status": "passed",
+      "event": "store-and-inventory-persisted-after-reload",
+      "completed": [
+        1
+      ],
+      "upgrades": {
+        "stores": 1,
+        "saddlebags": 0,
+        "shelter": 0
+      },
+      "supplies": 0,
+      "cloth": 0,
+      "leather": 1
+    },
+    "contract_two_ridge": {
+      "status": "passed",
+      "event": "second-delivery-safe-route-with-store-bonus",
+      "route": "ridge",
+      "water_before": 80,
+      "water_after": 55,
+      "combat": false,
+      "rewards": {
+        "supplies": 8,
+        "cloth": 2,
+        "leather": 2
+      },
+      "balance": {
+        "supplies": 8,
+        "cloth": 2,
+        "leather": 3
+      },
+      "completed": [
+        1,
+        2
+      ],
+      "trust": 4,
+      "strength": 1
+    },
+    "saddlebags_purchased": {
+      "status": "passed",
+      "event": "saddlebags-purchased",
+      "upgrades": {
+        "stores": 1,
+        "saddlebags": 1,
+        "shelter": 0
+      },
+      "balance": {
+        "supplies": 4,
+        "cloth": 1,
+        "leather": 1
+      }
+    },
+    "mounted_well_dismount_and_refill": {
+      "status": "passed",
+      "event": "mounted-well-dismount-and-refill",
+      "mode_after": "foot",
+      "water_before": 55,
+      "water_after": 100
+    },
+    "discounted_route_choices": {
+      "status": "passed",
+      "event": "saddlebags-route-costs-visible",
+      "displayed_water_cost": {
+        "ridge": 15,
+        "wadi": 5
+      },
+      "browser_route_executed": "ridge"
+    },
+    "contract_three_ridge": {
+      "status": "passed",
+      "event": "three-contracts-completed-with-discount",
+      "route": "ridge",
+      "water_before": 100,
+      "water_after": 85,
+      "combat": false,
+      "rewards": {
+        "supplies": 8,
+        "cloth": 2,
+        "leather": 2
+      },
+      "balance": {
+        "supplies": 12,
+        "cloth": 3,
+        "leather": 3
+      },
+      "completed": [
+        1,
+        2,
+        3
+      ],
+      "trust": 6,
+      "strength": 1
+    },
+    "shelter_purchased": {
+      "status": "passed",
+      "event": "all-three-upgrades-purchased",
+      "upgrades": {
+        "stores": 1,
+        "saddlebags": 1,
+        "shelter": 1
+      },
+      "balance": {
+        "supplies": 6,
+        "cloth": 1,
+        "leather": 2
+      }
+    },
+    "completed_run_reloaded": {
+      "status": "passed",
+      "event": "all-upgrades-and-completion-survive-reload",
+      "completed": [
+        1,
+        2,
+        3
+      ],
+      "upgrades": {
+        "stores": 1,
+        "saddlebags": 1,
+        "shelter": 1
+      },
+      "balance": {
+        "supplies": 6,
+        "cloth": 1,
+        "leather": 2
+      },
+      "water": 85,
+      "trust": 6,
+      "strength": 1
+    },
+    "recorded_render_samples": {
+      "max_render_calls": 36,
+      "max_triangles": 117721,
+      "note": "Independent maxima across saved state snapshots, not whole-session hardware performance."
+    },
+    "production_landscape_panel": {
+      "status": "passed",
+      "method": "Actual production entry loaded in a temporary 844 by 390 iframe; real wheel scrolling and footer click.",
+      "tested_build_stamp": "0.0.0-mxfpc7tk",
+      "viewport_css_px": {
+        "width": 844,
+        "height": 390
+      },
+      "panel_rect_css_px": {
+        "x": 37,
+        "y": 8,
+        "width": 770,
+        "height": 374
+      },
+      "panel_inside_viewport": true,
+      "scroll_body_css_px": {
+        "clientHeight": 240,
+        "scrollHeight": 492,
+        "scrollTop_after_wheel": 252
+      },
+      "visible_button_height_css_px": 44,
+      "close_and_footer_remain_visible": true,
+      "footer_resume_clicked": true,
+      "physical_touch_test": false,
+      "screenshots": [
+        "landscape-camp-panel.jpg",
+        "landscape-camp-scrolled.jpg"
+      ]
+    },
+    "production_mount_restore_observation": {
+      "status": "completed-without-observed-hang",
+      "note": "On the preceding production build, mount restoration eventually completed on its own under remote RAF throttling; no persistent pause hang was reproduced. The final build contains a separately reviewed pause/loading/interim-save guard with a focused regression test.",
+      "tested_build_stamp": "0.0.0-mxfpc7tk",
+      "pause_hang_reproduced": false
+    },
+    "final_production_mount_pause_ui": {
+      "status": "passed-with-mount-completion-pending",
+      "tested_build_stamp": "0.0.0-mxfprx50",
+      "method": "Real production browser UI after reload, during asynchronous mount restoration.",
+      "scene_visible_during_mount": true,
+      "pause_visible_above_scene": true,
+      "main_menu_click_while_busy": {
+        "remained_in_pause": true,
+        "survival_url_preserved": true,
+        "save_failure_toast_visible": true,
+        "interim_data_overwrite": false
+      },
+      "continue_click_closed_pause": true,
+      "mount_completion_on_this_build": "pending verification during publishing",
+      "screenshot": "restore-pause-visible.jpg",
+      "note": "This tests the final guard UI. It does not claim a prior deadlock was reproduced."
+    },
+    "title_survival_entry": {
+      "status": "passed",
+      "method": "Actual title menu entry inspected in the browser.",
+      "screenshot": "title-survival-entry.jpg"
+    }
+  },
+  "reported_prior_checks": {
+    "unit_tests": {
+      "passed": 292,
+      "new_azwah_tests": 20,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "duration_ms": 1865.006371,
+      "timing": "Full suite passed before the final asynchronous mount restore guard. Not rerun in full after that last change."
+    },
+    "production_build": {
+      "status": "passed",
+      "entry_gzip_cap_bytes": 335000,
+      "final_entry_gzip_bytes": {
+        "story": 334824,
+        "world": 334362,
+        "azwah": 334142
+      },
+      "stamp": "0.0.0-mxfprx50",
+      "static_gate_passed": true,
+      "timing": "Final build after the mount restore guard."
+    },
+    "budget_selftest": {
+      "passed": 10
+    },
+    "initial_high_quality_scene": {
+      "render_calls": 27,
+      "triangles": 109803
+    },
+    "automation_frame_delivery": {
+      "approx_raf_hz": 4,
+      "game_work_ms": [
+        1.9,
+        6.3
+      ],
+      "physical_phone_performance_claim": false
+    },
+    "post_restore_guard_tests": {
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "duration_ms": 254.553851,
+      "includes_previous_azwah_cases": 20,
+      "new_restore_case": 1,
+      "path": "restore-tests.log"
+    }
+  },
+  "pending": [
+    "two-foe wadi encounter in actual browser engine (contracts two and three used ridge)",
+    "shelter automatic refill on a later delivery in browser (unit-tested; shelter was built last in this browser run)",
+    "discounted wadi water use in browser (5 displayed; discounted ridge 15 was executed)",
+    "storage-failure recovery in actual engine",
+    "physical iPhone, real touch, listening and human play-feel acceptance",
+    "final source commit and matching protected deployment",
+    "completion of asynchronous mounted restore on final production build (pause/main-menu/continue UI already passed)"
+  ],
+  "coverage_timeline": "The three-contract run and 844x390 panel screenshots precede the final restore guard. After that change, 21 focused tests, the final production build/static gate, and live production pause/main-menu/continue UI were verified. Completion of the mount on the final build remains pending."
+}

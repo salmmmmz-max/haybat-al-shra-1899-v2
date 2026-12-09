@@ -1,0 +1,29 @@
+✔ paused mounted restore publishes boot, refuses all interim saves/title, then completes normally (4.140992ms)
+✔ fresh checkpoint uses two UTF-8 checksummed copies and never touches other journeys (5.676693ms)
+✔ highest valid revision recovers after a partial save and repairs both slots on the next write (2.250023ms)
+✔ one verified durable copy is sufficient, while a total quota failure preserves the last checkpoint (2.63838ms)
+✔ a failed read-back cannot replace the final good old checkpoint (2.325937ms)
+✔ a future version in either copy blocks every write and keeps an older readable fallback (2.687614ms)
+✔ future data appearing after load is detected before the old page writes (0.872239ms)
+✔ two corrupt copies, or corrupt data without a backup, remain preserved and blocked (0.723925ms)
+✔ stale tabs and two different checkpoints with the same revision cannot erase each other (1.467018ms)
+✔ unavailable storage is recoverable, but unreadable slots cannot be assumed empty (1.120414ms)
+✔ invalid state, location and settings do not write, and optional snapshots stay independent (1.393076ms)
+✔ loading first is required and a broken event listener cannot undo a durable write (0.576412ms)
+✔ opening requires the well, and every journey checkpoint survives reload before one claim (4.249656ms)
+✔ out-of-order and repeated callbacks cannot skip a fight or spend route water twice (0.826059ms)
+✔ a lost ambush returns empty-handed and a stale fight callback cannot win the retry (1.070909ms)
+✔ first reward allows any one upgrade; every build order finishes in three trips without grinding (12.771742ms)
+✔ upgrades have bounded effects on later journeys and cannot be bought on the road (8.916843ms)
+✔ normalization rejects corrupt economics, numeric coercion, inconsistent phases, and future saves (2.075909ms)
+✔ a malformed pending delivery never manufactures a victory, route, or one-time reward (0.546917ms)
+✔ invalid requests keep the original object, and valid requests can be rolled back after a failed save (0.382348ms)
+✔ each contract and upgrade has Arabic explanation and a real goal in every reachable phase (1.38181ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 254.553851
